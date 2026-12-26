@@ -25,6 +25,9 @@ import androidx.annotation.RequiresApi;
 
 import git.artdeell.mojo.CallbackBridge;
 import git.artdeell.voidlauncher.game.ui.VoidGameCursorView;
+import git.artdeell.voidlauncher.game.input.VoidTouchEventProcessor;
+import git.artdeell.voidlauncher.game.input.VoidInGUIEventProcessor;
+import git.artdeell.voidlauncher.game.input.VoidInGameEventProcessor;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.ControlLayout;
 import git.artdeell.mojo.input.gamepad.Gamepad;
@@ -60,9 +63,9 @@ public class GameView extends FrameLayout implements PlatformGrabListener, VoidS
     View mSurface;
     VoidGameCursorView mCursorView;
 
-    private final InGameEventProcessor mIngameProcessor = new InGameEventProcessor(this, mSensitivityFactor);
-    private final InGUIEventProcessor mInGUIProcessor = new InGUIEventProcessor(this);
-    private TouchEventProcessor mCurrentTouchProcessor = mInGUIProcessor;
+    private final VoidInGameEventProcessor mIngameProcessor = new VoidInGameEventProcessor(this, mSensitivityFactor);
+    private final VoidInGUIEventProcessor mInGUIProcessor = new VoidInGUIEventProcessor(this);
+    private VoidTouchEventProcessor mCurrentTouchProcessor = mInGUIProcessor;
     private AndroidPointerCapture mPointerCapture;
     private boolean mLastGrabState = false;
     double cursorRatioX = 0;
@@ -335,7 +338,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, VoidS
         }
     }
 
-    private TouchEventProcessor pickEventProcessor(boolean isGrabbing) {
+    private VoidTouchEventProcessor pickEventProcessor(boolean isGrabbing) {
         return isGrabbing ? mIngameProcessor : mInGUIProcessor;
     }
 
