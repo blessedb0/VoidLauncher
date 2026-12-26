@@ -13,7 +13,7 @@ STAGE="$WORK/stage"
 mkdir -p "$EXTRACT" "$STAGE"
 
 python3 - "$LOCK" "$ARTIFACT_DIR" "$EXTRACT" "$STAGE" "$WORK/provenance.json" "$WORK/license-stage" <<'PY'
-import hashlib, json, shutil, sys
+import hashlib, json, shutil, sys, tarfile
 from pathlib import Path, PurePosixPath
 
 lock_path, artifact_dir, extract_dir, stage_dir, provenance_path, license_bundle = map(Path, sys.argv[1:])
@@ -115,7 +115,7 @@ provenance={
     "abi_artifact_sha256":archive_hashes,
     "runtime_validation":"not_performed"
 }
-provenance_path.write_text(json.dumps(provenance, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+provenance_path.write_text(json.dumps(provenance, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 PY
 
 python3 "$TOOLS_DIR/create_reproducible_tar.py" "$WORK/license-stage" "$WORK/mesa-upstream-licenses.tar.gz"
@@ -125,7 +125,7 @@ from pathlib import Path
 provenance_path, license_path = map(Path, sys.argv[1:])
 provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
 provenance["license_bundle_sha256"] = hashlib.sha256(license_path.read_bytes()).hexdigest()
-provenance_path.write_text(json.dumps(provenance, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+provenance_path.write_text(json.dumps(provenance, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 PY
 
 LICENSE_ARGS=(--license "$WORK/mesa-upstream-licenses.tar.gz")
