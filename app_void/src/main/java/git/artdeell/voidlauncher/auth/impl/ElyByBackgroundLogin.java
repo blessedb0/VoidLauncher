@@ -8,7 +8,7 @@ import androidx.annotation.NonNull;
 
 import com.kdt.mcgui.ProgressLayout;
 
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.auth.VoidAuthUtils;
 import git.artdeell.voidlauncher.auth.AuthType;
 import git.artdeell.voidlauncher.auth.BackgroundLogin;
 import git.artdeell.voidlauncher.VoidApplication;
@@ -50,7 +50,7 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
                 continuation.call();
             } catch (Exception e) {
                 Log.e("ElyByAuth", "Exception thrown during authentication", e);
-                Tools.runOnUiThread(() -> loginListener.onLoginError(e));
+                VoidAuthUtils.runOnUiThread(() -> loginListener.onLoginError(e));
             } finally {
                 ProgressLayout.clearProgress(ProgressLayout.AUTHENTICATE);
             }
@@ -72,7 +72,7 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
     public void createAccount(@NonNull LoginListener loginListener, String authorizationResult) {
         acquireAccountDetails(loginListener, () -> {
             Account account = VoidApplication.getInstance().getAccountRepository().create(this::fillAccount);
-            Tools.runOnUiThread(() -> loginListener.onLoginDone(account));
+            VoidAuthUtils.runOnUiThread(() -> loginListener.onLoginDone(account));
             return null;
         }, authorizationResult, false);
     }
@@ -82,7 +82,7 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
         acquireAccountDetails(loginListener, () -> {
             fillAccount(account);
             account.save();
-            Tools.runOnUiThread(() -> loginListener.onLoginDone(account));
+            VoidAuthUtils.runOnUiThread(() -> loginListener.onLoginDone(account));
             return null;
         }, account.refreshToken, true);
     }
@@ -122,7 +122,7 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
         conn.connect();
         if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
             try (InputStreamReader reader = new InputStreamReader(conn.getInputStream())) {
-                return Tools.GLOBAL_GSON.fromJson(reader, ElyAccountInfo.class);
+                return VoidAuthUtils.GSON.fromJson(reader, ElyAccountInfo.class);
             } finally {
                 conn.disconnect();
             }
@@ -131,7 +131,7 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
     }
 
     private void notifyProgress(LoginListener listener, int step) {
-        Tools.runOnUiThread(() -> listener.onLoginProgress(step));
+        VoidAuthUtils.runOnUiThread(() -> listener.onLoginProgress(step));
         ProgressLayout.setProgress(ProgressLayout.AUTHENTICATE, step * 50);
     }
 

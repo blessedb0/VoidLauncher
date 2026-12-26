@@ -2,7 +2,7 @@ package git.artdeell.voidlauncher.auth.impl;
 
 import android.util.Log;
 
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.auth.VoidAuthUtils;
 import git.artdeell.voidlauncher.auth.model.OAuthTokenResponse;
 import git.artdeell.mojo.utils.PresentableException;
 
@@ -34,12 +34,12 @@ public class CommonLoginUtils {
         }
         if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
             try (InputStreamReader reader = new InputStreamReader(conn.getInputStream())) {
-                return Tools.GLOBAL_GSON.fromJson(reader, OAuthTokenResponse.class);
+                return VoidAuthUtils.GSON.fromJson(reader, OAuthTokenResponse.class);
             } finally {
                 conn.disconnect();
             }
         }else{
-            Log.i("CommonLogin", "Auth fail: "+Tools.read(conn.getErrorStream()));
+            Log.i("CommonLogin", "Auth fail: "+VoidAuthUtils.read(conn.getErrorStream()));
             throw getResponseThrowable(conn);
         }
     }

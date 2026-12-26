@@ -10,7 +10,7 @@ import androidx.annotation.NonNull;
 import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.auth.VoidAuthUtils;
 import git.artdeell.voidlauncher.auth.AuthType;
 import git.artdeell.voidlauncher.auth.BackgroundLogin;
 import git.artdeell.voidlauncher.VoidApplication;
@@ -88,7 +88,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
                 continuation.call();
             }catch (Exception e){
                 Log.e("MicroAuth", "Exception thrown during authentication", e);
-                Tools.runOnUiThread(()->loginListener.onLoginError(e));
+                VoidAuthUtils.runOnUiThread(()->loginListener.onLoginError(e));
             } finally {
                 ProgressLayout.clearProgress(ProgressLayout.AUTHENTICATE);
             }
@@ -110,7 +110,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
     public void createAccount(@NonNull LoginListener loginListener, String code) {
         acquireAccountDetails(loginListener, ()->{
             Account account = VoidApplication.getInstance().getAccountRepository().create(this::fillAccount);
-            Tools.runOnUiThread(() -> loginListener.onLoginDone(account));
+            VoidAuthUtils.runOnUiThread(() -> loginListener.onLoginDone(account));
             return null;
         }, code, false);
     }
@@ -120,7 +120,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
         acquireAccountDetails(loginListener, ()->{
             if(doesOwnGame) fillAccount(account);
             account.save();
-            Tools.runOnUiThread(() -> loginListener.onLoginDone(account));
+            VoidAuthUtils.runOnUiThread(() -> loginListener.onLoginDone(account));
             return null;
         }, account.refreshToken, true);
     }
@@ -163,7 +163,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
             wr.write(req.getBytes(StandardCharsets.UTF_8));
         }
         if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
-            JSONObject jo = new JSONObject(Tools.read(conn.getInputStream()));
+            JSONObject jo = new JSONObject(VoidAuthUtils.read(conn.getInputStream()));
             conn.disconnect();
             Log.i("MicrosoftLogin","Xbl Token = "+jo.getString("Token"));
             return jo.getString("Token");
@@ -197,7 +197,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
         }
 
         if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
-            JSONObject jo = new JSONObject(Tools.read(conn.getInputStream()));
+            JSONObject jo = new JSONObject(VoidAuthUtils.read(conn.getInputStream()));
             String uhs = jo.getJSONObject("DisplayClaims").getJSONArray("xui").getJSONObject(0).getString("uhs");
             String token = jo.getString("Token");
             conn.disconnect();
@@ -205,7 +205,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
             return new String[]{uhs, token};
             //acquireMinecraftToken(uhs,jo.getString("Token"));
         }else if(conn.getResponseCode() == 401) {
-            String responseContents = Tools.read(conn.getErrorStream());
+            String responseContents = VoidAuthUtils.read(conn.getErrorStream());
             JSONObject jo = new JSONObject(responseContents);
             long xerr = jo.optLong("XErr", -1);
             Integer locale_id = XSTS_ERRORS.get(xerr);
@@ -235,7 +235,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
 
         if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
             expiresAt = System.currentTimeMillis() + 86400000;
-            JSONObject jo = new JSONObject(Tools.read(conn.getInputStream()));
+            JSONObject jo = new JSONObject(VoidAuthUtils.read(conn.getInputStream()));
             conn.disconnect();
             Log.i("MicrosoftLogin","MC token: "+jo.getString("access_token"));
             mcToken = jo.getString("access_token");
@@ -270,7 +270,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
         conn.connect();
 
         if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
-            String s= Tools.read(conn.getInputStream());
+            String s= VoidAuthUtils.read(conn.getInputStream());
             conn.disconnect();
             Log.i("MicrosoftLogin","profile:" + s);
             JSONObject jsonObject = new JSONObject(s);
@@ -294,7 +294,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
 
     /** Wrapper to ease notifying the listener */
     private void notifyProgress(LoginListener listener, int step){
-        Tools.runOnUiThread(() -> listener.onLoginProgress(step));
+        VoidAuthUtils.runOnUiThread(() -> listener.onLoginProgress(step));
         ProgressLayout.setProgress(ProgressLayout.AUTHENTICATE, step*20);
     }
 
