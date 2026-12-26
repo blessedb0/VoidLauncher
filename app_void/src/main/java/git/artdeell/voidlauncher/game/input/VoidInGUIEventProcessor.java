@@ -1,6 +1,6 @@
 package git.artdeell.voidlauncher.game.input;
 
-import git.artdeell.mojo.game.GameView;
+import git.artdeell.voidlauncher.game.ui.VoidGameView;
 
 import android.view.MotionEvent;
 import android.view.View;
@@ -22,7 +22,7 @@ public class VoidInGUIEventProcessor extends VoidTouchEventProcessor {
     private float mStartX, mStartY;
     private final Scroller mScroller = new Scroller(FINGER_SCROLL_THRESHOLD);
 
-    public VoidInGUIEventProcessor(GameView hostView) {
+    public VoidInGUIEventProcessor(VoidGameView hostView) {
         super(hostView);
         mSingleTapDetector = new TapDetector(1, TapDetector.DETECTION_METHOD_BOTH);
     }

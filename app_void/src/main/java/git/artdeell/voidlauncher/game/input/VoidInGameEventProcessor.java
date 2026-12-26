@@ -1,6 +1,6 @@
 package git.artdeell.voidlauncher.game.input;
 
-import git.artdeell.mojo.game.GameView;
+import git.artdeell.voidlauncher.game.ui.VoidGameView;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -17,7 +17,7 @@ public class VoidInGameEventProcessor extends VoidTouchEventProcessor {
     private final LeftClickGesture mLeftClickGesture = new LeftClickGesture(mGestureHandler);
     private final RightClickGesture mRightClickGesture = new RightClickGesture(mGestureHandler);
 
-    public VoidInGameEventProcessor(GameView hostView, double sensitivity) {
+    public VoidInGameEventProcessor(VoidGameView hostView, double sensitivity) {
         super(hostView);
         mSensitivity = sensitivity;
     }

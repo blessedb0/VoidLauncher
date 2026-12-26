@@ -9,8 +9,8 @@ import android.view.Surface;
 import android.view.View;
 
 import git.artdeell.mojo.awt.AWTBridge;
-import git.artdeell.mojo.game.GameView;
-import git.artdeell.mojo.game.GameActivity;
+import git.artdeell.voidlauncher.game.ui.VoidGameView;
+import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.gamepad.DefaultDataProvider;
 import git.artdeell.mojo.input.gamepad.Gamepad;
@@ -52,7 +52,7 @@ public class Platform {
     private static PlatformGamepad mPlatformGamepad = null;
     private static PlatformCursor mPlatformCursor = null;
     private static AndroidClipboard mClipboard;
-    private static GameView mHostView;
+    private static VoidGameView mHostView;
     private static RemapperManager mInputManager;
 
     /**
@@ -61,7 +61,7 @@ public class Platform {
      * @param activity an activity to bind to
      * @param view a host view used for input handling
      */
-    public static void initialize(Activity activity, GameView view) {
+    public static void initialize(Activity activity, VoidGameView view) {
         Platform.mHostView = view;
         Platform.mInputManager = createRemapperManager(view);
         mClipboard = new AndroidClipboard(activity.getApplicationContext());
@@ -90,7 +90,7 @@ public class Platform {
         // We probably already initialized at this point. Don't try to initialize again
         Platform.setPlatformLibrary(impl);
         Log.i("Platform", "Init backend : " + impl.backendName());
-        ContextExecutor.executeActivity(activity -> ((GameActivity) activity).hideLoadingScreen());
+        ContextExecutor.executeActivity(activity -> ((VoidGameActivity) activity).hideLoadingScreen());
         resetCursorPosition();
     }
 
@@ -202,16 +202,16 @@ public class Platform {
      * Clamp cursor position on the screen. Prevents the cursor from moving outside the game window
      */
     public static void clampCursorPosition() {
-        cursorX = Math.clamp(cursorX, 0, GameView.getWindowWidth());
-        cursorY = Math.clamp(cursorY, 0f, GameView.getWindowHeight());
+        cursorX = Math.clamp(cursorX, 0, VoidGameView.getWindowWidth());
+        cursorY = Math.clamp(cursorY, 0f, VoidGameView.getWindowHeight());
     }
 
     /**
      * Reset current cursor position and set it to the center of a window
      */
     public static void resetCursorPosition() {
-        cursorX = (double) GameView.getWindowWidth() / 2;
-        cursorY = (double) GameView.getWindowHeight() / 2;
+        cursorX = (double) VoidGameView.getWindowWidth() / 2;
+        cursorY = (double) VoidGameView.getWindowHeight() / 2;
     }
 
 

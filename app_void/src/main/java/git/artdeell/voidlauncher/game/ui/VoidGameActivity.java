@@ -1,7 +1,7 @@
 package git.artdeell.voidlauncher.game.ui;
 
 import git.artdeell.voidlauncher.game.ui.VoidGameCursorView;
-import git.artdeell.mojo.game.GameView;
+import git.artdeell.voidlauncher.game.ui.VoidGameView;
 
 
 import static git.artdeell.mojo.Tools.dialogForceClose;
@@ -92,7 +92,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     public static final String INTENT_LAUNCH_CLASSPATH = "intent_classpath";
 
     public static TouchCharInput touchCharInput;
-    private GameView launcherGLView;
+    private VoidGameView launcherGLView;
     private static WeakReference<VoidGameCursorView> weakCursor;
     private LoggerView loggerView;
     private DrawerLayout drawerLayout;

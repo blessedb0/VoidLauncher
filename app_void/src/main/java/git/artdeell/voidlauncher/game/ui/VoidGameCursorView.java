@@ -1,6 +1,6 @@
 package git.artdeell.voidlauncher.game.ui;
 
-import git.artdeell.mojo.game.GameView;
+import git.artdeell.voidlauncher.game.ui.VoidGameView;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -50,8 +50,8 @@ public class VoidGameCursorView extends View implements PlatformCursorImplemento
     protected void onDraw(@NonNull Canvas canvas) {
         if (noDraw) return;
         // Scale coordinates back to the full unresized screen size
-        int dx = (int) (Platform.cursorX * ((GameView)getParent()).getCursorRatioX());
-        int dy = (int) (Platform.cursorY * ((GameView)getParent()).getCursorRatioY());
+        int dx = (int) (Platform.cursorX * ((VoidGameView)getParent()).getCursorRatioX());
+        int dy = (int) (Platform.cursorY * ((VoidGameView)getParent()).getCursorRatioY());
         canvas.translate(dx, dy);
         PlatformCursor cursor = Platform.getCursor();
         canvas.scale(mouseScale, mouseScale);

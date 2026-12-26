@@ -1,6 +1,6 @@
 package git.artdeell.voidlauncher.game.input;
 
-import git.artdeell.mojo.game.GameView;
+import git.artdeell.voidlauncher.game.ui.VoidGameView;
 
 import android.view.MotionEvent;
 
@@ -12,8 +12,8 @@ import git.artdeell.mojo.prefs.LauncherPreferences;
 
 public abstract class VoidTouchEventProcessor {
     protected final PointerTracker mTracker = new PointerTracker();
-    private final GameView mHostView;
-    public VoidTouchEventProcessor(GameView hostView) {
+    private final VoidGameView mHostView;
+    public VoidTouchEventProcessor(VoidGameView hostView) {
         mHostView = hostView;
     }
 
