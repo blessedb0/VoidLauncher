@@ -20,7 +20,7 @@ import git.artdeell.voidruntime.VoidRuntimeBridge;
 /**
  * Base GLES RenderSpec. Represents a desktop OpenGL wrapper running on-top of {@link GLESProvider}
  */
-public abstract class VoidGLESRenderSpec implements VoidRenderSpec {
+public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.renderer.RenderSpec {
     private boolean nsBypass = false;
     protected abstract int glesVersion();
     public void setupEnvironment(Context context, Map<String, String> envMap) {

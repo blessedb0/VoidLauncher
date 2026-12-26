@@ -25,7 +25,7 @@ import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
-import git.artdeell.voidlauncher.game.renderer.spec.VoidRenderSpec;
+import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.utils.DateUtils;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.GpuUtils;
@@ -139,7 +139,7 @@ public final class VoidGameRunner {
 
     // Autoswitch to provided renderer if supported, otherwise - crash with resId dialog message
     private static void switchRendererIfSupported(boolean support,
-                                                  VoidRenderSpec renderer,
+                                                  RenderSpec renderer,
                                                   VoidGameRenderer gameRenderer,
                                                   Instance instance,
                                                   AppCompatActivity activity,
@@ -199,7 +199,7 @@ public final class VoidGameRunner {
         versionInfo.libraries = null;
         versionInfo.downloads = null;
 
-        VoidRenderSpec renderer = gameRenderer.getCurrentRenderer();
+        RenderSpec renderer = gameRenderer.getCurrentRenderer();
 
         if(!versionInfo.disableRendererChecks) {
             // Switch renderer to GL4ES when running a compat context version on LTW
@@ -208,7 +208,7 @@ public final class VoidGameRunner {
             }
 
             boolean isGl4es = renderer instanceof VoidGLESRenderSpec.GL4ESRenderSpec;
-            VoidRenderSpec ltw = VoidGameRenderer.getKnownRenderer(Renderers.LTW_RENDERER);
+            RenderSpec ltw = VoidGameRenderer.getKnownRenderer(Renderers.LTW_RENDERER);
             boolean ltwSupported = ltw != null && ltw.compatibleDevice(activity);
             // Block Sodium from running with GL4ES on 1.17+
             if(!isCompatContext(versionInfo) && isGl4es && modCapabilities.hasSodium) {

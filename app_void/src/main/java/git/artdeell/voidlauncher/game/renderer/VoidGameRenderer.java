@@ -1,6 +1,6 @@
 package git.artdeell.voidlauncher.game.renderer;
 
-import git.artdeell.voidlauncher.game.renderer.spec.VoidRenderSpec;
+import git.artdeell.mojo.game.renderer.RenderSpec;
 
 import static git.artdeell.mojo.game.renderer.def.Renderers.FREEDRENO_RENDERER;
 import static git.artdeell.mojo.game.renderer.def.Renderers.GL4ES_RENDERER;
@@ -32,8 +32,8 @@ import git.artdeell.voidruntime.VoidRuntimeBridge;
 /*
  How to add an extra renderer (guide 2026 mediafire works):
 
- 1. Create VoidRenderSpec for that renderer
- 2. Add all requires locale strings and wire them up inside your freshly cooked VoidRenderSpec
+ 1. Create RenderSpec for that renderer
+ 2. Add all requires locale strings and wire them up inside your freshly cooked RenderSpec
  3. Add the renderer tag onto the getKnownRenderer() mapping
  4. (Optional): Add the renderer tag into constant list in Renderers class
  5. Add the renderer tag onto the list of renderers to check for the compatibility (see RendererCache)
@@ -48,7 +48,7 @@ import git.artdeell.voidruntime.VoidRuntimeBridge;
 public class VoidGameRenderer {
     private final static String TAG = "Renderer";
     private final static String FALLBACK_RENDERER = GL4ES_RENDERER;
-    private VoidRenderSpec currentRenderer;
+    private RenderSpec currentRenderer;
     private Map<String, String> environment = new HashMap<>();
 
     public VoidGameRenderer(String currentRenderer) {
@@ -60,12 +60,12 @@ public class VoidGameRenderer {
     }
 
     /**
-     * Map renderer string to a known VoidRenderSpec
+     * Map renderer string to a known RenderSpec
      *
      * @param renderer renderer string
-     * @return VoidRenderSpec instance if found, null otherwise
+     * @return RenderSpec instance if found, null otherwise
      */
-    public static VoidRenderSpec getKnownRenderer(String renderer) {
+    public static RenderSpec getKnownRenderer(String renderer) {
         switch (renderer) {
             // For compatibility
             case "opengles2_4":
@@ -121,7 +121,7 @@ public class VoidGameRenderer {
      *
      * @return renderer
      */
-    public VoidRenderSpec getCurrentRenderer() {
+    public RenderSpec getCurrentRenderer() {
         return currentRenderer;
     }
 
@@ -130,7 +130,7 @@ public class VoidGameRenderer {
      *
      * @param spec renderer
      */
-    public void setCurrentRenderer(VoidRenderSpec spec) {
+    public void setCurrentRenderer(RenderSpec spec) {
         Log.i(TAG, "Replacing default renderer with the new: " + spec.name());
         currentRenderer = spec;
     }
@@ -142,7 +142,7 @@ public class VoidGameRenderer {
      * @throws IllegalArgumentException if incorrect renderer string is given
      */
     public void setCurrentRenderer(String renderer) throws IllegalArgumentException {
-        VoidRenderSpec spec = getKnownRenderer(renderer);
+        RenderSpec spec = getKnownRenderer(renderer);
         if(spec == null) throw new IllegalArgumentException("Invalid renderer string" + renderer + "!");
         this.setCurrentRenderer(spec);
     }

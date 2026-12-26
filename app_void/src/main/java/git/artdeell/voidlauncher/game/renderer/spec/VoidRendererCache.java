@@ -43,7 +43,7 @@ public class VoidRendererCache {
         ArrayList<String> rendererIds = new ArrayList<>(renderers.length);
         ArrayList<String> rendererNames = new ArrayList<>(rendererIds);
         for (String renderer : renderers) {
-            VoidRenderSpec r = VoidGameRenderer.getKnownRenderer(renderer);
+            git.artdeell.mojo.game.renderer.RenderSpec r = VoidGameRenderer.getKnownRenderer(renderer);
             assert r != null;
             if (!r.compatibleDevice(context)) continue;
             rendererIds.add(renderer);
