@@ -1,16 +1,6 @@
 package git.artdeell.mojo.game.render;
 
-import android.content.Context;
-import android.view.Surface;
-import android.view.View;
-
-public interface SurfaceProvider{
-    View create(Context context, SurfaceCallback callback);
-    void updateSize();
-
-    interface SurfaceCallback {
-        void onSurfaceAvailable(Surface surface);
-        void onSurfaceResized();
-        void onSurfaceDestroyed();
-    }
+/** Compatibility interface backed by the VOID surface lifecycle contract. */
+@Deprecated
+public interface SurfaceProvider extends git.artdeell.voidlauncher.game.render.VoidSurfaceProvider {
 }

@@ -1,7 +1,8 @@
 package git.artdeell.mojo.game.render;
 
-/** Compatibility provider retained for callers using the former package. */
+/** Compatibility implementation; the surface provider is maintained by VOID. */
 @Deprecated
 public class TextureViewSurfaceProvider
-        extends git.artdeell.voidlauncher.game.render.VoidTextureViewSurfaceProvider {
+        extends git.artdeell.voidlauncher.game.render.VoidTextureViewSurfaceProvider
+        implements SurfaceProvider {
 }

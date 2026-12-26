@@ -1,12 +1,11 @@
 package git.artdeell.voidlauncher.game.render;
 
-import git.artdeell.mojo.game.render.SurfaceProvider;
-
 import android.content.Context;
 import android.view.Surface;
 import android.view.View;
 
-public interface VoidSurfaceProvider extends SurfaceProvider {
+/** VOID-owned Android surface lifecycle contract. */
+public interface VoidSurfaceProvider {
     View create(Context context, SurfaceCallback callback);
     void updateSize();
 
