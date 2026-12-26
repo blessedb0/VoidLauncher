@@ -1,6 +1,6 @@
 package git.artdeell.voidlauncher.game.ui;
 
-import git.artdeell.mojo.game.GameCursorView;
+import git.artdeell.voidlauncher.game.ui.VoidGameCursorView;
 import git.artdeell.mojo.game.GameView;
 
 
@@ -93,7 +93,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
     public static TouchCharInput touchCharInput;
     private GameView launcherGLView;
-    private static WeakReference<GameCursorView> weakCursor;
+    private static WeakReference<VoidGameCursorView> weakCursor;
     private LoggerView loggerView;
     private DrawerLayout drawerLayout;
     private ListView navDrawer;
@@ -476,7 +476,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     public static void toggleMouse(Context ctx) {
         // Avoid going through the JNI each time.
         if (Platform.isGrabbing()) return;
-        GameCursorView cursorView = Tools.getWeakReference(weakCursor);
+        VoidGameCursorView cursorView = Tools.getWeakReference(weakCursor);
         if(cursorView == null) return;
         int toastString = 0;
         switch (cursorView.getVisibility()) {

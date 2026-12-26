@@ -24,6 +24,7 @@ import android.widget.FrameLayout;
 import androidx.annotation.RequiresApi;
 
 import git.artdeell.mojo.CallbackBridge;
+import git.artdeell.voidlauncher.game.ui.VoidGameCursorView;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.ControlLayout;
 import git.artdeell.mojo.input.gamepad.Gamepad;
@@ -33,8 +34,8 @@ import git.artdeell.mojo.game.platform.Platform;
 
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.voidlauncher.game.render.VoidSurfaceProvider;
-import git.artdeell.voidlauncher.game.render.VoidVoidSurfaceViewSurfaceProvider;
-import git.artdeell.voidlauncher.game.render.VoidVoidTextureViewSurfaceProvider;
+import git.artdeell.voidlauncher.game.render.VoidSurfaceViewSurfaceProvider;
+import git.artdeell.voidlauncher.game.render.VoidTextureViewSurfaceProvider;
 import git.artdeell.mojo.utils.MCOptionUtils;
 
 import git.artdeell.mojo.R;
@@ -57,7 +58,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, VoidS
     final Object mSurfaceReadyListenerLock = new Object();
     /* View holding the surface, either a SurfaceView or a TextureView */
     View mSurface;
-    GameCursorView mCursorView;
+    VoidGameCursorView mCursorView;
 
     private final InGameEventProcessor mIngameProcessor = new InGameEventProcessor(this, mSensitivityFactor);
     private final InGUIEventProcessor mInGUIProcessor = new InGUIEventProcessor(this);
@@ -71,7 +72,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, VoidS
         return mSurface;
     }
 
-    public GameCursorView getCursorView() {
+    public VoidGameCursorView getCursorView() {
         return mCursorView;
     }
 

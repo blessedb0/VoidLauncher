@@ -29,7 +29,7 @@
 				android:descendantFocusability="blocksDescendants"
                 tools:ignore="UnusedAttribute">
 
-				<git.artdeell.mojo.game.GameCursorView
+				<git.artdeell.voidlauncher.game.ui.VoidGameCursorView
 					android:layout_height="match_parent"
 					android:layout_width="match_parent"
 					android:orientation="vertical"
