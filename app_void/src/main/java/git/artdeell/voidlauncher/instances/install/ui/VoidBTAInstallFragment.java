@@ -8,7 +8,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.modding.bta.BTADownloadTask;
 import git.artdeell.mojo.modding.bta.BTAUtils;
 import git.artdeell.mojo.modding.bta.BTAVersionListAdapter;
-import git.artdeell.mojo.modding.ModloaderListenerProxy;
+import git.artdeell.voidlauncher.instances.install.VoidModloaderListenerProxy;
 
 import java.io.File;
 import java.io.IOException;
@@ -41,7 +41,7 @@ public class VoidBTAInstallFragment extends VoidModVersionListFragment<BTAUtils.
     }
 
     @Override
-    public Runnable createDownloadTask(Object selectedVersion, ModloaderListenerProxy listenerProxy) {
+    public Runnable createDownloadTask(Object selectedVersion, VoidModloaderListenerProxy listenerProxy) {
         return new BTADownloadTask(listenerProxy, (BTAUtils.BTAVersion) selectedVersion);
     }
 

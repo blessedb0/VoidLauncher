@@ -1,9 +1,7 @@
 package git.artdeell.mojo.modding;
 
-import java.io.File;
-
-public interface ModloaderDownloadListener {
-    void onDownloadFinished(File downloadedFile);
-    void onDataNotAvailable();
-    void onDownloadError(Exception e);
+/** Compatibility listener contract backed by the VOID-owned interface. */
+@Deprecated
+public interface ModloaderDownloadListener
+        extends git.artdeell.voidlauncher.instances.install.VoidModloaderDownloadListener {
 }

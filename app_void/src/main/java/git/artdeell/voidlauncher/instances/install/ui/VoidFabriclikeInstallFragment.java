@@ -22,12 +22,12 @@ import com.kdt.mcgui.ProgressLayout;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.extra.ExtraCore;
 
 import git.artdeell.mojo.modding.fabric.FabriclikeUtils;
 import git.artdeell.mojo.modding.fabric.FabricVersion;
-import git.artdeell.mojo.modding.ModloaderDownloadListener;
-import git.artdeell.mojo.modding.ModloaderListenerProxy;
+import git.artdeell.voidlauncher.instances.install.VoidModloaderDownloadListener;
+import git.artdeell.voidlauncher.instances.install.VoidModloaderListenerProxy;
+import git.artdeell.voidlauncher.instances.install.VoidModloaderTaskRegistry;
 import git.artdeell.mojo.modding.modpacks.SelfReferencingFuture;
 
 import java.io.File;
@@ -35,7 +35,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.concurrent.Future;
 
-public abstract class VoidFabriclikeInstallFragment extends Fragment implements ModloaderDownloadListener, CompoundButton.OnCheckedChangeListener {
+public abstract class VoidFabriclikeInstallFragment extends Fragment implements VoidModloaderDownloadListener, CompoundButton.OnCheckedChangeListener {
     private final FabriclikeUtils mFabriclikeUtils;
     private final String mExtraTag;
     private Spinner mGameVersionSpinner;
@@ -76,7 +76,7 @@ public abstract class VoidFabriclikeInstallFragment extends Fragment implements 
         mOnlyStableCheckbox.setOnCheckedChangeListener(this);
         view.findViewById(R.id.fabric_installer_retry_button).setOnClickListener(this::onClickRetry);
         ((TextView)view.findViewById(R.id.fabric_installer_label_loader_ver)).setText(getString(R.string.fabric_dl_loader_version, mFabriclikeUtils.getName()));
-        ModloaderListenerProxy proxy = getListenerProxy();
+        VoidModloaderListenerProxy proxy = getListenerProxy();
         if(proxy != null) {
             mStartButton.setEnabled(false);
             proxy.attachListener(this);
@@ -88,7 +88,7 @@ public abstract class VoidFabriclikeInstallFragment extends Fragment implements 
     public void onStop() {
         cancelFutureChecked(mGameVersionFuture);
         cancelFutureChecked(mLoaderVersionFuture);
-        ModloaderListenerProxy proxy = getListenerProxy();
+        VoidModloaderListenerProxy proxy = getListenerProxy();
         if(proxy != null) {
             proxy.detachListener();
         }
@@ -97,7 +97,7 @@ public abstract class VoidFabriclikeInstallFragment extends Fragment implements 
 
     private void onClickStart(View v) {
         if(!ProgressLayout.ensureNoOngoingTasks(getContext())) return;
-        ModloaderListenerProxy proxy = new ModloaderListenerProxy();
+        VoidModloaderListenerProxy proxy = new VoidModloaderListenerProxy();
         proxy.attachListener(this);
         setListenerProxy(proxy);
         mStartButton.setEnabled(false);
@@ -113,7 +113,7 @@ public abstract class VoidFabriclikeInstallFragment extends Fragment implements 
             }
             String versionId = mFabriclikeUtils.install(gameVersion, loaderVersion);
             if (versionId == null) {
-                ModloaderListenerProxy proxy = getListenerProxy();
+                VoidModloaderListenerProxy proxy = getListenerProxy();
                 if (proxy != null) proxy.onDataNotAvailable();
                 return;
             }
@@ -122,12 +122,12 @@ public abstract class VoidFabriclikeInstallFragment extends Fragment implements 
                 i.icon = mFabriclikeUtils.getIconName();
                 i.versionId = versionId;
             }, versionId);
-            ModloaderListenerProxy proxy = getListenerProxy();
+            VoidModloaderListenerProxy proxy = getListenerProxy();
             if (proxy != null) proxy.onDownloadFinished(null);
         } catch (Exception e) {
             // Convert unchecked metadata/parser failures into a visible retryable
             // error instead of leaving the install button disabled indefinitely.
-            ModloaderListenerProxy proxy = getListenerProxy();
+            VoidModloaderListenerProxy proxy = getListenerProxy();
             if (proxy != null) proxy.onDownloadError(e);
             else Tools.showErrorRemote(e);
         }
@@ -149,7 +149,7 @@ public abstract class VoidFabriclikeInstallFragment extends Fragment implements 
     @Override
     public void onDownloadFinished(File downloadedFile) {
         Tools.runOnUiThread(()->{
-            ModloaderListenerProxy proxy = getListenerProxy();
+            VoidModloaderListenerProxy proxy = getListenerProxy();
             if (proxy != null) proxy.detachListener();
             setListenerProxy(null);
             if (!isAdded() || getView() == null || mStartButton == null) return;
@@ -168,7 +168,7 @@ public abstract class VoidFabriclikeInstallFragment extends Fragment implements 
     public void onDataNotAvailable() {
         Tools.runOnUiThread(()->{
             Context context = getContext();
-            ModloaderListenerProxy proxy = getListenerProxy();
+            VoidModloaderListenerProxy proxy = getListenerProxy();
             if (proxy != null) proxy.detachListener();
             setListenerProxy(null);
             if (context == null || !isAdded() || getView() == null || mStartButton == null) return;
@@ -183,7 +183,7 @@ public abstract class VoidFabriclikeInstallFragment extends Fragment implements 
     public void onDownloadError(Exception e) {
         Tools.runOnUiThread(()-> {
             Context context = getContext();
-            ModloaderListenerProxy proxy = getListenerProxy();
+            VoidModloaderListenerProxy proxy = getListenerProxy();
             if (proxy != null) proxy.detachListener();
             setListenerProxy(null);
             if (context == null || !isAdded() || getView() == null || mStartButton == null) return;
@@ -329,10 +329,10 @@ public abstract class VoidFabriclikeInstallFragment extends Fragment implements 
         mGameVersionSpinner.setAdapter(createAdapter(mGameVersionArray, mOnlyStableCheckbox.isChecked()));
     }
 
-    private ModloaderListenerProxy getListenerProxy() {
-        return (ModloaderListenerProxy) ExtraCore.getValue(mExtraTag);
+    private VoidModloaderListenerProxy getListenerProxy() {
+        return (VoidModloaderListenerProxy) VoidModloaderTaskRegistry.get(mExtraTag);
     }
-    private void setListenerProxy(ModloaderListenerProxy listenerProxy) {
-        ExtraCore.setValue(mExtraTag, listenerProxy);
+    private void setListenerProxy(VoidModloaderListenerProxy listenerProxy) {
+        VoidModloaderTaskRegistry.set(mExtraTag, listenerProxy);
     }
 }

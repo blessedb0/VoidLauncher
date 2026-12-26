@@ -10,7 +10,7 @@ import git.artdeell.mojo.R;
 
 import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 import git.artdeell.voidlauncher.VoidApplication;
-import git.artdeell.mojo.modding.ModloaderListenerProxy;
+import git.artdeell.voidlauncher.instances.install.VoidModloaderListenerProxy;
 import git.artdeell.mojo.modding.optifine.OptiFineDownloadTask;
 import git.artdeell.mojo.modding.optifine.OptiFineUtils;
 import git.artdeell.mojo.modding.optifine.OptiFineVersionListAdapter;
@@ -42,7 +42,7 @@ public class VoidOptiFineInstallFragment extends VoidModVersionListFragment<Opti
         return new OptiFineVersionListAdapter(versionList, layoutInflater);
     }
 
-    private void createInstance(OptiFineUtils.OptiFineVersion version, ModloaderListenerProxy listenerProxy) {
+    private void createInstance(OptiFineUtils.OptiFineVersion version, VoidModloaderListenerProxy listenerProxy) {
         try {
             ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0);
             new OptiFineDownloadTask(version).prepareForInstall();
@@ -61,7 +61,7 @@ public class VoidOptiFineInstallFragment extends VoidModVersionListFragment<Opti
     }
 
     @Override
-    public Runnable createDownloadTask(Object selectedVersion, ModloaderListenerProxy listenerProxy) {
+    public Runnable createDownloadTask(Object selectedVersion, VoidModloaderListenerProxy listenerProxy) {
         return ()->createInstance((OptiFineUtils.OptiFineVersion) selectedVersion, listenerProxy);
     }
 

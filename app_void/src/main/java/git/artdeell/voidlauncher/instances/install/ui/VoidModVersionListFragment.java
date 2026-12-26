@@ -17,14 +17,14 @@ import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.extra.ExtraCore;
-import git.artdeell.mojo.modding.ModloaderDownloadListener;
-import git.artdeell.mojo.modding.ModloaderListenerProxy;
+import git.artdeell.voidlauncher.instances.install.VoidModloaderDownloadListener;
+import git.artdeell.voidlauncher.instances.install.VoidModloaderListenerProxy;
+import git.artdeell.voidlauncher.instances.install.VoidModloaderTaskRegistry;
 
 import java.io.File;
 import java.io.IOException;
 
-public abstract class VoidModVersionListFragment<T> extends Fragment implements Runnable, View.OnClickListener, ExpandableListView.OnChildClickListener, ModloaderDownloadListener {
+public abstract class VoidModVersionListFragment<T> extends Fragment implements Runnable, View.OnClickListener, ExpandableListView.OnChildClickListener, VoidModloaderDownloadListener {
     private final String mExtraTag;
     private ExpandableListView mExpandableListView;
     private ProgressBar mProgressBar;
@@ -51,7 +51,7 @@ public abstract class VoidModVersionListFragment<T> extends Fragment implements 
         mExpandableListView.setOnChildClickListener(this);
         mRetryView = view.findViewById(R.id.mod_dl_retry_layout);
         view.findViewById(R.id.forge_installer_retry_button).setOnClickListener(this);
-        ModloaderListenerProxy taskProxy = getTaskProxy();
+        VoidModloaderListenerProxy taskProxy = getTaskProxy();
         if(taskProxy != null) {
             mExpandableListView.setEnabled(false);
             taskProxy.attachListener(this);
@@ -61,7 +61,7 @@ public abstract class VoidModVersionListFragment<T> extends Fragment implements 
 
     @Override
     public void onStop() {
-        ModloaderListenerProxy taskProxy = getTaskProxy();
+        VoidModloaderListenerProxy taskProxy = getTaskProxy();
         if(taskProxy != null) taskProxy.detachListener();
         super.onStop();
     }
@@ -100,7 +100,7 @@ public abstract class VoidModVersionListFragment<T> extends Fragment implements 
     public boolean onChildClick(ExpandableListView expandableListView, View view, int i, int i1, long l) {
         if(!ProgressLayout.ensureNoOngoingTasks(getContext())) return true;
         Object forgeVersion = expandableListView.getExpandableListAdapter().getChild(i, i1);
-        ModloaderListenerProxy taskProxy = new ModloaderListenerProxy();
+        VoidModloaderListenerProxy taskProxy = new VoidModloaderListenerProxy();
         Runnable downloadTask = createDownloadTask(forgeVersion, taskProxy);
         setTaskProxy(taskProxy);
         taskProxy.attachListener(this);
@@ -146,12 +146,12 @@ public abstract class VoidModVersionListFragment<T> extends Fragment implements 
         });
     }
 
-    private void setTaskProxy(ModloaderListenerProxy proxy) {
-        ExtraCore.setValue(mExtraTag, proxy);
+    private void setTaskProxy(VoidModloaderListenerProxy proxy) {
+        VoidModloaderTaskRegistry.set(mExtraTag, proxy);
     }
 
-    private ModloaderListenerProxy getTaskProxy() {
-        return (ModloaderListenerProxy) ExtraCore.getValue(mExtraTag);
+    private VoidModloaderListenerProxy getTaskProxy() {
+        return (VoidModloaderListenerProxy) VoidModloaderTaskRegistry.get(mExtraTag);
     }
 
     public abstract int getTitleText();
@@ -160,6 +160,6 @@ public abstract class VoidModVersionListFragment<T> extends Fragment implements 
     public abstract T loadVersionList() throws IOException;
 
     public abstract ExpandableListAdapter createAdapter(T versionList, LayoutInflater layoutInflater);
-    public abstract Runnable createDownloadTask(Object selectedVersion, ModloaderListenerProxy listenerProxy);
+    public abstract Runnable createDownloadTask(Object selectedVersion, VoidModloaderListenerProxy listenerProxy);
     public abstract void onDownloadFinished(Context context, File downloadedFile);
 }

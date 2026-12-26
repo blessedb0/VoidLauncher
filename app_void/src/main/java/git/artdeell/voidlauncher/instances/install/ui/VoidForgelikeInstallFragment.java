@@ -10,7 +10,7 @@ import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.modding.forge.ForgelikeUtils;
 import git.artdeell.mojo.modding.forge.ForgelikeVersionListAdapter;
-import git.artdeell.mojo.modding.ModloaderListenerProxy;
+import git.artdeell.voidlauncher.instances.install.VoidModloaderListenerProxy;
 
 import java.io.File;
 import java.io.IOException;
@@ -29,7 +29,7 @@ public abstract class VoidForgelikeInstallFragment extends VoidModVersionListFra
     }
 
     @Override
-    public Runnable createDownloadTask(Object selectedVersion, ModloaderListenerProxy listenerProxy) {
+    public Runnable createDownloadTask(Object selectedVersion, VoidModloaderListenerProxy listenerProxy) {
         return ()->createInstance((String) selectedVersion, listenerProxy);
     }
 
@@ -42,7 +42,7 @@ public abstract class VoidForgelikeInstallFragment extends VoidModVersionListFra
     public void onDownloadFinished(Context context, File downloadedFile) {
     }
 
-    private void createInstance(String selectedVersion, ModloaderListenerProxy listenerProxy) {
+    private void createInstance(String selectedVersion, VoidModloaderListenerProxy listenerProxy) {
         try {
             ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0);
             VoidInstanceInstaller instanceInstaller = mUtils.createInstaller(selectedVersion);
