@@ -32,9 +32,9 @@ import git.artdeell.mojo.game.platform.input.PlatformGrabListener;
 import git.artdeell.mojo.game.platform.Platform;
 
 import git.artdeell.mojo.prefs.LauncherPreferences;
-import git.artdeell.mojo.game.render.SurfaceProvider;
-import git.artdeell.mojo.game.render.SurfaceViewSurfaceProvider;
-import git.artdeell.mojo.game.render.TextureViewSurfaceProvider;
+import git.artdeell.voidlauncher.game.render.VoidSurfaceProvider;
+import git.artdeell.voidlauncher.game.render.VoidVoidSurfaceViewSurfaceProvider;
+import git.artdeell.voidlauncher.game.render.VoidVoidTextureViewSurfaceProvider;
 import git.artdeell.mojo.utils.MCOptionUtils;
 
 import git.artdeell.mojo.R;
@@ -45,12 +45,12 @@ import static git.artdeell.mojo.game.platform.Platform.PLATFORM;
 /**
  * Class dealing with showing minecraft surface and taking inputs to dispatch them to minecraft
  */
-public class GameView extends FrameLayout implements PlatformGrabListener, SurfaceProvider.SurfaceCallback {
+public class GameView extends FrameLayout implements PlatformGrabListener, VoidSurfaceProvider.SurfaceCallback {
 
     /* Sensitivity, adjusted according to screen size */
     private final double mSensitivityFactor = (1.4 * (1080f/ Tools.getDisplayMetrics((Activity) getContext()).heightPixels));
 
-    private final SurfaceProvider mSurfaceProvider = LauncherPreferences.PREF_USE_ALTERNATE_SURFACE ? new SurfaceViewSurfaceProvider() : new TextureViewSurfaceProvider();
+    private final VoidSurfaceProvider mSurfaceProvider = LauncherPreferences.PREF_USE_ALTERNATE_SURFACE ? new VoidSurfaceViewSurfaceProvider() : new VoidTextureViewSurfaceProvider();
     private boolean mRefreshOnly = true;
     /* Surface ready listener, used by the activity to launch minecraft */
     SurfaceReadyListener mSurfaceReadyListener = null;
@@ -389,7 +389,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
     public double getCursorRatioY() {
         return cursorRatioY;
     }
-    public SurfaceProvider getSurfaceProvider() {
+    public VoidSurfaceProvider getSurfaceProvider() {
         return mSurfaceProvider;
     }
 }
