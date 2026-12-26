@@ -159,3 +159,10 @@ A follow-up source trace confirmed how the candidate's arm64 Turnip library is s
 - Therefore the candidate AAR's arm64 `libvulkan_freedreno.so` is in the expected built-in location for the existing Adreno/Zink path. If the user prefers the system Vulkan driver, the custom Turnip library is intentionally not selected.
 
 This establishes a source-level loading path, not runtime proof. The next device test must confirm the AAR's JNI libraries are extracted into the expected native library directory, the built-in driver is selected, the custom Vulkan loader resolves Turnip and its namespace dependencies, EGL initializes Zink, and Minecraft renders. The legacy `FreedrenoRenderSpec` remains incompatible because it sets Gallium's `kgsl` override rather than Zink.
+
+
+## Launcher APK integration candidate workflow
+
+A separate CI path now exists to test the VOID-built Mesa AAR through the launcher's actual Gradle packaging flow without changing production dependencies. It verifies the AAR checksum/source pin, builds a `noruntimeDebug` candidate APK and audits all Mesa ELF entries inside that APK for all four ABIs, SONAMEs, dependencies and 16 KiB alignment. See `.github/workflows/mesa-integration-candidate.yml` and `docs/team/patches/mesa/tools/audit_mesa_apk.py`.
+
+This workflow is an integration packaging gate only. It does not validate GPU initialization or replace the required physical-device test.

@@ -360,3 +360,17 @@ Evidence:
 - DT_NEEDED entries are limited to Android platform libraries and the AAR's internal `libgallium_dri.so` dependency. Mesa and libdrm license notices are present in the license archive.
 
 The source-build and packaging pipeline is now demonstrated end-to-end. The production decision is unchanged: runtime validation has not been performed, and no APK/Gradle/renderer integration was made. The next gate is to validate the AAR through the launcher's existing Zink and custom Turnip loader path on an actual supported Android device, then verify Minecraft startup and rendering before considering any production switch.
+
+
+## Next integration gate: package Mesa inside the launcher APK
+
+A dedicated candidate-only workflow now exercises the real Gradle dependency path without changing production:
+1. Download a selected VOID Mesa candidate Actions artifact by workflow run ID.
+2. Verify the AAR SHA-256 and pinned upstream Mesa source revision.
+3. Add the AAR to the ephemeral CI copy of `app_void/libs`.
+4. Run the `noruntimeDebug` Java unit-test task and build the launcher APK.
+5. Audit that the resulting APK contains the correct Mesa ELF files for all ABIs, preserving SONAMEs, dependencies and 16 KiB LOAD alignment.
+
+Default candidate: run `51906207881`, AAR SHA-256 `67b4dcd601fb88adfe353100cf248cf36aecc51b236a37ab096e3a58eb9d299d`.
+
+This workflow produces a test APK only. It leaves `.github/workflows/android.yml`, production dependency resolution and renderer defaults unchanged. Passing this gate will establish APK packaging compatibility, not device runtime compatibility.

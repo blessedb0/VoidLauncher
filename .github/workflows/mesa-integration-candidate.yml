@@ -1,6 +1,12 @@
 name: VOID Mesa — launcher integration candidate
 
 on:
+  push:
+    branches:
+      - void-launcher
+    paths:
+      - ".github/workflows/mesa-integration-candidate.yml"
+      - "docs/team/patches/mesa/tools/audit_mesa_apk.py"
   workflow_dispatch:
     inputs:
       mesa_run_id:

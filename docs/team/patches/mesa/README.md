@@ -183,3 +183,12 @@ This is not a production replacement yet. The AAR has not been loaded by the And
 A source trace of `GameActivity`, `GameRenderer`, `MesaRenderSpec`, `DriverManager` and `BuiltinDriver` confirms the intended arm64 path: by default, `GameActivity` configures the built-in Vulkan driver; `BuiltinDriver` selects `libvulkan_freedreno.so` when the device is Adreno and the library exists in `Tools.NATIVE_LIB_DIR`; then the Zink renderer preloads Vulkan before loading Mesa EGL. The preference to use the system Vulkan driver defaults to false. This aligns with the candidate AAR's arm64 library placement.
 
 This is source-level compatibility evidence only. Device validation must still prove the AAR extraction path, Adreno driver selection, custom Vulkan namespace loading, EGL/Zink initialization, and Minecraft rendering. The direct Gallium Freedreno renderer remains excluded from this official Zink + Turnip candidate.
+
+
+## Launcher APK integration candidate
+
+A separate, manually selectable candidate workflow has been added at `.github/workflows/mesa-integration-candidate.yml`. It does not modify the production Android workflow or download the Mojo-hosted Mesa artifact. It retrieves a specific successful VOID Mesa build artifact, verifies the AAR SHA-256 and upstream source revision, injects that AAR only into the CI workspace, builds the `noruntimeDebug` launcher APK, and audits the Mesa libraries as packaged in the APK.
+
+The workflow defaults to Mesa candidate run `51906207881` and AAR SHA-256 `67b4dcd601fb88adfe353100cf248cf36aecc51b236a37ab096e3a58eb9d299d`. It publishes a separate integration-candidate APK and audit report. This is intentionally not a release and does not replace the production AAR.
+
+The APK audit checks all four ABI payloads, ELF machine and SONAME, no RPATH/RUNPATH, 16 KiB LOAD alignment, expected internal/platform dependencies, and the arm64-only Turnip placement. It remains a static package audit; it does not claim to initialize EGL, Vulkan, Zink, Turnip or Minecraft.
