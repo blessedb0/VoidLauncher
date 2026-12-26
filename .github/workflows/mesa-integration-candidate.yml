@@ -1,0 +1,97 @@
+name: VOID Mesa — launcher integration candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      mesa_run_id:
+        description: "Successful VOID Mesa candidate workflow run ID"
+        required: true
+        default: "51906207881"
+        type: string
+      mesa_aar_sha256:
+        description: "Expected SHA-256 of the AAR from that run"
+        required: true
+        default: "67b4dcd601fb88adfe353100cf248cf36aecc51b236a37ab096e3a58eb9d299d"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: void-mesa-launcher-integration-candidate
+  cancel-in-progress: true
+
+jobs:
+  build-candidate-apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout VOID
+        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@e9fbacdec3bb3b6036605a3e6f7995d66773a8c6 # v3
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4.4.3
+        with:
+          gradle-version: "8.14.5"
+
+      - name: Install ELF inspection tools
+        run: sudo apt-get update && sudo apt-get install -y binutils
+
+      - name: Download pinned VOID Mesa candidate artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESA_RUN_ID: ${{ inputs.mesa_run_id }}
+          EXPECTED_AAR_SHA256: ${{ inputs.mesa_aar_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$MESA_RUN_ID" =~ ^[0-9]+$ ]] || { echo "Invalid workflow run ID" >&2; exit 2; }
+          [[ "$EXPECTED_AAR_SHA256" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "Invalid AAR SHA-256" >&2; exit 2; }
+          gh run download "$MESA_RUN_ID" --repo "$GITHUB_REPOSITORY" \\
+            --name void-mesa-upstream-26.3.2-candidate --dir "$RUNNER_TEMP/mesa-artifact"
+          AAR="$RUNNER_TEMP/mesa-artifact/void-mesa-upstream-26.3.2.aar"
+          test -f "$AAR"
+          printf '%s  %s\\n' "$EXPECTED_AAR_SHA256" "$AAR" | sha256sum --check -
+          mkdir -p app_void/libs
+          if compgen -G 'app_void/libs/*mesa*.aar' > /dev/null; then
+            echo "Refusing to mix the candidate with another local Mesa AAR" >&2
+            exit 3
+          fi
+          cp "$AAR" app_void/libs/void-mesa-upstream-26.3.2.aar
+          echo "Candidate AAR SHA-256 verified: $EXPECTED_AAR_SHA256"
+
+      - name: Run VOID Java unit tests
+        run: gradle :app_void:testNoruntimeDebugUnitTest
+
+      - name: Build launcher APK with VOID Mesa candidate
+        run: |
+          set -euo pipefail
+          gradle :app_void:assembleNoruntimeDebug
+          mkdir -p out
+          cp app_void/build/outputs/apk/noruntime/debug/app_void-noruntime-debug.apk out/void-mesa-integration-candidate.apk
+
+      - name: Audit candidate AAR inside launcher APK
+        run: |
+          python3 docs/team/patches/mesa/tools/audit_mesa_apk.py \\
+            --aar app_void/libs/void-mesa-upstream-26.3.2.aar \\
+            --apk out/void-mesa-integration-candidate.apk \\
+            --output out/void-mesa-integration-candidate.audit.json
+
+      - name: Upload integration candidate APK and audit
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: void-mesa-launcher-integration-candidate
+          path: |
+            out/void-mesa-integration-candidate.apk
+            out/void-mesa-integration-candidate.audit.json
+          if-no-files-found: error
+          retention-days: 30
