@@ -62,11 +62,10 @@ jobs:
           set -euo pipefail
           [[ "$MESA_RUN_ID" =~ ^[0-9]+$ ]] || { echo "Invalid workflow run ID" >&2; exit 2; }
           [[ "$EXPECTED_AAR_SHA256" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "Invalid AAR SHA-256" >&2; exit 2; }
-          gh run download "$MESA_RUN_ID" --repo "$GITHUB_REPOSITORY" \\
-            --name void-mesa-upstream-26.3.2-candidate --dir "$RUNNER_TEMP/mesa-artifact"
+          gh run download "$MESA_RUN_ID" --repo "$GITHUB_REPOSITORY" --name void-mesa-upstream-26.3.2-candidate --dir "$RUNNER_TEMP/mesa-artifact"
           AAR="$RUNNER_TEMP/mesa-artifact/void-mesa-upstream-26.3.2.aar"
           test -f "$AAR"
-          printf '%s  %s\\n' "$EXPECTED_AAR_SHA256" "$AAR" | sha256sum --check -
+          printf '%s  %s\n' "$EXPECTED_AAR_SHA256" "$AAR" | sha256sum --check -
           mkdir -p app_void/libs
           if compgen -G 'app_void/libs/*mesa*.aar' > /dev/null; then
             echo "Refusing to mix the candidate with another local Mesa AAR" >&2
