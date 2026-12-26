@@ -1,6 +1,6 @@
 package git.artdeell.voidlauncher.game.renderer;
 
-import git.artdeell.mojo.game.renderer.RenderSpec;
+import git.artdeell.voidlauncher.game.renderer.spec.VoidRenderSpec;
 
 import static git.artdeell.mojo.game.renderer.def.Renderers.FREEDRENO_RENDERER;
 import static git.artdeell.mojo.game.renderer.def.Renderers.GL4ES_RENDERER;
@@ -17,7 +17,7 @@ import android.util.Log;
 
 import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.game.renderer.impl.GLESRenderSpec;
+import git.artdeell.voidlauncher.game.renderer.spec.VoidGLESRenderSpec;
 import git.artdeell.mojo.game.renderer.impl.MesaRenderSpec;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 
@@ -27,14 +27,13 @@ import java.util.Map;
 
 import git.artdeell.mojo.vulkan.DriverManager;
 import git.artdeell.mojo.vulkan.driver.Driver;
-import git.artdeell.mojoexec.MojoExec;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
 
 /*
  How to add an extra renderer (guide 2026 mediafire works):
 
- 1. Create RenderSpec for that renderer
- 2. Add all requires locale strings and wire them up inside your freshly cooked RenderSpec
+ 1. Create VoidRenderSpec for that renderer
+ 2. Add all requires locale strings and wire them up inside your freshly cooked VoidRenderSpec
  3. Add the renderer tag onto the getKnownRenderer() mapping
  4. (Optional): Add the renderer tag into constant list in Renderers class
  5. Add the renderer tag onto the list of renderers to check for the compatibility (see RendererCache)
@@ -49,7 +48,7 @@ import git.artdeell.voidruntime.VoidRuntimeBridge;
 public class VoidGameRenderer {
     private final static String TAG = "Renderer";
     private final static String FALLBACK_RENDERER = GL4ES_RENDERER;
-    private RenderSpec currentRenderer;
+    private VoidRenderSpec currentRenderer;
     private Map<String, String> environment = new HashMap<>();
 
     public VoidGameRenderer(String currentRenderer) {
@@ -61,18 +60,18 @@ public class VoidGameRenderer {
     }
 
     /**
-     * Map renderer string to a known RenderSpec
+     * Map renderer string to a known VoidRenderSpec
      *
      * @param renderer renderer string
-     * @return RenderSpec instance if found, null otherwise
+     * @return VoidRenderSpec instance if found, null otherwise
      */
-    public static RenderSpec getKnownRenderer(String renderer) {
+    public static VoidRenderSpec getKnownRenderer(String renderer) {
         switch (renderer) {
             // For compatibility
             case "opengles2_4":
             case "opengles2_5":
-            case GL4ES_RENDERER: return new GLESRenderSpec.GL4ESRenderSpec();
-            case LTW_RENDERER: return new GLESRenderSpec.LTWRenderSpec();
+            case GL4ES_RENDERER: return new VoidGLESRenderSpec.GL4ESRenderSpec();
+            case LTW_RENDERER: return new VoidGLESRenderSpec.LTWRenderSpec();
             case ZINK_RENDERER: return new MesaRenderSpec.ZinkRenderSpec();
             case FREEDRENO_RENDERER: return new MesaRenderSpec.FreedrenoRenderSpec();
             case MESA_RENDERER: return new MesaRenderSpec();
@@ -122,7 +121,7 @@ public class VoidGameRenderer {
      *
      * @return renderer
      */
-    public RenderSpec getCurrentRenderer() {
+    public VoidRenderSpec getCurrentRenderer() {
         return currentRenderer;
     }
 
@@ -131,7 +130,7 @@ public class VoidGameRenderer {
      *
      * @param spec renderer
      */
-    public void setCurrentRenderer(RenderSpec spec) {
+    public void setCurrentRenderer(VoidRenderSpec spec) {
         Log.i(TAG, "Replacing default renderer with the new: " + spec.name());
         currentRenderer = spec;
     }
@@ -143,7 +142,7 @@ public class VoidGameRenderer {
      * @throws IllegalArgumentException if incorrect renderer string is given
      */
     public void setCurrentRenderer(String renderer) throws IllegalArgumentException {
-        RenderSpec spec = getKnownRenderer(renderer);
+        VoidRenderSpec spec = getKnownRenderer(renderer);
         if(spec == null) throw new IllegalArgumentException("Invalid renderer string" + renderer + "!");
         this.setCurrentRenderer(spec);
     }

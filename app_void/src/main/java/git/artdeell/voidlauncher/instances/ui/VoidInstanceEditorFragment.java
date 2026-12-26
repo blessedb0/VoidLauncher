@@ -24,7 +24,7 @@ import androidx.fragment.app.Fragment;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.instances.ui.VoidDeleteConfirmDialogFragment;
-import git.artdeell.mojo.game.renderer.RendererCache;
+import git.artdeell.voidlauncher.game.renderer.spec.VoidRendererCache;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.multirt.RTSpinnerAdapter;
@@ -86,7 +86,7 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         bindViews(view);
 
-        RendererCache list = RendererCache.getCompatibleRenderers(view.getContext());
+        VoidRendererCache list = VoidRendererCache.getCompatibleRenderers(view.getContext());
         mRenderNames = list.rendererIds;
         List<String> renderList = new ArrayList<>(list.rendererDisplayNames.length + 1);
         renderList.addAll(Arrays.asList(list.rendererDisplayNames));
