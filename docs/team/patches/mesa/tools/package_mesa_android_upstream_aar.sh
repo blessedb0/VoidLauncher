@@ -115,7 +115,7 @@ provenance={
     "abi_artifact_sha256":archive_hashes,
     "runtime_validation":"not_performed"
 }
-provenance_path.write_text(json.dumps(provenance,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+provenance_path.write_text(json.dumps(provenance, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
 PY
 
 python3 "$TOOLS_DIR/create_reproducible_tar.py" "$WORK/license-stage" "$WORK/mesa-upstream-licenses.tar.gz"

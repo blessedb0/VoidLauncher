@@ -4,16 +4,19 @@ from __future__ import annotations
 
 import argparse
 import gzip
-import stat
 import tarfile
 from pathlib import Path
 
 
 def write_tree(root: Path, output: Path) -> None:
+    if root.is_symlink():
+        raise ValueError(f"archive root must not be a symbolic link: {root}")
     root = root.resolve()
-    if not root.is_dir() or root.is_symlink():
+    if not root.is_dir():
         raise ValueError(f"archive root must be a regular directory: {root}")
     output = output.resolve()
+    if output == root or root in output.parents:
+        raise ValueError("archive output must be outside the source tree")
     output.parent.mkdir(parents=True, exist_ok=True)
 
     paths = [root, *sorted(root.rglob("*"), key=lambda p: p.relative_to(root).as_posix())]
