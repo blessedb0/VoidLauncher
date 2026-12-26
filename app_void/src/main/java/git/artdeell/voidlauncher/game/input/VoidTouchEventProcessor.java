@@ -18,8 +18,8 @@ public abstract class VoidTouchEventProcessor {
     }
 
     protected void sendTouchCoordinates(float x, float y) {
-        Platform.cursorX = x / mHostView.cursorRatioX;
-        Platform.cursorY = y / mHostView.cursorRatioY;
+        Platform.cursorX = x / mHostView.getCursorRatioX();
+        Platform.cursorY = y / mHostView.getCursorRatioY();
         Platform.sendCursorPosition();
     }
 
