@@ -134,7 +134,7 @@ set(VOID_GLFW_ANDROID_MONITOR_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/android
 file(READ "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" VOID_GLFW_ANDROID_MONITOR_CONTENT)
 if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_DISPLAY_PARAMS_HEADER")
     string(REPLACE
-        [=[#include "mojoexec.h"]=]
+        [=[#include <mojoexec.h>]=]
         [=[#include "void_runtime_display.h" /* VOID_DISPLAY_PARAMS_HEADER */]=]
         VOID_GLFW_ANDROID_MONITOR_CONTENT
         "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
