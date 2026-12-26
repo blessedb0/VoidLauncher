@@ -55,14 +55,14 @@ endif()
 # Apply the reviewed MojoExec-to-VOID state migration against the exact submodule pin.
 set(VOID_MOJOEXEC_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/mojoexec-void-runtime-bridge.patch")
 execute_process(
-    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --unidiff-zero --reverse --check "${VOID_MOJOEXEC_PATCH_FILE}"
+    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --ignore-space-change --ignore-whitespace --unidiff-zero --reverse --check "${VOID_MOJOEXEC_PATCH_FILE}"
     RESULT_VARIABLE VOID_MOJOEXEC_PATCH_ALREADY_APPLIED
     OUTPUT_QUIET
     ERROR_QUIET
 )
 if(NOT VOID_MOJOEXEC_PATCH_ALREADY_APPLIED EQUAL 0)
     execute_process(
-        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --unidiff-zero --check "${VOID_MOJOEXEC_PATCH_FILE}"
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --ignore-space-change --ignore-whitespace --unidiff-zero --check "${VOID_MOJOEXEC_PATCH_FILE}"
         RESULT_VARIABLE VOID_MOJOEXEC_PATCH_CHECK
         OUTPUT_QUIET
         ERROR_QUIET
@@ -71,7 +71,7 @@ if(NOT VOID_MOJOEXEC_PATCH_ALREADY_APPLIED EQUAL 0)
         message(FATAL_ERROR "VOID MojoExec state migration patch does not apply to the pinned source revision")
     endif()
     execute_process(
-        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --unidiff-zero "${VOID_MOJOEXEC_PATCH_FILE}"
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --ignore-space-change --ignore-whitespace --unidiff-zero "${VOID_MOJOEXEC_PATCH_FILE}"
         RESULT_VARIABLE VOID_MOJOEXEC_PATCH_RESULT
     )
     if(NOT VOID_MOJOEXEC_PATCH_RESULT EQUAL 0)
