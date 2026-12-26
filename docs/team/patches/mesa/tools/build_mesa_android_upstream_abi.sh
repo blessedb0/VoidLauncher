@@ -3,6 +3,9 @@
 # This does not modify the production Android workflow or Gradle dependencies.
 set -euo pipefail
 
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=0
+umask 022
+
 TOOLS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 : "${MESA_SOURCE_DIR:?Set MESA_SOURCE_DIR to the official Mesa checkout}"
 : "${ANDROID_ABI:?Set ANDROID_ABI to one supported NDK ABI}"
@@ -238,6 +241,6 @@ path.write_text(json.dumps(info, sort_keys=True, indent=2) + "\n", encoding="utf
 PY
 
 artifact="$OUTPUT_DIR/mesa-upstream-$MESA_VERSION-android-$ANDROID_ABI.tar.gz"
-tar -czf "$artifact" -C "$MESA_INSTALL" .
+python3 "$TOOLS_DIR/create_reproducible_tar.py" "$MESA_INSTALL" "$artifact"
 sha256sum "$artifact"
 echo "Official Mesa candidate artifact: $artifact"

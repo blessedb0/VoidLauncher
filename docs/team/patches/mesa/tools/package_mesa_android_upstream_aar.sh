@@ -12,8 +12,8 @@ EXTRACT="$WORK/extract"
 STAGE="$WORK/stage"
 mkdir -p "$EXTRACT" "$STAGE"
 
-python3 - "$LOCK" "$ARTIFACT_DIR" "$EXTRACT" "$STAGE" "$WORK/provenance.json" "$WORK/mesa-upstream-licenses.tar.gz" <<'PY'
-import hashlib, json, sys, tarfile
+python3 - "$LOCK" "$ARTIFACT_DIR" "$EXTRACT" "$STAGE" "$WORK/provenance.json" "$WORK/license-stage" <<'PY'
+import hashlib, json, shutil, sys
 from pathlib import Path, PurePosixPath
 
 lock_path, artifact_dir, extract_dir, stage_dir, provenance_path, license_bundle = map(Path, sys.argv[1:])
@@ -91,10 +91,11 @@ license_dir=license_root/"licenses"
 libdrm_license=license_root/"libdrm-license.txt"
 if not license_file.is_file() or not license_dir.is_dir() or not libdrm_license.is_file():
     raise SystemExit("Mesa license.rst, licenses/ tree, or libdrm MIT notice missing from arm64 artifact")
-with tarfile.open(license_bundle,"w:gz") as tf:
-    tf.add(license_file,arcname="mesa/docs/license.rst",recursive=False)
-    tf.add(license_dir,arcname="mesa/licenses",recursive=True)
-    tf.add(libdrm_license,arcname="libdrm/LICENSE.txt",recursive=False)
+(license_bundle/"mesa/docs").mkdir(parents=True,exist_ok=True)
+(license_bundle/"libdrm").mkdir(parents=True,exist_ok=True)
+shutil.copyfile(license_file,license_bundle/"mesa/docs/license.rst")
+shutil.copytree(license_dir,license_bundle/"mesa/licenses")
+shutil.copyfile(libdrm_license,license_bundle/"libdrm/LICENSE.txt")
 
 provenance={
     "strategy":lock["strategy"],
@@ -112,10 +113,19 @@ provenance={
     "meson_options_by_abi":{abi:infos[abi]["meson_options"] for abi in abis},
     "vulkan_driver_by_abi":{abi:infos[abi]["vulkan_drivers"] for abi in abis},
     "abi_artifact_sha256":archive_hashes,
-    "license_bundle_sha256":hashlib.sha256(license_bundle.read_bytes()).hexdigest(),
     "runtime_validation":"not_performed"
 }
 provenance_path.write_text(json.dumps(provenance,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+PY
+
+python3 "$TOOLS_DIR/create_reproducible_tar.py" "$WORK/license-stage" "$WORK/mesa-upstream-licenses.tar.gz"
+python3 - "$WORK/provenance.json" "$WORK/mesa-upstream-licenses.tar.gz" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+provenance_path, license_path = map(Path, sys.argv[1:])
+provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+provenance["license_bundle_sha256"] = hashlib.sha256(license_path.read_bytes()).hexdigest()
+provenance_path.write_text(json.dumps(provenance, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
 PY
 
 LICENSE_ARGS=(--license "$WORK/mesa-upstream-licenses.tar.gz")

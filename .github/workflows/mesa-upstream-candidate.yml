@@ -13,6 +13,8 @@ on:
       - "docs/team/patches/mesa/tools/package_mesa_aar.py"
       - "docs/team/patches/mesa/tools/inspect_mesa_aar.py"
       - "docs/team/patches/mesa/tools/requirements-mesa-build.txt"
+      - "docs/team/patches/mesa/tools/create_reproducible_tar.py"
+      - "docs/team/patches/mesa/tools/test_reproducible_tar.py"
       - "docs/team/patches/mesa/UPSTREAM-BUILD-LOCK.json"
 
 permissions:
@@ -131,6 +133,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y binutils
+
+      - name: Test deterministic archive generation and Mesa packaging tools
+        run: |
+          python3 -m unittest discover -s docs/team/patches/mesa/tools -p 'test_*.py'
       - name: Package and inspect AAR
         run: |
           bash docs/team/patches/mesa/tools/package_mesa_android_upstream_aar.sh \
