@@ -55,8 +55,8 @@ jobs:
       - name: Download pinned VOID Mesa candidate artifact
         env:
           GH_TOKEN: ${{ github.token }}
-          MESA_RUN_ID: ${{ inputs.mesa_run_id }}
-          EXPECTED_AAR_SHA256: ${{ inputs.mesa_aar_sha256 }}
+          MESA_RUN_ID: ${{ inputs.mesa_run_id || '51906207881' }}
+          EXPECTED_AAR_SHA256: ${{ inputs.mesa_aar_sha256 || '67b4dcd601fb88adfe353100cf248cf36aecc51b236a37ab096e3a58eb9d299d' }}
         shell: bash
         run: |
           set -euo pipefail
