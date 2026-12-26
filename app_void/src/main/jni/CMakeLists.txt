@@ -44,6 +44,14 @@ void_require_submodule_revision("glfw" "7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
 void_require_submodule_revision("mojoexec" "9ec4b836e93900135bad823eaac16ebc81cf6b98")
 void_require_submodule_revision("sdl" "c63845bd49c5a7667d1de0f6134f85ed1ccc8889")
 
+# Gradle may configure multiple Android ABIs concurrently. They share this
+# checked-out submodule worktree, so serialize the idempotent source patch.
+set(VOID_MOJOEXEC_PATCH_LOCK "${CMAKE_CURRENT_LIST_DIR}/.void-mojoexec-patch.lock")
+file(LOCK "${VOID_MOJOEXEC_PATCH_LOCK}" GUARD PROCESS TIMEOUT 120 RESULT_VARIABLE VOID_MOJOEXEC_LOCK_RESULT)
+if(NOT VOID_MOJOEXEC_LOCK_RESULT EQUAL 0)
+    message(FATAL_ERROR "Timed out acquiring the shared MojoExec patch lock: ${VOID_MOJOEXEC_LOCK_RESULT}")
+endif()
+
 # Apply the reviewed MojoExec-to-VOID state migration against the exact submodule pin.
 set(VOID_MOJOEXEC_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/mojoexec-void-runtime-bridge.patch")
 execute_process(
