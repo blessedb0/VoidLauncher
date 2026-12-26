@@ -76,6 +76,21 @@ jobs:
           cp "$AAR" app_void/libs/void-mesa-upstream-26.3.2.aar
           echo "Candidate AAR SHA-256 verified: $EXPECTED_AAR_SHA256"
 
+      - name: Diagnose pinned MojoExec patch applicability
+        shell: bash
+        run: |
+          set +e
+          PATCH="$GITHUB_WORKSPACE/app_void/src/main/jni/patches/mojoexec-void-runtime-bridge.patch"
+          echo "Pinned MojoExec revision: $(git -C mojoexec rev-parse HEAD)"
+          echo "Forward patch check:"
+          git -C mojoexec apply --unidiff-zero --check "$PATCH"
+          echo "forward_result=$?"
+          echo "Reverse patch check:"
+          git -C mojoexec apply --unidiff-zero --reverse --check "$PATCH"
+          echo "reverse_result=$?"
+          echo "MojoExec worktree:"
+          git -C mojoexec status --short
+
       - name: Run VOID Java unit tests
         run: gradle :app_void:testNoruntimeDebugUnitTest
 
