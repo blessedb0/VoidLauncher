@@ -252,12 +252,18 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           GH_TOKEN: ${{ github.token }}
+          # Hosted Ubuntu runners may not expose KVM. Force QEMU TCG so the
+          # emulator can still boot instead of exiting after -accel off.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          cores: 4
           emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-boot-timeout: 1200
+          disable-linux-hw-accel: true
           disable-animations: true
           script: |
             set -euo pipefail
