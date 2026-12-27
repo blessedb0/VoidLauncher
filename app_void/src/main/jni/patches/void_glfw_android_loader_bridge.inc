@@ -1,6 +1,5 @@
-/* Existing renderer bootstrap state owned by MojoExec. */
-extern bool egl_use_bypass;
-extern char* native_egl_path;
+/* EGL selection is copied into VOID-owned process configuration by JNI. */
+#include "void_runtime_paths.h"
 
 /*
  * GLFW owns the borrowed module pointers; the VOID adapter owns provider
@@ -28,10 +27,11 @@ static int initializeVoidGraphicsLoader(void)
 
     memset(&config, 0, sizeof(config));
     config.struct_size = sizeof(config);
-    /* Isolated EGL and custom Vulkan remain explicit MojoExec-owned paths. */
-    config.egl_mode = VOID_GLFW_EGL_APP_NAMESPACE;
+    /* Preserve the explicit legacy isolation choice without cross-DSO globals. */
+    config.egl_mode = void_runtime_egl_uses_isolated_namespace()
+        ? VOID_GLFW_EGL_ISOLATED_NAMESPACE : VOID_GLFW_EGL_APP_NAMESPACE;
     config.vulkan_mode = VOID_GLFW_VULKAN_SYSTEM_LOADER;
-    config.egl_library_path = native_egl_path;
+    config.egl_library_path = void_runtime_get_egl_library_path();
 
     result = void_glfw_loader_adapter_configure(g_void_loader_adapter, &config);
     if (result != VOID_GLFW_LOADER_OK)

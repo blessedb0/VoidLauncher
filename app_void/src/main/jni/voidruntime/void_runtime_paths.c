@@ -40,3 +40,38 @@ const char *void_runtime_get_native_library_dir(void)
     pthread_mutex_unlock(&g_native_library_dir_mutex);
     return path;
 }
+
+static pthread_mutex_t g_egl_config_mutex = PTHREAD_MUTEX_INITIALIZER;
+static char *g_egl_library_path = NULL;
+static int g_egl_isolated_namespace = 0;
+
+void void_runtime_set_egl_config(const char *library_path, int isolated_namespace)
+{
+    const char *effective_path =
+        (library_path != NULL && library_path[0] != '\0') ? library_path : "libEGL.so";
+    char *copy = strdup(effective_path);
+    if (copy == NULL)
+        return;
+    pthread_mutex_lock(&g_egl_config_mutex);
+    g_egl_library_path = copy; /* Keep old snapshots alive for in-flight loader calls. */
+    g_egl_isolated_namespace = isolated_namespace != 0;
+    pthread_mutex_unlock(&g_egl_config_mutex);
+}
+
+const char *void_runtime_get_egl_library_path(void)
+{
+    const char *path;
+    pthread_mutex_lock(&g_egl_config_mutex);
+    path = g_egl_library_path != NULL ? g_egl_library_path : "libEGL.so";
+    pthread_mutex_unlock(&g_egl_config_mutex);
+    return path;
+}
+
+int void_runtime_egl_uses_isolated_namespace(void)
+{
+    int isolated;
+    pthread_mutex_lock(&g_egl_config_mutex);
+    isolated = g_egl_isolated_namespace;
+    pthread_mutex_unlock(&g_egl_config_mutex);
+    return isolated;
+}

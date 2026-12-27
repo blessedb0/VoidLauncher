@@ -79,7 +79,7 @@ string(REPLACE
         _glfwInputError(GLFW_PLATFORM_ERROR, "VOID EGL loader is not ready or already acquired");
         return NULL;
     }
-    if (egl_use_bypass) {
+    if (void_runtime_egl_uses_isolated_namespace()) {
         module = mojoexec_acq_egl_handle();
         if (!module) {
             _glfwInputError(GLFW_API_UNAVAILABLE, "VOID isolated EGL loader could not be acquired");

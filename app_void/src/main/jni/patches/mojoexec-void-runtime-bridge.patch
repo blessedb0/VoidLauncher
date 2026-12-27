@@ -46,7 +46,7 @@ diff --git a/include/mojoexec.h b/include/mojoexec.h
 diff --git a/mojoexec.c b/mojoexec.c
 --- a/mojoexec.c
 +++ b/mojoexec.c
-@@ -1,64 +1,77 @@
+@@ -1,64 +1,78 @@
 -//
 -// Created by maks on 30.06.2026.
 -//
@@ -141,8 +141,9 @@ diff --git a/mojoexec.c b/mojoexec.c
 +    (void) gles_version;
 +    save_jvm_string(env, &native_egl_path, egl_path);
 +    if(native_egl_path == NULL) return false;
-+    if(use_bypass && !get_primary_namespace()) return false;
-+    egl_use_bypass = use_bypass;
++    egl_use_bypass = use_bypass == JNI_TRUE;
++    void_runtime_set_egl_config(native_egl_path, egl_use_bypass);
++    if(egl_use_bypass && !get_primary_namespace()) return false;
 +    void* preload_handle = mojoexec_acq_egl_handle();
 +    if(!preload_handle) {
 +        printf("VOID Runtime: Failed to load EGL: %s\n", dlerror());
