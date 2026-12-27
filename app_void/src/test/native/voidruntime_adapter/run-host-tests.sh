@@ -13,6 +13,13 @@ mkdir -p "$TMP_DIR/lib"
   "$ROOT/app_void/src/test/native/void_runtime_provider_test.c" \
   -o "$TMP_DIR/provider-test"
 "$TMP_DIR/provider-test"
+"$CC" $CFLAGS -D_POSIX_C_SOURCE=200809L -pthread \
+  -I"$ROOT/app_void/src/main/jni/voidruntime" \
+  "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_paths.c" \
+  "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_gles_client.c" \
+  "$ROOT/app_void/src/test/native/void_runtime_gles_client_test.c" \
+  -ldl -o "$TMP_DIR/gles-client-test"
+"$TMP_DIR/gles-client-test" "$TMP_DIR/lib/libEGL-test.so"
 "$CC" $CFLAGS -pthread \
   -I"$ROOT/app_void/src/main/jni/voidruntime" \
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_provider.c" \

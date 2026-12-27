@@ -45,7 +45,15 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
         if (nsBypass) {
             return MojoExec.prepareEgl(library(), true, true, glesVersion());
         }
-        return VoidRuntimeBridge.prepareGlesClient(library());
+        File rendererLibrary = new File(Tools.NATIVE_LIB_DIR, library());
+        String rendererPath = rendererLibrary.getAbsolutePath();
+        if (!rendererLibrary.isFile()) {
+            Log.e("GLESRenderSpec", "Selected renderer library is missing: " + rendererPath);
+            return false;
+        }
+        boolean prepared = VoidRuntimeBridge.prepareGlesClient(rendererPath);
+        Log.i("GLESRenderSpec", "Prepared renderer EGL/GLES client " + rendererPath + ": " + prepared);
+        return prepared;
     }
 
     public static class LTWRenderSpec extends VoidGLESRenderSpec {
