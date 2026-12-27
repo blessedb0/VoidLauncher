@@ -106,16 +106,7 @@ diff --git a/src/core/android/SDL_android.h b/src/core/android/SDL_android.h
 diff --git a/src/joystick/android/SDL_sysjoystick.c b/src/joystick/android/SDL_sysjoystick.c
 --- a/src/joystick/android/SDL_sysjoystick.c
 +++ b/src/joystick/android/SDL_sysjoystick.c
-@@ -638,7 +638,9 @@
- }
- 
--static bool ANDROID_JoystickOpen(SDL_Joystick *joystick, int device_index)
--{
--    SDL_joylist_item *item = GetJoystickByDevIndex(device_index);
-+static bool ANDROID_JoystickOpen(SDL_Joystick *joystick, int device_index)
-+{
+@@ -638,2 +638,3 @@
+ static bool ANDROID_JoystickOpen(SDL_Joystick *joystick, int device_index)
+ {
 +    Android_JNI_JoystickOpen();
-+
-+    SDL_joylist_item *item = GetJoystickByDevIndex(device_index);
- 
-     if (!item) {
