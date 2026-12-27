@@ -103,10 +103,10 @@ jobs:
 
           **Validação pendente:** inicialização do Minecraft Java e renderização EGL/Vulkan/Turnip em aparelho Android real. O emulador hospedado do CI encerrou o serviço Package Manager durante a instalação por falha de comunicação (Broken pipe), portanto não estamos alegando teste de instalação concluído nele.
 
-          **APK:** `void-laucher1.4.0.apk`
-          **SHA-256:** `$APK_SHA`
+          **APK:** void-laucher1.4.0.apk
+          **SHA-256:** $APK_SHA
           **Build de origem:** [Android build #432](https://github.com/$GITHUB_REPOSITORY/actions/runs/$SOURCE_BUILD_RUN)
-          **Commit de publicação:** `$GITHUB_SHA`
+          **Commit de publicação:** $GITHUB_SHA
           EOF
 
           gh release upload "$RELEASE_TAG" out/void-laucher1.4.0.apk --repo "$GITHUB_REPOSITORY" --clobber
