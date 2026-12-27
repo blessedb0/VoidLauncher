@@ -141,3 +141,5 @@ python3 "$TOOLS_DIR/inspect_mesa_aar.py" "$OUTPUT_AAR" \
   --require-library-for arm64-v8a:libvulkan_freedreno.so \
   --json "$OUTPUT_AAR.audit.json"
 echo "Official Mesa candidate AAR: $OUTPUT_AAR"
+
+# Package the matching Mesa GLES client DSOs alongside EGL and Gallium.
