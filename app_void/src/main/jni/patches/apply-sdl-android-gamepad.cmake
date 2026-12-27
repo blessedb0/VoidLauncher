@@ -73,7 +73,7 @@ static jmethodID midJoystickOpen; /* VOID_GAMEPAD_OPEN_CALLBACK */]=]
         "SDL_android.c method lookup")
     void_replace_once(_android_c
 [=[    if (!midDetectDevices || !midJoystickSetLED || !midJoystickSetSensorsEnabled]=]
-[=[    if (!midDetectDevices || !midJoystickSetLED || !midJoystickSetSensorsEnabled || !midJoystickOpen) /* VOID_GAMEPAD_OPEN_CALLBACK */]=]
+[=[    if (!midDetectDevices || !midJoystickSetLED || !midJoystickSetSensorsEnabled || !midJoystickOpen /* VOID_GAMEPAD_OPEN_CALLBACK */]=]
         "SDL_android.c callback validation")
     void_replace_once(_android_c
 [=[void Android_JNI_JoystickSetSensorsEnabled(int device_id, bool enabled)
