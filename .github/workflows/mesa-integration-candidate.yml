@@ -115,3 +115,5 @@ jobs:
           retention-days: 30
 
 # The pinned AAR is the independently built VOID Mesa 26.3.2 distribution.
+
+# Candidate-only build property prevents unvalidated Mesa loader changes reaching production.
