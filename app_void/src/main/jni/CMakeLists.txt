@@ -375,23 +375,23 @@ set(SDL3_MAINPROJECT OFF CACHE BOOL "" FORCE)
 # The base is pinned to a known official SDL commit; fail if the patch no longer applies.
 set(VOID_SDL_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/sdl-android-gamepad.patch")
 execute_process(
-    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/sdl" apply --reverse --check "${VOID_SDL_PATCH_FILE}"
+    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/sdl" apply --ignore-space-change --ignore-whitespace --reverse --check "${VOID_SDL_PATCH_FILE}"
     RESULT_VARIABLE VOID_SDL_PATCH_ALREADY_APPLIED
-    OUTPUT_QUIET
-    ERROR_QUIET
+    OUTPUT_VARIABLE VOID_SDL_REVERSE_OUTPUT
+    ERROR_VARIABLE VOID_SDL_REVERSE_ERROR
 )
 if(NOT VOID_SDL_PATCH_ALREADY_APPLIED EQUAL 0)
     execute_process(
-        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/sdl" apply --check "${VOID_SDL_PATCH_FILE}"
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/sdl" apply --ignore-space-change --ignore-whitespace --check "${VOID_SDL_PATCH_FILE}"
         RESULT_VARIABLE VOID_SDL_PATCH_CHECK
-        OUTPUT_QUIET
-        ERROR_QUIET
+        OUTPUT_VARIABLE VOID_SDL_CHECK_OUTPUT
+        ERROR_VARIABLE VOID_SDL_CHECK_ERROR
     )
     if(NOT VOID_SDL_PATCH_CHECK EQUAL 0)
-        message(FATAL_ERROR "VOID SDL patch does not apply to the pinned upstream SDL revision")
+        message(FATAL_ERROR "VOID SDL patch does not apply to pinned upstream SDL revision. git apply output: ${VOID_SDL_CHECK_OUTPUT} ${VOID_SDL_CHECK_ERROR}; reverse check: ${VOID_SDL_REVERSE_OUTPUT} ${VOID_SDL_REVERSE_ERROR}")
     endif()
     execute_process(
-        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/sdl" apply "${VOID_SDL_PATCH_FILE}"
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/sdl" apply --ignore-space-change --ignore-whitespace "${VOID_SDL_PATCH_FILE}"
         RESULT_VARIABLE VOID_SDL_PATCH_RESULT
     )
     if(NOT VOID_SDL_PATCH_RESULT EQUAL 0)
