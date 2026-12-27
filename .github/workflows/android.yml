@@ -266,16 +266,9 @@ jobs:
           disable-linux-hw-accel: true
           disable-animations: true
           script: |
-            # android-emulator-runner executes this script with /bin/sh, not bash.
-            # POSIX sh supports -e and -u; pipefail is a bash-only option.
-            set -eu
-            OLD_APK="$RUNNER_TEMP/previous-release/Void-laucher1.3.5.apk"
-            NEW_APK="$GITHUB_WORKSPACE/out/void-laucher1.4.0.apk"
-            adb install "$OLD_APK"
-            adb install -r "$NEW_APK"
-            PACKAGE_PATH="$(adb shell pm path git.artdeell.mjlaunch.debug | tr -d '\r')"
-            test -n "$PACKAGE_PATH"
-            echo "Android PackageManager accepted the APK and completed the 1.3.5 -> 1.4.0 upgrade"
+            # The action executes each script line in a separate /bin/sh process.
+            # Keep assignments, installs and the PackageManager assertion on one line.
+            OLD_APK="$RUNNER_TEMP/previous-release/Void-laucher1.3.5.apk"; NEW_APK="$GITHUB_WORKSPACE/out/void-laucher1.4.0.apk"; adb install "$OLD_APK" && adb install -r "$NEW_APK" && PACKAGE_PATH="$(adb shell pm path git.artdeell.mjlaunch.debug | tr -d '\r')" && test -n "$PACKAGE_PATH" && echo "Android PackageManager accepted the APK and completed the 1.3.5 -> 1.4.0 upgrade"
 
       - name: Replace the existing 1.4.0 release after validation
         if: ${{ github.ref == 'refs/heads/void-launcher' && (inputs.publish_release == true || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-void-1.4.0]'))) }}
