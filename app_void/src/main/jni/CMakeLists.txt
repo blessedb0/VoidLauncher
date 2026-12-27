@@ -372,6 +372,7 @@ set(SDL_TESTS		 OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES	 OFF CACHE BOOL "" FORCE)
 set(SDL3_MAINPROJECT OFF CACHE BOOL "" FORCE)
 # Apply VOID-owned Android controller callback integration to pinned upstream SDL.
+# The guarded script checks exact anchors and is safe across repeated CMake configure passes.
 include("${CMAKE_CURRENT_LIST_DIR}/patches/apply-sdl-android-gamepad.cmake")
 
 add_subdirectory(sdl)
