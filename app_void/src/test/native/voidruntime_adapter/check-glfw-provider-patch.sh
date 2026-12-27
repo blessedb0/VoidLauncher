@@ -38,6 +38,7 @@ cmake -P "$PATCHES/apply-glfw-provider-loader.cmake"
 git -C "$GLFW" diff --check
 grep -q "VOID_PROVIDER_VULKAN_ACQUIRE" "$GLFW/src/android_init.c"
 grep -q "VOID_PROVIDER_EGL_RELEASE" "$GLFW/src/egl_context.c"
+grep -q "VOID_PROVIDER_EGL_SONAME_PREFIX" "$GLFW/src/egl_context.c"
 grep -q "VOID_PROVIDER_VULKAN_RELEASE" "$GLFW/src/vulkan.c"
 
 echo "VOID GLFW provider patch applies cleanly after the existing GLES integration."

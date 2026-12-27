@@ -113,6 +113,8 @@ string(REPLACE
                 break;
         }]=]
     [=[#if defined(__ANDROID__)
+    /* VOID_PROVIDER_EGL_SONAME_PREFIX: loadEGL reads sonames[i] after this block. */
+    i = 0;
     _glfw.egl.handle = _glfwLoadEglAndroid();
     if (!_glfw.egl.handle)
         return GLFW_FALSE; /* VOID_PROVIDER_EGL_NO_FALLBACK */
@@ -143,7 +145,8 @@ foreach(VOID_MARKER IN ITEMS
         "VOID_PROVIDER_GLES_CLIENT_ACQUIRE"
         "VOID_PROVIDER_RELEASE_EGL_DECL"
         "VOID_PROVIDER_EGL_RELEASE"
-        "VOID_PROVIDER_EGL_NO_FALLBACK")
+        "VOID_PROVIDER_EGL_NO_FALLBACK"
+        "VOID_PROVIDER_EGL_SONAME_PREFIX")
     if(NOT VOID_EGL_CONTEXT MATCHES "${VOID_MARKER}")
         message(STATUS "VOID provider missing EGL marker: ${VOID_MARKER}")
         set(VOID_EGL_MARKERS_OK FALSE)
