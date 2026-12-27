@@ -93,7 +93,7 @@ jobs:
       - name: Build launcher APK with VOID Mesa candidate
         run: |
           set -euo pipefail
-          gradle :app_void:assembleNoruntimeDebug
+          gradle :app_void:assembleNoruntimeDebug -PvoidMesaCandidate=true
           mkdir -p out
           cp app_void/build/outputs/apk/noruntime/debug/app_void-noruntime-debug.apk out/void-mesa-integration-candidate.apk
 

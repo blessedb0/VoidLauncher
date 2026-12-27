@@ -63,6 +63,8 @@ android {
         targetSdkVersion 36
         versionCode getDateSeconds()
         versionName getVersionName()
+        def voidMesaCandidate = project.findProperty('voidMesaCandidate')?.toString()?.toBoolean() ?: false
+        buildConfigField "boolean", "VOID_MESA_CANDIDATE", voidMesaCandidate.toString()
         multiDexEnabled false //important
         resValue 'string', 'curseforge_api_key', getCFApiKey()
         resValue 'string', 'group_id', 'git.artdeell'

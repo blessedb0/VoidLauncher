@@ -5,6 +5,7 @@ import static android.os.Build.VERSION.SDK_INT;
 import android.content.Context;
 
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.mojo.utils.plugins.LibraryPlugin;
@@ -43,9 +44,9 @@ public class MesaRenderSpec implements RenderSpec {
         return Renderers.MESA_RENDERER;
     }
     public boolean setupRenderer() {
-        // The VOID Mesa AAR ships EGL + matching GLES clients in the app namespace.
-        // Keep isolated namespace loading for external providers only.
-        return MojoExec.prepareEgl(library(), false, false, 3);
+        // Only the dedicated candidate build opts into the VOID app-namespace EGL loader.
+        // Production builds retain the existing isolated Mesa path until device validation.
+        return MojoExec.prepareEgl(library(), !BuildConfig.VOID_MESA_CANDIDATE, false, 3);
     }
 
     public static class ZinkRenderSpec extends MesaRenderSpec {
