@@ -90,9 +90,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git tag --force "$RELEASE_TAG" "$GITHUB_SHA"
-          git push --force origin "refs/tags/$RELEASE_TAG"
-
+          # Keep the existing release tag in place; only replace its APK asset and metadata.
           APK_SHA="$(cut -d' ' -f1 out/void-laucher1.4.0.apk.sha256)"
           cat > "$RUNNER_TEMP/void-1.4.0-notes.md" <<EOF
           ## Void Laucher 1.4.0
