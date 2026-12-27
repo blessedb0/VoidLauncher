@@ -266,7 +266,9 @@ jobs:
           disable-linux-hw-accel: true
           disable-animations: true
           script: |
-            set -euo pipefail
+            # android-emulator-runner executes this script with /bin/sh, not bash.
+            # POSIX sh supports -e and -u; pipefail is a bash-only option.
+            set -eu
             OLD_APK="$RUNNER_TEMP/previous-release/Void-laucher1.3.5.apk"
             NEW_APK="$GITHUB_WORKSPACE/out/void-laucher1.4.0.apk"
             adb install "$OLD_APK"
