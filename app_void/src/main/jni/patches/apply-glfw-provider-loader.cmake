@@ -89,20 +89,10 @@ if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_GLES_CLIENT_HEADER")
         "${VOID_EGL_CONTEXT}")
 endif()
 string(REPLACE
-    [=[        // As a last resort try getting client handle from MojoExec
-        // It might appear as a real client library
-        if(!window->context.egl.client){
-            window->context.egl.client = mojoexec_acq_egl_handle();
-            fprintf(stderr, "acquired client handle through mojoexec : %p\\n", window->context.egl.client);
-        }]=]
-    [=[        // VOID owns the app-namespace GLES client preload path.
-        window->context.egl.client = void_runtime_acquire_gles_client_handle();
-        if (!window->context.egl.client && void_runtime_egl_uses_isolated_namespace())
-            window->context.egl.client = mojoexec_acq_egl_handle();
-        /* VOID_PROVIDER_GLES_CLIENT_ACQUIRE */]=]
+    [=[window->context.egl.client = mojoexec_acq_egl_handle();]=]
+    [=[window->context.egl.client = void_runtime_acquire_gles_client_handle(); /* VOID_PROVIDER_GLES_CLIENT_ACQUIRE */]=]
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
-
 if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_RELEASE_EGL_DECL")
     string(REPLACE
         [=[#include "void_runtime_gles_client.h"]=]
