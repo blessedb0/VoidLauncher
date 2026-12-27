@@ -99,8 +99,8 @@ jobs:
       - name: Get VOID Mesa 26.3.2
         env:
           GH_TOKEN: ${{ github.token }}
-          MESA_RUN_ID: "51975890258"
-          MESA_AAR_SHA256: "3ab35e358e2aa59ab650edbfa54865ee6e9956213feba181cc558cf9c590793c"
+          MESA_RUN_ID: "52063206568"
+          MESA_AAR_SHA256: "d9a095fcf53ddc8789bb080524f6c431647ea0141387895846a9ce3e8699f0ed"
         shell: bash
         run: |
           set -euo pipefail

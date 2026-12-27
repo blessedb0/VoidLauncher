@@ -161,7 +161,7 @@
   "device_runtime_validated": false,
   "fresh_build_executed": true,
   "bash_syntax_validated": true,
-  "validation_note": "Fresh VOID-controlled official Mesa 26.3.2 build completed successfully for arm64-v8a, armeabi-v7a, x86 and x86_64. The complete candidate AAR includes Mesa EGL, GLES 1/2 clients and Gallium Zink libraries for all four ABIs, plus the arm64 Turnip Vulkan HAL module. Static ELF, SONAME, DT_NEEDED, 16 KiB PT_LOAD alignment, provenance and license audits are required. Android device runtime, EGL/Turnip initialization, Vulkan loader integration and Minecraft startup/rendering remain unvalidated; keep production renderer unchanged until real device tests.",
+  "validation_note": "Fresh VOID-controlled official Mesa 26.3.2 build completed successfully for arm64-v8a, armeabi-v7a, x86 and x86_64. The 17-library AAR contains Mesa EGL, matching GLES 1/2 clients and Gallium Zink for all four ABIs, plus the arm64 Turnip Vulkan HAL module. The AAR structural audit reports zero errors or missing libraries; independent readelf review confirms ABI/SONAME/DT_NEEDED contracts, no RPATH/RUNPATH and 16 KiB PT_LOAD alignment for all 17 libraries. Upstream Mesa and libdrm license notices are preserved. Android device runtime, EGL/Turnip initialization and Minecraft rendering remain unvalidated; production renderer remains unchanged.",
   "package_script": "tools/package_mesa_android_upstream_aar.sh",
   "workflow": ".github/workflows/mesa-upstream-candidate.yml",
   "aar_packaging_executed": true,
@@ -181,26 +181,53 @@
     "role": "host build-time shader validator for arm64 Turnip; not shipped in the AAR"
   },
   "candidate_artifact": {
-    "workflow_run_id": 51905413311,
-    "workflow_run_url": "https://github.com/blessedb0/VoidLauncher/actions/runs/51905413311",
-    "actions_artifact_id": 17895765824,
+    "workflow_run_id": 52063206568,
+    "workflow_run_url": "https://github.com/blessedb0/VoidLauncher/actions/runs/52063206568",
+    "actions_artifact_id": 17957318271,
     "actions_artifact_name": "void-mesa-upstream-26.3.2-candidate",
-    "actions_artifact_zip_sha256": "f8dfcd0d4c8ab3c1b61a1fb6c141146f788706d560c207e43c3f76712aab0011",
+    "actions_artifact_zip_sha256": "5178ae43a9b993e292b551bc8dc987ba48e6b1120054c439a13b85c355c4ea84",
     "aar_filename": "void-mesa-upstream-26.3.2.aar",
-    "aar_size_bytes": 20839652,
-    "aar_sha256": "1b784d0c5a0c6dd258062116b0bd413a7015efa3e912c5cf50ef3854a296479c",
-    "packaged_shared_library_count": 9,
+    "aar_size_bytes": 20927342,
+    "aar_sha256": "d9a095fcf53ddc8789bb080524f6c431647ea0141387895846a9ce3e8699f0ed",
+    "packaged_shared_library_count": 17,
     "abis": [
       "arm64-v8a",
       "armeabi-v7a",
       "x86",
       "x86_64"
     ],
+    "library_matrix": {
+      "arm64-v8a": [
+        "libEGL_mesa.so",
+        "libGLESv1_CM.so",
+        "libGLESv2.so",
+        "libgallium_dri.so",
+        "libvulkan_freedreno.so"
+      ],
+      "armeabi-v7a": [
+        "libEGL_mesa.so",
+        "libGLESv1_CM.so",
+        "libGLESv2.so",
+        "libgallium_dri.so"
+      ],
+      "x86": [
+        "libEGL_mesa.so",
+        "libGLESv1_CM.so",
+        "libGLESv2.so",
+        "libgallium_dri.so"
+      ],
+      "x86_64": [
+        "libEGL_mesa.so",
+        "libGLESv1_CM.so",
+        "libGLESv2.so",
+        "libgallium_dri.so"
+      ]
+    },
     "elf_load_alignment": "All PT_LOAD segments use p_align=0x4000",
     "structural_audit_errors": 0,
     "missing_required_abis": [],
     "missing_required_libraries": [],
-    "license_bundle_entries": 11,
+    "license_bundle_entries": 15,
     "runtime_validation": "not_performed"
   }
 }

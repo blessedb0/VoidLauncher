@@ -25,12 +25,12 @@ on:
       mesa_run_id:
         description: "Successful VOID Mesa candidate workflow run ID"
         required: true
-        default: "51975890258"
+        default: "52063206568"
         type: string
       mesa_aar_sha256:
         description: "Expected SHA-256 of the AAR from that run"
         required: true
-        default: "3ab35e358e2aa59ab650edbfa54865ee6e9956213feba181cc558cf9c590793c"
+        default: "d9a095fcf53ddc8789bb080524f6c431647ea0141387895846a9ce3e8699f0ed"
         type: string
 
 permissions:
@@ -68,8 +68,8 @@ jobs:
       - name: Download pinned VOID Mesa candidate artifact
         env:
           GH_TOKEN: ${{ github.token }}
-          MESA_RUN_ID: ${{ inputs.mesa_run_id || '51975890258' }}
-          EXPECTED_AAR_SHA256: ${{ inputs.mesa_aar_sha256 || '3ab35e358e2aa59ab650edbfa54865ee6e9956213feba181cc558cf9c590793c' }}
+          MESA_RUN_ID: ${{ inputs.mesa_run_id || '52063206568' }}
+          EXPECTED_AAR_SHA256: ${{ inputs.mesa_aar_sha256 || 'd9a095fcf53ddc8789bb080524f6c431647ea0141387895846a9ce3e8699f0ed' }}
         shell: bash
         run: |
           set -euo pipefail
