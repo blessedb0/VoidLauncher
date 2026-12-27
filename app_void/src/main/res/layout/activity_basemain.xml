@@ -39,7 +39,7 @@
 					android:visibility="gone"
 					app:defaultCursorDrawable="@drawable/ic_mouse_pointer"/>
 
-			</git.artdeell.mojo.game.GameView>
+			</git.artdeell.voidlauncher.game.ui.VoidGameView>
 
 
 			<git.artdeell.mojo.input.keyboard.TouchCharInput
