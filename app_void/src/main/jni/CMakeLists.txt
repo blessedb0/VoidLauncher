@@ -378,6 +378,11 @@ include("${CMAKE_CURRENT_LIST_DIR}/patches/apply-sdl-android-gamepad.cmake")
 
 add_subdirectory(sdl)
 
+# SDL's Android EGL backend retains the small MojoExec compatibility ABI for
+# context selection and EGL acquisition; implementation state is VOID-owned.
+target_include_directories(SDL3-shared PRIVATE "${CMAKE_CURRENT_LIST_DIR}/mojoexec/include")
+target_link_libraries(SDL3-shared PRIVATE mojoexec)
+
 # ----------------------
 
 project("VoidLauncher")
