@@ -11,6 +11,8 @@ on:
     paths:
       - ".github/workflows/android.yml"
       - "app_void/build.gradle"
+      - "app_void/src/main/java/**"
+      - "app_void/src/main/res/**"
       - "app_void/debug.keystore"
       - "app_void/src/main/jni/CMakeLists.txt"
       - "app_void/src/main/jni/patches/**"
