@@ -10,6 +10,8 @@ on:
       - void-launcher
     paths:
       - ".github/workflows/android.yml"
+      - "app_void/build.gradle"
+      - "app_void/debug.keystore"
       - "app_void/src/main/jni/CMakeLists.txt"
       - "app_void/src/main/jni/patches/**"
       - "app_void/src/main/jni/voidruntime/**"
