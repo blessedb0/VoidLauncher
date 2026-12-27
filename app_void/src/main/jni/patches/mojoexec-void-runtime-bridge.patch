@@ -1,7 +1,7 @@
 diff --git a/include/mojoexec.h b/include/mojoexec.h
 --- a/include/mojoexec.h
 +++ b/include/mojoexec.h
-@@ -1,26 +1,23 @@
+@@ -1,26 +1,24 @@
 -//
 -// Created by maks on 30.06.2026.
 -//
@@ -46,6 +46,7 @@ diff --git a/include/mojoexec.h b/include/mojoexec.h
 +    float disp_hz;
 +} mojoexec_renderspec_t;
 +extern mojoexec_renderspec_t mojoexec_renderspec;
++void mojoexec_make_bigcore_affine(void);
 +
 +void* mojoexec_acq_vulkan_handle();
 +void* mojoexec_acq_egl_handle();
@@ -55,7 +56,7 @@ diff --git a/include/mojoexec.h b/include/mojoexec.h
 diff --git a/mojoexec.c b/mojoexec.c
 --- a/mojoexec.c
 +++ b/mojoexec.c
-@@ -1,64 +1,79 @@
+@@ -1,64 +1,84 @@
 -//
 -// Created by maks on 30.06.2026.
 -//
@@ -180,6 +181,11 @@ diff --git a/mojoexec.c b/mojoexec.c
 +    (void) env;
 +    (void) clazz;
 +    void_runtime_set_display_params(width, height, hz);
++}
++
++void mojoexec_make_bigcore_affine(void)
++{
++    void_runtime_make_big_core_affine();
 +}
 +
 +JNIEXPORT void JNICALL
