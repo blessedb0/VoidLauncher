@@ -38,7 +38,7 @@ public class ContextExecutor {
 
     private static boolean isUsableActivity(Activity activity) {
         if (activity == null || activity.isFinishing()) return false;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN && activity.isDestroyed()) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && activity.isDestroyed()) return false;
         Window window = activity.getWindow();
         if (window == null) return false;
         View decor = window.getDecorView();

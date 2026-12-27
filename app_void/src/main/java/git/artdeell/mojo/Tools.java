@@ -52,7 +52,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import git.artdeell.mojo.awt.AWTActivity;
-import git.artdeell.mojo.game.GameActivity;
+import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
@@ -374,7 +374,7 @@ public final class Tools {
 
     private static boolean canShowErrorDialog(@Nullable Activity activity) {
         if (activity == null || activity.isFinishing()) return false;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN && activity.isDestroyed()) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && activity.isDestroyed()) return false;
         Window window = activity.getWindow();
         if (window == null) return false;
         View decor = window.getDecorView();
