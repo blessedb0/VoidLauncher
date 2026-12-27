@@ -3,6 +3,7 @@ package git.artdeell.voidlauncher.store.ui;
 import static git.artdeell.mojo.Tools.runOnUiThread;
 
 import android.content.Context;
+import android.view.ContextThemeWrapper;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -234,7 +235,8 @@ public class VoidStoreFragment extends Fragment implements ModItemAdapter.Search
     }
 
     private void displayFilterDialog() {
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+        Context dialogContext = new ContextThemeWrapper(requireContext(), R.style.VoidLauncher_AppTheme);
+        AlertDialog dialog = new AlertDialog.Builder(dialogContext, R.style.VoidLauncher_AlertDialog)
                 .setView(R.layout.dialog_mod_filters)
                 .create();
 
@@ -262,7 +264,7 @@ public class VoidStoreFragment extends Fragment implements ModItemAdapter.Search
                 int currentSelection = java.util.Arrays.asList(loaderValues).indexOf(
                         mSearchFilters.loader == null ? "" : mSearchFilters.loader);
                 if (currentSelection < 0) currentSelection = 0;
-                new AlertDialog.Builder(requireContext(), R.style.VoidLauncher_AlertDialog)
+                new AlertDialog.Builder(dialogContext, R.style.VoidLauncher_AlertDialog)
                         .setTitle("Selecionar instalador")
                         .setSingleChoiceItems(loaderLabels, currentSelection, (choiceDialog, which) -> {
                             mSelectedLoader.setText(loaderLabels[which]);

@@ -1,7 +1,8 @@
 package git.artdeell.voidlauncher.instances.ui;
 
 import android.content.Context;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import android.view.ContextThemeWrapper;
 import android.widget.Toast;
 import android.graphics.drawable.Drawable;
 import android.text.SpannableString;
@@ -24,7 +25,7 @@ public final class VoidInstanceContentManager {
                 iconLabel(context, git.artdeell.mojo.R.drawable.void_content_texture, "Texturas"),
                 iconLabel(context, git.artdeell.mojo.R.drawable.void_content_shader, "Shaders")
         };
-        AlertDialog.Builder builder = new AlertDialog.Builder(context, git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
+        AlertDialog.Builder builder = new AlertDialog.Builder(new ContextThemeWrapper(context, git.artdeell.mojo.R.style.VoidLauncher_AppTheme), git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
                 .setTitle("Conteúdo da instância")
                 .setItems(categories, (dialog, which) -> showCategory(context, instance, which));
         if (instance.sharedData) {
@@ -71,7 +72,7 @@ public final class VoidInstanceContentManager {
                 && !file.getName().endsWith(".download")
                 && !file.getName().endsWith(".void-backup")) files.add(file);
         if (files.isEmpty()) {
-            new AlertDialog.Builder(context, git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
+            new AlertDialog.Builder(new ContextThemeWrapper(context, git.artdeell.mojo.R.style.VoidLauncher_AppTheme), git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
                     .setTitle(category == 0 ? "Mods" : category == 1 ? "Texturas" : "Shaders")
                     .setMessage("Nenhum conteúdo instalado nesta instância.")
                     .setPositiveButton("Voltar", (d, w) -> show(context, instance)).show();
@@ -80,7 +81,7 @@ public final class VoidInstanceContentManager {
 
         boolean[] checked = new boolean[files.size()];
         ContentAdapter adapter = new ContentAdapter(context, files, checked, category);
-        AlertDialog.Builder builder = new AlertDialog.Builder(context, git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
+        AlertDialog.Builder builder = new AlertDialog.Builder(new ContextThemeWrapper(context, git.artdeell.mojo.R.style.VoidLauncher_AppTheme), git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
                 .setTitle(category == 0 ? "Mods instalados" : category == 1 ? "Texturas instaladas" : "Shaders instalados")
                 .setAdapter(adapter, null)
                 .setNegativeButton("Voltar", (d, w) -> show(context, instance))
@@ -384,7 +385,7 @@ public final class VoidInstanceContentManager {
             showCategory(context, instance, category);
             return;
         }
-        new AlertDialog.Builder(context, git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
+        new AlertDialog.Builder(new ContextThemeWrapper(context, git.artdeell.mojo.R.style.VoidLauncher_AppTheme), git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
                 .setTitle("Remover conteúdo?")
                 .setMessage("Os " + selected.size() + " item(ns) selecionado(s) serão removidos desta instância.")
                 .setNegativeButton("Cancelar", (d, w) -> showCategory(context, instance, category))

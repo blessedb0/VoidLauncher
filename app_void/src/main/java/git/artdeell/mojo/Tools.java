@@ -30,6 +30,7 @@ import android.provider.OpenableColumns;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.View;
+import android.view.ContextThemeWrapper;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -365,8 +366,10 @@ public final class Tools {
         }
 
         Runnable runnable = () -> {
+            Log.e("VoidLauncher", "Launcher operation failed", e);
             final String errMsg = showMore ? printToString(e) : rolledMessage != null ? rolledMessage : e.getMessage();
-            AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
+            Context dialogContext = new ContextThemeWrapper(ctx, R.style.VoidLauncher_AppTheme);
+            AlertDialog.Builder builder = new AlertDialog.Builder(dialogContext, R.style.VoidLauncher_AlertDialog)
                     .setTitle(titleId)
                     .setMessage(errMsg)
                     .setPositiveButton(android.R.string.ok, (p1, p2) -> {
