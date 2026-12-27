@@ -63,10 +63,72 @@ string(REPLACE
 } /* VOID_PROVIDER_VULKAN_ACQUIRE */]=]
     VOID_ANDROID_INIT
     "${VOID_ANDROID_INIT}")
+    [=[void* _glfwLoadVulkanDriverAndroid(void) {
+    void* module = NULL;
+    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
+    void_glfw_loader_result_t result;
+    if (!g_void_loader_adapter || g_void_vulkan_lease || g_void_vulkan_module) {
+        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID Vulkan loader is not ready or already acquired");
+        return NULL;
+    }
+    if (void_runtime_has_custom_vulkan_driver()) {
+        module = mojoexec_acq_vulkan_handle();
+        if (!module) {
+            _glfwInputError(GLFW_API_UNAVAILABLE, "VOID custom Vulkan driver could not be loaded");
+            return NULL;
+        }
+        g_void_vulkan_module = module;
+        g_void_vulkan_legacy = 1;
+        return module;
+    }
+    result = void_glfw_loader_acquire_vulkan(g_void_loader_adapter, &module,
+                                              &g_void_vulkan_lease,
+                                              error, sizeof(error));
+    if (result != VOID_GLFW_LOADER_OK) {
+        reportVoidLoaderFailure("Vulkan loader acquisition", result, error);
+        g_void_vulkan_lease = NULL;
+        return NULL;
+    }
+    g_void_vulkan_module = module;
+    return module;
+} /* VOID_PROVIDER_VULKAN_ACQUIRE */]=]
+    VOID_ANDROID_INIT
+    "${VOID_ANDROID_INIT}")
 string(REPLACE
     [=[void* _glfwLoadEglAndroid(void) {
     return mojoexec_acq_egl_handle();
 }]=]
+    [=[void* _glfwLoadEglAndroid(void) {
+    void* module = NULL;
+    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
+    void_glfw_loader_result_t result;
+    if (!g_void_loader_adapter || g_void_egl_lease || g_void_egl_module) {
+        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID EGL loader is not ready or already acquired");
+        return NULL;
+    }
+    if (void_runtime_egl_uses_isolated_namespace()) {
+        module = mojoexec_acq_egl_handle();
+        if (!module) {
+            _glfwInputError(GLFW_API_UNAVAILABLE, "VOID isolated EGL loader could not be acquired");
+            return NULL;
+        }
+        g_void_egl_module = module;
+        g_void_egl_legacy = 1;
+        return module;
+    }
+    result = void_glfw_loader_acquire_egl(g_void_loader_adapter, &module,
+                                           &g_void_egl_lease,
+                                           error, sizeof(error));
+    if (result != VOID_GLFW_LOADER_OK) {
+        reportVoidLoaderFailure("EGL loader acquisition", result, error);
+        g_void_egl_lease = NULL;
+        return NULL;
+    }
+    g_void_egl_module = module;
+    return module;
+} /* VOID_PROVIDER_EGL_ACQUIRE */]=]
+    VOID_ANDROID_INIT
+    "${VOID_ANDROID_INIT}")
     [=[void* _glfwLoadEglAndroid(void) {
     void* module = NULL;
     char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
@@ -156,16 +218,14 @@ string(REPLACE
             window->context.egl.client = mojoexec_acq_egl_handle();
             fprintf(stderr, "acquired client handle through mojoexec : %p\\n", window->context.egl.client);
         }]=]
-    [=[        // VOID owns the ordinary app-namespace GLES client preload path.
+    [=[        // VOID owns the app-namespace GLES client preload path.
         window->context.egl.client = void_runtime_acquire_gles_client_handle();
-        if (window->context.egl.client)
-            fprintf(stderr, "acquired GLES client handle through VOID runtime: %p\\n",
-                    window->context.egl.client);
-        // Isolated ANGLE remains an explicit MojoExec path until replacement validation.
         if (!window->context.egl.client && void_runtime_egl_uses_isolated_namespace())
-            window->context.egl.client = mojoexec_acq_egl_handle();]=]
+            window->context.egl.client = mojoexec_acq_egl_handle();
+        /* VOID_PROVIDER_GLES_CLIENT_ACQUIRE */]=]
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
+
 if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_RELEASE_EGL_DECL")
     string(REPLACE
         [=[#include "void_runtime_gles_client.h"]=]
@@ -199,17 +259,19 @@ string(REPLACE
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
 string(REPLACE
-    [=[        _glfwPlatformFreeModule(_glfw.egl.handle);]=]
+    [=[        _glfwPlatformFreeModule(_glfw.egl.handle);
+        _glfw.egl.handle = NULL;]=]
     [=[#if defined(__ANDROID__)
         if (_glfw.egl.handle)
             _glfwReleaseEglAndroid(_glfw.egl.handle); /* VOID_PROVIDER_EGL_RELEASE */
 #else
         _glfwPlatformFreeModule(_glfw.egl.handle);
-#endif]=]
+#endif
+        _glfw.egl.handle = NULL;]=]
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
 if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_GLES_CLIENT_HEADER" OR
-   NOT VOID_EGL_CONTEXT MATCHES "void_runtime_acquire_gles_client_handle" OR
+   NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_GLES_CLIENT_ACQUIRE" OR
    NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_RELEASE_EGL_DECL" OR
    NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_EGL_RELEASE" OR
    NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_EGL_NO_FALLBACK")
