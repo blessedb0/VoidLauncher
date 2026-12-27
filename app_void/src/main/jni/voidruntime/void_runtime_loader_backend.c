@@ -24,7 +24,9 @@ static int valid_library_path(const char *path, int allow_egl_soname)
     const size_t length = strlen(path);
     if (length == 0 || length >= VOID_LOADER_PATH_LIMIT)
         return 0;
-    if (allow_egl_soname && strcmp(path, "libEGL.so") == 0)
+    if (allow_egl_soname &&
+        (strcmp(path, "libEGL.so") == 0 ||
+         strcmp(path, "libEGL_mesa.so") == 0))
         return 1;
     if (path[0] != '/')
         return 0;

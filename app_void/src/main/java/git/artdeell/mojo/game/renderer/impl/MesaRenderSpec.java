@@ -43,7 +43,9 @@ public class MesaRenderSpec implements RenderSpec {
         return Renderers.MESA_RENDERER;
     }
     public boolean setupRenderer() {
-        return MojoExec.prepareEgl(library(), true, false, 3);
+        // The VOID Mesa AAR ships EGL + matching GLES clients in the app namespace.
+        // Keep isolated namespace loading for external providers only.
+        return MojoExec.prepareEgl(library(), false, false, 3);
     }
 
     public static class ZinkRenderSpec extends MesaRenderSpec {
