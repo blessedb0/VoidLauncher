@@ -63,6 +63,68 @@ static void reportVoidLoaderFailure(const char* operation,
                     error ? error : "");
 }
 
+static void* void_glfw_acquire_egl_handle(void)
+{
+    void* module = NULL;
+    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
+    void_glfw_loader_result_t result;
+    if (!g_void_loader_adapter || g_void_egl_lease || g_void_egl_module) {
+        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID EGL loader is not ready or already acquired");
+        return NULL;
+    }
+    if (void_runtime_egl_uses_isolated_namespace()) {
+        module = mojoexec_acq_egl_handle();
+        if (!module) {
+            _glfwInputError(GLFW_API_UNAVAILABLE, "VOID isolated EGL loader could not be acquired");
+            return NULL;
+        }
+        g_void_egl_module = module;
+        g_void_egl_legacy = 1;
+        return module;
+    }
+    result = void_glfw_loader_acquire_egl(g_void_loader_adapter, &module,
+                                           &g_void_egl_lease,
+                                           error, sizeof(error));
+    if (result != VOID_GLFW_LOADER_OK) {
+        reportVoidLoaderFailure("EGL loader acquisition", result, error);
+        g_void_egl_lease = NULL;
+        return NULL;
+    }
+    g_void_egl_module = module;
+    return module;
+}
+
+static void* void_glfw_acquire_vulkan_handle(void)
+{
+    void* module = NULL;
+    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
+    void_glfw_loader_result_t result;
+    if (!g_void_loader_adapter || g_void_vulkan_lease || g_void_vulkan_module) {
+        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID Vulkan loader is not ready or already acquired");
+        return NULL;
+    }
+    if (void_runtime_has_custom_vulkan_driver()) {
+        module = mojoexec_acq_vulkan_handle();
+        if (!module) {
+            _glfwInputError(GLFW_API_UNAVAILABLE, "VOID custom Vulkan driver could not be loaded");
+            return NULL;
+        }
+        g_void_vulkan_module = module;
+        g_void_vulkan_legacy = 1;
+        return module;
+    }
+    result = void_glfw_loader_acquire_vulkan(g_void_loader_adapter, &module,
+                                              &g_void_vulkan_lease,
+                                              error, sizeof(error));
+    if (result != VOID_GLFW_LOADER_OK) {
+        reportVoidLoaderFailure("Vulkan loader acquisition", result, error);
+        g_void_vulkan_lease = NULL;
+        return NULL;
+    }
+    g_void_vulkan_module = module;
+    return module;
+}
+
 void _glfwReleaseEglAndroid(void* module)
 {
     char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
