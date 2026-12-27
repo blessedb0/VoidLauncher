@@ -108,7 +108,7 @@ jobs:
             --name void-mesa-upstream-26.3.2-candidate --dir "$RUNNER_TEMP/void-mesa"
           AAR="$RUNNER_TEMP/void-mesa/void-mesa-upstream-26.3.2.aar"
           test -f "$AAR"
-          printf '%s  %s\n "$MESA_AAR_SHA256" "$AAR" | sha256sum --check -
+          printf '%s  %s\n' "$MESA_AAR_SHA256" "$AAR" | sha256sum --check -
           mkdir -p app_void/libs
           if compgen -G 'app_void/libs/*mesa*.aar' > /dev/null; then
             echo "Refusing to mix multiple Mesa AARs" >&2
