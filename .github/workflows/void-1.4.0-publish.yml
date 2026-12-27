@@ -70,8 +70,8 @@ jobs:
 
           "$APKSIGNER" verify --verbose --print-certs "$OLD_APK" > out/previous-signature.txt
           "$APKSIGNER" verify --verbose --print-certs "$NEW_APK" > out/current-signature.txt
-          OLD_CERT="$(sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\\1/p' out/previous-signature.txt | head -n1)"
-          NEW_CERT="$(sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\\1/p' out/current-signature.txt | head -n1)"
+          OLD_CERT="$(grep -m1 'certificate SHA-256 digest:' out/previous-signature.txt | awk '{print $NF}' | tr '[:upper:]' '[:lower:]')"
+          NEW_CERT="$(grep -m1 'certificate SHA-256 digest:' out/current-signature.txt | awk '{print $NF}' | tr '[:upper:]' '[:lower:]')"
           test -n "$OLD_CERT" && test -n "$NEW_CERT"
           if [ "$OLD_CERT" != "$NEW_CERT" ]; then
             echo "Signing certificate mismatch; Android update would be rejected." >&2
