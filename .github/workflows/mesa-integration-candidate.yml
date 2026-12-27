@@ -93,9 +93,9 @@ jobs:
       - name: Build launcher APK with VOID Mesa candidate
         run: |
           set -euo pipefail
-          gradle :app_void:assembleNoruntimeDebug -PvoidMesaCandidate=true
+          gradle :app_void:assembleFullDebug -PvoidMesaCandidate=true
           mkdir -p out
-          cp app_void/build/outputs/apk/noruntime/debug/app_void-noruntime-debug.apk out/void-mesa-integration-candidate.apk
+          cp app_void/build/outputs/apk/full/debug/app_void-full-debug.apk out/void-mesa-integration-candidate.apk
 
       - name: Audit candidate AAR inside launcher APK
         run: |
