@@ -82,10 +82,9 @@ endif()
 
 # ------ VOID runtime integration (MojoExec backend; replacement pending) ------
 
-add_subdirectory(mojoexec)
-
 # VOID-owned CPU affinity bridge. The existing launcher preference controls this;
 # the bridge only applies affinity when GLFW makes the EGL context current.
+# Define the dependency before MojoExec creates its exported target set.
 add_library(voidruntime SHARED
         voidruntime/void_runtime_affinity.c
         voidruntime/void_runtime_gles_client.c
@@ -100,6 +99,8 @@ add_library(voidruntime SHARED
         voidruntime/void_runtime_loader_backend.c
         voidruntime/void_glfw_loader_adapter.c
 )
+
+add_subdirectory(mojoexec)
 target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 target_link_libraries(voidruntime PRIVATE log dl)
 # MojoExec will consume the native-library path from VOID-owned runtime state.
