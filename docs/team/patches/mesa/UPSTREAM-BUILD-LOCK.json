@@ -29,6 +29,8 @@
   "expected_core_libraries": {
     "all": [
       "libEGL_mesa.so",
+      "libGLESv1_CM.so",
+      "libGLESv2.so",
       "libgallium_dri.so"
     ],
     "arm64-v8a": [
@@ -159,7 +161,7 @@
   "device_runtime_validated": false,
   "fresh_build_executed": true,
   "bash_syntax_validated": true,
-  "validation_note": "Fresh VOID-controlled official Mesa 26.3.2 build completed successfully for arm64-v8a, armeabi-v7a, x86 and x86_64. Candidate AAR packaging and structural inspection passed with no errors or missing required libraries. Independent readelf review confirmed expected ELF machines/SONAMEs, no RPATH/RUNPATH, only Android platform plus packaged libgallium_dri.so DT_NEEDED dependencies, and 16 KiB PT_LOAD alignment (p_align=0x4000) for all nine shared libraries. Mesa and libdrm license notices are preserved. This is static validation only: Android device runtime, EGL/Turnip initialization, Vulkan loader integration and Minecraft startup/rendering have not been tested. Keep production renderer and Mojo-hosted acquisition unchanged.",
+  "validation_note": "Fresh VOID-controlled official Mesa 26.3.2 build completed successfully for arm64-v8a, armeabi-v7a, x86 and x86_64. The complete candidate AAR includes Mesa EGL, GLES 1/2 clients and Gallium Zink libraries for all four ABIs, plus the arm64 Turnip Vulkan HAL module. Static ELF, SONAME, DT_NEEDED, 16 KiB PT_LOAD alignment, provenance and license audits are required. Android device runtime, EGL/Turnip initialization, Vulkan loader integration and Minecraft startup/rendering remain unvalidated; keep production renderer unchanged until real device tests.",
   "package_script": "tools/package_mesa_android_upstream_aar.sh",
   "workflow": ".github/workflows/mesa-upstream-candidate.yml",
   "aar_packaging_executed": true,

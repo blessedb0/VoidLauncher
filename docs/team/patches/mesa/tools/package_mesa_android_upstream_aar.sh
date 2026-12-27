@@ -131,13 +131,13 @@ PY
 LICENSE_ARGS=(--license "$WORK/mesa-upstream-licenses.tar.gz")
 python3 "$TOOLS_DIR/package_mesa_aar.py" "$STAGE" "$OUTPUT_AAR" \
   --abi armeabi-v7a --abi arm64-v8a --abi x86 --abi x86_64 \
-  --library libEGL_mesa.so --library libgallium_dri.so \
+  --library libEGL_mesa.so --library libGLESv1_CM.so --library libGLESv2.so --library libgallium_dri.so \
   --library-for arm64-v8a:libvulkan_freedreno.so \
   --provenance "$WORK/provenance.json" "${LICENSE_ARGS[@]}"
 
 python3 "$TOOLS_DIR/inspect_mesa_aar.py" "$OUTPUT_AAR" \
   --require-abi armeabi-v7a --require-abi arm64-v8a --require-abi x86 --require-abi x86_64 \
-  --require-library libEGL_mesa.so --require-library libgallium_dri.so \
+  --require-library libEGL_mesa.so --require-library libGLESv1_CM.so --require-library libGLESv2.so --require-library libgallium_dri.so \
   --require-library-for arm64-v8a:libvulkan_freedreno.so \
   --json "$OUTPUT_AAR.audit.json"
 echo "Official Mesa candidate AAR: $OUTPUT_AAR"

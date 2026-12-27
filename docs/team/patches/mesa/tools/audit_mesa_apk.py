@@ -19,19 +19,19 @@ EXPECTED_SOURCE = "959338a325b2ef29977b68cd67fd34df39a97093"
 EXPECTED = {
     "arm64-v8a": {
         "machine": "AArch64",
-        "libraries": ("libEGL_mesa.so", "libgallium_dri.so", "libvulkan_freedreno.so"),
+        "libraries": ("libEGL_mesa.so", "libGLESv1_CM.so", "libGLESv2.so", "libgallium_dri.so", "libvulkan_freedreno.so"),
     },
     "armeabi-v7a": {
         "machine": "ARM",
-        "libraries": ("libEGL_mesa.so", "libgallium_dri.so"),
+        "libraries": ("libEGL_mesa.so", "libGLESv1_CM.so", "libGLESv2.so", "libgallium_dri.so"),
     },
     "x86": {
         "machine": "Intel 80386",
-        "libraries": ("libEGL_mesa.so", "libgallium_dri.so"),
+        "libraries": ("libEGL_mesa.so", "libGLESv1_CM.so", "libGLESv2.so", "libgallium_dri.so"),
     },
     "x86_64": {
         "machine": "Advanced Micro Devices X86-64",
-        "libraries": ("libEGL_mesa.so", "libgallium_dri.so"),
+        "libraries": ("libEGL_mesa.so", "libGLESv1_CM.so", "libGLESv2.so", "libgallium_dri.so"),
     },
 }
 PLATFORM_NEEDED = {

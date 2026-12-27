@@ -184,8 +184,10 @@ meson setup "$MESA_BUILD" "$MESA_SOURCE_DIR" \
 meson compile -C "$MESA_BUILD" -j "$BUILD_JOBS"
 meson install -C "$MESA_BUILD" --destdir "$MESA_INSTALL" --no-rebuild --strip
 
-# These names are the launcher's EGL and Gallium DRI loader contract.
+# Mesa EGL must be paired with its matching GLES clients and Gallium driver.
 test -f "$MESA_INSTALL/lib/libEGL_mesa.so"
+test -f "$MESA_INSTALL/lib/libGLESv1_CM.so"
+test -f "$MESA_INSTALL/lib/libGLESv2.so"
 test -f "$MESA_INSTALL/lib/libgallium_dri.so"
 if [[ "$ANDROID_ABI" == "arm64-v8a" ]]; then
   test -f "$MESA_INSTALL/lib/libvulkan_freedreno.so"
@@ -233,7 +235,7 @@ info = {
     "glslang_version": os.environ.get("GLSLANG_VERSION", "not-required"),
     "glslang_source_commit": os.environ.get("GLSLANG_SOURCE_COMMIT", "not-required"),
     "meson_options": options,
-    "vulkan_loader_contract": "MojoExec direct library override; no ICD JSON required for this custom path"
+    "vulkan_loader_contract": "Android Vulkan HAL module (HMI) for Turnip; the launcher supplies the HAL loading bridge; no ICD JSON required"
 }
 path = Path(path)
 path.parent.mkdir(parents=True, exist_ok=True)
