@@ -118,9 +118,11 @@ target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidrun
 target_link_libraries(voidruntime PRIVATE log dl)
 # MojoExec will consume the native-library path from VOID-owned runtime state.
 target_include_directories(mojoexec PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
-# mojoexec is also exported by SDL's build-tree target export. Keep the runtime
-# dependency in this build tree, but omit it from the exported SDL target set.
-target_link_libraries(mojoexec PRIVATE "$<BUILD_INTERFACE:voidruntime>")
+# SDL exports mojoexec but not voidruntime. Link by generated library path so the
+# export set does not acquire an undeclared target dependency. Keep target build
+# ordering explicit; the ELF SONAME remains libvoidruntime.so.
+add_dependencies(mojoexec voidruntime)
+target_link_libraries(mojoexec PRIVATE "$<TARGET_FILE:voidruntime>")
 
 
 
