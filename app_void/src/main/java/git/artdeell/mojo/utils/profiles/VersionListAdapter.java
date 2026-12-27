@@ -35,7 +35,7 @@ public class VersionListAdapter extends BaseExpandableListAdapter implements Exp
         mHideCustomVersions = hideCustomVersions;
         mLayoutInflater = (LayoutInflater) ctx.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         mGroupTextColor = ContextCompat.getColor(ctx, R.color.primary_text);
-        mChildTextColor = ContextCompat.getColor(ctx, R.color.secondary_text);
+        mChildTextColor = ContextCompat.getColor(ctx, R.color.primary_text);
 
         List<JVersionList.Version> releaseList = new FilteredSubList<>(versionList, item -> item.type.equals("release"));
         List<JVersionList.Version> snapshotList = new FilteredSubList<>(versionList, item -> item.type.equals("snapshot"));

@@ -4,6 +4,7 @@ import git.artdeell.voidlauncher.store.ui.VoidStoreFragment;
 
 import android.os.Bundle;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -33,6 +34,27 @@ public class VoidProfileTypeSelectFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        // These profile actions use the white VOID play-button surface.
+        // Set their foreground after MineButton has finished its constructor styling.
+        int[] filledActionButtons = {
+                R.id.vanilla_profile,
+                R.id.optifine_profile,
+                R.id.modded_profile_fabric,
+                R.id.modded_profile_quilt,
+                R.id.modded_profile_legacy_fabric,
+                R.id.modded_profile_forge,
+                R.id.modded_profile_neoforge,
+                R.id.modded_profile_modpack,
+                R.id.modded_profile_bta
+        };
+        for (int buttonId : filledActionButtons) {
+            View button = view.findViewById(buttonId);
+            if (button instanceof TextView) {
+                ((TextView) button).setTextColor(0xFF111111);
+            }
+        }
+
         view.findViewById(R.id.vanilla_profile).setOnClickListener(v -> {
             try {
                 VoidApplication application = (VoidApplication) requireContext().getApplicationContext();

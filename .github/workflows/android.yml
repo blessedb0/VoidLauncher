@@ -225,6 +225,53 @@ jobs:
 
           sudo apt-get update
           sudo apt-get install -y binutils
+
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import struct
+          import subprocess
+          import tempfile
+
+          apk = Path("out/void-laucher1.4.0.apk")
+          abis = {
+              "arm64-v8a": 183,       # EM_AARCH64
+              "armeabi-v7a": 40,      # EM_ARM
+              "x86": 3,               # EM_386
+              "x86_64": 62,           # EM_X86_64
+          }
+          required_jni = (
+              "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setBigCoreAffinityEnabled",
+              "Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareGlesClient",
+              "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setDisplayParams",
+              "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setNativeLibraryDir",
+              "Java_git_artdeell_voidruntime_VoidRuntimeBridge_configureCustomVulkanDriver",
+              "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setQglConfigPath",
+          )
+          with ZipFile(apk) as zf, tempfile.TemporaryDirectory() as temp:
+              for abi, expected_machine in abis.items():
+                  entry = f"lib/{abi}/libvoidruntime.so"
+                  try:
+                      data = zf.read(entry)
+                  except KeyError:
+                      raise SystemExit(f"APK is missing required native bridge: {entry}")
+                  if len(data) < 64 or data[:4] != b"\\x7fELF":
+                      raise SystemExit(f"{entry} is not a valid ELF shared library")
+                  byte_order = "<" if data[5] == 1 else ">"
+                  machine = struct.unpack_from(byte_order + "H", data, 18)[0]
+                  if machine != expected_machine:
+                      raise SystemExit(f"{entry} has ELF machine {machine}, expected {expected_machine}")
+                  extracted = Path(temp) / f"{abi}-libvoidruntime.so"
+                  extracted.write_bytes(data)
+                  symbols = subprocess.check_output(
+                      ["readelf", "-Ws", str(extracted)], text=True, errors="replace"
+                  )
+                  missing = [symbol for symbol in required_jni if symbol not in symbols]
+                  if missing:
+                      raise SystemExit(f"{entry} is missing JNI exports: {missing}")
+                  print(f"VOID runtime OK: {abi}, {len(data)} bytes, all JNI exports present")
+          PY
+
           python3 docs/team/patches/mesa/tools/audit_mesa_apk.py \
             --aar app_void/libs/void-mesa-upstream-26.3.2.aar \
             --apk "$APK" \

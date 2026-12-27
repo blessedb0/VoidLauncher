@@ -1,6 +1,11 @@
 
 cmake_minimum_required(VERSION 3.22.1)
 
+# Initialize the Android toolchain and C/C++ languages before declaring any native
+# targets. Declaring voidruntime before project() made CMake treat SHARED as STATIC
+# on the Android Gradle invocation, so libvoidruntime.so was never packaged.
+project("VoidLauncher" LANGUAGES C CXX)
+
 # Keep per-frame FPS instrumentation out of normal builds. Enable explicitly for profiling.
 option(VOID_ENABLE_FPS_COUNTER "Enable native EGL swap-rate logging for profiling" OFF)
 
@@ -99,6 +104,14 @@ add_library(voidruntime SHARED
         voidruntime/void_runtime_loader_backend.c
         voidruntime/void_glfw_loader_adapter.c
 )
+
+get_target_property(VOID_RUNTIME_TARGET_TYPE voidruntime TYPE)
+if(NOT VOID_RUNTIME_TARGET_TYPE STREQUAL "SHARED_LIBRARY")
+    message(FATAL_ERROR
+        "VOID runtime packaging invariant failed: expected SHARED_LIBRARY, got '${VOID_RUNTIME_TARGET_TYPE}'. "
+        "Initialize project() before declaring the voidruntime target.")
+endif()
+message(STATUS "VOID runtime packaging invariant: libvoidruntime.so is a SHARED_LIBRARY target")
 
 add_subdirectory(mojoexec)
 target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
@@ -357,8 +370,6 @@ target_include_directories(SDL3-shared PRIVATE "${CMAKE_CURRENT_LIST_DIR}/mojoex
 target_link_libraries(SDL3-shared PRIVATE mojoexec)
 
 # ----------------------
-
-project("VoidLauncher")
 
 add_library(mojort SHARED
         jvm_hooks/emui_iterator_fix_hook.c
