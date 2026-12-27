@@ -137,6 +137,31 @@ file(WRITE "${VOID_ANDROID_INIT_FILE}" "${VOID_ANDROID_INIT}")
 
 set(VOID_EGL_CONTEXT_FILE "${VOID_GLFW_SOURCE_DIR}/egl_context.c")
 file(READ "${VOID_EGL_CONTEXT_FILE}" VOID_EGL_CONTEXT)
+if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_GLES_CLIENT_HEADER")
+    string(REPLACE
+        [=[#include "mojoexec.h"]=]
+        [=[#include "mojoexec.h"
+#include "void_runtime_gles_client.h" /* VOID_PROVIDER_GLES_CLIENT_HEADER */]=]
+        VOID_EGL_CONTEXT
+        "${VOID_EGL_CONTEXT}")
+endif()
+string(REPLACE
+    [=[        // As a last resort try getting client handle from MojoExec
+        // It might appear as a real client library
+        if(!window->context.egl.client){
+            window->context.egl.client = mojoexec_acq_egl_handle();
+            fprintf(stderr, "acquired client handle through mojoexec : %p\\n", window->context.egl.client);
+        }]=]
+    [=[        // VOID owns the ordinary app-namespace GLES client preload path.
+        window->context.egl.client = void_runtime_acquire_gles_client_handle();
+        if (window->context.egl.client)
+            fprintf(stderr, "acquired GLES client handle through VOID runtime: %p\\n",
+                    window->context.egl.client);
+        // Isolated ANGLE remains an explicit MojoExec path until replacement validation.
+        if (!window->context.egl.client && void_runtime_egl_uses_isolated_namespace())
+            window->context.egl.client = mojoexec_acq_egl_handle();]=]
+    VOID_EGL_CONTEXT
+    "${VOID_EGL_CONTEXT}")
 if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_RELEASE_EGL_DECL")
     string(REPLACE
         [=[#include "void_runtime_gles_client.h"]=]
@@ -179,7 +204,9 @@ string(REPLACE
 #endif]=]
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
-if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_RELEASE_EGL_DECL" OR
+if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_GLES_CLIENT_HEADER" OR
+   NOT VOID_EGL_CONTEXT MATCHES "void_runtime_acquire_gles_client_handle" OR
+   NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_RELEASE_EGL_DECL" OR
    NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_EGL_RELEASE" OR
    NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_EGL_NO_FALLBACK")
     message(FATAL_ERROR "VOID provider: EGL loader integration failed to match pinned source")
