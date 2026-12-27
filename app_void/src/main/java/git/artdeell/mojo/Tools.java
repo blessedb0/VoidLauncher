@@ -11,6 +11,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.res.AssetManager;
 import android.database.Cursor;
@@ -36,6 +37,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -359,51 +361,79 @@ public final class Tools {
         showError(ctx, titleId, null, e, exitIfOk, false);
     }
 
+    private static @Nullable Activity findDialogActivity(@Nullable Context context) {
+        Context current = context;
+        while (current instanceof ContextWrapper) {
+            if (current instanceof Activity) return (Activity) current;
+            Context next = ((ContextWrapper) current).getBaseContext();
+            if (next == current) break;
+            current = next;
+        }
+        return current instanceof Activity ? (Activity) current : null;
+    }
+
+    private static boolean canShowErrorDialog(@Nullable Activity activity) {
+        if (activity == null || activity.isFinishing()) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN && activity.isDestroyed()) return false;
+        Window window = activity.getWindow();
+        if (window == null) return false;
+        View decor = window.getDecorView();
+        return decor != null && decor.getWindowToken() != null;
+    }
+
+    private static void showErrorFallback(Context context, String message) {
+        Context appContext = context.getApplicationContext();
+        if (appContext == null) appContext = context;
+        Toast.makeText(appContext, message, Toast.LENGTH_LONG).show();
+    }
+
     private static void showError(final Context ctx, final int titleId, final String rolledMessage, final Throwable e, final boolean exitIfOk, final boolean showMore) {
         if(e instanceof ContextExecutorTask) {
             ContextExecutor.execute((ContextExecutorTask) e);
             return;
         }
 
+        final Activity activity = findDialogActivity(ctx);
         Runnable runnable = () -> {
             Log.e("VoidLauncher", "Launcher operation failed", e);
-            final String errMsg = showMore ? printToString(e) : rolledMessage != null ? rolledMessage : e.getMessage();
-            Context dialogContext = new ContextThemeWrapper(ctx, R.style.VoidLauncher_AppTheme);
+            final String errMsg = showMore ? printToString(e)
+                    : rolledMessage != null ? rolledMessage
+                    : e == null ? "Unknown launcher error" : String.valueOf(e.getMessage());
+
+            // Dialogs require a live Activity window. Background callbacks and destroyed
+            // launcher screens must never attempt WindowManager.addView with a null token.
+            if (!canShowErrorDialog(activity)) {
+                showErrorFallback(ctx, errMsg);
+                return;
+            }
+
+            Context dialogContext = new ContextThemeWrapper(activity, R.style.VoidLauncher_AppTheme);
             AlertDialog.Builder builder = new AlertDialog.Builder(dialogContext, R.style.VoidLauncher_AlertDialog)
                     .setTitle(titleId)
                     .setMessage(errMsg)
                     .setPositiveButton(android.R.string.ok, (p1, p2) -> {
-                        if(exitIfOk) {
-                            if (ctx instanceof GameActivity) {
-                                fullyExit();
-                            } else if (ctx instanceof Activity) {
-                                ((Activity) ctx).finish();
-                            }
-                        }
+                        if(exitIfOk && canShowErrorDialog(activity)) activity.finish();
                     })
-                    .setNegativeButton(showMore ? R.string.error_show_less : R.string.error_show_more, (p1, p2) -> showError(ctx, titleId, rolledMessage, e, exitIfOk, !showMore))
+                    .setNegativeButton(showMore ? R.string.error_show_less : R.string.error_show_more,
+                            (p1, p2) -> showError(activity, titleId, rolledMessage, e, exitIfOk, !showMore))
                     .setNeutralButton(android.R.string.copy, (p1, p2) -> {
-                        ClipboardManager mgr = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-                        mgr.setPrimaryClip(ClipData.newPlainText("error", printToString(e)));
-                        if(exitIfOk) {
-                            if (ctx instanceof GameActivity) {
-                                fullyExit();
-                            } else {
-                                ((Activity) ctx).finish();
-                            }
-                        }
+                        ClipboardManager mgr = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (mgr != null) mgr.setPrimaryClip(ClipData.newPlainText("error", printToString(e)));
+                        if(exitIfOk && canShowErrorDialog(activity)) activity.finish();
                     })
                     .setCancelable(!exitIfOk);
-            builder.show();
+
+            try {
+                builder.show();
+            } catch (WindowManager.BadTokenException | IllegalStateException dialogError) {
+                Log.e("VoidLauncher", "Could not display error dialog; original error is above", dialogError);
+                showErrorFallback(activity, errMsg);
+            }
         };
 
-        if (ctx instanceof Activity) {
-            ((Activity) ctx).runOnUiThread(runnable);
-        } else {
-            runnable.run();
-        }
+        if (activity != null) activity.runOnUiThread(runnable);
+        else Tools.runOnUiThread(runnable);
     }
-
     /**
      * Show the error remotely in a context-aware fashion. Has generally the same behaviour as
      * Tools.showError when in an activity, but when not in one, sends a notification that opens an

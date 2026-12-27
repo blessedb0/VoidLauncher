@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.ContextThemeWrapper;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.graphics.drawable.ColorDrawable;
 import android.widget.Button;
 import android.widget.ExpandableListView;
 import android.widget.ListView;
@@ -80,6 +81,11 @@ public final class VersionSelectorDialog {
         Context themedContext = new ContextThemeWrapper(context, R.style.VoidLauncher_AlertDialog);
         VersionListAdapter adapter = new VersionListAdapter(versions, false, themedContext);
         ExpandableListView listView = new ExpandableListView(themedContext);
+        ColorDrawable divider = new ColorDrawable(0xFF303030);
+        listView.setDivider(divider);
+        listView.setDividerHeight(dp(context, 1));
+        listView.setChildDivider(new ColorDrawable(0xFF303030));
+        listView.setBackgroundColor(0xFF111111);
         int maxHeight = (int) (context.getResources().getDisplayMetrics().heightPixels * 0.68f);
         listView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, maxHeight));
@@ -119,14 +125,15 @@ public final class VersionSelectorDialog {
 
             if (expandableList != null) {
                 expandableList.setBackgroundColor(0xFF111111);
-                expandableList.setDivider(new android.graphics.drawable.ColorDrawable(0xFF303030));
-                expandableList.setDividerHeight(1);
+                expandableList.setDivider(new ColorDrawable(0xFF303030));
+                expandableList.setDividerHeight(dp(expandableList.getContext(), 1));
+                expandableList.setChildDivider(new ColorDrawable(0xFF303030));
             } else {
                 ListView list = dialog.getListView();
                 if (list != null) {
                     list.setBackgroundColor(0xFF111111);
-                    list.setDivider(new android.graphics.drawable.ColorDrawable(0xFF303030));
-                    list.setDividerHeight(1);
+                    list.setDivider(new ColorDrawable(0xFF303030));
+                    list.setDividerHeight(dp(list.getContext(), 1));
                 }
             }
         });

@@ -1,13 +1,13 @@
 package git.artdeell.mojo.utils.lifecycle;
 
-import static git.artdeell.mojo.game.GameActivity.INTENT_LAUNCH_CLASSPATH;
-import static git.artdeell.mojo.game.GameActivity.INTENT_LAUNCH_VERSION;
+import static git.artdeell.voidlauncher.game.ui.VoidGameActivity.INTENT_LAUNCH_CLASSPATH;
+import static git.artdeell.voidlauncher.game.ui.VoidGameActivity.INTENT_LAUNCH_VERSION;
 
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 
-import git.artdeell.mojo.game.GameActivity;
+import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
@@ -27,7 +27,7 @@ public class ContextAwareDoneListener implements MoJsonExtras.DoneListener, Cont
     }
 
     private Intent createGameStartIntent(Context context) {
-        Intent mainIntent = new Intent(context, GameActivity.class);
+        Intent mainIntent = new Intent(context, VoidGameActivity.class);
         mainIntent.putExtra(INTENT_LAUNCH_VERSION, mNormalizedVersionid);
         mainIntent.putExtra(INTENT_LAUNCH_CLASSPATH, classpath);
         mainIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -53,7 +53,7 @@ public class ContextAwareDoneListener implements MoJsonExtras.DoneListener, Cont
             activity.finish();
             android.os.Process.killProcess(android.os.Process.myPid()); //You should kill yourself, NOW!
         } catch (Throwable e) {
-            Tools.showError(activity.getBaseContext(), e);
+            Tools.showError(activity, e);
         }
     }
 

@@ -2,6 +2,9 @@ package git.artdeell.mojo.utils.lifecycle;
 
 import android.app.Activity;
 import android.app.Application;
+import android.os.Build;
+import android.view.Window;
+import android.view.View;
 
 import git.artdeell.mojo.Tools;
 
@@ -28,16 +31,27 @@ public class ContextExecutor {
     public static void executeActivity(ActivityRunnable activityRunnable) {
         Tools.runOnUiThread(()->{
             Activity activity = Tools.getWeakReference(sActivity);
-            if(activity != null) activityRunnable.executeWithActivity(activity);
+            if(isUsableActivity(activity)) activityRunnable.executeWithActivity(activity);
+            else clearActivity();
         });
+    }
+
+    private static boolean isUsableActivity(Activity activity) {
+        if (activity == null || activity.isFinishing()) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN && activity.isDestroyed()) return false;
+        Window window = activity.getWindow();
+        if (window == null) return false;
+        View decor = window.getDecorView();
+        return decor != null && decor.getWindowToken() != null;
     }
 
     private static void executeOnUiThread(ContextExecutorTask contextExecutorTask) {
         Activity activity = Tools.getWeakReference(sActivity);
-        if(activity != null) {
+        if(isUsableActivity(activity)) {
             contextExecutorTask.executeWithActivity(activity);
             return;
         }
+        clearActivity();
         Application application = Tools.getWeakReference(sApplication);
         if(application != null) {
             contextExecutorTask.executeWithApplication(application);

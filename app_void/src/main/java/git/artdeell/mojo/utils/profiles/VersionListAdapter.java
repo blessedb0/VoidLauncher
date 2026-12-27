@@ -8,6 +8,8 @@ import android.widget.BaseExpandableListAdapter;
 import android.widget.ExpandableListAdapter;
 import android.widget.TextView;
 
+import androidx.core.content.ContextCompat;
+
 import git.artdeell.mojo.JVersionList;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
@@ -20,6 +22,8 @@ import java.util.List;
 public class VersionListAdapter extends BaseExpandableListAdapter implements ExpandableListAdapter {
     
     private final LayoutInflater mLayoutInflater;
+    private final int mGroupTextColor;
+    private final int mChildTextColor;
 
     private final String[] mGroups;
     private final String[] mInstalledVersions;
@@ -30,6 +34,8 @@ public class VersionListAdapter extends BaseExpandableListAdapter implements Exp
     public VersionListAdapter(JVersionList.Version[] versionList, boolean hideCustomVersions, Context ctx){
         mHideCustomVersions = hideCustomVersions;
         mLayoutInflater = (LayoutInflater) ctx.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
+        mGroupTextColor = ContextCompat.getColor(ctx, R.color.primary_text);
+        mChildTextColor = ContextCompat.getColor(ctx, R.color.secondary_text);
 
         List<JVersionList.Version> releaseList = new FilteredSubList<>(versionList, item -> item.type.equals("release"));
         List<JVersionList.Version> snapshotList = new FilteredSubList<>(versionList, item -> item.type.equals("snapshot"));
@@ -106,7 +112,9 @@ public class VersionListAdapter extends BaseExpandableListAdapter implements Exp
         if(convertView == null)
             convertView = mLayoutInflater.inflate(android.R.layout.simple_expandable_list_item_1, parent, false);
 
-        ((TextView) convertView).setText(mGroups[groupPosition]);
+        TextView label = (TextView) convertView;
+        label.setText(mGroups[groupPosition]);
+        label.setTextColor(mGroupTextColor);
 
         return convertView;
     }
@@ -115,7 +123,9 @@ public class VersionListAdapter extends BaseExpandableListAdapter implements Exp
     public View getChildView(int groupPosition, int childPosition, boolean isLastChild, View convertView, ViewGroup parent) {
         if(convertView == null)
             convertView = mLayoutInflater.inflate(android.R.layout.simple_expandable_list_item_1, parent, false);
-        ((TextView) convertView).setText(getChild(groupPosition, childPosition));
+        TextView label = (TextView) convertView;
+        label.setText(getChild(groupPosition, childPosition));
+        label.setTextColor(mChildTextColor);
         return convertView;
     }
 
