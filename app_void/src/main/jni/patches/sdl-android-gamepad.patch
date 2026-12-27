@@ -73,7 +73,7 @@ diff --git a/src/core/android/SDL_android.c b/src/core/android/SDL_android.c
 +    if (!midDetectDevices || !midJoystickSetLED || !midJoystickSetSensorsEnabled || !midJoystickOpen
  #ifndef SDL_HAPTIC_DISABLED
          || !midDetectHapticDevices || !midHapticRun || !midHapticRumble || !midHapticStop
-@@ -3458,9 +3460,15 @@
+@@ -3458,8 +3460,14 @@
  }
  
 -void Android_JNI_JoystickSetSensorsEnabled(int device_id, bool enabled)
@@ -96,7 +96,7 @@ diff --git a/src/core/android/SDL_android.c b/src/core/android/SDL_android.c
 diff --git a/src/core/android/SDL_android.h b/src/core/android/SDL_android.h
 --- a/src/core/android/SDL_android.h
 +++ b/src/core/android/SDL_android.h
-@@ -140,5 +140,6 @@
+@@ -140,4 +140,5 @@
  void Android_JNI_DetectDevices(void);
  void Android_JNI_JoystickSetLED(int device_id, int red, int green, int blue);
 -void Android_JNI_JoystickSetSensorsEnabled(int device_id, bool enabled);
