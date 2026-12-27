@@ -213,4 +213,4 @@ jobs:
 
 
 
-# Android builds consume the pinned VOID-owned Mesa AAR, never a Mojo Mesa artifact.
+# Production builds keep the existing Mesa provider until VOID Mesa passes device runtime validation.
