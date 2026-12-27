@@ -113,3 +113,5 @@ jobs:
             out/void-mesa-integration-candidate.audit.json
           if-no-files-found: error
           retention-days: 30
+
+# The pinned AAR is the independently built VOID Mesa 26.3.2 distribution.
