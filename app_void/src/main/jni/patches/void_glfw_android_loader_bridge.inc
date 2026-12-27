@@ -1,5 +1,6 @@
 /* EGL selection is copied into VOID-owned process configuration by JNI. */
 #include "void_runtime_paths.h"
+#include "void_runtime_vulkan_config.h"
 
 /*
  * GLFW owns the borrowed module pointers; the VOID adapter owns provider
