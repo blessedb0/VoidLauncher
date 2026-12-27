@@ -96,16 +96,26 @@ jobs:
               print(f"  {name}: {count} replacement(s)")
           PY
 
-      - name: Get Mesa
-        uses: dawidd6/action-download-artifact@bf251b5aa9c2f7eeb574a96ee720e24f801b7c11 # v6
-        with:
-          github_token: ${{ secrets.MESA_ACTIONS }}
-          repo: MojoLauncher/mesa-unified2
-          workflow: android.yml
-          workflow_conclusion: success
-          branch: mojo/26.3
-          name: mesa-aar
-          path: app_void/libs
+      - name: Get VOID Mesa 26.3.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESA_RUN_ID: "51975890258"
+          MESA_AAR_SHA256: "3ab35e358e2aa59ab650edbfa54865ee6e9956213feba181cc558cf9c590793c"
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$MESA_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name void-mesa-upstream-26.3.2-candidate --dir "$RUNNER_TEMP/void-mesa"
+          AAR="$RUNNER_TEMP/void-mesa/void-mesa-upstream-26.3.2.aar"
+          test -f "$AAR"
+          printf '%s  %s\\n' "$MESA_AAR_SHA256" "$AAR" | sha256sum --check -
+          mkdir -p app_void/libs
+          if compgen -G 'app_void/libs/*mesa*.aar' > /dev/null; then
+            echo "Refusing to mix multiple Mesa AARs" >&2
+            exit 3
+          fi
+          cp "$AAR" app_void/libs/void-mesa-upstream-26.3.2.aar
+          echo "Using independently built VOID Mesa 26.3.2 ($MESA_AAR_SHA256)"
 
       - name: Smoke-test live VOID Store catalog
         shell: bash
