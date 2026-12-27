@@ -255,7 +255,7 @@ jobs:
                       data = zf.read(entry)
                   except KeyError:
                       raise SystemExit(f"APK is missing required native bridge: {entry}")
-                  if len(data) < 64 or data[:4] != b"\\x7fELF":
+                  if len(data) < 64 or data[:4] != b"\x7fELF":
                       raise SystemExit(f"{entry} is not a valid ELF shared library")
                   byte_order = "<" if data[5] == 1 else ">"
                   machine = struct.unpack_from(byte_order + "H", data, 18)[0]
