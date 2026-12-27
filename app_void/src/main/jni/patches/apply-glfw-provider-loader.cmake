@@ -29,8 +29,7 @@ if(NOT VOID_ANDROID_INIT MATCHES "initializeVoidGraphicsLoader")
 endif()
 string(REPLACE
     [=[void* _glfwLoadVulkanDriverAndroid(void) {
-    if (!void_runtime_has_custom_vulkan_driver())
-        return NULL; /* Let GLFW load Android's system Vulkan loader. */
+
     return mojoexec_acq_vulkan_handle();
 }]=]
     [=[void* _glfwLoadVulkanDriverAndroid(void) {
@@ -66,9 +65,6 @@ string(REPLACE
     "${VOID_ANDROID_INIT}")
 string(REPLACE
     [=[void* _glfwLoadEglAndroid(void) {
-    void *handle = void_runtime_acquire_gles_client_handle();
-    if (handle)
-        return handle;
     return mojoexec_acq_egl_handle();
 }]=]
     [=[void* _glfwLoadEglAndroid(void) {
