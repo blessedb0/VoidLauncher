@@ -200,3 +200,5 @@ file(WRITE "${VOID_VULKAN_FILE}" "${VOID_VULKAN}")
 message(STATUS "VOID: GLFW EGL/Vulkan use VOID provider leases; explicit isolated paths remain MojoExec-owned")
 
 # VOID integration script is kept idempotent against the pinned GLFW source.
+
+# Loader call sites use VOID adapter helpers to avoid brittle whole-function rewrites.
