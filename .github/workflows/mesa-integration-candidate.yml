@@ -8,6 +8,7 @@ on:
       - ".github/workflows/mesa-integration-candidate.yml"
       - "docs/team/patches/mesa/tools/audit_mesa_apk.py"
       - "app_void/src/main/jni/CMakeLists.txt"
+      - "app_void/src/main/jni/patches/sdl-android-gamepad.patch"
       - "app_void/src/main/jni/patches/mojoexec-void-runtime-bridge.patch"
       - "app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/**"
       - "app_void/src/main/java/git/artdeell/voidlauncher/game/render/**"
