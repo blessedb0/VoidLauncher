@@ -19,6 +19,9 @@ public final class VoidRuntimeBridge {
      */
     public static native void setBigCoreAffinityEnabled(boolean enabled);
 
+    /** Configure the EGL implementation independently from the GLES client library. */
+    public static native boolean configureEglLibrary(String libraryPath, boolean isolatedNamespace);
+
     /** Load a GLES client library in the application linker namespace. */
     public static native boolean prepareGlesClient(String libraryPath);
 

@@ -338,11 +338,14 @@ public final class VoidGameRunner {
         // Apply version/mod environment first. Renderer requirements must take precedence
         // so a version manifest cannot override the selected GLES client or API version.
         JREUtils.setGameEnvironment(activity, versionEnvMap);
+        Log.i("VOID-BOOT", "Configuring renderer environment for " + renderer.name());
         gameRenderer.setupEnvironment(activity);
+        Logger.appendToLog("[VOID-BOOT] Renderer environment configured: " + renderer.name());
         JREUtils.chdir(instance.getGameDirectory().getAbsolutePath());
 
         // Sodium and its derivatives require a modern GLES path. Falling back to GL4ES
         // after LTW fails only produces a later GLFW/EGL failure and a seemingly frozen launch.
+        Log.i("VOID-BOOT", "Preparing native renderer before JVM startup");
         if(!gameRenderer.maybeSetupRenderer(!hasSodiumMods)) {
             if(showDialog(activity, R.string.gr_err_renderer_load_Failed)) return;
             System.exit(0);
@@ -350,6 +353,7 @@ public final class VoidGameRunner {
         javaArgList.add("-Dorg.lwjgl.opengl.libname=libGLMojo.so");
         javaArgList.add("-Dorg.lwjgl.freetype.libname="+ Tools.NATIVE_LIB_DIR+"/libfreetype.so");
 
+        Log.i("VOID-BOOT", "Native renderer ready; preparing JVM arguments");
         activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.autoram_info_msg,VoidLauncherPreferences.PREF_RAM_ALLOCATION), Toast.LENGTH_SHORT).show());
 
         Log.i("GameRunner", "Running with "+ launchArgs.toString());
@@ -357,6 +361,10 @@ public final class VoidGameRunner {
         String mainClass = versionInfo.mainClass;
 
         try {
+            Log.i("VOID-BOOT", "Entering JVM bootstrap for " + versionId
+                    + " with main class " + mainClass + " and runtime " + runtime.name);
+            Logger.appendToLog("[VOID-BOOT] Entering JVM bootstrap: " + versionId
+                    + ", mainClass=" + mainClass + ", runtime=" + runtime.name);
             JavaRunner.nativeSetupExit(activity);
             JavaRunner.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
         }catch (VMLoadException e) {

@@ -22,12 +22,16 @@ import git.artdeell.voidruntime.VoidRuntimeBridge;
  */
 public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.renderer.RenderSpec {
     private boolean nsBypass = false;
+    private String eglLibraryPath = "libEGL.so";
     protected abstract int glesVersion();
     public void setupEnvironment(Context context, Map<String, String> envMap) {
         GLESProvider provider = GLESProvider.getGlesProvider(context, VoidLauncherPreferences.PREF_USE_ANGLE);
         Log.i("GLESRenderSpec", "Using GLESProvider: " + provider.type());
         provider.setEnvironment(envMap);
         this.nsBypass = provider.requiresNamespace();
+        this.eglLibraryPath = provider.eglPath();
+        Log.i("GLESRenderSpec", "Selected EGL provider: " + provider.type()
+                + " (" + eglLibraryPath + "), isolated=" + nsBypass);
         // GLFW and renderer libraries may resolve through separate Android linker namespaces.
         // Use process-wide variables so GLFW can select the requested GLES client and version
         // without depending on MojoExec's render-spec structure.
@@ -42,8 +46,17 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
         envMap.put("LIBGL_NOERROR", "1");
     }
     public boolean setupRenderer() {
+        // EGL and GLES are separate Android shared libraries. GLFW obtains eglGetProcAddress
+        // from the EGL implementation; its per-window client handle is the GL4ES/LTW wrapper.
+        boolean eglConfigured = VoidRuntimeBridge.configureEglLibrary(eglLibraryPath, nsBypass);
+        if (!eglConfigured) {
+            Log.e("GLESRenderSpec", "Failed to configure EGL provider: " + eglLibraryPath);
+            return false;
+        }
         if (nsBypass) {
-            return MojoExec.prepareEgl(library(), true, true, glesVersion());
+            boolean prepared = MojoExec.prepareEgl(library(), true, true, glesVersion());
+            Log.i("GLESRenderSpec", "Prepared isolated EGL/GLES renderer " + name() + ": " + prepared);
+            return prepared;
         }
         File rendererLibrary = new File(Tools.NATIVE_LIB_DIR, library());
         String rendererPath = rendererLibrary.getAbsolutePath();
@@ -52,7 +65,8 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
             return false;
         }
         boolean prepared = VoidRuntimeBridge.prepareGlesClient(rendererPath);
-        Log.i("GLESRenderSpec", "Prepared renderer EGL/GLES client " + rendererPath + ": " + prepared);
+        Log.i("GLESRenderSpec", "Prepared GLES client " + rendererPath
+                + "; EGL remains " + eglLibraryPath + ": " + prepared);
         return prepared;
     }
 

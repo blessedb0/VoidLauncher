@@ -26,7 +26,10 @@ public class JREUtils {
                 try {
                     if (logcatPb == null) {
                         // No filtering by tag anymore as that relied on incorrect log levels set in log.h
-                        logcatPb = new ProcessBuilder().command("logcat", /* "-G", "1mb", */ "-v", "brief", "-s", "jrelog", "LIBGL", "NativeInput").redirectErrorStream(true);
+                        logcatPb = new ProcessBuilder().command("logcat", /* "-G", "1mb", */ "-v", "brief", "-s",
+                                "jrelog", "LIBGL", "NativeInput", "AndroidRuntime", "DEBUG",
+                                "libc", "EGL", "GLFW", "Renderer", "VOID-BOOT")
+                                .redirectErrorStream(true);
                     }
 
                     Log.i("jrelog-logcat","Clearing logcat");
