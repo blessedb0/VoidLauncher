@@ -1,5 +1,6 @@
 /* EGL selection is copied into VOID-owned process configuration by JNI. */
 #include "void_runtime_paths.h"
+#include "void_runtime_loader_api.h"
 #include "void_runtime_vulkan_config.h"
 
 /*
@@ -74,13 +75,18 @@ static void* void_glfw_acquire_egl_handle(void)
         return NULL;
     }
     if (void_runtime_egl_uses_isolated_namespace()) {
-        module = mojoexec_acq_egl_handle();
+        module = void_runtime_loader_open_egl(error, sizeof(error));
         if (!module) {
-            _glfwInputError(GLFW_API_UNAVAILABLE, "VOID isolated EGL loader could not be acquired");
+            /* Keep System ANGLE working while the VOID private-API path is unavailable. */
+            module = mojoexec_acq_egl_handle();
+        }
+        if (!module) {
+            _glfwInputError(GLFW_API_UNAVAILABLE,
+                            "VOID isolated EGL loader could not be acquired: %s", error);
             return NULL;
         }
         g_void_egl_module = module;
-        g_void_egl_legacy = 1;
+        g_void_egl_legacy = 1; /* Both paths return a caller-owned dlopen reference. */
         return module;
     }
     result = void_glfw_loader_acquire_egl(g_void_loader_adapter, &module,
