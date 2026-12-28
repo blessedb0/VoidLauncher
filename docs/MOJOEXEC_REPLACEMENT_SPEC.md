@@ -1,6 +1,6 @@
 # VOID Native Runtime Bridge — replacement specification
 
-Updated: 2026-12-25
+Updated: 2026-12-28
 
 ## Purpose
 
@@ -41,6 +41,9 @@ The old MojoExec JNI setters are retained as compatibility adapters that forward
 - The legacy GLES/version parameters remain in the JNI signature but are ignored; renderer requirements are configured before this call through VOID process environment.
 - `setDisplayParams` is now a compatibility adapter to the VOID-owned display state.
 - The current source logs the upstream component name. VOID may replace product-facing logs only after the new implementation is integrated and diagnostics remain useful.
+- SDL's patched Android EGL backend uses the process-wide VOID loader API for app-namespace providers and obtains two independently owned handles so SDL can unload both references safely.
+- SDL's big-core affinity hook now calls the VOID affinity provider; it no longer includes or links MojoExec.
+- `VoidGLESRenderSpec` registers the EGL path and namespace policy for every GLES provider before the renderer is prepared.
 
 ## Proposed VOID-owned API
 
@@ -79,7 +82,7 @@ For each call, record caller, thread, initialization order, native library load 
 2. Identify which functions are generic Android loader functionality and which depend on Mojo-specific code or patches.
 3. Implement VOID-owned C interface and Java wrapper without changing existing call sites.
 4. Add a temporary adapter that forwards to the existing MojoExec implementation, allowing side-by-side comparison.
-5. Display state, native-library path state, GLES selection and affinity have moved to VOID-owned implementations. The remaining replacement work is the EGL/Vulkan loader boundary, which must preserve Android namespace, SONAME, hook and failure semantics.
+5. Display state, native-library path state, GLES selection and affinity have moved to VOID-owned implementations. SDL's app-namespace EGL acquisition and affinity hook now use VOID APIs; the remaining replacement work is the Android namespace and Vulkan loader boundary, which must preserve namespace, SONAME, hook and failure semantics.
 6. Build all supported ABIs and test LTW, GL4ES, Vulkan/Zink where supported, login-to-world startup, window resize and display metrics.
 7. Remove the MojoExec submodule only after no app/native references or unresolved dynamic symbols remain and the new bridge passes device tests.
 
@@ -92,9 +95,20 @@ For each call, record caller, thread, initialization order, native library load 
 - Do not remove upstream notices or copy code without confirming license and redistribution permissions.
 - Do not claim independence based only on a new package name or a successful compile.
 
+## SDL EGL and affinity decoupling — 2026-12-28
+
+The pinned SDL Android source contained direct MojoExec calls in `SDL_egl.c` and `SDL_androidgl.c`. A CMake-time patch now removes those calls before SDL compilation:
+
+- EGL loading uses `void_runtime_loader_open_egl()`. The API validates the configured provider through the VOID loader adapter, duplicates the module reference, then releases its temporary provider lease. SDL obtains two independent caller-owned references because its unload path closes both EGL and GL handles.
+- GLES context selection reads `VOID_FORCE_GLES_CONTEXT` and `VOID_GLES_VERSION` from the environment instead of MojoExec's render-spec global.
+- Big-core affinity calls `void_runtime_make_big_core_affine()`, preserving the VOID preference and per-thread behavior.
+- `SDL3-shared` links to `libvoidruntime.so` by generated library path to avoid an undeclared target dependency in SDL's exported CMake set. SDL no longer has a MojoExec include or link dependency.
+
+The process-wide loader API currently supports app-namespace EGL and system Vulkan. Isolated EGL/System ANGLE still reports unsupported in that API; the app's separate GLFW/Java compatibility path still uses MojoExec for that mode. Custom Vulkan driver loading and linkerhook remain MojoExec-dependent. Native host tests pass, but the integrated Android build and device tests are still required before this migration can be considered validated.
+
 ## Current conclusion
 
-MojoExec is not a disposable label or unused library. It provides real JNI and native loader behavior. A VOID-owned replacement is feasible as a staged migration, but a safe replacement requires the complete caller/symbol map and ABI tests. No runtime source was changed as part of this specification.
+MojoExec is not a disposable label or unused library. It still provides the Android isolated-namespace EGL/System ANGLE path and custom Vulkan driver/linkerhook behavior. The app-namespace EGL/system Vulkan loading API and SDL affinity/EGL call sites have started moving to VOID-owned code, but isolated namespace creation and custom Vulkan driver loading remain third-party. A complete replacement requires the caller/symbol map, all-ABI builds and Android device tests; a successful host compile is not sufficient.
 
 
 ## First function migrated into VOID-owned code

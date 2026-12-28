@@ -1,4 +1,4 @@
-# MojoExec API and native coupling map — 2026-12-25
+# MojoExec API and native coupling map — 2026-12-28
 
 ## Exact source pin
 
@@ -29,9 +29,20 @@ The VOID patch removes `mojoexec_renderspec_t`, `mojoexec_renderspec`, `mojoexec
 - `mojoexec_acq_vulkan_handle()`.
 - `mojoexec_acq_egl_handle()`.
 
-The primary namespace path is supplied by `void_runtime_get_native_library_dir()`. Display metadata, GLES context selection and CPU-affinity state are owned by `voidruntime`.
+The primary namespace path is supplied by `void_runtime_get_native_library_dir()`. Display metadata, GLES context selection and CPU-affinity state are owned by `voidruntime`. SDL's Android EGL acquisition now calls `void_runtime_loader_open_egl()` and its context-current affinity hook calls `void_runtime_make_big_core_affine()`; SDL no longer links to or includes MojoExec in the patched build.
 
 GLFW's Android monitor mode now reads dimensions and refresh rate from the VOID-owned display state. Android context creation now reads `VOID_FORCE_GLES_CONTEXT` and `VOID_GLES_VERSION` from process environment, set by `GameRenderer.setupEnvironment()` before `maybeSetupRenderer()`. The pinned GLFW `android_window.c` no longer includes `mojoexec.h` or reads `force_gles_context` / `override_major_version`. The pinned MojoExec patch removes the render-spec type and globals from the built header and implementation. `egl_context.c` and Android Vulkan initialization still consume the two remaining MojoExec loader functions.
+
+## SDL native consumers migrated to VOID
+
+The pinned SDL source contains two MojoExec integration points. The app's CMake patch now rewrites both before compiling SDL:
+
+- `src/video/SDL_egl.c`: removes `mojoexec.h`, the MojoExec render-spec reads and `mojoexec_acq_egl_handle()`. SDL reads `VOID_FORCE_GLES_CONTEXT` / `VOID_GLES_VERSION` and calls `void_runtime_loader_open_egl()` twice to obtain two caller-owned EGL/GL references. Each returned reference is paired with SDL's normal unload path.
+- `src/video/android/SDL_androidgl.c`: replaces `mojoexec_make_bigcore_affine()` with `void_runtime_make_big_core_affine()`, which respects the VOID affinity preference.
+
+`SDL3-shared` includes the VOID runtime headers and links to the generated `libvoidruntime.so` path. The generated-path link is required because SDL exports its CMake target without exporting the internal VOID runtime target. The old SDL-to-MojoExec include/link was removed.
+
+The new process-wide `void_runtime_loader_api` uses the VOID GLFW loader adapter to validate the configured provider and returns caller-owned references. Its current isolated-namespace path still reports unsupported until the independent Android namespace backend is implemented. Therefore, SDL's app-namespace EGL path is source-decoupled, but System ANGLE and custom Vulkan remain on the existing compatibility path elsewhere in the launcher. Integrated Android build and device validation are still required.
 
 ## Internal behavior that must be preserved or deliberately redesigned
 
@@ -77,7 +88,7 @@ Do not copy the source into a new VOID file and merely rename symbols. For any a
 
 ## Current status
 
-The active app calls `MojoExec.prepareEgl()` only when the selected GLES provider requires an isolated linker namespace (currently System ANGLE). Native GLES and External ANGLE now preload their renderer client libraries through the VOID-owned `void_runtime_gles_client` module. Custom Vulkan driver isolation still uses MojoExec. When the user selects the system Vulkan driver, GLFW now bypasses MojoExec and uses its standard Android `libvulkan.so` loading path. This avoids invoking the custom-driver namespace loader when no custom driver was configured. GLFW prefers the VOID GLES-client handle and falls back to MojoExec for the isolated-namespace case. Custom Vulkan driver configuration and QGL path, like display metadata, native-library path, GLES selection and CPU affinity, are VOID-owned. Legacy JNI entry points remain as compatibility shims into `voidruntime`; the MojoExec render-spec struct/global and original affinity source are removed from the patched build. The Android namespace helper, System ANGLE path, custom Vulkan loader and linkerhook remain third-party and have not been replaced.
+`VoidGLESRenderSpec.setupRenderer()` now registers the selected EGL path and namespace policy through `VoidRuntimeBridge.configureEglLibrary()` for every provider. Native GLES and External ANGLE use VOID-owned GLES-client loading and the process-wide `void_runtime_loader_api`; the SDL Android EGL path also uses that API and no longer links MojoExec. SDL's context-current affinity hook now calls `void_runtime_make_big_core_affine()`. `MojoExec.prepareEgl()` remains active only for providers requiring an isolated linker namespace (currently System ANGLE). The custom Vulkan driver path still uses MojoExec. GLFW's Android adapter uses VOID for the app-namespace EGL and system Vulkan paths, but its isolated/custom fallback remains MojoExec. The process-wide VOID loader API can open app-namespace EGL and system Vulkan modules with caller-owned references; isolated namespace loading is not implemented yet. Custom Vulkan driver configuration and QGL path, like display metadata, native-library path, GLES selection and CPU affinity, are VOID-owned. Legacy JNI entry points remain as compatibility shims into `voidruntime`; the MojoExec render-spec struct/global and original affinity source are removed from the patched build. The Android namespace helper, System ANGLE isolated path, custom Vulkan loader and linkerhook remain third-party and have not been replaced.
 
 
 ## Follow-up: display mode state moved to VOID (2026-12-25)
