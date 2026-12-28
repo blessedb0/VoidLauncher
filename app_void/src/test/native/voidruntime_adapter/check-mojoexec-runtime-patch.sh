@@ -19,6 +19,7 @@ grep -q "void_runtime_android_namespace_dlopen" "$MOJOEXEC/mojoexec.c"
 grep -q "void_runtime_android_namespace_create" "$MOJOEXEC/utils.c"
 grep -q "void_runtime_android_namespace_create" "$MOJOEXEC/vulkan_loader.c"
 grep -q "linker_ns_dlopen_unique" "$MOJOEXEC/vulkan_loader.c"
+grep -q "void_runtime_android_namespace_dlopen_unique" "$MOJOEXEC/vulkan_loader.c"
 grep -q '"libvoidvk.so"' "$MOJOEXEC/vulkan_loader.c"
 if grep -q '"libvoidvulkan.so"' "$MOJOEXEC/vulkan_loader.c"; then
     echo "Private Vulkan SONAME exceeds the source SONAME length" >&2
