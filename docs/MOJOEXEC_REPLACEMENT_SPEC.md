@@ -234,3 +234,10 @@ The app-namespace adapter is recreated after each completed acquisition so a lat
 ## VOID-owned unique Vulkan loader — 2026-12-28
 
 Implemented an ELF program-header/dynamic-table parser that locates `DT_STRTAB` and `DT_SONAME`, validates bounds, and replaces the SONAME only when the byte length matches. The Android loader copies system `libvulkan.so` into a memfd or unlinked cache file, patches the private SONAME to `libvoidvk.so`, and loads it into the requested namespace using the library-FD Android extension. The existing MojoExec helper remains as a compatibility fallback. Host tests validate ELF parsing and the equal-length guard; Android and custom-driver device tests remain pending.
+
+
+## Replace MojoExec hook libraries with VOID implementations — 2026-12-28
+
+Implemented standalone VOID Vulkan-loader and QGL interposition libraries. The Vulkan hook owns the `android_dlopen_ext` and `android_load_sphal_library` symbol interception, receives the custom driver handle and platform namespace callbacks through `void_runtime_linkerhook_set_handles()`, and preserves the trace-tag fallback. The arm64 QGL hook owns the `fopen()` redirection and receives its config path and original libc function through `void_runtime_fopenhook_configure()`.
+
+The patched MojoExec CMake no longer builds its original `linkerhook` or `fopenhook` targets; the root VOID CMake builds and packages the new libraries. The remaining `vulkan_loader.c` orchestration is still the compatibility implementation and must be migrated into VOID before MojoExec can be removed. Host tests and Android build are pending.
