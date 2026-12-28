@@ -378,7 +378,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 diff --git a/vulkan_loader.c b/vulkan_loader.c
 --- a/vulkan_loader.c
 +++ b/vulkan_loader.c
-@@ -1,152 +1,169 @@
+@@ -1,152 +1,178 @@
 -//
 -// Created by maks on 10.04.2026.
 -//
@@ -638,7 +638,16 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    if(linkerhook_pass_handles == NULL || android_get_exported_namespace == NULL) goto fail_d;
 +    linkerhook_pass_handles(driver_handle, android_dlopen_ext, android_get_exported_namespace);
 +
-+    void* libvulkan = linker_ns_dlopen_unique(main_ns, cache_dir, "libvulkan.so", "libvoidvk.so", RTLD_LOCAL | RTLD_NOW);
++    char void_unique_error[192] = {0};
++    void* libvulkan = void_runtime_android_namespace_dlopen_unique(
++        main_ns, cache_dir, "libvoidvk.so", RTLD_LOCAL | RTLD_NOW,
++        void_unique_error, sizeof(void_unique_error));
++    if(libvulkan == NULL) {
++        printf("VOID Runtime: unique loader provider unavailable (%s); using compatibility patcher\\n",
++               void_unique_error);
++        libvulkan = linker_ns_dlopen_unique(
++            main_ns, cache_dir, "libvulkan.so", "libvoidvk.so", RTLD_LOCAL | RTLD_NOW);
++    }
 +    if(libvulkan) {
 +        printf("VOID Runtime: Loaded VOID Vulkan loader, ptr=%p\n", libvulkan);
 +        driver_loaded = true;
