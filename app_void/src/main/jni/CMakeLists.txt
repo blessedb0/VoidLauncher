@@ -118,6 +118,18 @@ message(STATUS "VOID runtime packaging invariant: libvoidruntime.so is a SHARED_
 add_subdirectory(mojoexec)
 target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 target_link_libraries(voidruntime PRIVATE log dl)
+
+# VOID-owned replacements for MojoExec's custom Vulkan and QGL interposition libraries.
+# They are loaded explicitly in the selected linker namespace, not linked into the
+# launcher process, so their exported symbols only become global after configuration.
+add_library(voidlinkerhook SHARED voidruntime/void_runtime_vulkan_hook.c)
+target_link_options(voidlinkerhook PRIVATE "-Wl,-z,global")
+
+if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+    add_library(voidfopenhook SHARED voidruntime/void_runtime_fopen_hook.c)
+    target_link_options(voidfopenhook PRIVATE "-Wl,-z,global")
+endif()
+
 # MojoExec will consume the native-library path from VOID-owned runtime state.
 target_include_directories(mojoexec PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 # SDL exports mojoexec but not voidruntime. Link by generated library path so the
@@ -125,6 +137,10 @@ target_include_directories(mojoexec PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidrunti
 # ordering explicit; the ELF SONAME remains libvoidruntime.so.
 add_dependencies(mojoexec voidruntime)
 target_link_libraries(mojoexec PRIVATE "$<TARGET_FILE:voidruntime>")
+add_dependencies(mojoexec voidlinkerhook)
+if(TARGET voidfopenhook)
+    add_dependencies(mojoexec voidfopenhook)
+endif()
 
 
 
