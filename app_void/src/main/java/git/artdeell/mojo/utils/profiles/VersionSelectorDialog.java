@@ -90,7 +90,11 @@ public final class VersionSelectorDialog {
         listView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, maxHeight));
         listView.setAdapter(adapter);
-        listView.setGroupIndicator(null); // Disclosure arrow is rendered by VersionListAdapter.\n        for (int group = 0; group < adapter.getGroupCount(); group++) {\n            listView.collapseGroup(group);\n        }\n
+        listView.setGroupIndicator(null); // Disclosure arrow is rendered by VersionListAdapter.
+        for (int group = 0; group < adapter.getGroupCount(); group++) {
+            listView.collapseGroup(group);
+        }
+
         AlertDialog dialog = new AlertDialog.Builder(themedContext)
                 .setTitle("Versão do Minecraft")
                 .setView(listView, dp(context, 12), 0, dp(context, 12), 0)
