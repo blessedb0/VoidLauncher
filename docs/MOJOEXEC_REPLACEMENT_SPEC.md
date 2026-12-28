@@ -160,14 +160,14 @@ The active application path now uses `VoidRuntimeBridge.setNativeLibraryDir()`, 
 
 ## Vulkan configuration ownership update (2026-12-25; unvalidated)
 
-Driver library, driver search path and QGL config path now live in `void_runtime_vulkan_config`. `GameRenderer` configures them through `VoidRuntimeBridge`; the patched `vulkan_loader.c` reads immutable snapshots from VOID state. Legacy MojoExec JNI entry points forward to the same setters. The private namespace label is `void-runtime-vulkan-driver`, and the private SONAME is `libvoidvulkan.so`.
+Driver library, driver search path and QGL config path now live in `void_runtime_vulkan_config`. `GameRenderer` configures them through `VoidRuntimeBridge`; the patched `vulkan_loader.c` reads immutable snapshots from VOID state. Legacy MojoExec JNI entry points forward to the same setters. The private namespace label is `void-runtime-vulkan-driver`, and the private SONAME is `libvoidvk.so`.
 
 This moves configuration state only. Driver loading, linker hooks, QGL file interception, namespace creation and Vulkan handle acquisition still depend on MojoExec implementation. Build/device validation is pending.
 
 
 ## Latest state migration update — 2026-12-25 (unvalidated)
 
-Vulkan driver library/search path and QGL config path now live in `void_runtime_vulkan_config`. `GameRenderer` configures them through `VoidRuntimeBridge`; the patched `vulkan_loader.c` reads VOID-owned snapshots. The old MojoExec JNI setters are compatibility adapters only. The private driver namespace label is `void-runtime-vulkan-driver` and the isolated loader SONAME is `libvoidvulkan.so`.
+Vulkan driver library/search path and QGL config path now live in `void_runtime_vulkan_config`. `GameRenderer` configures them through `VoidRuntimeBridge`; the patched `vulkan_loader.c` reads VOID-owned snapshots. The old MojoExec JNI setters are compatibility adapters only. The private driver namespace label is `void-runtime-vulkan-driver` and the isolated loader SONAME is `libvoidvk.so`.
 
 The active app-facing MojoExec Java calls are now `prepareEgl` and `preloadVulkan`; the GLFW C ABI still uses the EGL/Vulkan handle functions. The actual loader, Android namespace implementation, linkerhook and QGL interception remain third-party. No build or device validation has run.
 
