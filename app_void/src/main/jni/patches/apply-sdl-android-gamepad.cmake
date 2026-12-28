@@ -173,7 +173,7 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
                          "VOID runtime EGL provider unavailable: %s",
                          void_egl_error);
         }
-    }]
+    }]=]
         "SDL_egl.c EGL handle acquisition")
 
     string(REPLACE
@@ -245,7 +245,7 @@ if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
     }
     if (!_this->vulkan_config.loader_handle) {
         return false;
-    }]
+    }]=]
         "SDL_androidvulkan.c Vulkan loader acquisition")
 
     # MojoExec remains only as an isolated custom-driver compatibility backend.
