@@ -1,6 +1,6 @@
 # VOID Independence Status
 
-Updated: 2026-12-26
+Updated: 2026-12-28
 
 ## Current estimate: 34%
 
@@ -339,3 +339,18 @@ Validation:
 - These workflows compile the application Java sources/resources and run unit tests. They are **not** a full APK assembly, native NDK build, emulator test or physical-device regression.
 
 The engineering estimate moves from 30% to **31%**: product identity/UI from 80% to **82%**, and the Java application layer from 48% to **50%**. The score remains conservative because package identity, most Java business logic, native execution, runtime artifacts and the external build supply chain are still coupled to inherited components. No release was created.
+
+
+## Integrated APK validation candidate — 2026-12-28
+
+- Branch: `void-launcher`; source commit: `02f2595a39c936a151cbaa2e91e1def8b21a4e88`.
+- Android workflow run [52221366466](https://github.com/blessedb0/VoidLauncher/actions/runs/52221366466) generated the full-runtime APK with the VOID Mesa 26.3.2 AAR.
+- The Gradle utility unit-test step passed. APK manifest/version checks, signature verification, ZIP alignment, required JNI exports for all four packaged ABIs, and the Mesa APK structural audit passed.
+- The full APK artifact was uploaded as `app-debug` (artifact ID `18021126058`). The no-runtime artifact is separate and is not the recommended installation for normal use.
+- At the time of this update, the Android 15 emulator install/upgrade step was still running. No Minecraft process launch, renderer initialization on physical ARM64 hardware, or in-game regression was performed by this workflow.
+- This build is a test artifact, not release 1.4.5. No release was published or replaced.
+- The independence estimate remains **34%**. A successful APK build does not remove the active MojoExec, Mojo-hosted GLFW, runtime feed/signing, or other supply-chain dependencies listed above.
+
+## CI build-frequency correction — 2026-12-28
+
+The Android integrated-build workflow no longer triggers on every Java source-only commit. Java-only changes are covered by the dedicated JVM test workflow; the integrated APK workflow is reserved for native, packaging, resource, and workflow changes, or an explicit manual dispatch after a coherent batch. This avoids queuing a full multi-ABI APK build for each small Java UI or logic commit. The Android workflow itself still triggers one validation run when its configuration changes.
