@@ -1,6 +1,7 @@
 /* EGL selection is copied into VOID-owned process configuration by JNI. */
 #include "void_runtime_paths.h"
 #include "void_runtime_loader_api.h"
+#include "void_runtime_vulkan_loader.h"
 #include "void_runtime_vulkan_config.h"
 
 /*
@@ -111,9 +112,15 @@ static void* void_glfw_acquire_vulkan_handle(void)
         return NULL;
     }
     if (void_runtime_has_custom_vulkan_driver()) {
-        module = mojoexec_acq_vulkan_handle();
+        module = void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
+                                                    error, sizeof(error));
         if (!module) {
-            _glfwInputError(GLFW_API_UNAVAILABLE, "VOID custom Vulkan driver could not be loaded");
+            /* Retain the legacy loader only as a compatibility fallback. */
+            module = mojoexec_acq_vulkan_handle();
+        }
+        if (!module) {
+            _glfwInputError(GLFW_API_UNAVAILABLE,
+                            "VOID custom Vulkan driver could not be loaded: %s", error);
             return NULL;
         }
         g_void_vulkan_module = module;
