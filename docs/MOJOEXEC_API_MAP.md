@@ -35,12 +35,12 @@ GLFW's Android monitor mode now reads dimensions and refresh rate from the VOID-
 
 ## SDL native consumers migrated to VOID
 
-The pinned SDL source contains two MojoExec integration points. The app's CMake patch now rewrites both before compiling SDL:
+The pinned SDL source contains two MojoExec integration points. The app's CMake patch now rewrites the SDL consumers before compiling. Ordinary app-namespace EGL and system Vulkan use VOID-owned loader APIs; isolated EGL and custom Vulkan keep the established MojoExec compatibility route so their namespace and hook behavior is not silently replaced by an app-namespace `dlopen` fallback:
 
 - `src/video/SDL_egl.c`: removes `mojoexec.h`, the MojoExec render-spec reads and `mojoexec_acq_egl_handle()`. SDL reads `VOID_FORCE_GLES_CONTEXT` / `VOID_GLES_VERSION` and calls `void_runtime_loader_open_egl()` twice to obtain two caller-owned EGL/GL references. Each returned reference is paired with SDL's normal unload path.
 - `src/video/android/SDL_androidgl.c`: replaces `mojoexec_make_bigcore_affine()` with `void_runtime_make_big_core_affine()`, which respects the VOID affinity preference.
 
-`SDL3-shared` includes the VOID runtime headers and links to the generated `libvoidruntime.so` path. The generated-path link is required because SDL exports its CMake target without exporting the internal VOID runtime target. The old SDL-to-MojoExec include/link was removed.
+`SDL3-shared` includes the VOID runtime headers and links to the generated `libvoidruntime.so` path. The generated-path link is required because SDL exports its CMake target without exporting the internal VOID runtime target. The SDL build retains the MojoExec include/link only for those explicit compatibility cases; ordinary EGL/system Vulkan no longer use its acquisition functions.
 
 The new process-wide `void_runtime_loader_api` uses the VOID GLFW loader adapter to validate the configured provider and returns caller-owned references. Its current isolated-namespace path still reports unsupported until the independent Android namespace backend is implemented. Therefore, SDL's app-namespace EGL path is source-decoupled, but System ANGLE and custom Vulkan remain on the existing compatibility path elsewhere in the launcher. Integrated Android build and device validation are still required.
 
