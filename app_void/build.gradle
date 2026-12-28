@@ -261,22 +261,6 @@ class AssetTaskRegistrar {
         }
     }
 
-    def onlineJarDependency(String jarUrl, String jarProject, String dependency, String version, String suffix,  String relativePath) {
-        File targetDir = assetDestination(relativePath)
-        createDirectories targetDir
-        def dependencySuffix = "${jarProject}${dependency}${variantName}"
-        def downloadTask = project.tasks.register("download${dependencySuffix}", Download) {
-            src String.format(jarUrl, jarProject, dependency, version, suffix)
-            dest targetDir
-            overwrite false
-            doLast {
-                if(!it.didWork) return
-                writeVersion targetDir
-            }
-        }
-        mergeAssetsTask.dependsOn(downloadTask)
-    }
-
     def jreRuntimeDependency(int version, String relPath) {
         // Pin the currently used Java 8 runtime artifact by SHA-256 while a VOID-hosted
         // replacement is prepared. The upstream rolling tag can move; checksum failure
@@ -302,11 +286,8 @@ afterEvaluate {
             registrar.jreRuntimeDependency 8, "components/jre"
         }
 
-        def cacioJarUrl = "https://jitpack.io/com/github/MojoLauncher/%1\$s/%2\$s/%3\$s/%2\$s-%3\$s%4\$s.jar"
-
-        registrar.onlineJarDependency cacioJarUrl, "caciocavallo", "cacio-shared", "d0efb5aaba", "", "components/caciocavallo"
-        registrar.onlineJarDependency cacioJarUrl, "caciocavallo", "cacio-androidnw", "d0efb5aaba", "", "components/caciocavallo"
-        registrar.onlineJarDependency cacioJarUrl, "caciocavallo17", "cacio-tta", "-411454b006-1", "-jar-with-dependencies", "components/caciocavallo17"
+        registrar.projectJarDependency project(":caciocavallo8"), "components/caciocavallo"
+        registrar.projectJarDependency project(":caciocavallo17"), "components/caciocavallo17"
     }
 }
 

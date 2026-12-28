@@ -1,0 +1,73 @@
+plugins { id 'java-library' }
+
+def sourceRoot = rootProject.file('third_party/caciocavallo8')
+def screenSource = new File(sourceRoot, 'cacio-androidnw/src/main/java/net/java/openjdk/cacio/ctc/CTCScreen.java')
+def compilerArgs = [
+    '-XDignore.symbol.file=true',
+    '--add-exports=java.desktop/java.awt.peer=ALL-UNNAMED',
+    '--add-exports=java.desktop/sun.awt=ALL-UNNAMED',
+    '--add-exports=java.desktop/sun.awt.event=ALL-UNNAMED',
+    '--add-exports=java.desktop/sun.font=ALL-UNNAMED',
+    '--add-exports=java.desktop/sun.java2d.pipe=ALL-UNNAMED',
+    '--add-exports=java.base/sun.security.action=ALL-UNNAMED',
+    '--add-exports=java.desktop/sun.awt.image=ALL-UNNAMED'
+]
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+sourceSets {
+    shared { java.srcDir new File(sourceRoot, 'cacio-shared/src/main/java') }
+    androidnw { java.srcDir new File(sourceRoot, 'cacio-androidnw/src/main/java') }
+}
+sourceSets.androidnw.compileClasspath += sourceSets.shared.output +
+        files(new File(sourceRoot, 'cacio-androidnw/lib/xml-libs-pack.jar'))
+sourceSets.androidnw.runtimeClasspath += sourceSets.shared.output
+
+tasks.register('patchVoidAwtLibraryName') {
+    doLast {
+        if (!screenSource.isFile()) throw new GradleException('Pinned Cacio 1.10 CTCScreen.java is missing.')
+        String content = screenSource.getText('UTF-8')
+        String original = 'libpojavexec_awt.so'
+        String replacement = 'libvoidawt.so'
+        if (content.contains(original)) {
+            if (content.indexOf(original) != content.lastIndexOf(original))
+                throw new GradleException('Unexpected duplicate AWT library references.')
+            screenSource.write(content.replace(original, replacement), 'UTF-8')
+        } else if (!content.contains(replacement)) {
+            throw new GradleException('Pinned Cacio 1.10 AWT library anchor changed; review the patch.')
+        }
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(compilerArgs)
+}
+tasks.named('compileAndroidnwJava').configure {
+    dependsOn tasks.named('compileSharedJava')
+    dependsOn tasks.named('patchVoidAwtLibraryName')
+}
+tasks.register('cacioSharedJar', Jar) {
+    dependsOn tasks.named('compileSharedJava')
+    archiveFileName.set('cacio-shared-9ba6264d.jar')
+    from sourceSets.shared.output
+    from(new File(sourceRoot, 'LICENSE')) {
+        into 'META-INF/licenses'
+        rename { 'CACIOCAVALLO8-LICENSE.txt' }
+    }
+}
+tasks.register('cacioAndroidnwJar', Jar) {
+    dependsOn tasks.named('compileAndroidnwJava')
+    archiveFileName.set('cacio-androidnw-9ba6264d.jar')
+    from sourceSets.androidnw.output
+    from(new File(sourceRoot, 'LICENSE')) {
+        into 'META-INF/licenses'
+        rename { 'CACIOCAVALLO8-LICENSE.txt' }
+    }
+}
+tasks.named('jar').configure { enabled = false }
+tasks.named('assemble').configure {
+    dependsOn tasks.named('cacioSharedJar')
+    dependsOn tasks.named('cacioAndroidnwJar')
+}

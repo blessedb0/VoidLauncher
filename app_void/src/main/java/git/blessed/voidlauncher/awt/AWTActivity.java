@@ -1,4 +1,4 @@
-package git.artdeell.mojo.awt;
+package git.blessed.voidlauncher.awt;
 
 import android.annotation.SuppressLint;
 import android.net.Uri;
@@ -26,7 +26,6 @@ import git.artdeell.mojo.SingleTapConfirm;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.keyboard.TouchCharInput;
 import git.artdeell.mojo.game.platform.Platform;
-import git.artdeell.mojo.game.platform.backend.AWTBackend;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.prefs.LauncherPreferences;

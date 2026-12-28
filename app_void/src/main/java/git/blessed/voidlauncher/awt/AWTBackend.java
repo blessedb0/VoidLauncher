@@ -1,15 +1,15 @@
-package git.artdeell.mojo.game.platform.backend;
+package git.blessed.voidlauncher.awt;
 
 
 import android.view.Surface;
 
 import git.artdeell.mojo.CallbackBridge;
-import git.artdeell.mojo.awt.AWTBridge;
+import git.artdeell.mojo.game.platform.backend.PlatformBackend;
 import git.artdeell.mojo.game.platform.Platform;
 
 public class AWTBackend implements PlatformBackend {
     static {
-        System.loadLibrary("mojoawt");
+        System.loadLibrary("voidawt");
     }
 
     @Override

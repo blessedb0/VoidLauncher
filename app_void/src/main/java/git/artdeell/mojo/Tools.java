@@ -51,7 +51,7 @@ import androidx.fragment.app.FragmentManager;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import git.artdeell.mojo.awt.AWTActivity;
+import git.blessed.voidlauncher.awt.AWTActivity;
 import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.instances.Instance;

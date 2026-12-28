@@ -13,7 +13,7 @@ import androidx.annotation.NonNull;
 import git.artdeell.mojo.Architecture;
 import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.awt.AWTView;
+import git.blessed.voidlauncher.awt.AWTView;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.prefs.LauncherPreferences;

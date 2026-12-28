@@ -391,7 +391,7 @@ add_library(mojort SHARED
 target_include_directories(mojort PRIVATE .)
 target_link_libraries(mojort PRIVATE log mojoexec)
 
-add_library(mojoawt SHARED
+add_library(voidawt SHARED
 		awt/awt.c
 		awt/awt_window.c
 		awt/awt_util.c
@@ -400,7 +400,7 @@ add_library(mojoawt SHARED
         awt/awt_mapper.c
 )
 
-target_link_libraries(mojoawt PRIVATE android log)
+target_link_libraries(voidawt PRIVATE android log)
 
 add_library(awt_headless SHARED 
 	awt_xawt/dummy.c

@@ -23,3 +23,5 @@ include ':mojoexec:jni_bindings'
 include ':sdl:jni_bindings'
 
 include ':openal_android'
+
+include ':caciocavallo8', ':caciocavallo17'
