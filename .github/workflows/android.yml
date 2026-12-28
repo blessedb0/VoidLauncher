@@ -3,6 +3,10 @@ name: Void Laucher • Android
 # Integrated Android builds are reserved for coherent native/build/resource batches.
 # Java-only changes are covered by the dedicated JVM test workflow; dispatch this
 # workflow manually when a broader integrated APK validation is needed.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   # Native, packaging, resource, or workflow changes need integrated APK validation.
   push:
