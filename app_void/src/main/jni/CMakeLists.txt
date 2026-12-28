@@ -369,8 +369,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/patches/apply-sdl-android-gamepad.cmake")
 
 add_subdirectory(sdl)
 
-# SDL exports SDL3-shared but not voidruntime. Link the generated library
-# path to avoid adding an undeclared target dependency to SDL's export set.
+# SDL exports SDL3-shared but not its internal runtime dependencies. Link generated
+# library paths to avoid adding undeclared target dependencies to SDL's export set.
 target_include_directories(SDL3-shared PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 add_dependencies(SDL3-shared voidruntime)
 target_link_libraries(SDL3-shared PRIVATE "$<TARGET_FILE:voidruntime>")
