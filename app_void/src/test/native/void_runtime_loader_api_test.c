@@ -26,8 +26,6 @@ int main(int argc, char **argv)
     assert_module_symbol(void_runtime_loader_open_vulkan(error, sizeof(error)));
     assert_module_symbol(void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
                                                             error, sizeof(error)));
-    assert_module_symbol(void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
-                                                            error, sizeof(error)));
 
     /* A system Vulkan acquisition under isolated EGL must not poison the next renderer. */
     assert(void_runtime_set_egl_config(argv[1], 1));
@@ -50,6 +48,8 @@ int main(int argc, char **argv)
     void_runtime_set_vulkan_driver_config(NULL, NULL);
     void_runtime_set_qgl_config_path(NULL);
     assert_module_symbol(void_runtime_loader_open_vulkan(error, sizeof(error)));
+    assert_module_symbol(void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
+                                                            error, sizeof(error)));
 
     puts("void_runtime_loader_api_test: all tests passed");
     return 0;
