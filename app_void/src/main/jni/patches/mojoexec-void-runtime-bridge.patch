@@ -368,7 +368,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 diff --git a/vulkan_loader.c b/vulkan_loader.c
 --- a/vulkan_loader.c
 +++ b/vulkan_loader.c
-@@ -1,152 +1,196 @@
+@@ -1,152 +1,198 @@
 -//
 -// Created by maks on 10.04.2026.
 -//
@@ -541,7 +541,9 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +#include "void_runtime_android_namespace.h"
 +#include "void_runtime_paths.h"
 +#include <limits.h>
-+
++#ifndef PATH_MAX
++#define PATH_MAX 4096
++#endif
 +
 +#ifdef ENABLE_QGL_REDIRECT
 +
