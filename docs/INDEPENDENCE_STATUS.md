@@ -2,7 +2,7 @@
 
 Updated: 2026-12-28
 
-## Current estimate: 34%
+## Current estimate: 36% (provisional; integrated Android validation pending)
 
 This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
 
@@ -13,14 +13,14 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
 | Product identity and UI | 88% | Both launcher orientations use VOID-owned layouts, monochrome design tokens and a custom sidebar. Home/store, settings, auth and instance-management screens now live in VOID packages. The account and instance spinners have VOID-owned implementations and updated XML references; custom buttons preserve explicit screen styling. Remaining legacy assets, secondary dialogs and control screens still need a complete audit. F3 was confirmed normal by the user and remains untouched. |
-| Java application layer | 66% | VOID owns the navigation/preferences layer, home/store/auth screens, auth/account model and login services, instance editor/profile UI, instance adapters/content manager, modloader installation screens, and account/instance widgets. Authentication uses a direct `VoidAuthenticationHost`; home launch calls the coordinator directly; instance-profile refresh now follows view/fragment lifecycle rather than a global event listener. Static account/instance persistence, `LauncherActivity`, `GameActivity`/`GameRunner`, renderer and many platform integrations still depend on legacy Mojo packages and APIs. The instance editor now receives control-layout selection through Fragment Result; the old file-selector class remains a compatibility facade. |
+| Java application layer | 68% | VOID owns the navigation/preferences layer, home/store/auth screens, auth/account model and login services, instance editor/profile UI, instance adapters/content manager, modloader installation screens, account/instance widgets, and the migrated AWT activity/view/backend/bridge under `git.blessed.voidlauncher.awt`. Static account/instance persistence, `LauncherActivity`, `GameActivity`/`GameRunner`, renderer and many platform integrations still depend on legacy packages and APIs. The instance editor now receives control-layout selection through Fragment Result; the old file-selector class remains a compatibility facade. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
-| Native layer | 9% | A VOID-owned EGL/Vulkan provider, loader backend and lease adapter are now wired into the GLFW Android loader through a guarded CMake integration. Host tests and pinned-source patch application pass; Android NDK/APK validation is still blocked before CMake by the Mesa artifact step. GLFW and MojoExec remain Mojo-hosted submodules, and isolated/custom loader paths still use MojoExec. |
-| Build and runtime supply chain | 6% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; the two portrait layout-dimension artifacts have been removed and their landscape resources are now VOID-owned. |
-| Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
-| Verification and release process | 42% | Dedicated native provider/adapter host tests, GLFW patch-application checks and Java unit tests pass, including run 51904553289 after the direct authentication/launch contract refactor. A consolidated Android/NDK build and physical-device regression remain outstanding because CI has not completed the integrated Mesa/Android pipeline. |
+| Native layer | 10% | A VOID-owned EGL/Vulkan provider, loader backend and lease adapter are wired into GLFW; the AWT JNI bridge now builds as `libvoidawt.so`, and SDL's obsolete MojoExec link was removed. Native provider host tests pass. The integrated Android/NDK build is still running; GLFW and MojoExec remain Mojo-hosted submodules, and isolated/custom loader paths still use MojoExec. |
+| Build and runtime supply chain | 16% | OpenAL is built locally from pinned OpenAL Soft/Oboe sources; Cacio Java 8/17 modules are built from pinned PojavLauncherTeam source; Mesa 26.3.2 comes from the VOID-controlled source build; SDL is official upstream. The Java 8 runtime archive and LTW AAR remain Mojo-hosted, alongside GLFW and MojoExec submodules. |
+| Licensing and provenance | 48% | OpenAL, Oboe, Cacio, Mesa and SDL source pins and notices are recorded; LTW, Java runtime, GLFW/MojoExec and several app-local binaries still need complete provenance and license review. |
+| Verification and release process | 45% | Java unit tests pass on run [52226407696](https://github.com/blessedb0/VoidLauncher/actions/runs/52226407696), and native provider host tests pass on run [52226917253](https://github.com/blessedb0/VoidLauncher/actions/runs/52226917253). The integrated Android APK and Mesa candidate builds are still running; no physical-device Minecraft/AWT/audio regression has been completed. |
 
-Historical subsections below retain the estimate recorded at the time of each audit; when they differ, this top-level status and the latest handoff are authoritative.\n\nThe overall estimate is rounded to **34%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+Historical subsections below retain the estimate recorded at the time of each audit; when they differ, this top-level status and the latest handoff are authoritative.\n\nThe overall estimate is rounded to **36%** because the native runtime loader, Android package identity, Java runtime distribution and remaining Mojo-hosted components are still major inherited areas. This increase credits source/build ownership work, not unverified runtime behavior. UI progress alone must not dominate the independence score.
 
 ## VOID UI, instance and authentication ownership — 2026-12-26
 
@@ -58,7 +58,7 @@ Historical subsections below retain the estimate recorded at the time of each au
 ## Confirmed remaining coupling
 
 - Git submodules: `glfw` and `mojoexec` still use MojoLauncher URLs. `sdl` now points to `libsdl-org/SDL` at a pinned official revision with a VOID-maintained Android gamepad patch. `NoBlocklist` was removed from the tree and build graph.
-- Gradle/CI artifacts: Java 8 runtime, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still resolve from MojoLauncher infrastructure. The two PojavLauncherTeam portrait SDP/SSP resource artifacts no longer resolve through Gradle; their landscape fallback dimensions are now local resources with the Intuit MIT notice preserved.
+- Gradle/CI artifacts: the Java 8 runtime archive and LTW AAR still resolve from MojoLauncher infrastructure. Cacio Java 8/17 are built from pinned PojavLauncherTeam source; OpenAL is built from official OpenAL Soft/Oboe source; Mesa is built by the VOID pipeline. The two PojavLauncherTeam portrait SDP/SSP resource artifacts no longer resolve through Gradle; their landscape fallback dimensions are now local resources with the Intuit MIT notice preserved.
 - Android identifiers: `namespace git.artdeell.mojo`, `applicationId git.artdeell.mjlaunch`, legacy Java package and provider authorities.
 - Legacy game storage fallback: `/games/PojavLauncher`, which needs a safe data migration strategy.
 - Runtime distribution implementation is owned by `VoidRuntimeUpdateCoordinator`, `VoidRuntimeDownloader` and `VoidRuntimeSignatureVerifier`; the old `NewJREUtil` and `SignatureCheckUtil` entry points were removed after the caller audit. The feed and signing certificate remain MojoLauncher-hosted.
@@ -75,6 +75,10 @@ Historical subsections below retain the estimate recorded at the time of each au
 - Moved the optional big-core CPU-affinity control used by GLFW from MojoExec into the VOID-owned `libvoidruntime.so`; the existing user preference remains unchanged. This source migration has not yet passed a full build/device test.
 - Migrated task-progress state and listener dispatch into `git.artdeell.voidlauncher.progress.VoidProgressManager`; the old `ProgressKeeper`, listener and downloader-wrapper compatibility classes were removed after migrating their final active consumer.
 - Replaced stale `MojoApplication.sExecutorService` references across 24 Java source files with the existing `VoidApplication.sExecutorService`, restoring the executor call sites to the VOID application owner.
+- Migrated the AWT activity, view, backend and JNI bridge into `git.blessed.voidlauncher.awt`; the native target/library is now `voidawt` / `libvoidawt.so`.
+- Replaced Mojo JitPack Cacio dependencies with local Gradle builds from pinned PojavLauncherTeam Cacio Java 8 and Java 17+ sources, including a guarded compatibility patch for the optional internal `IgnorePaintEvent` class.
+- Replaced the Mojo-hosted OpenAL AAR with a local OpenAL Soft/Oboe source build; the candidate APK audit confirmed all four ABI libraries and license assets.
+- Switched Mesa acquisition to the VOID-controlled Mesa 26.3.2 artifact and removed the obsolete MojoExec link from the official SDL target. Integrated Android validation is pending.
 
 ## VOID settings and launcher-surface ownership — 2026-12-26
 
@@ -108,6 +112,16 @@ Validation:
 - The active runtime updater has deliberately not switched to the new manifest path: VOID still needs its own published runtime feed, production signing key and artifact pipeline. The existing Mojo feed/certificate remain in use until that replacement is available.
 
 The overall estimate moves from 29% to 30%. The native layer moves from 5% to 9%, the Java application layer from 46% to 48%, and verification from 35% to 38%. These are conservative source-and-host-validation estimates, not proof of a working Android APK. No release was created.
+
+## AWT, Cacio, OpenAL, Mesa and SDL migration — 2026-12-28
+
+- AWT Java classes now live under `git.blessed.voidlauncher.awt`; manifest, layout references, Java callers and JNI export names were updated. CMake now builds the VOID-owned `voidawt` target as `libvoidawt.so`.
+- Cacio Java 8 and Java 17+ no longer use MojoLauncher JitPack coordinates. The repository builds directly from pinned `PojavLauncherTeam/caciocavallo@9ba6264d8c5d8d78060159256c1523fa8721b840` and `PojavLauncherTeam/caciocavallo17@d4553e56890cb0fedd76807725d468d054eb7df8` submodules. The build patches the AWT library name to `libvoidawt.so` and handles the optional `sun.awt.event.IgnorePaintEvent` type without a hard compile-time dependency.
+- Java unit tests passed on run [52226407696](https://github.com/blessedb0/VoidLauncher/actions/runs/52226407696). Native provider host tests passed on run [52226917253](https://github.com/blessedb0/VoidLauncher/actions/runs/52226917253).
+- OpenAL Soft/Oboe are built locally from pinned official source; a prior candidate APK audit confirmed all four ABI libraries and corresponding license assets. In-game audio remains untested.
+- Mesa 26.3.2 is now acquired from the VOID-controlled build pipeline (run `52063206568`, pinned SHA-256 in `.github/workflows/android.yml`), not from MojoLauncher. Its static packaging/ELF audit is documented in `MESA_VOID_MIGRATION.md`; device runtime validation remains pending.
+- SDL remains pinned to official `libsdl-org/SDL`; the obsolete SDL-to-MojoExec include/link was removed from the app CMake target. The integrated Android build is the validation gate for this removal.
+- Full Android APK build run [52226917264](https://github.com/blessedb0/VoidLauncher/actions/runs/52226917264) and Mesa integration candidate run [52226917255](https://github.com/blessedb0/VoidLauncher/actions/runs/52226917255) are in progress on the current branch. No physical-device AWT, audio, renderer or Minecraft launch test has been completed. No release was created.
 
 ## Definition of 100%
 

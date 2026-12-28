@@ -10,20 +10,22 @@ This file lists active third-party and upstream-hosted components observed in th
 |---|---|---|---|
 | `glfw/` | `MojoLauncher/glfw` | Android GLFW platform/window integration | Mojo-hosted fork; not replaced |
 | `mojoexec/` | `MojoLauncher/mojoexec` | Native execution/render specification bridge | Mojo-specific component; requires clean-room replacement or permission/license review |
-| `sdl/` | `libsdl-org/SDL`, pinned upstream commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889` | SDL Android integration | Official upstream source plus a small VOID-maintained Android gamepad patch |
+| `sdl/` | `libsdl-org/SDL`, pinned upstream commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889` | SDL Android integration | Official upstream source plus a small VOID-maintained Android gamepad patch; obsolete MojoExec link removed from app CMake, integrated build pending |
+| `third_party/caciocavallo8/` | `PojavLauncherTeam/caciocavallo@9ba6264d8c5d8d78060159256c1523fa8721b840` | Cacio Java 8 AWT compatibility | Built locally by `:caciocavallo8`; no Mojo JitPack dependency |
+| `third_party/caciocavallo17/` | `PojavLauncherTeam/caciocavallo17@d4553e56890cb0fedd76807725d468d054eb7df8` | Cacio Java 17+ AWT compatibility | Built locally by `:caciocavallo17`; no Mojo JitPack dependency |
+| `openal_android/openal-soft/` | `kcat/openal-soft@dc7d7054a5b4f3bec1dc23a42fd616a0847af948` | OpenAL Soft audio engine | Local source build in `:openal_android` |
+| `openal_android/oboe/` | `google/oboe@b15f5e39c01a7ada306d959e5129620b145fb8b4` | Android audio backend | Local source build in `:openal_android` |
 
 ## Gradle and runtime artifacts
 
 | Dependency | Current source in build | Why it matters |
 |---|---|---|
 | Java 8 runtime archive | `MojoLauncher/android-openjdk-build-multiarch`, rolling release asset `jre8-pojav.zip` | Full APK runtime payload; SHA-256 is pinned in Gradle |
-| CacioCavallo `cacio-shared` | MojoLauncher JitPack coordinates | Java AWT compatibility |
-| CacioCavallo `cacio-androidnw` | MojoLauncher JitPack coordinates | Android native window integration |
-| CacioCavallo17 `cacio-tta` | MojoLauncher JitPack coordinates | Java 17+ compatibility path |
+| Cacio Java 8 modules | VOID local project `:caciocavallo8`, built from pinned PojavLauncherTeam source | Java AWT compatibility; patches native library lookup to `libvoidawt.so` and avoids a hard dependency on an optional JDK-internal event class |
+| Cacio Java 17+ module | VOID local project `:caciocavallo17`, built from pinned PojavLauncherTeam source | Java 17+ AWT compatibility; builds the fat JAR locally |
 | OpenAL Android module | VOID local project `:openal_android` | Builds OpenAL Soft and Oboe from pinned upstream source; no Mojo-hosted AAR |
-
-| LTW AAR | Downloaded from `MojoLauncher/LTW` Actions artifact | Runtime renderer integration; CI patches one native branding string |
-| Mesa AAR | Currently downloaded from `MojoLauncher/mesa-unified2` Actions artifact | Mesa renderer binaries; Mesa itself is independent open-source software, while this prebuilt artifact's hosting/build pipeline is Mojo-controlled |
+| LTW AAR | Downloaded from `MojoLauncher/LTW` Actions artifact | Remaining Mojo-hosted renderer integration; CI still patches one native branding string |
+| Mesa AAR | VOID-controlled Mesa 26.3.2 build artifact from this repository's workflow run `52063206568`; SHA-256 pinned in `.github/workflows/android.yml` | Built from official Mesa source by the VOID pipeline; static package audit is documented, device runtime validation remains pending |
 
 ## CI actions and services
 
@@ -46,11 +48,10 @@ Each binary needs a matching source/version/license record and checksum. A filen
 ## Migration priorities
 
 1. **Highest:** Java runtime updater and packaged Java 8 artifact. Reproduce metadata, signature bundle format, architecture-specific archives, cryptographic verification and rollback behavior before changing its host. See [the detailed runtime feed and signing-key migration map](JRE_RUNTIME_FEED_MIGRATION.md) for the exact current protocol and trust boundary.
-2. **High:** CacioCavallo. Rebuild the Java 8 and Java 17+ modules from pinned PojavLauncherTeam source, patch the AWT library lookup to a VOID-owned native library, and validate Java 8/17+ classpaths before removing the Mojo JitPack artifacts. OpenAL has been migrated to a VOID-owned source build (see below).
-3. **High:** LTW and Mesa. Record exact workflow run IDs, artifact digests, source commits, build options and license notices. Establish VOID-controlled reproducible builds before changing CI download sources.
-4. **Medium:** GLFW and SDL. Separate VOID patches from upstream code and evaluate whether they can be rebased onto independent upstream releases without losing Android-specific behavior.
-5. **Critical architectural work:** MojoExec. It is a Mojo-specific bridge; replace its contract with a VOID-owned interface only after mapping all JNI/native callers and preserving renderer/display behavior.
-6. **Ongoing:** Pin third-party GitHub Actions to immutable commit SHAs and maintain an update policy.
+2. **Critical architectural work:** MojoExec and the Mojo-hosted GLFW fork. Replace isolated EGL/custom Vulkan loading and Android platform behavior only after mapping every JNI/native caller and preserving renderer semantics.
+3. **High:** LTW. It is still downloaded from a MojoLauncher Actions artifact; identify the complete renderer contract and build a VOID-controlled replacement without losing GL4ES/LTW compatibility.
+4. **Medium:** Cacio, OpenAL, Mesa and SDL source builds are now integrated into the repository; finish clean Android builds and physical-device runtime validation before marking them fully migrated.
+5. **Ongoing:** Pin third-party GitHub Actions to immutable commit SHAs and maintain an update policy.
 
 ## Rules
 
@@ -75,9 +76,9 @@ The Android workflow now pins each GitHub Action to an immutable commit SHA rath
 | `actions/upload-artifact` v4 | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
 | `softprops/action-gh-release` v3.1.1 | `4b16ca36ffa01f3b44351ceb81325d21f48602d5` |
 
-The workflow token permission was reduced from `actions: write` to `actions: read`; `contents: write` remains required for release publishing. The two Mojo artifact download steps no longer silently continue on failure: missing LTW/Mesa artifacts should fail the workflow at the acquisition stage rather than producing a confusing later build failure.
+The workflow token permission was reduced from `actions: write` to `actions: read`; `contents: write` remains required for release publishing. The remaining Mojo-hosted LTW artifact download fails the workflow if the artifact is unavailable. Mesa acquisition now uses a pinned VOID-controlled artifact from this repository rather than the former Mojo-hosted Mesa artifact.
 
-This hardens CI reproducibility and least privilege. It does **not** remove the Mojo-hosted LTW/Mesa artifacts or other upstream dependencies. Those remain migration work.
+This hardens CI reproducibility and least privilege. LTW and the Java runtime feed remain Mojo-hosted; they are still migration work.
 
 
 ## Dependency removed from VOID (2026-12-25)
@@ -96,24 +97,32 @@ The upstream component's stated purpose is to prevent Mojang's server blocklist 
 Verification performed against the branch tree: no `NoBlocklist` project inclusion, packaging reference, .gitmodules entry, or submodule gitlink remains. A full Gradle build and device test are still required to verify integration.
 
 
-## SDL upstream migration\n\nThe SDL submodule now points to the official `libsdl-org/SDL` repository at commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889`. The one downstream Android controller behavior needed by VOID is preserved in `app_void/src/main/jni/patches/sdl-android-gamepad.patch` and applied by CMake. The SDL target no longer links directly to MojoExec. A clean build must confirm the patch application and JNI integration.\n\n## Removed component
+## SDL upstream migration
+
+The SDL submodule points to the official `libsdl-org/SDL` repository at commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889`. The one downstream Android controller behavior needed by VOID is preserved in the CMake-applied gamepad integration. The app CMake target no longer includes or links MojoExec for SDL. The integrated Android build must confirm the patch application and JNI integration.
+
+## Removed component
 
 `NoBlocklist` was removed from `void-launcher` on 2026-12-25. Its Gradle project inclusion, packaging task, `.gitmodules` entry, gitlink and stale CMake revision guard were removed. The launcher no longer packages the blocklist-bypass component, so Minecraft's normal server blocklist behavior applies. It is not an active dependency and should not be counted among remaining submodules.
 
 
 ## Mesa ownership clarification
 
-Mesa is not MojoLauncher technology and must not be removed merely because the current prebuilt AAR is hosted by MojoLauncher. The coupling is the artifact source and its build pipeline. VOID's target is to build the required Mesa components from official Mesa source with a reproducible VOID-maintained Android NDK/Meson recipe. See [MESA_VOID_MIGRATION.md](MESA_VOID_MIGRATION.md). The old artifact download must remain until its contents, ABI, SONAMEs, dependencies and renderer behavior have been matched by a VOID-built replacement.
+Mesa is independent open-source technology. The production Android workflow now downloads a pinned VOID-built Mesa 26.3.2 AAR from this repository's workflow run `52063206568`, with its SHA-256 pinned in `.github/workflows/android.yml`. The AAR is built from official Mesa source using the VOID-maintained pipeline. Static packaging/ELF audit is documented in [MESA_VOID_MIGRATION.md](MESA_VOID_MIGRATION.md); device runtime validation remains pending. The former Mojo-hosted Mesa artifact acquisition path is no longer active.
 
 ## Java AWT and audio artifact source audit (2026-12-25)
 
-### CacioCavallo
+### CacioCavallo source-build migration — 2026-12-28
 
-The app currently downloads `cacio-shared` and `cacio-androidnw` from the MojoLauncher JitPack fork at commit `d0efb5aaba3616ee27d1174de0bef647e859bc99`. GitHub identifies that repository as a fork of `PojavLauncherTeam/caciocavallo`, under GPL-2.0.
+The former MojoLauncher JitPack dependencies for `cacio-shared`, `cacio-androidnw` and Java 17+ `cacio-tta` have been removed from the active Gradle build.
 
-The exact pinned commit changes the native library lookup string from `libpojavexec_awt.so` to `libmojoawt.so`. The fork history also contains functional Android integration changes (native window creation notification, loading AWT from `LD_LIBRARY_PATH`, BGR screen output, and removal of Android Java classes). Therefore, simply switching to an older upstream JAR or changing the library name would be unsafe. The app's AWT/JNI initialization and the required native library ABI must be mapped before a VOID-owned packaging fork or upstream rebase is attempted.
+Current source pins:
+- Java 8: `PojavLauncherTeam/caciocavallo@9ba6264d8c5d8d78060159256c1523fa8721b840`, built by local Gradle project `:caciocavallo8`.
+- Java 17+: `PojavLauncherTeam/caciocavallo17@d4553e56890cb0fedd76807725d468d054eb7df8`, built by local Gradle project `:caciocavallo17`.
 
-The Java 17+ `cacio-tta` artifact is downloaded from a separate MojoLauncher CacioCavallo17 fork. It also needs its own commit and source/license audit; do not assume it is interchangeable with the Java 8 modules.
+The build applies guarded source patches to load `libvoidawt.so` and to detect the optional internal `sun.awt.event.IgnorePaintEvent` class by class-hierarchy name rather than importing a JDK-internal type unavailable in some Java 8 distributions. The Java 8 module uses a JDK 8 toolchain and the upstream `-XDignore.symbol.file=true` compiler flag; Java 17+ uses JDK 17 and the upstream module exports. The upstream license files are packaged into the resulting JARs.
+
+Java unit tests passed on run [52226407696](https://github.com/blessedb0/VoidLauncher/actions/runs/52226407696). The integrated Android/NDK build and physical-device AWT initialization remain pending. Preserve GPL-2.0 and all upstream notices; this is a source-build migration, not a claim that Cacio itself is VOID-authored.
 
 ### OpenAL Android packaging
 
