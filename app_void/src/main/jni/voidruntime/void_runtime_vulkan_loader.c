@@ -242,14 +242,18 @@ int void_runtime_vulkan_preload_driver(char *error, size_t error_capacity)
     if (g_driver_handle == NULL)
         goto fail;
 
+    /*
+     * Install the interposition symbols before loading the unique system Vulkan
+     * loader so its relocations resolve to the configured VOID hook.
+     */
+    if (!configure_vulkan_linker_hook(g_driver_handle, error, error_capacity))
+        goto fail;
+
     const char *cache_directory = getenv("TMPDIR");
     g_vulkan_loader_base_handle = void_runtime_android_namespace_dlopen_unique(
         g_primary_namespace, cache_directory, "libvoidvk.so",
         RTLD_LOCAL | RTLD_NOW, error, error_capacity);
     if (g_vulkan_loader_base_handle == NULL)
-        goto fail;
-
-    if (!configure_vulkan_linker_hook(g_driver_handle, error, error_capacity))
         goto fail;
 
     g_driver_library_snapshot = library_snapshot;
