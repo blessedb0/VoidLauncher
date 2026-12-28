@@ -41,7 +41,7 @@ The old MojoExec JNI setters are retained as compatibility adapters that forward
 - The legacy GLES/version parameters remain in the JNI signature but are ignored; renderer requirements are configured before this call through VOID process environment.
 - `setDisplayParams` is now a compatibility adapter to the VOID-owned display state.
 - The current source logs the upstream component name. VOID may replace product-facing logs only after the new implementation is integrated and diagnostics remain useful.
-- SDL's patched Android EGL backend uses the process-wide VOID loader API for app-namespace providers and obtains two independently owned handles so SDL can unload both references safely.
+- SDL's patched Android EGL backend uses the process-wide VOID loader API for app-namespace providers and obtains two independently owned handles so SDL can unload both references safely. When the configured provider requires an isolated namespace (System ANGLE), SDL intentionally uses the legacy MojoExec acquisition path until VOID implements a validated isolated-namespace backend.
 - SDL's big-core affinity hook now calls the VOID affinity provider; it no longer includes or links MojoExec.
 - `VoidGLESRenderSpec` registers the EGL path and namespace policy for every GLES provider before the renderer is prepared.
 
