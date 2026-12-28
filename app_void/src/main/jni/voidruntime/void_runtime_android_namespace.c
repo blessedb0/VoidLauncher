@@ -78,6 +78,22 @@ static int resolve_namespace_api(char *error, size_t capacity)
         return 1;
     }
 
+    /* Prefer already-exported linker APIs before opening the private helper DSO. */
+    void *global_create_symbol = dlsym(RTLD_DEFAULT, "android_create_namespace");
+    void *global_link_symbol = dlsym(RTLD_DEFAULT, "android_link_namespaces");
+    void_android_create_namespace_fn global_create_fn = NULL;
+    void_android_link_namespaces_fn global_link_fn = NULL;
+    if (sizeof(global_create_fn) == sizeof(global_create_symbol))
+        memcpy(&global_create_fn, &global_create_symbol, sizeof(global_create_fn));
+    if (sizeof(global_link_fn) == sizeof(global_link_symbol))
+        memcpy(&global_link_fn, &global_link_symbol, sizeof(global_link_fn));
+    if (global_create_fn != NULL && global_link_fn != NULL) {
+        g_create_namespace = global_create_fn;
+        g_link_namespaces = global_link_fn;
+        (void) pthread_mutex_unlock(&g_namespace_api_mutex);
+        return 1;
+    }
+
     if (g_create_namespace == NULL || g_link_namespaces == NULL) {
         void *library = dlopen("libdl_android.so", RTLD_NOW | RTLD_LOCAL);
         if (library == NULL) {
