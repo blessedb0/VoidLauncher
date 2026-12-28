@@ -36,7 +36,7 @@ tasks.register('patchVoidCacioSources') {
         if (!componentPeerSource.isFile())
             throw new GradleException('Pinned Cacio 1.10 CacioComponentPeer.java is missing.')
         String peer = componentPeerSource.getText('UTF-8')
-        peer = peer.replace('import sun.awt.event.IgnorePaintEvent;\\n', '')
+        peer = peer.replace('import sun.awt.event.IgnorePaintEvent;', '')
         String oldCondition = 'if (!(e instanceof IgnorePaintEvent)) {'
         String newCondition = 'if (!isIgnorePaintEvent(e)) {'
         if (peer.contains(oldCondition)) {
@@ -47,7 +47,7 @@ tasks.register('patchVoidCacioSources') {
 
         String helperSignature = 'private static boolean isIgnorePaintEvent(Object event)'
         if (!peer.contains(helperSignature)) {
-            String classAnchor = '    implements ComponentPeer, CacioComponent {\\n'
+            String classAnchor = '    implements ComponentPeer, CacioComponent {'
             String helper = '''
     private static boolean isIgnorePaintEvent(Object event) {
         Class<?> type = event.getClass();
@@ -63,12 +63,16 @@ tasks.register('patchVoidCacioSources') {
 '''
             if (!peer.contains(classAnchor))
                 throw new GradleException('Pinned CacioComponentPeer class declaration changed; review the compatibility patch.')
-            peer = peer.replace(classAnchor, classAnchor + helper)
+            peer = peer.replace(classAnchor, classAnchor + '\\n' + helper)
         }
         componentPeerSource.write(peer, 'UTF-8')
     }
 }
 
+
+def cacio8Compiler = javaToolchains.compilerFor {
+    languageVersion = JavaLanguageVersion.of(8)
+}
 
 tasks.withType(JavaCompile).configureEach {
     javaCompiler.set(cacio8Compiler)
