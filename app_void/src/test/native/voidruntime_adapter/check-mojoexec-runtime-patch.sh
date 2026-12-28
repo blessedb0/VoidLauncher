@@ -33,6 +33,7 @@ if grep -q 'add_library(fopenhook' "$MOJOEXEC/CMakeLists.txt"; then
     exit 1
 fi
 grep -q 'add_library(voidlinkerhook' "$ROOT/app_void/src/main/jni/CMakeLists.txt"
+grep -q 'add_library(voidfopenhook' "$ROOT/app_void/src/main/jni/CMakeLists.txt"
 grep -q '"libvoidvk.so"' "$MOJOEXEC/vulkan_loader.c"
 if grep -q '"libvoidvulkan.so"' "$MOJOEXEC/vulkan_loader.c"; then
     echo "Private Vulkan SONAME exceeds the source SONAME length" >&2
