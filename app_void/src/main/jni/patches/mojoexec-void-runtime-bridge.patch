@@ -56,7 +56,7 @@ diff --git a/include/mojoexec.h b/include/mojoexec.h
 diff --git a/mojoexec.c b/mojoexec.c
 --- a/mojoexec.c
 +++ b/mojoexec.c
-@@ -1,64 +1,87 @@
+@@ -1,64 +1,85 @@
 -//
 -// Created by maks on 30.06.2026.
 -//
@@ -139,8 +139,6 @@ diff --git a/mojoexec.c b/mojoexec.c
 +#include "void_runtime_display_internal.h"
 +#include "void_runtime_affinity.h"
 +#include "void_runtime_android_namespace.h"
-+#include "void_runtime_paths.h"
-+#include <limits.h>
 +
 +mojoexec_renderspec_t mojoexec_renderspec; /* SDL compatibility ABI */
 +char* native_egl_path = NULL;
@@ -370,7 +368,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 diff --git a/vulkan_loader.c b/vulkan_loader.c
 --- a/vulkan_loader.c
 +++ b/vulkan_loader.c
-@@ -1,152 +1,194 @@
+@@ -1,152 +1,196 @@
 -//
 -// Created by maks on 10.04.2026.
 -//
@@ -541,6 +539,8 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +#include "utils.h"
 +#include "void_runtime_vulkan_config.h"
 +#include "void_runtime_android_namespace.h"
++#include "void_runtime_paths.h"
++#include <limits.h>
 +
 +
 +#ifdef ENABLE_QGL_REDIRECT
