@@ -24,9 +24,10 @@ grep -q "VOID_VULKAN_MODE_POLICY" "$SDL/src/video/android/SDL_androidvulkan.c"
 grep -q "void_runtime_has_custom_vulkan_driver" "$SDL/src/video/android/SDL_androidvulkan.c"
 grep -q "mojoexec_acq_vulkan_handle" "$SDL/src/video/android/SDL_androidvulkan.c"
 grep -q "void_runtime_loader_open_vulkan" "$SDL/src/video/android/SDL_androidvulkan.c"
+grep -q "void_runtime_vulkan_acquire_handle" "$SDL/src/video/android/SDL_androidvulkan.c"
 if grep -q "mojoexec" "$SDL/src/video/android/SDL_androidgl.c"; then
     echo "SDL Android GL affinity still references MojoExec" >&2
     exit 1
 fi
 
-echo "VOID SDL integration preserves isolated compatibility and uses VOID for ordinary EGL/system Vulkan."
+echo "VOID SDL integration prefers VOID for isolated EGL, system Vulkan and custom Vulkan, retaining compatibility fallbacks."
