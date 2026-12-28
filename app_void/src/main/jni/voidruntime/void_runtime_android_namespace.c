@@ -207,7 +207,8 @@ static int patch_elf64_soname(unsigned char *image, size_t image_size,
         Elf64_Phdr phdr;
         memcpy(&phdr, image + header.e_phoff + (uint64_t) i * header.e_phentsize,
                sizeof(phdr));
-        if (phdr.p_type != PT_LOAD || string_table_address < phdr.p_vaddr)
+        if (phdr.p_type != PT_LOAD || string_table_address < phdr.p_vaddr ||
+            !elf_range_valid(image_size, phdr.p_offset, phdr.p_filesz))
             continue;
         const uint64_t delta = string_table_address - phdr.p_vaddr;
         if (delta <= phdr.p_filesz && string_table_size <= phdr.p_filesz - delta) {
@@ -391,8 +392,9 @@ int void_runtime_android_namespace_patch_elf_soname(
 static int create_unique_module_fd(const char *cache_directory,
                                    char *error, size_t error_capacity)
 {
+    int fd = -1;
 #ifdef __NR_memfd_create
-    int fd = (int) syscall(__NR_memfd_create, "void-runtime-vulkan", MFD_CLOEXEC);
+    fd = (int) syscall(__NR_memfd_create, "void-runtime-vulkan", MFD_CLOEXEC);
     if (fd >= 0)
         return fd;
 #endif
@@ -409,7 +411,7 @@ static int create_unique_module_fd(const char *cache_directory,
         set_error(error, error_capacity, "Vulkan temporary path exceeds capacity");
         return -1;
     }
-    int fd = mkstemp(template_path);
+    fd = mkstemp(template_path);
     if (fd < 0) {
         set_error(error, error_capacity, "could not create temporary Vulkan loader file");
         return -1;
