@@ -100,6 +100,7 @@ add_library(voidruntime SHARED
         voidruntime/void_runtime_paths_jni.c
         voidruntime/void_runtime_vulkan_config.c
         voidruntime/void_runtime_vulkan_config_jni.c
+        voidruntime/void_runtime_android_namespace.c
         voidruntime/void_runtime_provider.c
         voidruntime/void_runtime_loader_backend.c
         voidruntime/void_glfw_loader_adapter.c
