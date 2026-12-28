@@ -53,7 +53,7 @@ The new process-wide `void_runtime_loader_api` uses the VOID GLFW loader adapter
 - Only sets forced GLES fields after successful preload.
 
 ### Android linker namespace
-- The VOID-owned `void_runtime_android_namespace` module now attempts to resolve `android_create_namespace` and `android_link_namespaces` from `libdl_android.so`, creates the isolated namespace and links the platform support libraries, then loads through `android_dlopen_ext`. The pinned MojoExec namespace locator remains as a compatibility fallback when the platform symbols cannot be resolved or namespace linking fails. This is version-sensitive Android behavior; do not replace it with a plain `dlopen` wrapper.
+- The VOID-owned `void_runtime_android_namespace` module now attempts to resolve `android_create_namespace` and `android_link_namespaces` from `libdl_android.so`, creates the isolated namespace and links the platform support libraries, then loads through `android_dlopen_ext`. SDL, GLFW and the renderer bootstrap prefer this VOID path for isolated EGL; the pinned MojoExec namespace locator remains as a compatibility fallback when the platform symbols cannot be resolved or namespace linking fails. This is version-sensitive Android behavior; do not replace it with a plain `dlopen` wrapper.
 
 ### Vulkan
 - Supports system Vulkan fallback.
@@ -139,3 +139,12 @@ The VOID Vulkan configuration state now exposes `void_runtime_has_custom_vulkan_
 A new VOID-owned module, `void_runtime_android_namespace.c`, now resolves the Android namespace entry points at runtime and owns namespace creation and `android_dlopen_ext` loading. The MojoExec patch routes primary EGL and custom Vulkan namespace creation through this provider first, then falls back to the pinned compatibility implementation if symbol resolution or namespace linking fails. This is source-level implementation only until the integrated Android build and device renderer paths validate it; the platform API is private and varies by Android release.
 
 The custom Vulkan unique-loader SONAME was corrected from `libvoidvulkan.so` to `libvoidvk.so`. The legacy ELF patcher requires the replacement SONAME to have exactly the same length as the original `libvulkan.so`; the former value was longer and would have caused the custom-driver preload path to fail before loading the private loader. Host patch-validation now checks the equal-length invariant.
+
+
+## Isolated EGL routed through VOID first — 2026-12-28
+
+`VoidGLESRenderSpec` now asks `VoidRuntimeBridge.prepareIsolatedEgl()` to preload System ANGLE through the VOID namespace provider. Only when that attempt fails does Java invoke `MojoExec.prepareEgl()` as the compatibility fallback. SDL and GLFW also try `void_runtime_loader_open_egl()` first and retain the MojoExec handle path only when VOID cannot acquire the isolated EGL module.
+
+The process-wide loader API now opens isolated EGL directly in a cached VOID namespace and returns independent caller-owned references. App-namespace EGL and system Vulkan acquisitions reset their short-lived adapter after each operation, preventing a renderer configuration from a previous game session from being reused accidentally. Host tests cover app/isolated mode transitions, system Vulkan under isolated EGL, and fail-closed custom-driver behavior.
+
+The native host tests pass. The integrated Android build and device validation for this latest isolated-EGL route are still pending.
