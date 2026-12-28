@@ -52,12 +52,14 @@ static void set_error(char *error, size_t capacity, const char *message)
 
 static int resolve_namespace_api(char *error, size_t capacity)
 {
-    if (g_create_namespace != NULL && g_link_namespaces != NULL)
-        return 1;
-
     if (pthread_mutex_lock(&g_namespace_api_mutex) != 0) {
         set_error(error, capacity, "could not lock Android namespace resolver");
         return 0;
+    }
+
+    if (g_create_namespace != NULL && g_link_namespaces != NULL) {
+        (void) pthread_mutex_unlock(&g_namespace_api_mutex);
+        return 1;
     }
 
     if (g_create_namespace == NULL || g_link_namespaces == NULL) {
@@ -81,10 +83,14 @@ static int resolve_namespace_api(char *error, size_t capacity)
         }
 
         if (library != NULL) {
-            void_android_create_namespace_fn create_fn =
-                (void_android_create_namespace_fn) dlsym(library, "android_create_namespace");
-            void_android_link_namespaces_fn link_fn =
-                (void_android_link_namespaces_fn) dlsym(library, "android_link_namespaces");
+            void *create_symbol = dlsym(library, "android_create_namespace");
+            void *link_symbol = dlsym(library, "android_link_namespaces");
+            void_android_create_namespace_fn create_fn = NULL;
+            void_android_link_namespaces_fn link_fn = NULL;
+            if (sizeof(create_fn) == sizeof(create_symbol))
+                memcpy(&create_fn, &create_symbol, sizeof(create_fn));
+            if (sizeof(link_fn) == sizeof(link_symbol))
+                memcpy(&link_fn, &link_symbol, sizeof(link_fn));
             if (create_fn == NULL || link_fn == NULL) {
                 set_error(error, capacity, "Android linker namespace symbols are unavailable");
                 (void) dlclose(library);
