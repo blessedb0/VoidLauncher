@@ -63,7 +63,7 @@ tasks.register('patchVoidCacioSources') {
 '''
             if (!peer.contains(classAnchor))
                 throw new GradleException('Pinned CacioComponentPeer class declaration changed; review the compatibility patch.')
-            peer = peer.replace(classAnchor, classAnchor + '\\n' + helper)
+            peer = peer.replace(classAnchor, classAnchor + '\n' + helper)
         }
         componentPeerSource.write(peer, 'UTF-8')
     }
@@ -84,7 +84,9 @@ tasks.withType(JavaCompile).configureEach {
         logger.lifecycle("Cacio Java 8 compiler: ${compiler.metadata.languageVersion} at ${compiler.executablePath}")
     }
 }
-tasks.named('compileSharedJava').configure {\n    dependsOn tasks.named('patchVoidCacioSources')\n}\ntasks.named('compileAndroidnwJava').configure {
+tasks.named('compileSharedJava').configure {
+    dependsOn tasks.named('patchVoidCacioSources')
+}
     dependsOn tasks.named('compileSharedJava')
     dependsOn tasks.named('patchVoidCacioSources')
 }
