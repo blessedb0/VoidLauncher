@@ -8,14 +8,14 @@ typedef FILE *(*test_fopen_fn)(const char *, const char *);
 void void_runtime_fopenhook_configure(const char *, void *);
 FILE *fopen(const char *, const char *);
 
-static const char *received_path;
-static const char *received_mode;
+static char received_path[256];
+static char received_mode[16];
 static FILE *const fake_file = (FILE *) (uintptr_t) 0x4321;
 
 static FILE *fake_platform_fopen(const char *path, const char *mode)
 {
-    received_path = path;
-    received_mode = mode;
+    (void) snprintf(received_path, sizeof(received_path), "%s", path);
+    (void) snprintf(received_mode, sizeof(received_mode), "%s", mode);
     return fake_file;
 }
 
