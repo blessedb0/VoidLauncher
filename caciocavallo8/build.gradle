@@ -17,24 +17,58 @@ sourceSets.androidnw.compileClasspath += sourceSets.shared.output +
         files(new File(sourceRoot, 'cacio-androidnw/lib/xml-libs-pack.jar'))
 sourceSets.androidnw.runtimeClasspath += sourceSets.shared.output
 
-tasks.register('patchVoidAwtLibraryName') {
+def componentPeerSource = new File(sourceRoot, 'cacio-shared/src/main/java/sun/awt/peer/cacio/CacioComponentPeer.java')
+
+tasks.register('patchVoidCacioSources') {
     doLast {
         if (!screenSource.isFile()) throw new GradleException('Pinned Cacio 1.10 CTCScreen.java is missing.')
-        String content = screenSource.getText('UTF-8')
-        String original = 'libpojavexec_awt.so'
-        String replacement = 'libvoidawt.so'
-        if (content.contains(original)) {
-            if (content.indexOf(original) != content.lastIndexOf(original))
-                throw new GradleException('Unexpected duplicate AWT library references.')
-            screenSource.write(content.replace(original, replacement), 'UTF-8')
-        } else if (!content.contains(replacement)) {
+        String screen = screenSource.getText('UTF-8')
+        String originalLibrary = 'libpojavexec_awt.so'
+        String voidLibrary = 'libvoidawt.so'
+        if (screen.contains(originalLibrary)) {
+            if (screen.indexOf(originalLibrary) != screen.lastIndexOf(originalLibrary))
+                throw new GradleException('Unexpected duplicate AWT library references in CTCScreen.java.')
+            screenSource.write(screen.replace(originalLibrary, voidLibrary), 'UTF-8')
+        } else if (!screen.contains(voidLibrary)) {
             throw new GradleException('Pinned Cacio 1.10 AWT library anchor changed; review the patch.')
         }
+
+        if (!componentPeerSource.isFile())
+            throw new GradleException('Pinned Cacio 1.10 CacioComponentPeer.java is missing.')
+        String peer = componentPeerSource.getText('UTF-8')
+        peer = peer.replace('import sun.awt.event.IgnorePaintEvent;\\n', '')
+        String oldCondition = 'if (!(e instanceof IgnorePaintEvent)) {'
+        String newCondition = 'if (!isIgnorePaintEvent(e)) {'
+        if (peer.contains(oldCondition)) {
+            peer = peer.replace(oldCondition, newCondition)
+        } else if (!peer.contains(newCondition)) {
+            throw new GradleException('Pinned Cacio IgnorePaintEvent condition changed; review the compatibility patch.')
+        }
+
+        String helperSignature = 'private static boolean isIgnorePaintEvent(Object event)'
+        if (!peer.contains(helperSignature)) {
+            String classAnchor = '    implements ComponentPeer, CacioComponent {\\n'
+            String helper = '''
+    private static boolean isIgnorePaintEvent(Object event) {
+        Class<?> type = event.getClass();
+        while (type != null) {
+            if ("sun.awt.event.IgnorePaintEvent".equals(type.getName())) {
+                return true;
+            }
+            type = type.getSuperclass();
+        }
+        return false;
+    }
+
+'''
+            if (!peer.contains(classAnchor))
+                throw new GradleException('Pinned CacioComponentPeer class declaration changed; review the compatibility patch.')
+            peer = peer.replace(classAnchor, classAnchor + helper)
+        }
+        componentPeerSource.write(peer, 'UTF-8')
     }
 }
-def cacio8Compiler = javaToolchains.compilerFor {
-    languageVersion = JavaLanguageVersion.of(8)
-}
+
 
 tasks.withType(JavaCompile).configureEach {
     javaCompiler.set(cacio8Compiler)
@@ -46,9 +80,9 @@ tasks.withType(JavaCompile).configureEach {
         logger.lifecycle("Cacio Java 8 compiler: ${compiler.metadata.languageVersion} at ${compiler.executablePath}")
     }
 }
-tasks.named('compileAndroidnwJava').configure {
+tasks.named('compileSharedJava').configure {\n    dependsOn tasks.named('patchVoidCacioSources')\n}\ntasks.named('compileAndroidnwJava').configure {
     dependsOn tasks.named('compileSharedJava')
-    dependsOn tasks.named('patchVoidAwtLibraryName')
+    dependsOn tasks.named('patchVoidCacioSources')
 }
 tasks.register('cacioSharedJar', Jar) {
     dependsOn tasks.named('compileSharedJava')
