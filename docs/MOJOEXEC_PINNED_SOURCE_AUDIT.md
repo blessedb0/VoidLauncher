@@ -83,3 +83,10 @@ VOID's `void_runtime_gles_client` loads ordinary app-namespace GLES client libra
 - Android NDK build and device validation: not run.
 - System ANGLE, LTW, GL4ES, system Vulkan and custom Vulkan compatibility: not newly tested.
 - Independence estimate: unchanged at 23%.
+
+
+## VOID namespace provider follow-up — 2026-12-28
+
+The VOID runtime now has an independent namespace-provider implementation that dynamically resolves the Android linker namespace functions and performs namespace creation/loading. The pinned MojoExec source patch routes primary and custom-driver namespace operations through VOID first, retaining the original locator as a compatibility fallback. This is a bounded migration; it does not remove the private Android API dependency, the fallback locator, the unique-SONAME ELF patcher, the custom Vulkan linker hook, or QGL interception.
+
+The private Vulkan loader SONAME is `libvoidvk.so`, not `libvoidvulkan.so`. The upstream ELF patch routine requires the replacement SONAME to match the original `libvulkan.so` length exactly. Host patch validation checks this invariant. Android build and device validation remain pending.
