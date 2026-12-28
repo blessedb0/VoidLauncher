@@ -193,8 +193,5 @@ public class VoidGameRenderer {
                 config.isFile() ? config.getAbsolutePath() : null);
         VoidRuntimeBridge.configureCustomVulkanDriver(
                 driver.getMainLibrary(), root == null ? null : root.getAbsolutePath());
-        if (!VoidRuntimeBridge.prepareVulkanDriver()) {
-            Log.w(TAG, "VOID custom Vulkan bootstrap unavailable; the compatibility loader will be used if needed");
-        }
     }
 }
