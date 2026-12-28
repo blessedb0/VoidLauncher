@@ -155,3 +155,10 @@ The native host tests pass. The integrated Android build and device validation f
 A VOID-owned ELF SONAME patcher and Android FD-backed loader were added. It copies the system `libvulkan.so` into a memfd (or an unlinked cache file when memfd is unavailable), changes its `DT_SONAME` to `libvoidvk.so`, and loads that copy in the selected namespace with `ANDROID_DLEXT_USE_LIBRARY_FD`. The existing MojoExec unique-loader helper remains a compatibility fallback if the VOID implementation cannot load the copy.
 
 Host tests now parse a real shared-library fixture, verify the SONAME mutation, and reject replacement names with a different byte length. Android NDK/device validation is pending.
+
+
+## VOID Vulkan and QGL interposition hooks — 2026-12-28
+
+The former MojoExec `linkerhook` and arm64 `fopenhook` targets have been removed from the patched MojoExec CMake build. The launcher now builds separate VOID-owned `libvoidlinkerhook.so` and `libvoidfopenhook.so` libraries. The Vulkan hook exports the Android loader interposition symbols and accepts the custom driver and platform namespace callbacks through a VOID setter. The QGL hook redirects `qgl_config.txt` through a VOID setter and uses the platform `fopen` callback supplied by the runtime.
+
+The custom Vulkan orchestration in the patched `vulkan_loader.c` now loads the VOID hooks. The QGL hook is loaded by absolute path from the app native-library directory into the isolated driver namespace, avoiding the need to add the app library directory to the driver's general search path. Host behavior tests and the pinned-source patch test are in CI; integrated Android build and custom Turnip/QGL device validation remain pending.
