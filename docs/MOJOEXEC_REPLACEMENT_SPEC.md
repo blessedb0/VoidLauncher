@@ -104,7 +104,7 @@ The pinned SDL Android source contained direct MojoExec calls in `SDL_egl.c` and
 - Big-core affinity calls `void_runtime_make_big_core_affine()`, preserving the VOID preference and per-thread behavior.
 - `SDL3-shared` links to `libvoidruntime.so` by generated library path to avoid an undeclared target dependency in SDL's exported CMake set. SDL no longer has a MojoExec include or link dependency.
 
-The process-wide loader API currently supports app-namespace EGL and system Vulkan. Isolated EGL/System ANGLE still reports unsupported in that API; the app's separate GLFW/Java compatibility path still uses MojoExec for that mode. Custom Vulkan driver loading and linkerhook remain MojoExec-dependent. Native host tests pass, but the integrated Android build and device tests are still required before this migration can be considered validated.
+The process-wide loader API currently supports app-namespace EGL and system Vulkan. Isolated EGL/System ANGLE is now handled by the VOID namespace provider first, with MojoExec retained only as a fallback if the private Android namespace symbols cannot be resolved or the load fails. Custom Vulkan driver loading and linkerhook remain MojoExec-dependent. Native host tests pass, but the integrated Android build and device tests are still required before this migration can be considered validated.
 
 ## Current conclusion
 
@@ -222,3 +222,10 @@ This research establishes the platform constraint and replacement boundary; it d
 Implemented `void_runtime_android_namespace_create()` and `void_runtime_android_namespace_dlopen()` in the VOID runtime. The compatibility patch now attempts VOID-owned namespace creation for the primary EGL namespace and custom Vulkan driver namespace, and routes ordinary namespace loads through the VOID loader. If the platform's private linker symbols are unavailable or required namespace links fail, the existing MojoExec namespace implementation remains the fallback. The unique ELF SONAME copy for the Vulkan loader still uses the pinned MojoExec helper.
 
 Host tests validate the non-Android fail-closed contract and the patch applies against the pinned MojoExec source. Android NDK build and real System ANGLE/custom-driver runtime validation are pending; this implementation is not yet considered a completed replacement.
+
+
+## Isolated EGL moved behind the VOID loader API — 2026-12-28
+
+The process-wide loader API now supports isolated EGL through the cached VOID Android namespace provider. `VoidRuntimeBridge.prepareIsolatedEgl()` performs the initial load and closes its temporary reference. SDL and GLFW obtain their own caller-owned references through the same namespace, then fall back to MojoExec only if VOID loading fails. The renderer bootstrap now calls `MojoExec.prepareEgl()` only after the VOID preload attempt fails.
+
+The app-namespace adapter is recreated after each completed acquisition so a later game session can select a different EGL/Vulkan mode without reusing stale provider configuration. Host tests verify this transition and the custom-driver fail-closed path. Android build/device validation remains pending.
