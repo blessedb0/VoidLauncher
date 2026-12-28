@@ -2,6 +2,7 @@
 
 #include "void_glfw_loader_adapter.h"
 #include "void_runtime_paths.h"
+#include "void_runtime_android_namespace.h"
 #include "void_runtime_vulkan_config.h"
 
 #include <dlfcn.h>
@@ -15,6 +16,53 @@
 static pthread_mutex_t g_loader_api_mutex = PTHREAD_MUTEX_INITIALIZER;
 static void_glfw_loader_adapter_t *g_loader_api_adapter;
 static char g_loader_api_egl_path[VOID_RUNTIME_EGL_PATH_CAPACITY];
+static struct android_namespace_t *g_loader_api_isolated_egl_namespace;
+
+static int resolve_egl_path(char *error, size_t error_capacity)
+{
+    const char *egl_path = void_runtime_get_egl_library_path();
+    const char *egl_environment_path = getenv("LIBGL_EGL");
+    if ((egl_path == NULL || egl_path[0] == '\0' ||
+         strcmp(egl_path, "libEGL.so") == 0) &&
+        egl_environment_path != NULL && egl_environment_path[0] != '\0') {
+        egl_path = egl_environment_path;
+    }
+    if (egl_path == NULL || egl_path[0] == '\0')
+        egl_path = "libEGL.so";
+    if (strlen(egl_path) >= sizeof(g_loader_api_egl_path)) {
+        set_api_error(error, error_capacity,
+                      "configured EGL path exceeds VOID loader capacity");
+        return 0;
+    }
+    (void) snprintf(g_loader_api_egl_path, sizeof(g_loader_api_egl_path), "%s", egl_path);
+    return 1;
+}
+
+static void set_api_error(char *error, size_t capacity, const char *message)
+{
+    if (error != NULL && capacity != 0)
+        (void) snprintf(error, capacity, "%s", message != NULL ? message : "");
+}
+
+static int resolve_egl_path(char *error, size_t error_capacity)
+{
+    const char *egl_path = void_runtime_get_egl_library_path();
+    const char *egl_environment_path = getenv("LIBGL_EGL");
+    if ((egl_path == NULL || egl_path[0] == '\0' ||
+         strcmp(egl_path, "libEGL.so") == 0) &&
+        egl_environment_path != NULL && egl_environment_path[0] != '\0') {
+        egl_path = egl_environment_path;
+    }
+    if (egl_path == NULL || egl_path[0] == '\0')
+        egl_path = "libEGL.so";
+    if (strlen(egl_path) >= sizeof(g_loader_api_egl_path)) {
+        set_api_error(error, error_capacity,
+                      "configured EGL path exceeds VOID loader capacity");
+        return 0;
+    }
+    (void) snprintf(g_loader_api_egl_path, sizeof(g_loader_api_egl_path), "%s", egl_path);
+    return 1;
+}
 
 static void set_api_error(char *error, size_t capacity, const char *message)
 {
@@ -35,22 +83,11 @@ static void_glfw_loader_result_t ensure_adapter(char *error, size_t error_capaci
         return result;
     }
 
-    const char *egl_path = void_runtime_get_egl_library_path();
-    const char *egl_environment_path = getenv("LIBGL_EGL");
-    if ((egl_path == NULL || egl_path[0] == '\0' ||
-         strcmp(egl_path, "libEGL.so") == 0) &&
-        egl_environment_path != NULL && egl_environment_path[0] != '\0') {
-        egl_path = egl_environment_path;
-    }
-    if (egl_path == NULL || egl_path[0] == '\0')
-        egl_path = "libEGL.so";
-    if (strlen(egl_path) >= sizeof(g_loader_api_egl_path)) {
-        set_api_error(error, error_capacity, "configured EGL path exceeds VOID loader capacity");
+    if (!resolve_egl_path(error, error_capacity)) {
         (void) void_glfw_loader_adapter_destroy(g_loader_api_adapter);
         g_loader_api_adapter = NULL;
         return VOID_GLFW_LOADER_ERROR_INVALID_ARGUMENT;
     }
-    (void) snprintf(g_loader_api_egl_path, sizeof(g_loader_api_egl_path), "%s", egl_path);
 
     const int custom_vulkan = void_runtime_has_custom_vulkan_driver();
     const void_runtime_vulkan_config_t vulkan = void_runtime_get_vulkan_config();
@@ -90,6 +127,40 @@ void *void_runtime_loader_open_egl(char *error, size_t error_capacity)
     if (pthread_mutex_lock(&g_loader_api_mutex) != 0) {
         set_api_error(error, error_capacity, "could not lock VOID loader API");
         return NULL;
+    }
+
+    if (void_runtime_egl_uses_isolated_namespace()) {
+        if (!resolve_egl_path(error, error_capacity)) {
+            (void) pthread_mutex_unlock(&g_loader_api_mutex);
+            return NULL;
+        }
+        const char *native_library_dir = void_runtime_get_native_library_dir();
+        if (native_library_dir == NULL || native_library_dir[0] == '\0') {
+            set_api_error(error, error_capacity,
+                          "native library directory is required for isolated EGL");
+            (void) pthread_mutex_unlock(&g_loader_api_mutex);
+            return NULL;
+        }
+        if (g_loader_api_isolated_egl_namespace == NULL) {
+            g_loader_api_isolated_egl_namespace =
+                void_runtime_android_namespace_create(
+                    "void-runtime-isolated-egl", native_library_dir,
+                    error, error_capacity);
+            if (g_loader_api_isolated_egl_namespace == NULL) {
+                (void) pthread_mutex_unlock(&g_loader_api_mutex);
+                return NULL;
+            }
+        }
+        void *isolated_module = void_runtime_android_namespace_dlopen(
+            g_loader_api_isolated_egl_namespace, g_loader_api_egl_path,
+            RTLD_NOW | RTLD_LOCAL);
+        if (isolated_module == NULL) {
+            const char *diagnostic = dlerror();
+            set_api_error(error, error_capacity,
+                          diagnostic != NULL ? diagnostic : "isolated EGL load failed");
+        }
+        (void) pthread_mutex_unlock(&g_loader_api_mutex);
+        return isolated_module;
     }
 
     void_glfw_loader_result_t result = ensure_adapter(error, error_capacity);
