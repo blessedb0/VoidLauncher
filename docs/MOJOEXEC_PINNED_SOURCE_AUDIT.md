@@ -105,3 +105,8 @@ The VOID runtime now implements the unique Vulkan loader copy path using an ELF 
 ## VOID Vulkan/QGL hook replacement — 2026-12-28
 
 The old MojoExec hook shared libraries are no longer built in the patched configuration. New VOID-owned hook libraries provide the Android Vulkan loader interposition and arm64 QGL fopen redirect. The custom-driver orchestration still resides in the patched MojoExec source, so this removes two native implementation dependencies but does not yet remove the MojoExec Vulkan loader module. Host tests and integrated Android build remain pending.
+
+
+## Custom Vulkan loader ownership — 2026-12-28
+
+The VOID Runtime now has an independent custom Vulkan bootstrap and owns the helper DSOs used for loader interposition and QGL config redirection. The patched MojoExec `vulkan_loader.c` remains a fallback path, not the primary implementation. This source-level migration is not considered complete until Android builds and supported custom-driver devices validate the full load path.
