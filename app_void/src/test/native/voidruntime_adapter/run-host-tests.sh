@@ -53,3 +53,13 @@ LD_LIBRARY_PATH="$TMP_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   -ldl -o "$TMP_DIR/loader-api-test"
 LD_LIBRARY_PATH="$TMP_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   "$TMP_DIR/loader-api-test" "$TMP_DIR/lib/libEGL-test.so"
+"$CC" $CFLAGS -pthread -I"$ROOT/app_void/src/test/native/stubs" \
+  "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_vulkan_hook.c" \
+  "$ROOT/app_void/src/test/native/void_runtime_vulkan_hook_test.c" \
+  -o "$TMP_DIR/vulkan-hook-test"
+"$TMP_DIR/vulkan-hook-test"
+"$CC" $CFLAGS -pthread \
+  "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_fopen_hook.c" \
+  "$ROOT/app_void/src/test/native/void_runtime_fopen_hook_test.c" \
+  -o "$TMP_DIR/fopen-hook-test"
+"$TMP_DIR/fopen-hook-test"
