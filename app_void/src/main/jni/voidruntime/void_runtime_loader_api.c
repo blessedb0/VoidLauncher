@@ -36,7 +36,7 @@ static void_glfw_loader_result_t ensure_adapter(char *error, size_t error_capaci
     }
 
     const char *egl_path = void_runtime_get_egl_library_path();
-    const char *egl_environment_path = getenv("EGL_LIB");
+    const char *egl_environment_path = getenv("LIBGL_EGL");
     if ((egl_path == NULL || egl_path[0] == '\0' ||
          strcmp(egl_path, "libEGL.so") == 0) &&
         egl_environment_path != NULL && egl_environment_path[0] != '\0') {

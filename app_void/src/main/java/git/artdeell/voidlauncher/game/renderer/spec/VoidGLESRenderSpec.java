@@ -46,15 +46,14 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
         envMap.put("LIBGL_NOERROR", "1");
     }
     public boolean setupRenderer() {
-        // GL4ES and LTW provide the EGL entry points as part of their renderer DSO.
-        // Keep the same absolute renderer path for GLFW's EGL dispatch and GLES client.
-        // Isolated ANGLE is the separate provider path and retains its explicit setup.
+        // Register the selected EGL path and namespace policy for every provider.
+        // GLFW, SDL and LWJGL then resolve the same configured EGL implementation.
+        boolean eglConfigured = VoidRuntimeBridge.configureEglLibrary(eglLibraryPath, nsBypass);
+        if (!eglConfigured) {
+            Log.e("GLESRenderSpec", "Failed to configure EGL provider: " + eglLibraryPath);
+            return false;
+        }
         if (nsBypass) {
-            boolean eglConfigured = VoidRuntimeBridge.configureEglLibrary(eglLibraryPath, true);
-            if (!eglConfigured) {
-                Log.e("GLESRenderSpec", "Failed to configure isolated EGL provider: " + eglLibraryPath);
-                return false;
-            }
             boolean prepared = MojoExec.prepareEgl(library(), true, true, glesVersion());
             Log.i("GLESRenderSpec", "Prepared isolated EGL/GLES renderer " + name() + ": " + prepared);
             return prepared;
