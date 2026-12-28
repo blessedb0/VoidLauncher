@@ -241,3 +241,10 @@ Implemented an ELF program-header/dynamic-table parser that locates `DT_STRTAB` 
 Implemented standalone VOID Vulkan-loader and QGL interposition libraries. The Vulkan hook owns the `android_dlopen_ext` and `android_load_sphal_library` symbol interception, receives the custom driver handle and platform namespace callbacks through `void_runtime_linkerhook_set_handles()`, and preserves the trace-tag fallback. The arm64 QGL hook owns the `fopen()` redirection and receives its config path and original libc function through `void_runtime_fopenhook_configure()`.
 
 The patched MojoExec CMake no longer builds its original `linkerhook` or `fopenhook` targets; the root VOID CMake builds and packages the new libraries. The remaining `vulkan_loader.c` orchestration is still the compatibility implementation and must be migrated into VOID before MojoExec can be removed. Host tests and Android build are pending.
+
+
+## Move custom Vulkan bootstrap into VOID — 2026-12-28
+
+Implemented `void_runtime_vulkan_loader.c` as the primary custom-driver path. It owns namespace creation, custom driver loading, QGL hook setup, Android loader interposition, private SONAME loader creation and caller-owned Vulkan handle acquisition. The new hook libraries are VOID-owned; the old MojoExec `linkerhook` and `fopenhook` targets are removed from the patched build.
+
+GLFW, SDL and LWJGL now prefer the VOID loader and retain MojoExec only as fallback. The remaining work is to validate the complete custom-driver path on Android, then remove the compatibility orchestration and its legacy namespace/SONAME helpers.
