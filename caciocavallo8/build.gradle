@@ -2,16 +2,7 @@ plugins { id 'java-library' }
 
 def sourceRoot = rootProject.file('third_party/caciocavallo8')
 def screenSource = new File(sourceRoot, 'cacio-androidnw/src/main/java/net/java/openjdk/cacio/ctc/CTCScreen.java')
-def compilerArgs = [
-    '-XDignore.symbol.file=true',
-    '--add-exports=java.desktop/java.awt.peer=ALL-UNNAMED',
-    '--add-exports=java.desktop/sun.awt=ALL-UNNAMED',
-    '--add-exports=java.desktop/sun.awt.event=ALL-UNNAMED',
-    '--add-exports=java.desktop/sun.font=ALL-UNNAMED',
-    '--add-exports=java.desktop/sun.java2d.pipe=ALL-UNNAMED',
-    '--add-exports=java.base/sun.security.action=ALL-UNNAMED',
-    '--add-exports=java.desktop/sun.awt.image=ALL-UNNAMED'
-]
+def compilerArgs = ['-XDignore.symbol.file=true']
 
 java {
     sourceCompatibility = JavaVersion.VERSION_1_8
