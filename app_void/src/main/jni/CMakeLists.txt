@@ -85,7 +85,7 @@ if(NOT VOID_MOJOEXEC_PATCH_ALREADY_APPLIED EQUAL 0)
 endif()
 
 
-# ------ VOID runtime integration (MojoExec backend; replacement pending) ------
+# ------ VOID-owned native runtime and isolated compatibility adapters ------
 
 # VOID-owned CPU affinity bridge. The existing launcher preference controls this;
 # the bridge only applies affinity when GLFW makes the EGL context current.
