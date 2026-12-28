@@ -29,6 +29,7 @@ static void *g_driver_handle;
 static void *g_linker_hook_handle;
 static void *g_fopen_hook_handle;
 static void *g_dl_android_handle;
+static void *g_libdl_handle;
 static void *g_vulkan_loader_base_handle;
 static char *g_driver_library_snapshot;
 static char *g_driver_path_snapshot;
@@ -252,7 +253,12 @@ int void_runtime_vulkan_preload_driver(char *error, size_t error_capacity)
         RTLD_LOCAL | RTLD_LAZY, error, error_capacity);
     if (g_dl_android_handle == NULL)
         goto fail;
-    void *platform_dlopen_symbol = dlsym(RTLD_DEFAULT, "android_dlopen_ext");
+    g_libdl_handle = dlopen("libdl.so", RTLD_LOCAL | RTLD_NOW);
+    if (g_libdl_handle == NULL) {
+        set_vulkan_error(error, error_capacity, "could not open Android libdl");
+        goto fail;
+    }
+    void *platform_dlopen_symbol = dlsym(g_libdl_handle, "android_dlopen_ext");
     if (platform_dlopen_symbol == NULL) {
         set_vulkan_error(error, error_capacity,
                          "Android public dlopen extension entry point is unavailable");
@@ -282,6 +288,10 @@ int void_runtime_vulkan_preload_driver(char *error, size_t error_capacity)
     return 1;
 
 fail:
+    if (g_libdl_handle != NULL) {
+        (void) dlclose(g_libdl_handle);
+        g_libdl_handle = NULL;
+    }
     if (g_dl_android_handle != NULL) {
         (void) dlclose(g_dl_android_handle);
         g_dl_android_handle = NULL;
