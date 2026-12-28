@@ -15,6 +15,7 @@ set(_void_sdl_android_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/core/android/SDL_a
 set(_void_sdl_android_h "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/core/android/SDL_android.h")
 set(_void_sdl_joystick_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/joystick/android/SDL_sysjoystick.c")
 set(_void_sdl_egl_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/video/SDL_egl.c")
+set(_void_sdl_androidgl_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/video/android/SDL_androidgl.c")
 
 file(READ "${_void_sdl_java}" _java)
 if(NOT _java MATCHES "VOID_GAMEPAD_OPEN_CALLBACK")
@@ -178,4 +179,21 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
     file(WRITE "${_void_sdl_egl_c}" "${_egl_c}")
 endif()
 
-message(STATUS "VOID: SDL Android controller callback integration applied")
+file(READ "${_void_sdl_androidgl_c}" _androidgl_c)
+if(NOT _androidgl_c MATCHES "VOID_BIGCORE_AFFINITY")
+    void_replace_once(_androidgl_c
+[=[#include "mojoexec.h"]=]
+[=[#include "void_runtime_affinity.h" /* VOID_BIGCORE_AFFINITY */]=]
+        "SDL_androidgl.c MojoExec header")
+    void_replace_once(_androidgl_c
+[=[mojoexec_make_bigcore_affine();]=]
+[=[void_runtime_make_big_core_affine();]=]
+        "SDL_androidgl.c big-core affinity")
+
+    if(_androidgl_c MATCHES "mojoexec")
+        message(FATAL_ERROR "VOID SDL Android GL migration left an active MojoExec reference")
+    endif()
+    file(WRITE "${_void_sdl_androidgl_c}" "${_androidgl_c}")
+endif()
+
+message(STATUS "VOID: SDL Android controller, EGL and affinity integrations applied")
