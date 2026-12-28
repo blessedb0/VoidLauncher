@@ -10,4 +10,6 @@ typedef struct android_dlextinfo {
 
 #define ANDROID_DLEXT_USE_NAMESPACE 0x00000020UL
 
+void *android_dlopen_ext(const char *, int, const android_dlextinfo *);
+
 #endif
