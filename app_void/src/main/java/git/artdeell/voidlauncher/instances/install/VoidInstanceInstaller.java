@@ -10,7 +10,7 @@ import android.os.Bundle;
 
 import com.kdt.mcgui.ProgressLayout;
 
-import git.artdeell.mojo.awt.AWTActivity;
+import git.blessed.voidlauncher.awt.AWTActivity;
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;

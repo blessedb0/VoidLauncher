@@ -8,13 +8,13 @@ import android.view.InputDevice;
 import android.view.Surface;
 import android.view.View;
 
-import git.artdeell.mojo.awt.AWTBridge;
+import git.blessed.voidlauncher.awt.AWTBridge;
 import git.artdeell.voidlauncher.game.ui.VoidGameView;
 import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.gamepad.DefaultDataProvider;
 import git.artdeell.mojo.input.gamepad.Gamepad;
-import git.artdeell.mojo.game.platform.backend.AWTBackend;
+import git.blessed.voidlauncher.awt.AWTBackend;
 import git.artdeell.mojo.game.platform.backend.DummyBackend;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.game.platform.backend.GLFWBackend;
