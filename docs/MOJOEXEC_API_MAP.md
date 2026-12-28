@@ -162,3 +162,10 @@ Host tests now parse a real shared-library fixture, verify the SONAME mutation, 
 The former MojoExec `linkerhook` and arm64 `fopenhook` targets have been removed from the patched MojoExec CMake build. The launcher now builds separate VOID-owned `libvoidlinkerhook.so` and `libvoidfopenhook.so` libraries. The Vulkan hook exports the Android loader interposition symbols and accepts the custom driver and platform namespace callbacks through a VOID setter. The QGL hook redirects `qgl_config.txt` through a VOID setter and uses the platform `fopen` callback supplied by the runtime.
 
 The custom Vulkan orchestration in the patched `vulkan_loader.c` now loads the VOID hooks. The QGL hook is loaded by absolute path from the app native-library directory into the isolated driver namespace, avoiding the need to add the app library directory to the driver's general search path. Host behavior tests and the pinned-source patch test are in CI; integrated Android build and custom Turnip/QGL device validation remain pending.
+
+
+## VOID custom Vulkan bootstrap — 2026-12-28
+
+The new `void_runtime_vulkan_loader` module owns the custom-driver path end-to-end: it creates the primary and driver namespaces, loads the custom driver, configures the VOID Vulkan interposition library, optionally configures the arm64 QGL hook, creates the unique `libvoidvk.so` system-loader copy and returns caller-owned references. The platform `android_dlopen_ext` callback is captured from `libdl.so` before loading the interposition DSO, preventing recursive resolution. The hook is installed before loading the unique system Vulkan loader so its relocations bind to VOID's symbols.
+
+GLFW, SDL and the LWJGL loader hook now call `void_runtime_vulkan_acquire_handle()` first for custom drivers and use `mojoexec_acq_vulkan_handle()` only if the VOID path fails. The legacy MojoExec custom-driver orchestration remains compiled as a compatibility fallback. Host tests cover the non-Android fail-closed contract and system-loader acquisition; Android build and real custom-driver/Turnip device validation remain pending.
