@@ -354,3 +354,12 @@ The engineering estimate moves from 30% to **31%**: product identity/UI from 80%
 ## CI build-frequency correction — 2026-12-28
 
 The Android integrated-build workflow no longer triggers on every Java source-only commit. Java-only changes are covered by the dedicated JVM test workflow; the integrated APK workflow is reserved for native, packaging, resource, and workflow changes, or an explicit manual dispatch after a coherent batch. This avoids queuing a full multi-ABI APK build for each small Java UI or logic commit. The Android workflow itself still triggers one validation run when its configuration changes.
+
+
+## Vulkan driver configuration lifecycle fix — 2026-12-28
+
+A source audit found that the VOID-owned Vulkan configuration store treated a Java `null` argument as “keep the previous value.” Because the native configuration is process-wide, a game session that selected a custom Turnip driver could leave that driver configured when a later session selected the system Vulkan loader. A stale QGL override path could also survive after its file disappeared.
+
+The fix now gives `NULL` explicit reset semantics while retaining superseded immutable snapshots so concurrent loader readers do not observe freed memory. The JNI bridge distinguishes an intentional Java `null` from a failed `GetStringUTFChars` conversion. Game startup clears the custom driver and QGL path when the system Vulkan option is selected; the custom-driver setup always refreshes or clears the QGL path.
+
+A new host test verifies set/reset behavior, `void_runtime_has_custom_vulkan_driver()`, and the lifetime of prior snapshots. GitHub Actions native provider test run [52222318487](https://github.com/blessedb0/VoidLauncher/actions/runs/52222318487) passed, including the new Vulkan configuration test and the existing provider, GLES-client and GLFW adapter tests. Java unit tests and the integrated Android build for commit `4a61bbcffee87bcad4ad63c792af2239a1dd5b6b` were still running when this entry was written. No physical-device Minecraft launch has been verified.
