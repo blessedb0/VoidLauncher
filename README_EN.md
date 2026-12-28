@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/void-mark.svg" width="88" alt="VOID Launcher">
+<img src="assets/void-mark.svg" width="88" alt="Void Laucher">
 
 # Void Laucher
 
@@ -8,7 +8,7 @@
 
 An Android launcher for Minecraft Java, with its own visual identity, instance management and a mobile-focused experience.
 
-[Português](README.md) · [Downloads](#downloads) · [Build](#development) · [Licensing](#licensing) · [Independence](docs/INDEPENDENCE_STATUS.md) · [Dependencies](docs/EXTERNAL_DEPENDENCIES.md) · [Performance](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md)
+[Português](README.md) · [Documentation](docs/README.md) · [Downloads](#downloads) · [Build](#development) · [Licensing](#licensing) · [Independence](docs/INDEPENDENCE_STATUS.md) · [Performance](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md)
 
 [![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
 [![Main branch](https://img.shields.io/badge/branch-void--launcher-white)](https://github.com/blessedb0/VoidLauncher/tree/void-launcher)
@@ -96,14 +96,22 @@ Build without the bundled runtime:
 
 ## Repository layout
 
-| Directory | Responsibility |
+| Path | Responsibility |
 | --- | --- |
+| `.github/` | Workflows, issue templates and automation scripts |
 | `app_void/` | Android application and primary integration |
-| `assets/` | Visual identity and resources |
-| `.github/workflows/` | CI and build automation |
-| `glfw/`, `sdl/`, `mojoexec/` | Native and platform components |
-| `forge_installer/`, `NoBlocklist/` | Supporting components |
-| `gradle/` | Wrapper and build configuration |
+| `assets/` | Project identity and resources |
+| `caciocavallo8/`, `caciocavallo17/` | Java compatibility Gradle modules |
+| `forge_installer/` | Supporting Forge installer module |
+| `openal_android/` | Android audio integration; contains OpenAL Soft and Oboe submodules |
+| `glfw/`, `mojoexec/`, `sdl/` | Git submodules for native and platform components |
+| `third_party/` | Additional upstream submodules pinned to specific revisions |
+| `gradle/`, `gradlew*` | Gradle Wrapper |
+| `docs/` | Architecture, audits, migrations, performance and development guides |
+
+Git submodules are independently versioned dependencies. Do not move, rename or replace them without updating `.gitmodules`, `settings.gradle`, native scripts and workflows together. The presence of an upstream component does not mean it has already been replaced by an original VOID implementation.
+
+Start with the [technical documentation index](docs/README.md) to find the relevant project guide.
 
 ## Bug reports
 
@@ -113,7 +121,7 @@ Open an [Issue](https://github.com/blessedb0/VoidLauncher/issues) and include th
 
 This project still contains adapted components and external dependencies. Applicable copyright notices, license texts and attributions must remain with their respective components.
 
-See [LICENSE](LICENSE), notices in `app_void/src/main/assets/licenses` and the [independence audit](docs/INDEPENDENCE_AUDIT.md).
+See [LICENSE](LICENSE), notices in `app_void/src/main/assets/licenses`, the [independence audit](docs/INDEPENDENCE_AUDIT.md) and the [external dependency inventory](docs/EXTERNAL_DEPENDENCIES.md).
 
 Upstream projects and references:
 - [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher)

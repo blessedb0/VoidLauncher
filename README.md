@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="assets/void-mark.svg" width="88" alt="VOID Launcher">
+<img src="assets/void-mark.svg" width="88" alt="Void Laucher">
 
 # Void Laucher
 
 **Minecraft: Java Edition • Android**
 
-Um launcher Android para Minecraft Java, com identidade visual própria, gerenciamento de instâncias e uma experiência construída para telas móveis.
+Um launcher Android para Minecraft Java, com identidade visual própria, gerenciamento de instâncias e uma experiência construída para dispositivos móveis.
 
-[English](README_EN.md) · [Downloads](#downloads) · [Compilar](#desenvolvimento) · [Licenças](#licenças) · [Independência](docs/INDEPENDENCE_STATUS.md) · [Desempenho](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md)
+[English](README_EN.md) · [Documentação](docs/README.md) · [Downloads](#downloads) · [Compilar](#desenvolvimento) · [Licenças](#licenças) · [Independência](docs/INDEPENDENCE_STATUS.md) · [Desempenho](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md)
 
 [![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
 [![Branch principal](https://img.shields.io/badge/branch-void--launcher-white)](https://github.com/blessedb0/VoidLauncher/tree/void-launcher)
@@ -47,7 +47,7 @@ A compatibilidade depende da versão do Minecraft, do dispositivo, da GPU, dos d
 
 A variante `app-debug-noruntime` não inclui o runtime Java e não é indicada para a maioria das instalações. Artefatos do Actions são temporários e podem expirar.
 
-Instale APKs somente das publicações deste repositório. Builds de teste podem conter erros e não devem ser consideradas estáveis.
+Instale APKs somente das publicações deste repositório. Builds de teste podem conter erros e não devem ser consideradas versões estáveis.
 
 ## Desenvolvimento
 
@@ -65,11 +65,6 @@ Instale APKs somente das publicações deste repositório. Builds de teste podem
 git clone --recurse-submodules https://github.com/blessedb0/VoidLauncher.git
 cd VoidLauncher
 git checkout void-launcher
-```
-
-Inicialize ou atualize os submódulos:
-
-```bash
 git submodule update --init --recursive
 ```
 
@@ -99,16 +94,24 @@ Para compilar sem o runtime:
 ./gradlew :app_void:assembleNoruntimeDebug
 ```
 
-## Estrutura
+## Estrutura do repositório
 
-| Diretório | Responsabilidade |
+| Caminho | Responsabilidade |
 | --- | --- |
+| `.github/` | Workflows, modelos de issues e scripts de automação |
 | `app_void/` | Aplicativo Android e integração principal |
-| `assets/` | Identidade visual e recursos |
-| `.github/workflows/` | Automação e compilação |
-| `glfw/`, `sdl/`, `mojoexec/` | Integrações nativas e componentes de plataforma |
-| `forge_installer/`, `NoBlocklist/` | Componentes auxiliares |
-| `gradle/` | Wrapper e configuração de build |
+| `assets/` | Identidade visual e recursos do projeto |
+| `caciocavallo8/`, `caciocavallo17/` | Módulos Gradle de compatibilidade Java |
+| `forge_installer/` | Módulo auxiliar de instalação do Forge |
+| `openal_android/` | Integração Android de áudio; contém submódulos OpenAL Soft e Oboe |
+| `glfw/`, `mojoexec/`, `sdl/` | Submódulos Git de componentes nativos e de plataforma |
+| `third_party/` | Submódulos upstream adicionais, mantidos com revisões fixadas |
+| `gradle/`, `gradlew*` | Gradle Wrapper |
+| `docs/` | Arquitetura, auditorias, migrações, desempenho e guias de desenvolvimento |
+
+Os diretórios de submódulos são dependências versionadas separadamente. Não os mova, renomeie ou substitua sem atualizar `.gitmodules`, `settings.gradle`, scripts nativos e workflows em conjunto. A presença de um componente upstream não significa que ele já tenha sido substituído por uma implementação própria do VOID.
+
+Para encontrar a documentação certa, comece pelo [índice técnico](docs/README.md).
 
 ## Relatar problemas
 
@@ -124,7 +127,7 @@ Remova tokens, senhas, e-mails e dados pessoais antes de anexar logs.
 
 O projeto mantém componentes derivados e dependências externas. Os avisos de copyright, textos de licença e atribuições aplicáveis devem permanecer junto aos respectivos componentes.
 
-Consulte [LICENSE](LICENSE), os avisos em `app_void/src/main/assets/licenses` e a [auditoria de independência](docs/INDEPENDENCE_AUDIT.md).
+Consulte [LICENSE](LICENSE), os avisos em `app_void/src/main/assets/licenses`, a [auditoria de independência](docs/INDEPENDENCE_AUDIT.md) e o [inventário de dependências](docs/EXTERNAL_DEPENDENCIES.md).
 
 Projetos de origem e referências:
 - [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher)
