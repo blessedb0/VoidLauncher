@@ -27,7 +27,7 @@ on:
       - "third_party/caciocavallo8/**"
       - "third_party/caciocavallo17/**"
       - "app_void/src/main/jni/awt/**"
-      - "app_void/src/main/java/git/blessed/voidlauncher/**"
+      - "app_void/src/main/java/**"
       - "app_void/src/main/AndroidManifest.xml"
       - "app_void/src/main/res/layout/activity_java_gui_launcher.xml"
       - ".github/scripts/prepare-openal-sources.sh"
