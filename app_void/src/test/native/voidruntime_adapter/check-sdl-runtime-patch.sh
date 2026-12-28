@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../../../.." && pwd)
+SDL="$ROOT/sdl"
+PATCHES="$ROOT/app_void/src/main/jni/patches"
+
+git -C "$ROOT" submodule update --init sdl
+
+if [ -n "$(git -C "$SDL" status --porcelain)" ]; then
+    echo "SDL submodule is not clean before patch validation" >&2
+    exit 1
+fi
+
+echo "Applying VOID SDL integration to the pinned SDL source"
+cmake -P "$PATCHES/apply-sdl-android-gamepad.cmake"
+git -C "$SDL" diff --check
+
+grep -q "VOID_EGL_NAMESPACE_POLICY" "$SDL/src/video/SDL_egl.c"
+grep -q "void_runtime_egl_uses_isolated_namespace" "$SDL/src/video/SDL_egl.c"
+grep -q "mojoexec_acq_egl_handle" "$SDL/src/video/SDL_egl.c"
+grep -q "void_runtime_loader_open_egl" "$SDL/src/video/SDL_egl.c"
+grep -q "VOID_VULKAN_MODE_POLICY" "$SDL/src/video/android/SDL_androidvulkan.c"
+grep -q "void_runtime_has_custom_vulkan_driver" "$SDL/src/video/android/SDL_androidvulkan.c"
+grep -q "mojoexec_acq_vulkan_handle" "$SDL/src/video/android/SDL_androidvulkan.c"
+grep -q "void_runtime_loader_open_vulkan" "$SDL/src/video/android/SDL_androidvulkan.c"
+if grep -q "mojoexec" "$SDL/src/video/android/SDL_androidgl.c"; then
+    echo "SDL Android GL affinity still references MojoExec" >&2
+    exit 1
+fi
+
+echo "VOID SDL integration preserves isolated compatibility and uses VOID for ordinary EGL/system Vulkan."
