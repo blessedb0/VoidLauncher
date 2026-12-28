@@ -1,6 +1,7 @@
 #include "void_runtime_loader_api.h"
 #include "void_runtime_paths.h"
 #include "void_runtime_vulkan_config.h"
+#include "void_runtime_vulkan_loader.h"
 
 #include <assert.h>
 #include <dlfcn.h>
@@ -23,6 +24,10 @@ int main(int argc, char **argv)
     char error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
     assert_module_symbol(void_runtime_loader_open_egl(error, sizeof(error)));
     assert_module_symbol(void_runtime_loader_open_vulkan(error, sizeof(error)));
+    assert_module_symbol(void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
+                                                            error, sizeof(error)));
+    assert_module_symbol(void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
+                                                            error, sizeof(error)));
 
     /* A system Vulkan acquisition under isolated EGL must not poison the next renderer. */
     assert(void_runtime_set_egl_config(argv[1], 1));
@@ -38,6 +43,10 @@ int main(int argc, char **argv)
     /* Unsupported custom-driver mode must fail closed and leave system mode usable. */
     void_runtime_set_vulkan_driver_config("libvulkan_custom.so", "/tmp");
     assert(void_runtime_loader_open_vulkan(error, sizeof(error)) == NULL);
+    assert(!void_runtime_vulkan_preload_driver(error, sizeof(error)));
+    assert(error[0] != '\0');
+    assert(void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
+                                              error, sizeof(error)) == NULL);
     void_runtime_set_vulkan_driver_config(NULL, NULL);
     void_runtime_set_qgl_config_path(NULL);
     assert_module_symbol(void_runtime_loader_open_vulkan(error, sizeof(error)));
