@@ -103,6 +103,7 @@ add_library(voidruntime SHARED
         voidruntime/void_runtime_provider.c
         voidruntime/void_runtime_loader_backend.c
         voidruntime/void_glfw_loader_adapter.c
+        voidruntime/void_runtime_loader_api.c
 )
 
 get_target_property(VOID_RUNTIME_TARGET_TYPE voidruntime TYPE)
@@ -368,9 +369,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/patches/apply-sdl-android-gamepad.cmake")
 
 add_subdirectory(sdl)
 
-# SDL's Android EGL backend retains the small MojoExec compatibility ABI for
-# context selection and EGL acquisition; implementation state is VOID-owned.
-# SDL is pinned to upstream libsdl-org/SDL; the VOID gamepad patch has no MojoExec dependency.
+# SDL's Android EGL backend uses the same VOID runtime provider as GLFW.
+target_include_directories(SDL3-shared PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
+target_link_libraries(SDL3-shared PRIVATE voidruntime)
 
 # ----------------------
 

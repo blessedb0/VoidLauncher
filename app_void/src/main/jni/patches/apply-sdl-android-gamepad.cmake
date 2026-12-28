@@ -14,6 +14,7 @@ set(_void_sdl_java "${CMAKE_CURRENT_LIST_DIR}/../sdl/jni_bindings/src/main/java/
 set(_void_sdl_android_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/core/android/SDL_android.c")
 set(_void_sdl_android_h "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/core/android/SDL_android.h")
 set(_void_sdl_joystick_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/joystick/android/SDL_sysjoystick.c")
+set(_void_sdl_egl_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/video/SDL_egl.c")
 
 file(READ "${_void_sdl_java}" _java)
 if(NOT _java MATCHES "VOID_GAMEPAD_OPEN_CALLBACK")
@@ -116,6 +117,65 @@ if(NOT _joystick_c MATCHES "VOID_GAMEPAD_OPEN_CALLBACK")
     Android_JNI_JoystickOpen(); /* VOID_GAMEPAD_OPEN_CALLBACK */]=]
         "SDL_sysjoystick.c open callback")
     file(WRITE "${_void_sdl_joystick_c}" "${_joystick_c}")
+endif()
+
+file(READ "${_void_sdl_egl_c}" _egl_c)
+if(NOT _egl_c MATCHES "VOID_EGL_LOADER_HEADER")
+    void_replace_once(_egl_c
+[=[#include <mojoexec.h>]=]
+[=[#include "void_runtime_loader_api.h" /* VOID_EGL_LOADER_HEADER */
+static bool VOID_SDL_EGL_ForceGLESContext(void)
+{
+    const char *value = SDL_getenv("VOID_FORCE_GLES_CONTEXT");
+    return value != NULL && SDL_strcmp(value, "1") == 0;
+}
+
+static int VOID_SDL_EGL_RequestedGLESVersion(void)
+{
+    const char *value = SDL_getenv("VOID_GLES_VERSION");
+    return value != NULL ? SDL_atoi(value) : 0;
+}]=]
+        "SDL_egl.c MojoExec header")
+
+    void_replace_once(_egl_c
+[=[    egl_dll_handle = mojoexec_acq_egl_handle();
+    if (egl_dll_handle) {
+        opengl_dll_handle = egl_dll_handle; // In mojoexec case egl handle = opengl handle
+        SDL_Log("acquired EGL handle from mojoexec = %p\n", egl_dll_handle);
+    }]=]
+[=[    char void_egl_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
+    egl_dll_handle = void_runtime_loader_open_egl(void_egl_error, sizeof(void_egl_error));
+    if (egl_dll_handle) {
+        opengl_dll_handle = void_runtime_loader_open_egl(void_egl_error, sizeof(void_egl_error));
+        if (opengl_dll_handle == NULL) {
+            SDL_UnloadObject(egl_dll_handle);
+            egl_dll_handle = NULL;
+            SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
+                         "VOID runtime could not acquire a second EGL reference: %s",
+                         void_egl_error);
+        } else {
+            SDL_Log("acquired EGL and OpenGL handles from VOID runtime = %p\n", egl_dll_handle);
+        }
+    } else {
+        SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
+                     "VOID runtime EGL provider unavailable: %s",
+                     void_egl_error);
+    }]=]
+        "SDL_egl.c EGL handle acquisition")
+
+    string(REPLACE
+        "mojoexec_renderspec.force_gles_context"
+        "VOID_SDL_EGL_ForceGLESContext()"
+        _egl_c "${_egl_c}")
+    string(REPLACE
+        "mojoexec_renderspec.override_major_version"
+        "VOID_SDL_EGL_RequestedGLESVersion()"
+        _egl_c "${_egl_c}")
+
+    if(_egl_c MATCHES "mojoexec")
+        message(FATAL_ERROR "VOID SDL EGL migration left an active MojoExec reference")
+    endif()
+    file(WRITE "${_void_sdl_egl_c}" "${_egl_c}")
 endif()
 
 message(STATUS "VOID: SDL Android controller callback integration applied")
