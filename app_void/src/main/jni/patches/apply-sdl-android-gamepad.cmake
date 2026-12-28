@@ -125,7 +125,9 @@ file(READ "${_void_sdl_egl_c}" _egl_c)
 if(NOT _egl_c MATCHES "VOID_EGL_LOADER_HEADER")
     void_replace_once(_egl_c
 [=[#include <mojoexec.h>]=]
-[=[#include "void_runtime_loader_api.h" /* VOID_EGL_LOADER_HEADER */
+[=[#include <mojoexec.h>
+#include "void_runtime_loader_api.h" /* VOID_EGL_LOADER_HEADER */
+#include "void_runtime_paths.h" /* VOID_EGL_NAMESPACE_POLICY */
 static bool VOID_SDL_EGL_ForceGLESContext(void)
 {
     const char *value = SDL_getenv("VOID_FORCE_GLES_CONTEXT");
@@ -145,24 +147,33 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
         opengl_dll_handle = egl_dll_handle; // In mojoexec case egl handle = opengl handle
         SDL_Log("acquired EGL handle from mojoexec = %p\n", egl_dll_handle);
     }]=]
-[=[    char void_egl_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
-    egl_dll_handle = void_runtime_loader_open_egl(void_egl_error, sizeof(void_egl_error));
-    if (egl_dll_handle) {
-        opengl_dll_handle = void_runtime_loader_open_egl(void_egl_error, sizeof(void_egl_error));
-        if (opengl_dll_handle == NULL) {
-            SDL_UnloadObject(egl_dll_handle);
-            egl_dll_handle = NULL;
-            SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
-                         "VOID runtime could not acquire a second EGL reference: %s",
-                         void_egl_error);
-        } else {
-            SDL_Log("acquired EGL and OpenGL handles from VOID runtime = %p\n", egl_dll_handle);
+[=[    if (void_runtime_egl_uses_isolated_namespace()) {
+        /* System ANGLE still requires the isolated Android linker namespace. */
+        egl_dll_handle = mojoexec_acq_egl_handle();
+        if (egl_dll_handle) {
+            opengl_dll_handle = egl_dll_handle;
+            SDL_Log("acquired isolated EGL compatibility handle = %p\\n", egl_dll_handle);
         }
     } else {
-        SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
-                     "VOID runtime EGL provider unavailable: %s",
-                     void_egl_error);
-    }]=]
+        char void_egl_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
+        egl_dll_handle = void_runtime_loader_open_egl(void_egl_error, sizeof(void_egl_error));
+        if (egl_dll_handle) {
+            opengl_dll_handle = void_runtime_loader_open_egl(void_egl_error, sizeof(void_egl_error));
+            if (opengl_dll_handle == NULL) {
+                SDL_UnloadObject(egl_dll_handle);
+                egl_dll_handle = NULL;
+                SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
+                             "VOID runtime could not acquire a second EGL reference: %s",
+                             void_egl_error);
+            } else {
+                SDL_Log("acquired EGL and OpenGL handles from VOID runtime = %p\\n", egl_dll_handle);
+            }
+        } else {
+            SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
+                         "VOID runtime EGL provider unavailable: %s",
+                         void_egl_error);
+        }
+    }]
         "SDL_egl.c EGL handle acquisition")
 
     string(REPLACE
@@ -174,9 +185,7 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
         "VOID_SDL_EGL_RequestedGLESVersion()"
         _egl_c "${_egl_c}")
 
-    if(_egl_c MATCHES "mojoexec")
-        message(FATAL_ERROR "VOID SDL EGL migration left an active MojoExec reference")
-    endif()
+    # MojoExec remains only for explicitly isolated EGL compatibility.
     file(WRITE "${_void_sdl_egl_c}" "${_egl_c}")
 endif()
 
@@ -201,7 +210,9 @@ file(READ "${_void_sdl_androidvulkan_c}" _androidvulkan_c)
 if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
     void_replace_once(_androidvulkan_c
 [=[#include <mojoexec.h>]=]
-[=[#include "void_runtime_loader_api.h" /* VOID_VULKAN_LOADER_HEADER */]=]
+[=[#include <mojoexec.h>
+#include "void_runtime_loader_api.h" /* VOID_VULKAN_LOADER_HEADER */
+#include "void_runtime_vulkan_config.h" /* VOID_VULKAN_MODE_POLICY */]=]
         "SDL_androidvulkan.c MojoExec header")
     void_replace_once(_androidvulkan_c
 [=[    _this->vulkan_config.loader_handle = mojoexec_acq_vulkan_handle();
@@ -210,29 +221,34 @@ if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
     if (!_this->vulkan_config.loader_handle) {
         return false;
     }]=]
-[=[    char void_vulkan_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
-    _this->vulkan_config.loader_handle =
-        void_runtime_loader_open_vulkan(void_vulkan_error, sizeof(void_vulkan_error));
-    if (_this->vulkan_config.loader_handle) {
-        SDL_Log("acquired Vulkan handle from VOID runtime = %p\n",
+[=[    if (void_runtime_has_custom_vulkan_driver()) {
+        /* Custom drivers require the isolated loader and Android hook semantics. */
+        _this->vulkan_config.loader_handle = mojoexec_acq_vulkan_handle();
+        SDL_Log("acquired custom Vulkan compatibility handle = %p\\n",
                 _this->vulkan_config.loader_handle);
     } else {
-        SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
-                     "VOID Vulkan loader unavailable: %s", void_vulkan_error);
-        if (path != NULL && path[0] != '\0') {
-            _this->vulkan_config.loader_handle = SDL_LoadObject(path);
+        char void_vulkan_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
+        _this->vulkan_config.loader_handle =
+            void_runtime_loader_open_vulkan(void_vulkan_error, sizeof(void_vulkan_error));
+        if (_this->vulkan_config.loader_handle) {
+            SDL_Log("acquired system Vulkan handle from VOID runtime = %p\\n",
+                    _this->vulkan_config.loader_handle);
         } else {
-            _this->vulkan_config.loader_handle = SDL_LoadObject("libvulkan.so");
+            SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
+                         "VOID system Vulkan loader unavailable: %s", void_vulkan_error);
+            if (path != NULL && path[0] != '\\0') {
+                _this->vulkan_config.loader_handle = SDL_LoadObject(path);
+            } else {
+                _this->vulkan_config.loader_handle = SDL_LoadObject("libvulkan.so");
+            }
         }
     }
     if (!_this->vulkan_config.loader_handle) {
         return false;
-    }]=]
+    }]
         "SDL_androidvulkan.c Vulkan loader acquisition")
 
-    if(_androidvulkan_c MATCHES "mojoexec")
-        message(FATAL_ERROR "VOID SDL Android Vulkan migration left an active MojoExec reference")
-    endif()
+    # MojoExec remains only as an isolated custom-driver compatibility backend.
     file(WRITE "${_void_sdl_androidvulkan_c}" "${_androidvulkan_c}")
 endif()
 
