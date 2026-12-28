@@ -219,7 +219,8 @@ if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
 [=[#include <mojoexec.h>]=]
 [=[#include <mojoexec.h>
 #include "void_runtime_loader_api.h" /* VOID_VULKAN_LOADER_HEADER */
-#include "void_runtime_vulkan_config.h" /* VOID_VULKAN_MODE_POLICY */]=]
+#include "void_runtime_vulkan_config.h" /* VOID_VULKAN_MODE_POLICY */
+#include "void_runtime_vulkan_loader.h"]=]
         "SDL_androidvulkan.c MojoExec header")
     void_replace_once(_androidvulkan_c
 [=[    _this->vulkan_config.loader_handle = mojoexec_acq_vulkan_handle();
@@ -229,9 +230,16 @@ if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
         return false;
     }]=]
 [=[    if (void_runtime_has_custom_vulkan_driver()) {
-        /* Custom drivers require the isolated loader and Android hook semantics. */
-        _this->vulkan_config.loader_handle = mojoexec_acq_vulkan_handle();
-        SDL_Log("acquired custom Vulkan compatibility handle = %p\n",
+        char void_vulkan_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
+        _this->vulkan_config.loader_handle = void_runtime_vulkan_acquire_handle(
+            RTLD_LOCAL | RTLD_NOW, void_vulkan_error, sizeof(void_vulkan_error));
+        if (!_this->vulkan_config.loader_handle) {
+            SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
+                         "VOID custom Vulkan provider unavailable: %s; trying compatibility backend",
+                         void_vulkan_error);
+            _this->vulkan_config.loader_handle = mojoexec_acq_vulkan_handle();
+        }
+        SDL_Log("acquired custom Vulkan handle = %p\n",
                 _this->vulkan_config.loader_handle);
     } else {
         char void_vulkan_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
