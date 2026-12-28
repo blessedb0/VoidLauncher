@@ -55,8 +55,7 @@ __attribute__((visibility("default"), used))
 void *android_dlopen_ext(
     const char *filename,
     int flags,
-    const android_dlextinfo *extension,
-    const void *caller_address)
+    const android_dlextinfo *extension)
 {
     void *driver_handle;
     void_android_dlopen_ext_fn platform_dlopen;
@@ -69,7 +68,7 @@ void *android_dlopen_ext(
         return driver_handle;
     if (platform_dlopen == NULL)
         return NULL;
-    return platform_dlopen(filename, flags, extension, caller_address);
+    return platform_dlopen(filename, flags, extension, (const void *) &android_dlopen_ext);
 }
 
 /* Older Android loader path that resolves SP-HAL libraries by namespace. */
