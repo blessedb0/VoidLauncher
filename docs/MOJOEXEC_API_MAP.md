@@ -53,10 +53,7 @@ The new process-wide `void_runtime_loader_api` uses the VOID GLFW loader adapter
 - Only sets forced GLES fields after successful preload.
 
 ### Android linker namespace
-- The namespace helper dynamically locates private Android linker namespace functions.
-- Creates an isolated namespace and links selected platform libraries.
-- Uses the native library directory as part of namespace setup.
-- This is version-sensitive Android behavior; do not replace it with a plain `dlopen` wrapper.
+- The VOID-owned `void_runtime_android_namespace` module now attempts to resolve `android_create_namespace` and `android_link_namespaces` from `libdl_android.so`, creates the isolated namespace and links the platform support libraries, then loads through `android_dlopen_ext`. The pinned MojoExec namespace locator remains as a compatibility fallback when the platform symbols cannot be resolved or namespace linking fails. This is version-sensitive Android behavior; do not replace it with a plain `dlopen` wrapper.
 
 ### Vulkan
 - Supports system Vulkan fallback.
@@ -120,7 +117,7 @@ The patch is applied with `git apply --unidiff-zero` against the exact pinned su
 
 The active `GameRenderer` path now calls `VoidRuntimeBridge.configureCustomVulkanDriver()` and `VoidRuntimeBridge.setQglConfigPath()`. The new `void_runtime_vulkan_config` module owns the driver library name, search path and optional QGL config path behind a mutex-protected snapshot API. The patched `vulkan_loader.c` reads that VOID state; legacy MojoExec JNI setters forward to the same provider.
 
-The custom driver namespace is now named `void-runtime-vulkan-driver`, and the isolated Vulkan loader SONAME is `libvoidvk.so`. This changes internal names only; the loader still relies on MojoExec's namespace, hook and dynamic-loading implementation. The remaining active MojoExec runtime paths are isolated-namespace EGL/System ANGLE and custom Vulkan driver loading. Native GLES/External ANGLE use the VOID-owned GLES client loader; the system Vulkan preference uses GLFW's normal `libvulkan.so` loader. The remaining MojoExec paths are still pending replacement.
+The custom driver namespace is now named `void-runtime-vulkan-driver`, and the isolated Vulkan loader SONAME is `libvoidvk.so` (12 bytes, matching `libvulkan.so`, as required by the existing ELF SONAME patcher). This changes internal names only; the loader still relies on MojoExec's namespace, hook and dynamic-loading implementation. The remaining active MojoExec runtime paths are isolated-namespace EGL/System ANGLE and custom Vulkan driver loading. Native GLES/External ANGLE use the VOID-owned GLES client loader; the system Vulkan preference uses GLFW's normal `libvulkan.so` loader. The remaining MojoExec paths are still pending replacement.
 
 No build or device validation has been run. The independence estimate remains 23%.
 
@@ -135,3 +132,10 @@ This is a bounded replacement of the ordinary GLES client preload path, not a re
 ## VOID-owned system Vulkan selection (2026-12-25; pending Android validation)
 
 The VOID Vulkan configuration state now exposes `void_runtime_has_custom_vulkan_driver()`. GLFW's Android loader hook returns `NULL` when no custom driver was configured, allowing its existing standard loader path to open Android's `libvulkan.so`. When a custom driver is configured, the hook retains the MojoExec isolation path. The app's `GameActivity` calls `GameRenderer.overrideVulkanDriver()` only when the system-driver preference is disabled, so the config state is the authoritative switch. Custom driver behavior is intentionally unchanged. This is a bounded removal of MojoExec from the system-driver path, not a replacement for custom Vulkan isolation. Build and device validation remain required.
+
+
+## VOID Android namespace provider — 2026-12-28
+
+A new VOID-owned module, `void_runtime_android_namespace.c`, now resolves the Android namespace entry points at runtime and owns namespace creation and `android_dlopen_ext` loading. The MojoExec patch routes primary EGL and custom Vulkan namespace creation through this provider first, then falls back to the pinned compatibility implementation if symbol resolution or namespace linking fails. This is source-level implementation only until the integrated Android build and device renderer paths validate it; the platform API is private and varies by Android release.
+
+The custom Vulkan unique-loader SONAME was corrected from `libvoidvulkan.so` to `libvoidvk.so`. The legacy ELF patcher requires the replacement SONAME to have exactly the same length as the original `libvulkan.so`; the former value was longer and would have caused the custom-driver preload path to fail before loading the private loader. Host patch-validation now checks the equal-length invariant.
