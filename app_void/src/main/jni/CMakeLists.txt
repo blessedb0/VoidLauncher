@@ -370,8 +370,7 @@ add_subdirectory(sdl)
 
 # SDL's Android EGL backend retains the small MojoExec compatibility ABI for
 # context selection and EGL acquisition; implementation state is VOID-owned.
-target_include_directories(SDL3-shared PRIVATE "${CMAKE_CURRENT_LIST_DIR}/mojoexec/include")
-target_link_libraries(SDL3-shared PRIVATE mojoexec)
+# SDL is pinned to upstream libsdl-org/SDL; the VOID gamepad patch has no MojoExec dependency.
 
 # ----------------------
 
