@@ -87,6 +87,7 @@ tasks.withType(JavaCompile).configureEach {
 tasks.named('compileSharedJava').configure {
     dependsOn tasks.named('patchVoidCacioSources')
 }
+tasks.named('compileAndroidnwJava').configure {
     dependsOn tasks.named('compileSharedJava')
     dependsOn tasks.named('patchVoidCacioSources')
 }
