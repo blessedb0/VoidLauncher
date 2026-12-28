@@ -46,6 +46,31 @@ static int resolve_egl_path(char *error, size_t error_capacity)
 
 
 
+static int reset_adapter(char *error, size_t error_capacity)
+{
+    if (g_loader_api_adapter == NULL)
+        return 1;
+
+    char shutdown_error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
+    void_glfw_loader_result_t result =
+        void_glfw_loader_adapter_shutdown(g_loader_api_adapter,
+                                          shutdown_error, sizeof(shutdown_error));
+    if (result != VOID_GLFW_LOADER_OK) {
+        set_api_error(error, error_capacity,
+                      shutdown_error[0] != '\0' ? shutdown_error :
+                      void_glfw_loader_result_string(result));
+        return 0;
+    }
+
+    result = void_glfw_loader_adapter_destroy(g_loader_api_adapter);
+    if (result != VOID_GLFW_LOADER_OK) {
+        set_api_error(error, error_capacity, void_glfw_loader_result_string(result));
+        return 0;
+    }
+    g_loader_api_adapter = NULL;
+    return 1;
+}
+
 static void_glfw_loader_result_t ensure_adapter(char *error, size_t error_capacity)
 {
     if (g_loader_api_adapter != NULL)
@@ -150,6 +175,7 @@ void *void_runtime_loader_open_egl(char *error, size_t error_capacity)
     result = void_glfw_loader_acquire_egl(
         g_loader_api_adapter, &borrowed_module, &lease, error, error_capacity);
     if (result != VOID_GLFW_LOADER_OK) {
+        (void) reset_adapter(NULL, 0);
         (void) pthread_mutex_unlock(&g_loader_api_mutex);
         return NULL;
     }
@@ -167,6 +193,19 @@ void *void_runtime_loader_open_egl(char *error, size_t error_capacity)
         (void) dlclose(owned_module);
         set_api_error(error, error_capacity,
                       release_error[0] != '\0' ? release_error : "failed to release temporary EGL provider lease");
+        owned_module = NULL;
+    }
+
+    if (release_result == VOID_GLFW_LOADER_OK) {
+        char reset_error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
+        if (!reset_adapter(reset_error, sizeof(reset_error))) {
+            if (owned_module != NULL)
+                (void) dlclose(owned_module);
+            set_api_error(error, error_capacity,
+                          reset_error[0] != '\0' ? reset_error : "failed to reset VOID EGL adapter");
+            owned_module = NULL;
+        }
+    } else {
         owned_module = NULL;
     }
 
@@ -192,6 +231,7 @@ void *void_runtime_loader_open_vulkan(char *error, size_t error_capacity)
     result = void_glfw_loader_acquire_vulkan(
         g_loader_api_adapter, &borrowed_module, &lease, error, error_capacity);
     if (result != VOID_GLFW_LOADER_OK) {
+        (void) reset_adapter(NULL, 0);
         (void) pthread_mutex_unlock(&g_loader_api_mutex);
         return NULL;
     }
@@ -209,6 +249,19 @@ void *void_runtime_loader_open_vulkan(char *error, size_t error_capacity)
         (void) dlclose(owned_module);
         set_api_error(error, error_capacity,
                       release_error[0] != '\0' ? release_error : "failed to release temporary Vulkan provider lease");
+        owned_module = NULL;
+    }
+
+    if (release_result == VOID_GLFW_LOADER_OK) {
+        char reset_error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
+        if (!reset_adapter(reset_error, sizeof(reset_error))) {
+            if (owned_module != NULL)
+                (void) dlclose(owned_module);
+            set_api_error(error, error_capacity,
+                          reset_error[0] != '\0' ? reset_error : "failed to reset VOID Vulkan adapter");
+            owned_module = NULL;
+        }
+    } else {
         owned_module = NULL;
     }
 
