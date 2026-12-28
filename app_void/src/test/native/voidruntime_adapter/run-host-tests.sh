@@ -12,7 +12,7 @@ mkdir -p "$TMP_DIR/lib"
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_provider.c" \
   "$ROOT/app_void/src/test/native/void_runtime_provider_test.c" \
   -o "$TMP_DIR/provider-test"
-"$CC" $CFLAGS -pthread \
+"$CC" $CFLAGS -D_POSIX_C_SOURCE=200809L -pthread \
   -I"$ROOT/app_void/src/main/jni/voidruntime" \
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_vulkan_config.c" \
   "$ROOT/app_void/src/test/native/void_runtime_vulkan_config_test.c" \
