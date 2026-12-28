@@ -7,7 +7,6 @@ CC=${CC:-cc}
 CFLAGS="-std=c11 -Wall -Wextra -Werror -pedantic"
 mkdir -p "$TMP_DIR/lib"
 "$CC" -shared -fPIC "$ROOT/app_void/src/test/native/voidruntime_adapter/fake_loader.c" -o "$TMP_DIR/lib/libEGL-test.so"
-"$CC" -shared -fPIC "$ROOT/app_void/src/test/native/voidruntime_adapter/fake_loader.c" -o "$TMP_DIR/lib/libGLES-test.so"
 "$CC" -shared -fPIC "$ROOT/app_void/src/test/native/voidruntime_adapter/fake_loader.c" -o "$TMP_DIR/lib/libvulkan.so"
 "$CC" $CFLAGS -I"$ROOT/app_void/src/main/jni/voidruntime" \
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_provider.c" \
@@ -20,7 +19,7 @@ mkdir -p "$TMP_DIR/lib"
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_gles_client.c" \
   "$ROOT/app_void/src/test/native/void_runtime_gles_client_test.c" \
   -ldl -o "$TMP_DIR/gles-client-test"
-"$TMP_DIR/gles-client-test" "$TMP_DIR/lib/libEGL-test.so" "$TMP_DIR/lib/libGLES-test.so"
+"$TMP_DIR/gles-client-test" "$TMP_DIR/lib/libEGL-test.so"
 "$CC" $CFLAGS -pthread \
   -I"$ROOT/app_void/src/main/jni/voidruntime" \
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_provider.c" \

@@ -1,4 +1,5 @@
 #include "void_runtime_gles_client.h"
+#include "void_runtime_paths.h"
 
 #include <dlfcn.h>
 #include <pthread.h>
@@ -18,6 +19,7 @@ int void_runtime_prepare_gles_client(const char *library_path)
 
     if (g_gles_client_handle != NULL && g_gles_client_path != NULL &&
         strcmp(g_gles_client_path, library_path) == 0) {
+        (void) void_runtime_set_egl_config(g_gles_client_path, 0);
         pthread_mutex_unlock(&g_gles_client_mutex);
         return 1;
     }
@@ -42,6 +44,8 @@ int void_runtime_prepare_gles_client(const char *library_path)
     free(g_gles_client_path);
     g_gles_client_path = path_snapshot;
     g_gles_client_handle = handle;
+    /* The selected GL4ES/LTW DSO exports EGL and GLES entry points. */
+    (void) void_runtime_set_egl_config(g_gles_client_path, 0);
     pthread_mutex_unlock(&g_gles_client_mutex);
     return 1;
 }
