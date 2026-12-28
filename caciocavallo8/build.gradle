@@ -39,6 +39,8 @@ def cacio8Compiler = javaToolchains.compilerFor {
 tasks.withType(JavaCompile).configureEach {
     javaCompiler.set(cacio8Compiler)
     options.encoding = 'UTF-8'
+    // Required by the upstream Cacio 1.10 Maven compiler configuration.
+    options.compilerArgs.add('-XDignore.symbol.file=true')
     doFirst {
         def compiler = javaCompiler.get()
         logger.lifecycle("Cacio Java 8 compiler: ${compiler.metadata.languageVersion} at ${compiler.executablePath}")
