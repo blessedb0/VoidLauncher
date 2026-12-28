@@ -110,22 +110,23 @@ static int configure_qgl_hook(struct android_namespace_t *driver_namespace,
 }
 
 static int configure_vulkan_linker_hook(void *driver_handle,
+                                        void *platform_dlopen_symbol,
                                         char *error, size_t error_capacity)
 {
+    if (g_dl_android_handle == NULL || platform_dlopen_symbol == NULL) {
+        set_vulkan_error(error, error_capacity,
+                         "platform namespace and dlopen callbacks are required");
+        return 0;
+    }
+
     g_linker_hook_handle = load_namespace_library(
         g_primary_namespace, "libvoidlinkerhook.so",
         RTLD_LOCAL | RTLD_NOW, error, error_capacity);
     if (g_linker_hook_handle == NULL)
         return 0;
 
-    void *dl_android = load_namespace_library(
-        g_primary_namespace, "libdl_android.so",
-        RTLD_LOCAL | RTLD_LAZY, error, error_capacity);
-    if (dl_android == NULL)
-        return 0;
-    g_dl_android_handle = dl_android;
-
-    void *get_namespace_symbol = dlsym(dl_android, "android_get_exported_namespace");
+    void *get_namespace_symbol =
+        dlsym(g_dl_android_handle, "android_get_exported_namespace");
     if (get_namespace_symbol == NULL) {
         set_vulkan_error(error, error_capacity,
                          "android_get_exported_namespace is unavailable");
@@ -143,18 +144,7 @@ static int configure_vulkan_linker_hook(void *driver_handle,
         return 0;
     }
 
-    void *platform_dlopen_symbol = NULL;
-    void *(*platform_dlopen)(const char *, int, const android_dlextinfo *) =
-        android_dlopen_ext;
-    if (sizeof(platform_dlopen_symbol) == sizeof(platform_dlopen))
-        memcpy(&platform_dlopen_symbol, &platform_dlopen, sizeof(platform_dlopen));
-    if (platform_dlopen_symbol == NULL) {
-        set_vulkan_error(error, error_capacity,
-                         "Android public dlopen extension entry point is unavailable");
-        return 0;
-    }
-
-    /* Configure the interposition hook only after all other loads have completed. */
+    /* Configure the interposition hook only after its callbacks are ready. */
     set_handles(driver_handle, platform_dlopen_symbol, get_namespace_symbol);
     return 1;
 }
@@ -256,11 +246,25 @@ int void_runtime_vulkan_preload_driver(char *error, size_t error_capacity)
     if (g_driver_handle == NULL)
         goto fail;
 
+    /* Resolve the real platform callbacks before the VOID interposition DSO is loaded. */
+    g_dl_android_handle = load_namespace_library(
+        g_primary_namespace, "libdl_android.so",
+        RTLD_LOCAL | RTLD_LAZY, error, error_capacity);
+    if (g_dl_android_handle == NULL)
+        goto fail;
+    void *platform_dlopen_symbol = dlsym(RTLD_DEFAULT, "android_dlopen_ext");
+    if (platform_dlopen_symbol == NULL) {
+        set_vulkan_error(error, error_capacity,
+                         "Android public dlopen extension entry point is unavailable");
+        goto fail;
+    }
+
     /*
-     * Install the interposition symbols before loading the unique system Vulkan
-     * loader so its relocations resolve to the configured VOID hook.
+     * Install interposition before loading the unique system Vulkan loader so
+     * its relocations resolve to the configured VOID hook.
      */
-    if (!configure_vulkan_linker_hook(g_driver_handle, error, error_capacity))
+    if (!configure_vulkan_linker_hook(g_driver_handle, platform_dlopen_symbol,
+                                      error, error_capacity))
         goto fail;
 
     const char *cache_directory = getenv("TMPDIR");
