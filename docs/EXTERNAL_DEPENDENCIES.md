@@ -1,6 +1,6 @@
 # External dependency and supply-chain inventory
 
-Updated: 2026-12-25
+Updated: 2026-12-28
 
 This file lists active third-party and upstream-hosted components observed in the current `void-launcher` source tree and build workflow. It is an engineering inventory, not a license opinion. Keep upstream names and required notices; independence does not mean removing attribution.
 
@@ -20,7 +20,7 @@ This file lists active third-party and upstream-hosted components observed in th
 | CacioCavallo `cacio-shared` | MojoLauncher JitPack coordinates | Java AWT compatibility |
 | CacioCavallo `cacio-androidnw` | MojoLauncher JitPack coordinates | Android native window integration |
 | CacioCavallo17 `cacio-tta` | MojoLauncher JitPack coordinates | Java 17+ compatibility path |
-| OpenAL Android AAR | `MojoLauncher/alsoft-android-aar` | Audio native library |
+| OpenAL Android module | VOID local project `:openal_android` | Builds OpenAL Soft and Oboe from pinned upstream source; no Mojo-hosted AAR |
 
 | LTW AAR | Downloaded from `MojoLauncher/LTW` Actions artifact | Runtime renderer integration; CI patches one native branding string |
 | Mesa AAR | Currently downloaded from `MojoLauncher/mesa-unified2` Actions artifact | Mesa renderer binaries; Mesa itself is independent open-source software, while this prebuilt artifact's hosting/build pipeline is Mojo-controlled |
@@ -46,7 +46,7 @@ Each binary needs a matching source/version/license record and checksum. A filen
 ## Migration priorities
 
 1. **Highest:** Java runtime updater and packaged Java 8 artifact. Reproduce metadata, signature bundle format, architecture-specific archives, cryptographic verification and rollback behavior before changing its host. See [the detailed runtime feed and signing-key migration map](JRE_RUNTIME_FEED_MIGRATION.md) for the exact current protocol and trust boundary.
-2. **High:** CacioCavallo and OpenAL. Identify exact source revisions, upstream license terms and build recipes; prefer direct upstream artifacts over a Mojo-hosted fork when API/ABI compatibility is proven.
+2. **High:** CacioCavallo. Rebuild the Java 8 and Java 17+ modules from pinned PojavLauncherTeam source, patch the AWT library lookup to a VOID-owned native library, and validate Java 8/17+ classpaths before removing the Mojo JitPack artifacts. OpenAL has been migrated to a VOID-owned source build (see below).
 3. **High:** LTW and Mesa. Record exact workflow run IDs, artifact digests, source commits, build options and license notices. Establish VOID-controlled reproducible builds before changing CI download sources.
 4. **Medium:** GLFW and SDL. Separate VOID patches from upstream code and evaluate whether they can be rebased onto independent upstream releases without losing Android-specific behavior.
 5. **Critical architectural work:** MojoExec. It is a Mojo-specific bridge; replace its contract with a VOID-owned interface only after mapping all JNI/native callers and preserving renderer/display behavior.
@@ -177,3 +177,22 @@ VOID now provides the full landscape fallback key ranges locally in `app_void/sr
 - positive SSP values `_1ssp` through `_100ssp`.
 
 This preserves the current resolved dp/sp values without changing existing XML or Java call sites. The upstream license is MIT, copyright Intuit Inc.; the complete notice is retained at `app_void/src/main/assets/licenses/LICENSE-intuit-sdp-ssp`. The original PojavLauncherTeam forks are recorded as historical provenance, not active Gradle dependencies.
+
+
+## OpenAL source-build migration — 2026-12-28
+
+The Mojo-hosted `com.github.MojoLauncher:alsoft-android-aar:f369161d5f` dependency has been removed from `app_void/build.gradle`. The app now depends on the local Gradle module `:openal_android`, which builds directly from these pinned upstream submodules:
+
+- OpenAL Soft 1.24.3: `kcat/openal-soft@dc7d7054a5b4f3bec1dc23a42fd616a0847af948`.
+- Oboe: `google/oboe@b15f5e39c01a7ada306d959e5129620b145fb8b4`.
+
+The module preserves the previous Android backend selection (Oboe and OpenSL ES required; desktop and SDL backends disabled), enables Prefab, and generates the corresponding OpenAL Soft, pffft, fmt and Oboe license assets into the AAR. The pinned Oboe checkout is sparsely populated in CI to the root CMake project plus its `include/` and `src/` trees; unrelated demo/test Gradle wrapper JARs are excluded from wrapper validation without modifying upstream source.
+
+Validation evidence:
+- Java unit workflow run [52222948125](https://github.com/blessedb0/VoidLauncher/actions/runs/52222948125) passed.
+- VOID Mesa integration candidate run [52222948139](https://github.com/blessedb0/VoidLauncher/actions/runs/52222948139) built and audited the candidate APK.
+- Manual ZIP inspection of that APK confirmed `libopenal.so` for `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`, plus OpenAL Soft, pffft, fmt and Oboe license assets.
+- The candidate audit reports `runtime_validation: not_performed`; no Minecraft in-game audio test or physical-device validation has been completed.
+- The integrated full Android workflow run [52222948178](https://github.com/blessedb0/VoidLauncher/actions/runs/52222948178) was still building at the time of this update.
+
+This removes one Mojo-hosted dependency wrapper, not the OpenAL/Oboe upstream projects. Their source pins and license obligations remain active and must be preserved.

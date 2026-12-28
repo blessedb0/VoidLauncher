@@ -363,3 +363,16 @@ A source audit found that the VOID-owned Vulkan configuration store treated a Ja
 The fix now gives `NULL` explicit reset semantics while retaining superseded immutable snapshots so concurrent loader readers do not observe freed memory. The JNI bridge distinguishes an intentional Java `null` from a failed `GetStringUTFChars` conversion. Game startup clears the custom driver and QGL path when the system Vulkan option is selected; the custom-driver setup always refreshes or clears the QGL path.
 
 A new host test verifies set/reset behavior, `void_runtime_has_custom_vulkan_driver()`, and the lifetime of prior snapshots. GitHub Actions native provider test run [52222318487](https://github.com/blessedb0/VoidLauncher/actions/runs/52222318487) passed, including the new Vulkan configuration test and the existing provider, GLES-client and GLFW adapter tests. Java unit tests and the integrated Android build for commit `4a61bbcffee87bcad4ad63c792af2239a1dd5b6b` were still running when this entry was written. No physical-device Minecraft launch has been verified.
+
+
+## OpenAL dependency migration — 2026-12-28
+
+The app's MojoLauncher OpenAL AAR dependency was replaced with the VOID-local `:openal_android` Gradle module. The module compiles OpenAL Soft 1.24.3 and Oboe directly from pinned upstream commits and packages their required license notices. CI also trims unrelated Oboe demo/test files before Gradle wrapper validation.
+
+Evidence:
+- Java unit tests passed in run [52222948125](https://github.com/blessedb0/VoidLauncher/actions/runs/52222948125).
+- Mesa integration candidate APK build and Mesa audit passed in run [52222948139](https://github.com/blessedb0/VoidLauncher/actions/runs/52222948139).
+- Manual inspection confirmed `libopenal.so` for all four configured ABIs and the generated OpenAL Soft, pffft, fmt and Oboe license assets in the candidate APK.
+- Minecraft audio playback and physical-device behavior remain untested; the main Android workflow [52222948178](https://github.com/blessedb0/VoidLauncher/actions/runs/52222948178) was still running.
+
+The overall independence estimate remains **34%** until a broader inventory and validation pass can justify a revised figure. This migration removes the Mojo-hosted OpenAL AAR wrapper; it does not remove other Mojo dependencies.
