@@ -551,9 +551,9 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    }
 +    void* fopen_hook = void_runtime_android_namespace_dlopen(driver_ns, "libvoidfopenhook.so", RTLD_GLOBAL | RTLD_NOW);
 +    if(!fopen_hook) goto fail;
-+    void (*fhook_pass_handles)(const char*, void*) = dlsym(fopen_hook, "void_runtime_fopenhook_configure");
-+    if(!fhook_pass_handles) goto fail;
-+    fhook_pass_handles(path, &fopen);
++    void (*void_fopenhook_configure)(const char*, void*) = dlsym(fopen_hook, "void_runtime_fopenhook_configure");
++    if(!void_fopenhook_configure) goto fail;
++    void_fopenhook_configure(path, &fopen);
 +    return;
 +
 +    fail:
@@ -579,7 +579,7 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +
 +    const char* cache_dir = getenv("TMPDIR");
 +
-+    // The hooked vulkan loader will always be put into the primary mojoexec namespace
++    // The hooked vulkan loader will always be put into the VOID primary namespace
 +    struct android_namespace_t *main_ns = get_primary_namespace();
 +    if(!main_ns) {
 +        printf("VOID Runtime: failed to load main namespace!\n");
@@ -623,10 +623,10 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    }
 +
 +    void* android_get_exported_namespace = dlsym(dl_android, "android_get_exported_namespace");
-+    void (*linkerhook_pass_handles)(void*, void*, void*) = dlsym(linkerhook, "void_runtime_linkerhook_set_handles");
++    void (*void_linkerhook_set_handles)(void*, void*, void*) = dlsym(linkerhook, "void_runtime_linkerhook_set_handles");
 +
-+    if(linkerhook_pass_handles == NULL || android_get_exported_namespace == NULL) goto fail_d;
-+    linkerhook_pass_handles(driver_handle, android_dlopen_ext, android_get_exported_namespace);
++    if(void_linkerhook_set_handles == NULL || android_get_exported_namespace == NULL) goto fail_d;
++    void_linkerhook_set_handles(driver_handle, android_dlopen_ext, android_get_exported_namespace);
 +
 +    char void_unique_error[192] = {0};
 +    void* libvulkan = void_runtime_android_namespace_dlopen_unique(
