@@ -148,11 +148,18 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
         SDL_Log("acquired EGL handle from mojoexec = %p\n", egl_dll_handle);
     }]=]
 [=[    if (void_runtime_egl_uses_isolated_namespace()) {
-        /* System ANGLE still requires the isolated Android linker namespace. */
-        egl_dll_handle = mojoexec_acq_egl_handle();
+        /* Prefer the VOID namespace provider; retain MojoExec as a compatibility fallback. */
+        char void_egl_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
+        egl_dll_handle = void_runtime_loader_open_egl(void_egl_error, sizeof(void_egl_error));
+        if (!egl_dll_handle) {
+            SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
+                         "VOID isolated EGL provider unavailable: %s; trying compatibility backend",
+                         void_egl_error);
+            egl_dll_handle = mojoexec_acq_egl_handle();
+        }
         if (egl_dll_handle) {
             opengl_dll_handle = egl_dll_handle;
-            SDL_Log("acquired isolated EGL compatibility handle = %p\n", egl_dll_handle);
+            SDL_Log("acquired isolated EGL handle = %p\n", egl_dll_handle);
         }
     } else {
         char void_egl_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
