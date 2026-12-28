@@ -264,6 +264,7 @@ jobs:
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setBigCoreAffinityEnabled",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareGlesClient",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_configureEglLibrary",
+              "Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareIsolatedEgl",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setDisplayParams",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setNativeLibraryDir",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_configureCustomVulkanDriver",
