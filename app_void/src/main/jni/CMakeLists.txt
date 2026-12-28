@@ -105,6 +105,7 @@ add_library(voidruntime SHARED
         voidruntime/void_runtime_loader_backend.c
         voidruntime/void_glfw_loader_adapter.c
         voidruntime/void_runtime_loader_api.c
+        voidruntime/void_runtime_vulkan_loader.c
 )
 
 get_target_property(VOID_RUNTIME_TARGET_TYPE voidruntime TYPE)
@@ -117,7 +118,7 @@ message(STATUS "VOID runtime packaging invariant: libvoidruntime.so is a SHARED_
 
 add_subdirectory(mojoexec)
 target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
-target_link_libraries(voidruntime PRIVATE log dl)
+target_link_libraries(voidruntime PRIVATE log dl android)
 
 # VOID-owned replacements for MojoExec's custom Vulkan and QGL interposition libraries.
 # They are loaded explicitly in the selected linker namespace, not linked into the
