@@ -152,7 +152,7 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
         egl_dll_handle = mojoexec_acq_egl_handle();
         if (egl_dll_handle) {
             opengl_dll_handle = egl_dll_handle;
-            SDL_Log("acquired isolated EGL compatibility handle = %p\\n", egl_dll_handle);
+            SDL_Log("acquired isolated EGL compatibility handle = %p\n", egl_dll_handle);
         }
     } else {
         char void_egl_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
@@ -166,7 +166,7 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
                              "VOID runtime could not acquire a second EGL reference: %s",
                              void_egl_error);
             } else {
-                SDL_Log("acquired EGL and OpenGL handles from VOID runtime = %p\\n", egl_dll_handle);
+                SDL_Log("acquired EGL and OpenGL handles from VOID runtime = %p\n", egl_dll_handle);
             }
         } else {
             SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
@@ -224,19 +224,19 @@ if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
 [=[    if (void_runtime_has_custom_vulkan_driver()) {
         /* Custom drivers require the isolated loader and Android hook semantics. */
         _this->vulkan_config.loader_handle = mojoexec_acq_vulkan_handle();
-        SDL_Log("acquired custom Vulkan compatibility handle = %p\\n",
+        SDL_Log("acquired custom Vulkan compatibility handle = %p\n",
                 _this->vulkan_config.loader_handle);
     } else {
         char void_vulkan_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
         _this->vulkan_config.loader_handle =
             void_runtime_loader_open_vulkan(void_vulkan_error, sizeof(void_vulkan_error));
         if (_this->vulkan_config.loader_handle) {
-            SDL_Log("acquired system Vulkan handle from VOID runtime = %p\\n",
+            SDL_Log("acquired system Vulkan handle from VOID runtime = %p\n",
                     _this->vulkan_config.loader_handle);
         } else {
             SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
                          "VOID system Vulkan loader unavailable: %s", void_vulkan_error);
-            if (path != NULL && path[0] != '\\0') {
+            if (path != NULL && path[0] != '\0') {
                 _this->vulkan_config.loader_handle = SDL_LoadObject(path);
             } else {
                 _this->vulkan_config.loader_handle = SDL_LoadObject("libvulkan.so");
