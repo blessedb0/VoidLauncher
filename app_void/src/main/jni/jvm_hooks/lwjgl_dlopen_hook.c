@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include "void_runtime_loader_api.h"
 #include "void_runtime_vulkan_loader.h"
+#include "void_runtime_vulkan_config.h"
 #include <string.h>
 #include <stdlib.h>
 
