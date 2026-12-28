@@ -15,6 +15,17 @@ typedef void *(*void_android_dlopen_ext_fn)(
     const void *caller_address);
 
 typedef struct android_namespace_t *(*void_android_get_namespace_fn)(const char *name);
+typedef void *(*void_android_dlopen_ext_hook_fn)(
+    const char *filename, int flags, const android_dlextinfo *extension);
+
+static const void *get_hook_caller_address(void)
+{
+    void_android_dlopen_ext_hook_fn hook = android_dlopen_ext;
+    void *address = NULL;
+    if (sizeof(address) == sizeof(hook))
+        memcpy(&address, &hook, sizeof(address));
+    return address;
+}
 
 static pthread_mutex_t g_hook_mutex = PTHREAD_MUTEX_INITIALIZER;
 static void *g_custom_driver_handle;
@@ -68,7 +79,7 @@ void *android_dlopen_ext(
         return driver_handle;
     if (platform_dlopen == NULL)
         return NULL;
-    return platform_dlopen(filename, flags, extension, (const void *) &android_dlopen_ext);
+    return platform_dlopen(filename, flags, extension, get_hook_caller_address());
 }
 
 /* Older Android loader path that resolves SP-HAL libraries by namespace. */
