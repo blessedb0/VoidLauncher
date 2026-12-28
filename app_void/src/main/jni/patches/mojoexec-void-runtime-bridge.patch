@@ -638,9 +638,9 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    if(linkerhook_pass_handles == NULL || android_get_exported_namespace == NULL) goto fail_d;
 +    linkerhook_pass_handles(driver_handle, android_dlopen_ext, android_get_exported_namespace);
 +
-+    void* libvulkan = linker_ns_dlopen_unique(main_ns, cache_dir, "libvulkan.so", "libvoidvulkan.so", RTLD_LOCAL | RTLD_NOW);
++    void* libvulkan = linker_ns_dlopen_unique(main_ns, cache_dir, "libvulkan.so", "libvoidvk.so", RTLD_LOCAL | RTLD_NOW);
 +    if(libvulkan) {
-+        printf("VOID Runtime: Loaded voidvulkan, ptr=%p\n", libvulkan);
++        printf("VOID Runtime: Loaded VOID Vulkan loader, ptr=%p\n", libvulkan);
 +        driver_loaded = true;
 +        return true;
 +    } else {
@@ -660,7 +660,7 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    if(android_get_device_api_level() >= 28) { // the loader does not support below that
 +        if(void_runtime_get_vulkan_config().driver_library != NULL && load_vulkan_driver())
 +            // Reference the vulkan driver separately to avoid weirdness from libraries calling dlclose
-+            return void_runtime_android_namespace_dlopen(get_primary_namespace(), "libvoidvulkan.so", flags);
++            return void_runtime_android_namespace_dlopen(get_primary_namespace(), "libvoidvk.so", flags);
 +    }
 +#endif
 +    void* vulkan_ptr = dlopen("libvulkan.so", flags);
