@@ -16,6 +16,7 @@ set(_void_sdl_android_h "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/core/android/SDL_a
 set(_void_sdl_joystick_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/joystick/android/SDL_sysjoystick.c")
 set(_void_sdl_egl_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/video/SDL_egl.c")
 set(_void_sdl_androidgl_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/video/android/SDL_androidgl.c")
+set(_void_sdl_androidvulkan_c "${CMAKE_CURRENT_LIST_DIR}/../sdl/src/video/android/SDL_androidvulkan.c")
 
 file(READ "${_void_sdl_java}" _java)
 if(NOT _java MATCHES "VOID_GAMEPAD_OPEN_CALLBACK")
@@ -196,4 +197,43 @@ if(NOT _androidgl_c MATCHES "VOID_BIGCORE_AFFINITY")
     file(WRITE "${_void_sdl_androidgl_c}" "${_androidgl_c}")
 endif()
 
-message(STATUS "VOID: SDL Android controller, EGL and affinity integrations applied")
+file(READ "${_void_sdl_androidvulkan_c}" _androidvulkan_c)
+if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
+    void_replace_once(_androidvulkan_c
+[=[#include <mojoexec.h>]=]
+[=[#include "void_runtime_loader_api.h" /* VOID_VULKAN_LOADER_HEADER */]=]
+        "SDL_androidvulkan.c MojoExec header")
+    void_replace_once(_androidvulkan_c
+[=[    _this->vulkan_config.loader_handle = mojoexec_acq_vulkan_handle();
+    SDL_Log("acquired vulkan handle from mojoexec = %p\n", _this->vulkan_config.loader_handle);
+
+    if (!_this->vulkan_config.loader_handle) {
+        return false;
+    }]=]
+[=[    char void_vulkan_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
+    _this->vulkan_config.loader_handle =
+        void_runtime_loader_open_vulkan(void_vulkan_error, sizeof(void_vulkan_error));
+    if (_this->vulkan_config.loader_handle) {
+        SDL_Log("acquired Vulkan handle from VOID runtime = %p\n",
+                _this->vulkan_config.loader_handle);
+    } else {
+        SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
+                     "VOID Vulkan loader unavailable: %s", void_vulkan_error);
+        if (path != NULL && path[0] != '\0') {
+            _this->vulkan_config.loader_handle = SDL_LoadObject(path);
+        } else {
+            _this->vulkan_config.loader_handle = SDL_LoadObject("libvulkan.so");
+        }
+    }
+    if (!_this->vulkan_config.loader_handle) {
+        return false;
+    }]=]
+        "SDL_androidvulkan.c Vulkan loader acquisition")
+
+    if(_androidvulkan_c MATCHES "mojoexec")
+        message(FATAL_ERROR "VOID SDL Android Vulkan migration left an active MojoExec reference")
+    endif()
+    file(WRITE "${_void_sdl_androidvulkan_c}" "${_androidvulkan_c}")
+endif()
+
+message(STATUS "VOID: SDL Android controller, EGL, Vulkan and affinity integrations applied")
