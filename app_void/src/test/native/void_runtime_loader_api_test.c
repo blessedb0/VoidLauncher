@@ -1,0 +1,47 @@
+#include "void_runtime_loader_api.h"
+#include "void_runtime_paths.h"
+#include "void_runtime_vulkan_config.h"
+
+#include <assert.h>
+#include <dlfcn.h>
+#include <stdio.h>
+#include <string.h>
+
+static void assert_module_symbol(void *module)
+{
+    assert(module != NULL);
+    assert(dlsym(module, "void_test_graphics_loader_symbol") != NULL);
+    assert(dlclose(module) == 0);
+}
+
+int main(int argc, char **argv)
+{
+    assert(argc == 2);
+    void_runtime_set_native_library_dir("/tmp");
+    assert(void_runtime_set_egl_config(argv[1], 0));
+
+    char error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
+    assert_module_symbol(void_runtime_loader_open_egl(error, sizeof(error)));
+    assert_module_symbol(void_runtime_loader_open_vulkan(error, sizeof(error)));
+
+    /* A system Vulkan acquisition under isolated EGL must not poison the next renderer. */
+    assert(void_runtime_set_egl_config(argv[1], 1));
+    assert_module_symbol(void_runtime_loader_open_vulkan(error, sizeof(error)));
+    void *isolated = void_runtime_loader_open_egl(error, sizeof(error));
+    assert(isolated == NULL);
+    assert(error[0] != '\0');
+
+    /* The app-namespace adapter must be recreated for the next renderer configuration. */
+    assert(void_runtime_set_egl_config(argv[1], 0));
+    assert_module_symbol(void_runtime_loader_open_egl(error, sizeof(error)));
+
+    /* Unsupported custom-driver mode must fail closed and leave system mode usable. */
+    void_runtime_set_vulkan_driver_config("libvulkan_custom.so", "/tmp");
+    assert(void_runtime_loader_open_vulkan(error, sizeof(error)) == NULL);
+    void_runtime_set_vulkan_driver_config(NULL, NULL);
+    void_runtime_set_qgl_config_path(NULL);
+    assert_module_symbol(void_runtime_loader_open_vulkan(error, sizeof(error)));
+
+    puts("void_runtime_loader_api_test: all tests passed");
+    return 0;
+}
