@@ -50,6 +50,7 @@ import com.kdt.LoggerView;
 import git.artdeell.voidlauncher.ui.base.VoidBaseActivity;
 import git.artdeell.mojo.CallbackBridge;
 import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
+import git.artdeell.voidruntime.VoidRuntimeBridge;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.KeycodeUtils;
 import git.artdeell.mojo.Logger;
@@ -130,8 +131,13 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         }
         mVoidGameRenderer = new VoidGameRenderer(instance.getLaunchRenderer());
 
-        if(!PREF_ZINK_PREFER_SYSTEM_DRIVER) {
+        if (!PREF_ZINK_PREFER_SYSTEM_DRIVER) {
             mVoidGameRenderer.overrideVulkanDriver();
+        } else {
+            // A previous game session may have configured Turnip in this process.
+            // Clear it so GLFW selects the system Vulkan loader for this session.
+            VoidRuntimeBridge.configureCustomVulkanDriver(null, null);
+            VoidRuntimeBridge.setQglConfigPath(null);
         }
 
         AsyncAssetManager.extractDefaultSettings(this, instance.getGameDirectory());

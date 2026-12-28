@@ -189,7 +189,9 @@ public class VoidGameRenderer {
         Driver driver = DriverManager.getPreferredDriver();
         File root = DriverManager.getDriverRoot(driver);
         File config = new File(Tools.DIR_GAME_HOME, "qgl_config.txt");
-        if(config.exists() && config.isFile()) VoidRuntimeBridge.setQglConfigPath(config.getAbsolutePath());
-        VoidRuntimeBridge.configureCustomVulkanDriver(driver.getMainLibrary(), root == null ? null : root.getAbsolutePath());
+        VoidRuntimeBridge.setQglConfigPath(
+                config.isFile() ? config.getAbsolutePath() : null);
+        VoidRuntimeBridge.configureCustomVulkanDriver(
+                driver.getMainLibrary(), root == null ? null : root.getAbsolutePath());
     }
 }

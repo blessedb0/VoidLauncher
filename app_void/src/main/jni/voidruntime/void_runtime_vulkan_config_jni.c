@@ -8,8 +8,17 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_configureCustomVulkanDriver(
 {
     (void) clazz;
     const char *library = library_name ? (*env)->GetStringUTFChars(env, library_name, NULL) : NULL;
-    const char *search_path = library_search_path ? (*env)->GetStringUTFChars(env, library_search_path, NULL) : NULL;
+    if (library_name != NULL && library == NULL)
+        return;
+    const char *search_path = library_search_path
+            ? (*env)->GetStringUTFChars(env, library_search_path, NULL) : NULL;
+    if (library_search_path != NULL && search_path == NULL) {
+        if (library != NULL)
+            (*env)->ReleaseStringUTFChars(env, library_name, library);
+        return;
+    }
 
+    /* NULL Java arguments intentionally clear stale driver configuration. */
     void_runtime_set_vulkan_driver_config(library, search_path);
 
     if (library != NULL)
@@ -24,6 +33,8 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_setQglConfigPath(
 {
     (void) clazz;
     const char *path = config_path ? (*env)->GetStringUTFChars(env, config_path, NULL) : NULL;
+    if (config_path != NULL && path == NULL)
+        return;
     void_runtime_set_qgl_config_path(path);
     if (path != NULL)
         (*env)->ReleaseStringUTFChars(env, config_path, path);

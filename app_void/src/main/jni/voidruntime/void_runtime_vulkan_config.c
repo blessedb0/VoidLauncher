@@ -9,26 +9,25 @@ static char *g_driver_library = NULL;
 static char *g_driver_search_path = NULL;
 static char *g_qgl_config_path = NULL;
 
-static char *duplicate_optional(const char *value)
-{
-    return value == NULL ? NULL : strdup(value);
-}
-
 static char *replace_snapshot(char *current, const char *value)
 {
+    /*
+     * NULL explicitly clears the active configuration. Do not free the previous
+     * snapshot: a loader operation may still be reading a pointer returned by
+     * void_runtime_get_vulkan_config().
+     */
     if (value == NULL)
         return NULL;
 
-    char *copy = duplicate_optional(value);
-    if (copy == NULL || (current != NULL && strcmp(current, copy) == 0)) {
+    char *copy = strdup(value);
+    if (copy == NULL)
+        return current;
+    if (current != NULL && strcmp(current, copy) == 0) {
         free(copy);
         return current;
     }
 
-    /*
-     * Keep old snapshots alive. The loader may retain a pointer during namespace
-     * creation or while the Vulkan hook is being initialized.
-     */
+    /* Retain superseded snapshots for the lifetime of the process. */
     return copy;
 }
 
