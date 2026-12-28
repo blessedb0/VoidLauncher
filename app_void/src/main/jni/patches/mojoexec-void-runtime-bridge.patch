@@ -56,7 +56,7 @@ diff --git a/include/mojoexec.h b/include/mojoexec.h
 diff --git a/mojoexec.c b/mojoexec.c
 --- a/mojoexec.c
 +++ b/mojoexec.c
-@@ -1,64 +1,85 @@
+@@ -1,64 +1,87 @@
 -//
 -// Created by maks on 30.06.2026.
 -//
@@ -139,6 +139,8 @@ diff --git a/mojoexec.c b/mojoexec.c
 +#include "void_runtime_display_internal.h"
 +#include "void_runtime_affinity.h"
 +#include "void_runtime_android_namespace.h"
++#include "void_runtime_paths.h"
++#include <limits.h>
 +
 +mojoexec_renderspec_t mojoexec_renderspec; /* SDL compatibility ABI */
 +char* native_egl_path = NULL;
@@ -368,7 +370,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 diff --git a/vulkan_loader.c b/vulkan_loader.c
 --- a/vulkan_loader.c
 +++ b/vulkan_loader.c
-@@ -1,152 +1,178 @@
+@@ -1,152 +1,185 @@
 -//
 -// Created by maks on 10.04.2026.
 -//
@@ -549,7 +551,14 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +        printf("VOID Runtime: provide a correct path to override qgl config\n");
 +        return;
 +    }
-+    void* fopen_hook = void_runtime_android_namespace_dlopen(driver_ns, "libvoidfopenhook.so", RTLD_GLOBAL | RTLD_NOW);
++    const char *native_library_dir = void_runtime_get_native_library_dir();
++    if(native_library_dir == NULL) goto fail;
++    char hook_path[PATH_MAX];
++    int hook_path_length = snprintf(hook_path, sizeof(hook_path),
++                                    "%s/libvoidfopenhook.so", native_library_dir);
++    if(hook_path_length <= 0 || (size_t) hook_path_length >= sizeof(hook_path)) goto fail;
++    void* fopen_hook = void_runtime_android_namespace_dlopen(
++        driver_ns, hook_path, RTLD_GLOBAL | RTLD_NOW);
 +    if(!fopen_hook) goto fail;
 +    void (*void_fopenhook_configure)(const char*, void*) = dlsym(fopen_hook, "void_runtime_fopenhook_configure");
 +    if(!void_fopenhook_configure) goto fail;
