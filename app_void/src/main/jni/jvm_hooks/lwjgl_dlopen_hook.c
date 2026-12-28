@@ -7,6 +7,8 @@
 #include <android/api-level.h>
 
 #include <dlfcn.h>
+#include <stdio.h>
+#include "void_runtime_loader_api.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -26,14 +28,30 @@ static jlong ndlopen_bugfix(__attribute__((unused)) JNIEnv *env,
                      jint jmode) {
     const char* filename = (const char*) filename_ptr;
 
-    // Oveeride vulkan loading to let us load vulkan ourselves
+    // Prefer the VOID-owned provider. The legacy loader remains a bounded
+    // fallback for isolated EGL and custom Vulkan until those backends are
+    // independently implemented and device-validated.
     if(strstr(filename, "libvulkan.so") == filename) {
-        printf("LWJGL linkerhook: replacing load for libvulkan.so with custom driver\n");
+        char error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
+        void *handle = void_runtime_loader_open_vulkan(error, sizeof(error));
+        if (handle != NULL) {
+            printf("LWJGL linkerhook: opened system Vulkan through VOID runtime\\n");
+            return (jlong) handle;
+        }
+        printf("LWJGL linkerhook: VOID Vulkan provider unavailable (%s); using isolated compatibility path\\n",
+               error);
         return (jlong) mojoexec_acq_vulkan_handle();
     }
-    // Load renderer using egl_acquire
+    // Load the selected EGL provider using a caller-owned module reference.
     if(strstr(filename, "libGLMojo.so") == filename) {
-        printf("LWJGL linkerhook: replacing OpenGL with renderspec driver\n");
+        char error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
+        void *handle = void_runtime_loader_open_egl(error, sizeof(error));
+        if (handle != NULL) {
+            printf("LWJGL linkerhook: opened EGL through VOID runtime\\n");
+            return (jlong) handle;
+        }
+        printf("LWJGL linkerhook: VOID EGL provider unavailable (%s); using isolated compatibility path\\n",
+               error);
         return (jlong) mojoexec_acq_egl_handle();
     }
 

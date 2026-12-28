@@ -391,7 +391,8 @@ add_library(mojort SHARED
 )
 
 target_include_directories(mojort PRIVATE .)
-target_link_libraries(mojort PRIVATE log mojoexec)
+target_include_directories(mojort PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
+target_link_libraries(mojort PRIVATE log mojoexec voidruntime)
 
 add_library(voidawt SHARED
 		awt/awt.c
