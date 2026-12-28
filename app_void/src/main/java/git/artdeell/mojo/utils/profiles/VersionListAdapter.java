@@ -1,11 +1,13 @@
 package git.artdeell.mojo.utils.profiles;
 
 import android.content.Context;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseExpandableListAdapter;
 import android.widget.ExpandableListAdapter;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
@@ -20,8 +22,9 @@ import java.util.Arrays;
 import java.util.List;
 
 public class VersionListAdapter extends BaseExpandableListAdapter implements ExpandableListAdapter {
-    
+
     private final LayoutInflater mLayoutInflater;
+    private final Context mContext;
     private final int mGroupTextColor;
     private final int mChildTextColor;
 
@@ -32,6 +35,7 @@ public class VersionListAdapter extends BaseExpandableListAdapter implements Exp
     private final int mSnapshotListPosition;
 
     public VersionListAdapter(JVersionList.Version[] versionList, boolean hideCustomVersions, Context ctx){
+        mContext = ctx;
         mHideCustomVersions = hideCustomVersions;
         mLayoutInflater = (LayoutInflater) ctx.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         mGroupTextColor = ContextCompat.getColor(ctx, R.color.primary_text);
@@ -109,14 +113,30 @@ public class VersionListAdapter extends BaseExpandableListAdapter implements Exp
 
     @Override
     public View getGroupView(int groupPosition, boolean isExpanded, View convertView, ViewGroup parent) {
-        if(convertView == null)
-            convertView = mLayoutInflater.inflate(android.R.layout.simple_expandable_list_item_1, parent, false);
+        // Draw the disclosure arrow inside the row so it remains visible with every theme.
+        LinearLayout row = new LinearLayout(mContext);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(12), 0, dp(16), 0);
+        row.setMinimumHeight(dp(52));
 
-        TextView label = (TextView) convertView;
+        TextView arrow = new TextView(mContext);
+        arrow.setText("›");
+        arrow.setTextColor(mGroupTextColor);
+        arrow.setTextSize(27);
+        arrow.setGravity(Gravity.CENTER);
+        arrow.setRotation(isExpanded ? 90f : 0f);
+        row.addView(arrow, new LinearLayout.LayoutParams(dp(32), dp(48)));
+
+        TextView label = new TextView(mContext);
         label.setText(mGroups[groupPosition]);
         label.setTextColor(mGroupTextColor);
-
-        return convertView;
+        label.setTextSize(16);
+        label.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        row.addView(label, labelParams);
+        return row;
     }
 
     @Override
@@ -145,5 +165,9 @@ public class VersionListAdapter extends BaseExpandableListAdapter implements Exp
 
     private boolean isInstalledVersionSelected(int groupPosition){
         return groupPosition == 0 && areInstalledVersionsAvailable();
+    }
+
+    private int dp(int value) {
+        return (int) (value * mContext.getResources().getDisplayMetrics().density + 0.5f);
     }
 }
