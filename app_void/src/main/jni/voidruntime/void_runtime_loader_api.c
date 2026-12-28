@@ -18,26 +18,6 @@ static void_glfw_loader_adapter_t *g_loader_api_adapter;
 static char g_loader_api_egl_path[VOID_RUNTIME_EGL_PATH_CAPACITY];
 static struct android_namespace_t *g_loader_api_isolated_egl_namespace;
 
-static int resolve_egl_path(char *error, size_t error_capacity)
-{
-    const char *egl_path = void_runtime_get_egl_library_path();
-    const char *egl_environment_path = getenv("LIBGL_EGL");
-    if ((egl_path == NULL || egl_path[0] == '\0' ||
-         strcmp(egl_path, "libEGL.so") == 0) &&
-        egl_environment_path != NULL && egl_environment_path[0] != '\0') {
-        egl_path = egl_environment_path;
-    }
-    if (egl_path == NULL || egl_path[0] == '\0')
-        egl_path = "libEGL.so";
-    if (strlen(egl_path) >= sizeof(g_loader_api_egl_path)) {
-        set_api_error(error, error_capacity,
-                      "configured EGL path exceeds VOID loader capacity");
-        return 0;
-    }
-    (void) snprintf(g_loader_api_egl_path, sizeof(g_loader_api_egl_path), "%s", egl_path);
-    return 1;
-}
-
 static void set_api_error(char *error, size_t capacity, const char *message)
 {
     if (error != NULL && capacity != 0)
@@ -64,11 +44,7 @@ static int resolve_egl_path(char *error, size_t error_capacity)
     return 1;
 }
 
-static void set_api_error(char *error, size_t capacity, const char *message)
-{
-    if (error != NULL && capacity != 0)
-        (void) snprintf(error, capacity, "%s", message != NULL ? message : "");
-}
+
 
 static void_glfw_loader_result_t ensure_adapter(char *error, size_t error_capacity)
 {
