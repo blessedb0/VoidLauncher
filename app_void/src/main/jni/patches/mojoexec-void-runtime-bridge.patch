@@ -643,7 +643,7 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +        main_ns, cache_dir, "libvoidvk.so", RTLD_LOCAL | RTLD_NOW,
 +        void_unique_error, sizeof(void_unique_error));
 +    if(libvulkan == NULL) {
-+        printf("VOID Runtime: unique loader provider unavailable (%s); using compatibility patcher\\n",
++        printf("VOID Runtime: unique loader provider unavailable (%s); using compatibility patcher\n",
 +               void_unique_error);
 +        libvulkan = linker_ns_dlopen_unique(
 +            main_ns, cache_dir, "libvulkan.so", "libvoidvk.so", RTLD_LOCAL | RTLD_NOW);
