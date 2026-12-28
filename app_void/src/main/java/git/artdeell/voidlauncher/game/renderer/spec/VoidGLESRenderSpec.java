@@ -54,7 +54,11 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
             return false;
         }
         if (nsBypass) {
-            boolean prepared = MojoExec.prepareEgl(library(), true, true, glesVersion());
+            boolean prepared = VoidRuntimeBridge.prepareIsolatedEgl();
+            if (!prepared) {
+                Log.w("GLESRenderSpec", "VOID isolated EGL provider unavailable; trying the compatibility backend");
+                prepared = MojoExec.prepareEgl(library(), true, true, glesVersion());
+            }
             Log.i("GLESRenderSpec", "Prepared isolated EGL/GLES renderer " + name() + ": " + prepared);
             return prepared;
         }
