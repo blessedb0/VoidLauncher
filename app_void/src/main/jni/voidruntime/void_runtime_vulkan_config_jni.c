@@ -1,4 +1,5 @@
 #include "void_runtime_vulkan_config.h"
+#include "void_runtime_vulkan_loader.h"
 
 #include <jni.h>
 
@@ -38,4 +39,18 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_setQglConfigPath(
     void_runtime_set_qgl_config_path(path);
     if (path != NULL)
         (*env)->ReleaseStringUTFChars(env, config_path, path);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareVulkanDriver(
+        JNIEnv *env, jclass clazz)
+{
+    (void) env;
+    (void) clazz;
+    if (!void_runtime_has_custom_vulkan_driver())
+        return JNI_FALSE;
+
+    char error[192] = {0};
+    return void_runtime_vulkan_preload_driver(error, sizeof(error))
+            ? JNI_TRUE : JNI_FALSE;
 }
