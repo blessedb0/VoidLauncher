@@ -21,6 +21,7 @@
 #endif
 #endif
 
+#if defined(__ANDROID__)
 static pthread_mutex_t g_vulkan_loader_mutex = PTHREAD_MUTEX_INITIALIZER;
 static struct android_namespace_t *g_primary_namespace;
 static struct android_namespace_t *g_driver_namespace;
@@ -31,8 +32,10 @@ static void *g_dl_android_handle;
 static void *g_vulkan_loader_base_handle;
 static char *g_driver_library_snapshot;
 static char *g_driver_path_snapshot;
+static char *g_driver_namespace_path;
 static char *g_qgl_path_snapshot;
 static int g_custom_driver_loaded;
+#endif
 
 static void set_vulkan_error(char *error, size_t capacity, const char *message)
 {
@@ -228,6 +231,17 @@ int void_runtime_vulkan_preload_driver(char *error, size_t error_capacity)
                 error, error_capacity);
             if (g_driver_namespace == NULL)
                 goto fail;
+            g_driver_namespace_path = strdup(config.driver_search_path);
+            if (g_driver_namespace_path == NULL) {
+                set_vulkan_error(error, error_capacity,
+                                 "could not snapshot custom Vulkan namespace path");
+                goto fail;
+            }
+        } else if (g_driver_namespace_path == NULL ||
+                   strcmp(g_driver_namespace_path, config.driver_search_path) != 0) {
+            set_vulkan_error(error, error_capacity,
+                             "custom Vulkan namespace path cannot change within a process");
+            goto fail;
         }
         driver_namespace = g_driver_namespace;
     }
