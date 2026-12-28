@@ -114,7 +114,7 @@ void *android_load_sphal_library(const char *filename, int flags)
     extension.flags = ANDROID_DLEXT_USE_NAMESPACE;
     extension.library_namespace = target_namespace;
     return platform_dlopen(filename, flags, &extension,
-                           (const void *) &android_dlopen_ext);
+                           get_hook_caller_address());
 }
 
 /* The Android Vulkan loader probes this tracing hook on older releases. */
