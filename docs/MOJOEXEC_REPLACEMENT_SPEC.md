@@ -215,3 +215,10 @@ The Vulkan custom-driver path has a stricter isolation requirement and must be t
 ### Current engineering gate
 
 This research establishes the platform constraint and replacement boundary; it does not implement or validate a new loader. The next code work is to define the VOID namespace capability API and test matrix, then build an independent implementation without copying MojoExec's ELF scanning or private linker hacks. Keep MojoExec in the build until EGL, system ANGLE, custom Vulkan driver isolation, and fallback behavior are covered by integrated Android tests.
+
+
+## VOID namespace provider — 2026-12-28
+
+Implemented `void_runtime_android_namespace_create()` and `void_runtime_android_namespace_dlopen()` in the VOID runtime. The compatibility patch now attempts VOID-owned namespace creation for the primary EGL namespace and custom Vulkan driver namespace, and routes ordinary namespace loads through the VOID loader. If the platform's private linker symbols are unavailable or required namespace links fail, the existing MojoExec namespace implementation remains the fallback. The unique ELF SONAME copy for the Vulkan loader still uses the pinned MojoExec helper.
+
+Host tests validate the non-Android fail-closed contract and the patch applies against the pinned MojoExec source. Android NDK build and real System ANGLE/custom-driver runtime validation are pending; this implementation is not yet considered a completed replacement.
