@@ -290,7 +290,7 @@ diff --git a/utils.c b/utils.c
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -1,42 +1,41 @@
+@@ -1,42 +1,31 @@
 -cmake_minimum_required(VERSION 3.22.1)
 -
 -project(mojoexec DESCRIPTION "Android porting utility library")
@@ -352,21 +352,11 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +
 +target_compile_definitions(mojoexec PRIVATE ENABLE_VULKAN_OVERRIDE)
 +
-+add_library(linkerhook SHARED
-+        driver_helper/hook.c
-+)
-+target_link_options(linkerhook PRIVATE "-Wl,-z,global")
-+
 +if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
 +    target_sources(mojoexec PRIVATE driver_helper/arm64_func_locator.c)
 +    target_compile_definitions(mojoexec PRIVATE USE_ARM64_LOCATOR)
 +    target_compile_definitions(mojoexec PRIVATE ENABLE_QGL_REDIRECT)
 +
-+    add_library(fopenhook SHARED
-+            driver_helper/fopen_hook.c)
-+    target_include_directories(fopenhook PUBLIC include)
-+    target_include_directories(fopenhook PRIVATE ".")
-+    target_link_options(fopenhook PRIVATE "-Wl,-z,global")
 +endif()
 +
 +target_link_options(mojoexec PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/version.script")
@@ -409,15 +399,15 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 -        printf("MojoExec: provide a correct path to override qgl config\n");
 -        return;
 -    }
--    void* fopen_hook = linker_ns_dlopen(driver_ns, "libfopenhook.so", RTLD_GLOBAL | RTLD_NOW);
+-    void* fopen_hook = linker_ns_dlopen(driver_ns, "libvoidfopenhook.so", RTLD_GLOBAL | RTLD_NOW);
 -    if(!fopen_hook) goto fail;
--    void (*fhook_pass_handles)(const char*, void*) = dlsym(fopen_hook, "fhook_pass_handles");
+-    void (*fhook_pass_handles)(const char*, void*) = dlsym(fopen_hook, "void_runtime_fopenhook_configure");
 -    if(!fhook_pass_handles) goto fail;
 -    fhook_pass_handles(path, &fopen);
 -    return;
 -
 -    fail:
--    printf("MojoExec: failed to init fopen hook!\n");
+-    printf("VOID Runtime: failed to initialize QGL config hook!\n");
 -}
 -
 -#endif
@@ -453,9 +443,9 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 -        if(config_override) setup_fopen_hook(driver_ns, config_override);
 -#endif
 -    }
--    void* linkerhook = linker_ns_dlopen(main_ns, "liblinkerhook.so", RTLD_LOCAL | RTLD_NOW);
+-    void* linkerhook = linker_ns_dlopen(main_ns, "libvoidlinkerhook.so", RTLD_LOCAL | RTLD_NOW);
 -    if(linkerhook == NULL) {
--        printf("MojoExec: failed to load linkerhook! %s\n", dlerror());
+-        printf("VOID Runtime: failed to load VOID Vulkan hook! %s\n", dlerror());
 -        return NULL;
 -    }
 -    void* driver_handle = linker_ns_dlopen(driver_ns, driver_lib, RTLD_LOCAL | RTLD_NOW);
@@ -471,7 +461,7 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 -    }
 -
 -    void* android_get_exported_namespace = dlsym(dl_android, "android_get_exported_namespace");
--    void (*linkerhook_pass_handles)(void*, void*, void*) = dlsym(linkerhook, "app__pojav_linkerhook_pass_handles");
+-    void (*linkerhook_pass_handles)(void*, void*, void*) = dlsym(linkerhook, "void_runtime_linkerhook_set_handles");
 -
 -    if(linkerhook_pass_handles == NULL || android_get_exported_namespace == NULL) goto fail_d;
 -    linkerhook_pass_handles(driver_handle, android_dlopen_ext, android_get_exported_namespace);
@@ -559,9 +549,9 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +        printf("VOID Runtime: provide a correct path to override qgl config\n");
 +        return;
 +    }
-+    void* fopen_hook = void_runtime_android_namespace_dlopen(driver_ns, "libfopenhook.so", RTLD_GLOBAL | RTLD_NOW);
++    void* fopen_hook = void_runtime_android_namespace_dlopen(driver_ns, "libvoidfopenhook.so", RTLD_GLOBAL | RTLD_NOW);
 +    if(!fopen_hook) goto fail;
-+    void (*fhook_pass_handles)(const char*, void*) = dlsym(fopen_hook, "fhook_pass_handles");
++    void (*fhook_pass_handles)(const char*, void*) = dlsym(fopen_hook, "void_runtime_fopenhook_configure");
 +    if(!fhook_pass_handles) goto fail;
 +    fhook_pass_handles(path, &fopen);
 +    return;
@@ -615,7 +605,7 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +        if(config_override) setup_fopen_hook(driver_ns, config_override);
 +#endif
 +    }
-+    void* linkerhook = void_runtime_android_namespace_dlopen(main_ns, "liblinkerhook.so", RTLD_LOCAL | RTLD_NOW);
++    void* linkerhook = void_runtime_android_namespace_dlopen(main_ns, "libvoidlinkerhook.so", RTLD_LOCAL | RTLD_NOW);
 +    if(linkerhook == NULL) {
 +        printf("VOID Runtime: failed to load linkerhook! %s\n", dlerror());
 +        return NULL;
@@ -633,7 +623,7 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    }
 +
 +    void* android_get_exported_namespace = dlsym(dl_android, "android_get_exported_namespace");
-+    void (*linkerhook_pass_handles)(void*, void*, void*) = dlsym(linkerhook, "app__pojav_linkerhook_pass_handles");
++    void (*linkerhook_pass_handles)(void*, void*, void*) = dlsym(linkerhook, "void_runtime_linkerhook_set_handles");
 +
 +    if(linkerhook_pass_handles == NULL || android_get_exported_namespace == NULL) goto fail_d;
 +    linkerhook_pass_handles(driver_handle, android_dlopen_ext, android_get_exported_namespace);
