@@ -95,3 +95,8 @@ The private Vulkan loader SONAME is `libvoidvk.so`, not `libvoidvulkan.so`. The 
 ## Isolated EGL provider routing — 2026-12-28
 
 The VOID loader API now attempts isolated EGL loading through `void_runtime_android_namespace`. The renderer bootstrap preloads EGL with VOID first; SDL and GLFW acquire caller-owned references through that same cached namespace. The legacy MojoExec path is invoked only if the VOID preload or acquisition fails. Host tests cover mode transitions and system Vulkan acquisition with isolated EGL configuration. The Android integrated build and actual System ANGLE device path still require validation.
+
+
+## VOID unique Vulkan loader implementation — 2026-12-28
+
+The VOID runtime now implements the unique Vulkan loader copy path using an ELF dynamic-table parser, exact-length SONAME replacement and Android's FD-backed namespace loading extension. The patched custom-driver flow tries the VOID loader first and retains the MojoExec unique-loader function only as a fallback. Host ELF fixture tests are added; integrated Android build and Turnip/custom-driver device validation remain pending.
