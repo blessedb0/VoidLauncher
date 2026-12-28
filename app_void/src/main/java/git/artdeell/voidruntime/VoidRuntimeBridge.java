@@ -22,6 +22,9 @@ public final class VoidRuntimeBridge {
     /** Configure the EGL implementation independently from the GLES client library. */
     public static native boolean configureEglLibrary(String libraryPath, boolean isolatedNamespace);
 
+    /** Preload the selected EGL library through VOID's isolated namespace provider. */
+    public static native boolean prepareIsolatedEgl();
+
     /** Load a GLES client library in the application linker namespace. */
     public static native boolean prepareGlesClient(String libraryPath);
 
