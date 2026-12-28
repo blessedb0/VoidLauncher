@@ -374,6 +374,11 @@ add_subdirectory(sdl)
 target_include_directories(SDL3-shared PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 add_dependencies(SDL3-shared voidruntime)
 target_link_libraries(SDL3-shared PRIVATE "$<TARGET_FILE:voidruntime>")
+# Keep the pinned MojoExec library only as a compatibility backend for System
+# ANGLE and custom Vulkan driver isolation. Ordinary EGL/system Vulkan are VOID.
+target_include_directories(SDL3-shared PRIVATE "${CMAKE_CURRENT_LIST_DIR}/mojoexec/include")
+add_dependencies(SDL3-shared mojoexec)
+target_link_libraries(SDL3-shared PRIVATE "$<TARGET_FILE:mojoexec>")
 
 # ----------------------
 
