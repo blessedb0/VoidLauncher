@@ -90,3 +90,8 @@ VOID's `void_runtime_gles_client` loads ordinary app-namespace GLES client libra
 The VOID runtime now has an independent namespace-provider implementation that dynamically resolves the Android linker namespace functions and performs namespace creation/loading. The pinned MojoExec source patch routes primary and custom-driver namespace operations through VOID first, retaining the original locator as a compatibility fallback. This is a bounded migration; it does not remove the private Android API dependency, the fallback locator, the unique-SONAME ELF patcher, the custom Vulkan linker hook, or QGL interception.
 
 The private Vulkan loader SONAME is `libvoidvk.so`, not `libvoidvulkan.so`. The upstream ELF patch routine requires the replacement SONAME to match the original `libvulkan.so` length exactly. Host patch validation checks this invariant. Android build and device validation remain pending.
+
+
+## Isolated EGL provider routing — 2026-12-28
+
+The VOID loader API now attempts isolated EGL loading through `void_runtime_android_namespace`. The renderer bootstrap preloads EGL with VOID first; SDL and GLFW acquire caller-owned references through that same cached namespace. The legacy MojoExec path is invoked only if the VOID preload or acquisition fails. Host tests cover mode transitions and system Vulkan acquisition with isolated EGL configuration. The Android integrated build and actual System ANGLE device path still require validation.
