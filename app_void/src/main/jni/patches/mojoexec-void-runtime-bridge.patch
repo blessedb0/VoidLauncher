@@ -370,7 +370,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 diff --git a/vulkan_loader.c b/vulkan_loader.c
 --- a/vulkan_loader.c
 +++ b/vulkan_loader.c
-@@ -1,152 +1,185 @@
+@@ -1,152 +1,194 @@
 -//
 -// Created by maks on 10.04.2026.
 -//
@@ -562,7 +562,11 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    if(!fopen_hook) goto fail;
 +    void (*void_fopenhook_configure)(const char*, void*) = dlsym(fopen_hook, "void_runtime_fopenhook_configure");
 +    if(!void_fopenhook_configure) goto fail;
-+    void_fopenhook_configure(path, &fopen);
++    FILE *(*platform_fopen)(const char*, const char*) = fopen;
++    void *platform_fopen_pointer = NULL;
++    if(sizeof(platform_fopen_pointer) == sizeof(platform_fopen))
++        memcpy(&platform_fopen_pointer, &platform_fopen, sizeof(platform_fopen_pointer));
++    void_fopenhook_configure(path, platform_fopen_pointer);
 +    return;
 +
 +    fail:
@@ -635,7 +639,12 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    void (*void_linkerhook_set_handles)(void*, void*, void*) = dlsym(linkerhook, "void_runtime_linkerhook_set_handles");
 +
 +    if(void_linkerhook_set_handles == NULL || android_get_exported_namespace == NULL) goto fail_d;
-+    void_linkerhook_set_handles(driver_handle, android_dlopen_ext, android_get_exported_namespace);
++    void *platform_dlopen_pointer = NULL;
++    void *(*platform_dlopen)(const char*, int, const android_dlextinfo*) = android_dlopen_ext;
++    if(sizeof(platform_dlopen_pointer) == sizeof(platform_dlopen))
++        memcpy(&platform_dlopen_pointer, &platform_dlopen, sizeof(platform_dlopen_pointer));
++    void_linkerhook_set_handles(driver_handle, platform_dlopen_pointer,
++                                android_get_exported_namespace);
 +
 +    char void_unique_error[192] = {0};
 +    void* libvulkan = void_runtime_android_namespace_dlopen_unique(
