@@ -2,6 +2,7 @@
 #include "void_runtime_paths.h"
 
 #include <assert.h>
+#include <dlfcn.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -13,14 +14,23 @@ int main(int argc, char **argv)
     assert(strcmp(void_runtime_get_egl_library_path(), "libEGL.so") == 0);
     assert(void_runtime_egl_uses_isolated_namespace() == 0);
     assert(void_runtime_prepare_gles_client(renderer_path) == 1);
-    assert(void_runtime_acquire_gles_client_handle() != NULL);
     assert(strcmp(void_runtime_get_egl_library_path(), renderer_path) == 0);
     assert(void_runtime_egl_uses_isolated_namespace() == 0);
 
-    /* Repeated setup must preserve the selected combined EGL/GLES renderer DSO. */
+    /* Simulate GLFW acquiring a client module and releasing it on context teardown. */
+    void *first_client = void_runtime_acquire_gles_client_handle();
+    assert(first_client != NULL);
+    assert(dlsym(first_client, "void_test_graphics_loader_symbol") != NULL);
+    assert(dlclose(first_client) == 0);
+
+    /* The process-owned reference must survive and permit a later context. */
     assert(void_runtime_prepare_gles_client(renderer_path) == 1);
     assert(strcmp(void_runtime_get_egl_library_path(), renderer_path) == 0);
+    void *second_client = void_runtime_acquire_gles_client_handle();
+    assert(second_client != NULL);
+    assert(dlsym(second_client, "void_test_graphics_loader_symbol") != NULL);
+    assert(dlclose(second_client) == 0);
 
-    puts("void_runtime_gles_client_test: selected renderer provides EGL and GLES");
+    puts("void_runtime_gles_client_test: GLFW client references survive context recreation");
     return 0;
 }

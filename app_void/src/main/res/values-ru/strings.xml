@@ -465,7 +465,7 @@
     <string name="mjdl_json_error_subtitle_3">Данные для этой версии повреждены. Включите \"Проверку метаданных версии\" и попробуйте скачать ещё раз.</string>
     <string name="mjdl_json_error_subtitle_2">Данные для скачивания этой версии имеют неверный формат. Напишите об этом разработчику. (%s)</string>
     <string name="mjdl_native_error_title">Ошибка библиотек игры</string>
-    <string name="mjdl_native_error_subtitle_1">Библиотека %s требует код для %s, но он недоступен.</string>
+    <string name="mjdl_native_error_subtitle_1">Библиотека %1$s требует код для %2$s, но он недоступен.</string>
     <string name="mjdl_native_error_subtitle_2">Ошибка распаковки платформенных библиотек</string>
     <string name="mjdl_disk_error_title">Ошибка доступа к диску</string>
     <string name="mjdl_disk_error_subtitle_1">Не удалось создать папку %s. Убедитесь что у вас есть свободное место на диске.</string>
