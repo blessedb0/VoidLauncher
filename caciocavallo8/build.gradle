@@ -32,8 +32,17 @@ tasks.register('patchVoidAwtLibraryName') {
         }
     }
 }
+def cacio8Compiler = javaToolchains.compilerFor {
+    languageVersion = JavaLanguageVersion.of(8)
+}
+
 tasks.withType(JavaCompile).configureEach {
+    javaCompiler.set(cacio8Compiler)
     options.encoding = 'UTF-8'
+    doFirst {
+        def compiler = javaCompiler.get()
+        logger.lifecycle("Cacio Java 8 compiler: ${compiler.metadata.languageVersion} at ${compiler.executablePath}")
+    }
 }
 tasks.named('compileAndroidnwJava').configure {
     dependsOn tasks.named('compileSharedJava')
