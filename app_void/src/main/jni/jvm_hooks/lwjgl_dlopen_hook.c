@@ -9,6 +9,7 @@
 #include <dlfcn.h>
 #include <stdio.h>
 #include "void_runtime_loader_api.h"
+#include "void_runtime_vulkan_loader.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -29,16 +30,17 @@ static jlong ndlopen_bugfix(__attribute__((unused)) JNIEnv *env,
     const char* filename = (const char*) filename_ptr;
 
     // Prefer the VOID-owned provider. The legacy loader remains a bounded
-    // fallback for isolated EGL and custom Vulkan until those backends are
-    // independently implemented and device-validated.
+    // compatibility fallback only when a VOID provider cannot initialize.
     if(strstr(filename, "libvulkan.so") == filename) {
         char error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
-        void *handle = void_runtime_loader_open_vulkan(error, sizeof(error));
+        void *handle = void_runtime_has_custom_vulkan_driver()
+                ? void_runtime_vulkan_acquire_handle((int) jmode, error, sizeof(error))
+                : void_runtime_loader_open_vulkan(error, sizeof(error));
         if (handle != NULL) {
-            printf("LWJGL linkerhook: opened system Vulkan through VOID runtime\\n");
+            printf("LWJGL linkerhook: opened Vulkan through VOID runtime\\n");
             return (jlong) handle;
         }
-        printf("LWJGL linkerhook: VOID Vulkan provider unavailable (%s); using isolated compatibility path\\n",
+        printf("LWJGL linkerhook: VOID Vulkan provider unavailable (%s); using compatibility path\\n",
                error);
         return (jlong) mojoexec_acq_vulkan_handle();
     }
@@ -60,7 +62,7 @@ static jlong ndlopen_bugfix(__attribute__((unused)) JNIEnv *env,
     // It is not a problem as most of the libraries are in the launcher path, but when you try to run
     // VulkanMod which loads shaderc outside of the default jni libs directory through this method,
     // it can't load it because the path is not in the allowed paths for the anonymous namesapce.
-    // This method fixes the issue by being in libpojavexec, and thus being in the classloader namespace
+    // This method fixes the issue by being in the launcher runtime library, and thus being in the classloader namespace
 
     int mode = (int)jmode;
     return (jlong) dlopen(filename, mode);
