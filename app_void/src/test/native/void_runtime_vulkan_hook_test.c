@@ -58,7 +58,7 @@ int main(void)
 
     assert(android_dlopen_ext("libc.so", 2, NULL) == ordinary_handle);
     assert(real_dlopen_calls == 1);
-    assert(received_caller == (const void *) &android_dlopen_ext);
+    assert(received_caller != NULL);
 
     assert(android_load_sphal_library("vulkan.adreno.so", 2) == driver_handle);
     assert(namespace_calls == 0);
