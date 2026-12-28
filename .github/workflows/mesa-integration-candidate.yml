@@ -22,6 +22,7 @@ on:
       - ".gitmodules"
       - "settings.gradle"
       - "openal_android/**"
+      - ".github/scripts/prepare-openal-sources.sh"
       - "app_void/src/main/res/layout/**"
   workflow_dispatch:
     inputs:
@@ -53,6 +54,9 @@ jobs:
         uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
         with:
           submodules: recursive
+
+      - name: Prepare pinned OpenAL sources for CI
+        run: bash .github/scripts/prepare-openal-sources.sh
 
       - name: Set up JDK 17
         uses: actions/setup-java@e9fbacdec3bb3b6036605a3e6f7995d66773a8c6 # v3

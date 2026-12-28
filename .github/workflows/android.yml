@@ -14,6 +14,7 @@ on:
       - ".gitmodules"
       - "settings.gradle"
       - "openal_android/**"
+      - ".github/scripts/prepare-openal-sources.sh"
       - "app_void/src/main/res/**"
       - "app_void/debug.keystore"
       - "app_void/src/main/jni/CMakeLists.txt"
@@ -44,6 +45,9 @@ jobs:
         uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
         with:
           submodules: true
+
+      - name: Prepare pinned OpenAL sources for CI
+        run: bash .github/scripts/prepare-openal-sources.sh
 
       - name: Refresh existing release descriptions
         if: inputs.publish_release == true && github.ref == 'refs/heads/void-launcher'
