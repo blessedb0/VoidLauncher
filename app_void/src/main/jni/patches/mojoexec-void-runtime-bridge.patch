@@ -280,7 +280,7 @@ diff --git a/utils.c b/utils.c
 +        "void-runtime-primary", native_library_dir,
 +        namespace_error, sizeof(namespace_error));
 +    if(primary_namespace == NULL) {
-+        printf("VOID Runtime: native namespace provider unavailable (%s); using compatibility loader\\n",
++        printf("VOID Runtime: native namespace provider unavailable (%s); using compatibility loader\n",
 +               namespace_error);
 +        primary_namespace = linker_ns_load(native_library_dir, "void-runtime-primary-compat");
 +    }
@@ -607,7 +607,7 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +            "void-runtime-vulkan-driver", driver_path,
 +            namespace_error, sizeof(namespace_error));
 +        if(driver_ns == NULL) {
-+            printf("VOID Runtime: custom driver namespace provider unavailable (%s); using compatibility loader\\n",
++            printf("VOID Runtime: custom driver namespace provider unavailable (%s); using compatibility loader\n",
 +                   namespace_error);
 +            driver_ns = linker_ns_load(driver_path, "void-runtime-vulkan-driver-compat");
 +        }
