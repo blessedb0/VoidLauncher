@@ -100,3 +100,8 @@ The VOID loader API now attempts isolated EGL loading through `void_runtime_andr
 ## VOID unique Vulkan loader implementation — 2026-12-28
 
 The VOID runtime now implements the unique Vulkan loader copy path using an ELF dynamic-table parser, exact-length SONAME replacement and Android's FD-backed namespace loading extension. The patched custom-driver flow tries the VOID loader first and retains the MojoExec unique-loader function only as a fallback. Host ELF fixture tests are added; integrated Android build and Turnip/custom-driver device validation remain pending.
+
+
+## VOID Vulkan/QGL hook replacement — 2026-12-28
+
+The old MojoExec hook shared libraries are no longer built in the patched configuration. New VOID-owned hook libraries provide the Android Vulkan loader interposition and arm64 QGL fopen redirect. The custom-driver orchestration still resides in the patched MojoExec source, so this removes two native implementation dependencies but does not yet remove the MojoExec Vulkan loader module. Host tests and integrated Android build remain pending.
