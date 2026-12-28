@@ -7,3 +7,10 @@
 [submodule "sdl"]
 	path = sdl
 	url = https://github.com/libsdl-org/SDL
+
+[submodule "openal_android/openal-soft"]
+	path = openal_android/openal-soft
+	url = https://github.com/kcat/openal-soft
+[submodule "openal_android/oboe"]
+	path = openal_android/oboe
+	url = https://github.com/google/oboe

@@ -7,6 +7,9 @@ on:
     paths:
       - ".github/workflows/void-java-tests.yml"
       - "app_void/build.gradle"
+      - ".gitmodules"
+      - "settings.gradle"
+      - "openal_android/**"
       - "app_void/src/main/res/**"
       - "app_void/src/main/assets/licenses/**"
       - "app_void/src/main/AndroidManifest.xml"

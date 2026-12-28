@@ -329,7 +329,7 @@ dependencies {
     implementation 'org.tukaani:xz:1.10'
     implementation 'net.sourceforge.htmlcleaner:htmlcleaner:2.29'
 
-    implementation 'com.github.MojoLauncher:alsoft-android-aar:f369161d5f'
+    implementation project(":openal_android")
 
     implementation project(":glfw:jni_bindings")
     implementation project(":sdl:jni_bindings")

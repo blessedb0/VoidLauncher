@@ -19,6 +19,9 @@ on:
       - "app_void/src/main/java/git/artdeell/voidlauncher/game/ui/**"
       - "app_void/src/main/jni/voidruntime/**"
       - "app_void/build.gradle"
+      - ".gitmodules"
+      - "settings.gradle"
+      - "openal_android/**"
       - "app_void/src/main/res/layout/**"
   workflow_dispatch:
     inputs:
