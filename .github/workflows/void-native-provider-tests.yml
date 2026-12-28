@@ -9,12 +9,14 @@ on:
       - "app_void/src/main/jni/voidruntime/**"
       - "app_void/src/main/jni/CMakeLists.txt"
       - "app_void/src/main/jni/patches/apply-glfw-provider-loader.cmake"
+      - "app_void/src/main/jni/patches/apply-sdl-android-gamepad.cmake"
       - "app_void/src/main/jni/patches/void_glfw_android_loader_bridge.inc"
       - "app_void/src/main/jni/patches/glfw-void-gles-client-loader.patch"
       - "app_void/src/test/native/void_runtime_provider_test.c"
       - "app_void/src/test/native/void_runtime_vulkan_config_test.c"
       - "app_void/src/test/native/void_runtime_gles_client_test.c"
       - "app_void/src/test/native/voidruntime_adapter/**"
+      - "app_void/src/test/native/voidruntime_adapter/check-sdl-runtime-patch.sh"
   workflow_dispatch:
 
 permissions:
@@ -31,3 +33,5 @@ jobs:
         run: sh app_void/src/test/native/voidruntime_adapter/run-host-tests.sh
       - name: Validate GLFW provider patch against pinned source
         run: sh app_void/src/test/native/voidruntime_adapter/check-glfw-provider-patch.sh
+      - name: Validate SDL provider compatibility patch against pinned source
+        run: sh app_void/src/test/native/voidruntime_adapter/check-sdl-runtime-patch.sh
