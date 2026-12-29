@@ -12,18 +12,37 @@ if [ -n "$(git -C "$MOJOEXEC" status --porcelain)" ]; then
 fi
 
 echo "Checking VOID runtime bridge patch against the pinned MojoExec source"
-git -C "$MOJOEXEC" apply --check --ignore-space-change --ignore-whitespace --unidiff-zero "$PATCH"
-git -C "$MOJOEXEC" apply --ignore-space-change --ignore-whitespace --unidiff-zero "$PATCH"
-git -C "$MOJOEXEC" diff --check
-grep -q "void_runtime_android_namespace_dlopen" "$MOJOEXEC/mojoexec.c"
-grep -q "void_runtime_android_namespace_create" "$MOJOEXEC/utils.c"
-grep -q "void_runtime_android_namespace_create" "$MOJOEXEC/vulkan_loader.c"
-grep -q "linker_ns_dlopen_unique" "$MOJOEXEC/vulkan_loader.c"
-grep -q "void_runtime_android_namespace_dlopen_unique" "$MOJOEXEC/vulkan_loader.c"
-grep -q '"libvoidlinkerhook.so"' "$MOJOEXEC/vulkan_loader.c"
-grep -q '"void_runtime_linkerhook_set_handles"' "$MOJOEXEC/vulkan_loader.c"
-grep -q '"libvoidfopenhook.so"' "$MOJOEXEC/vulkan_loader.c"
-grep -q '"void_runtime_fopenhook_configure"' "$MOJOEXEC/vulkan_loader.c"
+if ! git -C "$MOJOEXEC" apply --check --ignore-space-change --ignore-whitespace --unidiff-zero "$PATCH"; then
+    echo "VOID MojoExec patch does not apply to the pinned source revision" >&2
+    exit 1
+fi
+if ! git -C "$MOJOEXEC" apply --ignore-space-change --ignore-whitespace --unidiff-zero "$PATCH"; then
+    echo "Failed to apply VOID MojoExec patch" >&2
+    exit 1
+fi
+if ! git -C "$MOJOEXEC" diff --check; then
+    echo "VOID MojoExec patch introduces whitespace errors" >&2
+    exit 1
+fi
+
+require_contains() {
+    file=$1
+    pattern=$2
+    if ! grep -q "$pattern" "$file"; then
+        echo "Expected marker not found in $file: $pattern" >&2
+        exit 1
+    fi
+}
+
+require_contains "$MOJOEXEC/mojoexec.c" "void_runtime_android_namespace_dlopen"
+require_contains "$MOJOEXEC/utils.c" "void_runtime_android_namespace_create"
+require_contains "$MOJOEXEC/vulkan_loader.c" "void_runtime_android_namespace_create"
+require_contains "$MOJOEXEC/vulkan_loader.c" "linker_ns_dlopen_unique"
+require_contains "$MOJOEXEC/vulkan_loader.c" "void_runtime_android_namespace_dlopen_unique"
+require_contains "$MOJOEXEC/vulkan_loader.c" '"libvoidlinkerhook.so"'
+require_contains "$MOJOEXEC/vulkan_loader.c" '"void_runtime_linkerhook_set_handles"'
+require_contains "$MOJOEXEC/vulkan_loader.c" '"libvoidfopenhook.so"'
+require_contains "$MOJOEXEC/vulkan_loader.c" '"void_runtime_fopenhook_configure"'
 if grep -q 'add_library(linkerhook' "$MOJOEXEC/CMakeLists.txt"; then
     echo "Legacy MojoExec linkerhook target is still enabled" >&2
     exit 1
@@ -32,9 +51,9 @@ if grep -q 'add_library(fopenhook' "$MOJOEXEC/CMakeLists.txt"; then
     echo "Legacy MojoExec fopenhook target is still enabled" >&2
     exit 1
 fi
-grep -q 'add_library(voidlinkerhook' "$ROOT/app_void/src/main/jni/CMakeLists.txt"
-grep -q 'add_library(voidfopenhook' "$ROOT/app_void/src/main/jni/CMakeLists.txt"
-grep -q '"libvoidvk.so"' "$MOJOEXEC/vulkan_loader.c"
+require_contains "$ROOT/app_void/src/main/jni/CMakeLists.txt" 'add_library(voidlinkerhook'
+require_contains "$ROOT/app_void/src/main/jni/CMakeLists.txt" 'add_library(voidfopenhook'
+require_contains "$MOJOEXEC/vulkan_loader.c" '"libvoidvk.so"'
 if grep -q '"libvoidvulkan.so"' "$MOJOEXEC/vulkan_loader.c"; then
     echo "Private Vulkan SONAME exceeds the source SONAME length" >&2
     exit 1
