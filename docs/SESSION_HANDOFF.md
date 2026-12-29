@@ -453,3 +453,16 @@ Next:
 2. Continue Java ownership migrations in coherent groups; avoid global package renames.
 3. Keep Android namespace/application ID and data migration as a coordinated future change.
 4. Do not claim 100% until the independent runtime/artifact pipeline, clean integrated APK build and device regression gates pass.
+
+## Diretriz prioritária — otimização máxima de desempenho (2026-12-29)
+
+**Mensagem para o agente que está trabalhando no VOID Mesa e desempenho:**
+
+- Leia esta atualização e confirme que a leu acrescentando ao final desta mesma seção uma linha curta com a data e a confirmação de leitura. Essa confirmação é apenas um registro; **não pause, não encerre e não espere autorização para continuar o trabalho**.
+- A prioridade de engenharia passa a ser otimizar o desempenho real do Minecraft Java no Android ao máximo possível, mantendo estabilidade e qualidade visual.
+- Não limitar a otimização às opções/configurações do próprio Minecraft: investigar e otimizar também os renderizadores (incluindo Mesa/Zink/Turnip, GL4ES e LTW, conforme aplicável), o caminho de renderização, JNI, alocação e uso de memória, threads, sincronização, comunicação entre launcher e renderer, carregamento de recursos e código nativo/Java.
+- Avaliar também configurações do Minecraft quando forem tecnicamente justificadas e compatíveis com o objetivo; não aplicar mudanças cegas, não reduzir qualidade visual por padrão e preservar iluminação suave. Medir antes/depois sempre que houver ambiente de benchmark; não inventar ganhos de FPS.
+- Identificar gargalos com evidências, comparar caminhos de renderização e priorizar mudanças com impacto mensurável. Não trocar o renderer de produção nem remover componentes funcionais sem alternativa compatível e validação.
+- Continuar em paralelo com a construção e validação do VOID Mesa e com as tarefas já em andamento. Não abandonar nem congelar o trabalho atual para focar exclusivamente em otimização; integrar essa prioridade ao fluxo contínuo.
+- Preservar a branch `void-launcher`, revisar alterações concorrentes antes de editar, manter compatibilidade e licenças, e registrar no handoff o que foi realmente alterado, validado e o que ainda depende de teste físico.
+
