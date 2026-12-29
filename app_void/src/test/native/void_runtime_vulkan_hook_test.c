@@ -67,7 +67,7 @@ int main(void)
     assert(namespace_calls == 1);
     assert(received_flags == ANDROID_DLEXT_USE_NAMESPACE);
     assert(received_namespace == sphal_namespace);
-    test_dlopen_fn hook_fn = android_dlopen_ext;
+    void *(*hook_fn)(const char *, int, const android_dlextinfo *) = android_dlopen_ext;
     void *expected_caller = NULL;
     assert(sizeof(expected_caller) == sizeof(hook_fn));
     memcpy(&expected_caller, &hook_fn, sizeof(expected_caller));
