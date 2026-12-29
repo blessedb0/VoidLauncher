@@ -4,6 +4,8 @@
 #include "void_runtime_vulkan_loader.h"
 #include "void_runtime_vulkan_config.h"
 
+#include <dlfcn.h> /* RTLD_LOCAL / RTLD_NOW used by the VOID loader bridge. */
+
 /*
  * GLFW owns the borrowed module pointers; the VOID adapter owns provider
  * handles.  Never pass these pointers to _glfwPlatformFreeModule/dlclose.
