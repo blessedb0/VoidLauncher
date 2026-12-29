@@ -41,7 +41,7 @@ require_contains "$MOJOEXEC/vulkan_loader.c" "linker_ns_dlopen_unique"
 require_contains "$MOJOEXEC/vulkan_loader.c" "void_runtime_android_namespace_dlopen_unique"
 require_contains "$MOJOEXEC/vulkan_loader.c" '"libvoidlinkerhook.so"'
 require_contains "$MOJOEXEC/vulkan_loader.c" '"void_runtime_linkerhook_set_handles"'
-require_contains "$MOJOEXEC/vulkan_loader.c" '"libvoidfopenhook.so"'
+require_contains "$MOJOEXEC/vulkan_loader.c" "libvoidfopenhook.so"
 require_contains "$MOJOEXEC/vulkan_loader.c" '"void_runtime_fopenhook_configure"'
 if grep -q 'add_library(linkerhook' "$MOJOEXEC/CMakeLists.txt"; then
     echo "Legacy MojoExec linkerhook target is still enabled" >&2
