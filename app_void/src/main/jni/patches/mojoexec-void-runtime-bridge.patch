@@ -205,7 +205,6 @@ diff --git a/mojoexec.c b/mojoexec.c
 +    }
 +    else return dlopen(native_egl_path, flags);
 +}
-+
 
 diff --git a/utils.c b/utils.c
 --- a/utils.c
