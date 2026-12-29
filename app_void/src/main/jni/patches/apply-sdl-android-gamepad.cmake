@@ -218,6 +218,7 @@ if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
     void_replace_once(_androidvulkan_c
 [=[#include <mojoexec.h>]=]
 [=[#include <mojoexec.h>
+#include <dlfcn.h> /* RTLD_LOCAL / RTLD_NOW */
 #include "void_runtime_loader_api.h" /* VOID_VULKAN_LOADER_HEADER */
 #include "void_runtime_vulkan_config.h" /* VOID_VULKAN_MODE_POLICY */
 #include "void_runtime_vulkan_loader.h"]=]
