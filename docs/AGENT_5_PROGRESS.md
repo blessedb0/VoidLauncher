@@ -327,3 +327,14 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - Re-read the workflow and verified the order: emulator test, static component audit, always-run evidence upload.
 - Branch HEAD before this documentation update: `ee65a2495267630adb5e36c348633012e0a7e0cc`.
 - Latest Android run snapshot: `52862043203` pending; `52861950110` queued; `52861822970` completed/cancelled; `52861765507` completed/cancelled; `52861573429` completed/cancelled.
+
+
+## Checkpoint 14 — regression suite for the component Intent guard
+
+- Added `.github/scripts/tests/test_activity_reference_checker.py` with isolated temporary-repository fixtures.
+- The suite covers declared Activities, Services, BroadcastReceivers, activity aliases, fully qualified `Intent` constructors, and external dependency components; negative cases cover VOID components missing from the manifest and manifest entries with missing VOID source classes.
+- Updated the checker to recognize fully qualified `android.content.Intent` constructor syntax and to accept manifest activity aliases without requiring a Java class for the alias name.
+- Added the regression suite to the Android workflow before dependency preparation; the live source/manifest audit remains after emulator evidence collection.
+- Added the test file to the Android workflow path filters.
+- The new regression suite has not yet run on GitHub Actions; the latest Android workflow remains queued/pending. No test pass is claimed.
+- Branch HEAD before this documentation update: `1bdd49ad6f0e2689e8365aa65e48437d725546c9`.
