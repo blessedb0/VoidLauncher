@@ -1247,3 +1247,16 @@ A runtime archive can therefore contain an in-root cycle such as a directory sym
 Do not follow symbolic links during recursive `.pack` discovery. Use `Os.lstat`/`Files.isSymbolicLink` where available, or compare canonical paths against a visited set and reject cycles. Define an explicit policy for supported JRE symlinks: allow only known relative links that resolve within the root and never traverse them during recursive discovery. Add tar fixtures for self-links, parent-links, two-link cycles and valid in-root symlinks; verify installation fails cleanly without stack overflow and preserves the prior runtime.
 
 Sources: `runtime/VoidRuntimeManager.java` (`extractTarXz()`, `collectFilesWithSuffix()`, `unpack200()`) and `runtime/VoidArchivePathPolicy.java` (`validateSymbolicLinkTarget()`). Agent 4 did not modify the Agent 2-owned runtime archive pipeline or run malicious-tar tests.
+
+
+## Checkpoint 59 — runtime TAR.XZ extraction has no entry-count or expanded-size limits
+
+### Finding: the runtime installer trusts compressed archive expansion without enforcing storage budgets
+
+`VoidRuntimeManager.extractTarXz()` streams every TAR entry from `XZCompressorInputStream` and copies regular-file contents with `IOUtils.copyLarge()` directly into the staging directory. It does not enforce a maximum archive entry count, maximum per-file expanded size, maximum aggregate expanded bytes, or a maximum directory depth. `TarArchiveEntry.getSize()` is not checked, and the copy loop has no byte counter. The RSA signature on the bundled updater archives protects authenticity, but `installRuntimeNamed()` also accepts an arbitrary `InputStream` and the archive path policy explicitly treats runtime archives as untrusted; an oversized or highly compressible imported archive can exhaust app storage before validation finishes.
+
+### Required correction for Agent 2
+
+Track entry count, per-file bytes and total expanded bytes while streaming; abort before writing beyond a documented budget derived from supported JRE distributions. Reject negative/unknown sizes where the archive format cannot be safely bounded, and cap path depth and total file count. Keep the existing path/symlink checks and transactional staging behavior. Add tests for oversized regular entries, aggregate expansion, excessive entries/depth, truncated XZ streams and a valid runtime fixture near the supported size ceiling.
+
+Source: `runtime/VoidRuntimeManager.java`, `extractTarXz()` (`XZCompressorInputStream`, `TarArchiveInputStream`, `IOUtils.copyLarge`). Agent 4 did not modify the Agent 2-owned runtime extractor or run archive-bomb/fault-injection tests.
