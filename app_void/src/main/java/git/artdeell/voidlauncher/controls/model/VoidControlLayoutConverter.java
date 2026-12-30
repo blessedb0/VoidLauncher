@@ -133,6 +133,7 @@ public final class VoidControlLayoutConverter {
         for (int i = 0; i < layoutMainArray.length(); i++) {
             JSONObject button = layoutMainArray.getJSONObject(i);
             ControlData n_button = Tools.GLOBAL_GSON.fromJson(button.toString(), ControlData.class);
+            if (n_button == null) throw new JSONException("Control button is empty");
             if (!Tools.isValidString(n_button.dynamicX) && button.has("x")) {
                 double buttonC = button.getDouble("x");
                 double ratio = buttonC / size.x;
@@ -153,6 +154,10 @@ public final class VoidControlLayoutConverter {
             JSONObject button = layoutDrawerArray.getJSONObject(i);
             JSONObject buttonProperties = button.getJSONObject("properties");
             ControlDrawerData n_button = Tools.GLOBAL_GSON.fromJson(button.toString(), ControlDrawerData.class);
+            if (n_button == null || n_button.properties == null) {
+                throw new JSONException("Drawer properties are missing");
+            }
+            if (n_button.buttonProperties == null) n_button.buttonProperties = new ArrayList<>();
             if (!Tools.isValidString(n_button.properties.dynamicX) && buttonProperties.has("x")) {
                 double buttonC = buttonProperties.getDouble("x");
                 double ratio = buttonC / size.x;
@@ -166,8 +171,6 @@ public final class VoidControlLayoutConverter {
 
             convertKeycodes(n_button.properties.keycodes);
             convertStrokeWidth(n_button.properties);
-            if (n_button.properties == null) throw new JSONException("Drawer properties are missing");
-            if (n_button.buttonProperties == null) n_button.buttonProperties = new ArrayList<>();
             for(ControlData subButton : n_button.buttonProperties) {
                 convertKeycodes(subButton.keycodes);
                 convertStrokeWidth(subButton);
