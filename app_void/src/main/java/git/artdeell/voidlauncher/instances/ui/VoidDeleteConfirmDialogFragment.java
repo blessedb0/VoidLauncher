@@ -10,7 +10,7 @@ import androidx.fragment.app.DialogFragment;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 
@@ -19,7 +19,7 @@ import java.io.IOException;
 /** VOID-owned confirmation dialog for deleting the selected Minecraft instance. */
 public class VoidDeleteConfirmDialogFragment extends DialogFragment {
     public static final String TAG = "VoidDeleteConfirmDialogFragment";
-    private Instance mInstance;
+    private VoidInstance mInstance;
 
     @NonNull
     @Override
