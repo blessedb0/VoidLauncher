@@ -7,7 +7,7 @@ import android.view.View;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.mouse.LeftClickGesture;
-import git.artdeell.mojo.input.mouse.Scroller;
+
 import git.artdeell.mojo.input.mouse.TapDetector;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
@@ -21,7 +21,7 @@ public class VoidInGUIEventProcessor extends VoidTouchEventProcessor {
     private boolean mIsMouseDown = false;
     private float mStartX, mStartY;
     private boolean mHasMoveStart;
-    private final Scroller mScroller = new Scroller(FINGER_SCROLL_THRESHOLD);
+    private final VoidScroller mScroller = new VoidScroller(FINGER_SCROLL_THRESHOLD, CallbackBridge::sendScroll);
 
     public VoidInGUIEventProcessor(VoidGameView hostView) {
         super(hostView);
