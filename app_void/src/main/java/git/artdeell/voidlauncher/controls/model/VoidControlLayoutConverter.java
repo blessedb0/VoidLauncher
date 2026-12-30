@@ -171,7 +171,8 @@ public final class VoidControlLayoutConverter {
 
             convertKeycodes(n_button.properties.keycodes);
             convertStrokeWidth(n_button.properties);
-            for(ControlData subButton : n_button.buttonProperties) {
+            for (ControlData subButton : n_button.buttonProperties) {
+                if (subButton == null) continue;
                 convertKeycodes(subButton.keycodes);
                 convertStrokeWidth(subButton);
             }
