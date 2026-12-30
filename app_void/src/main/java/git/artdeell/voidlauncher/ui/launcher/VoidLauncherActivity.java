@@ -30,10 +30,7 @@ import androidx.fragment.app.FragmentManager;
 import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.voidlauncher.auth.accounts.Account;
-import git.artdeell.mojo.extra.ExtraConstants;
-import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.JVersionList;
-import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.voidlauncher.ui.home.VoidHomeFragment;
 import git.artdeell.voidlauncher.ui.home.VoidHomeHost;
 import git.artdeell.voidlauncher.ui.auth.MicrosoftLoginFragment;
@@ -63,6 +60,9 @@ import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.voidlauncher.version.VoidVersionCatalogDownloader;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
 import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
+import git.artdeell.voidlauncher.state.VoidExtraKeys;
+import git.artdeell.voidlauncher.state.VoidExtraListener;
+import git.artdeell.voidlauncher.state.VoidExtraStore;
 
 public class VoidLauncherActivity extends VoidBaseActivity implements VoidPreferenceHost, VoidHomeHost, VoidAuthenticationHost {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
@@ -101,7 +101,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         }
     };
 
-    private final ExtraListener<Boolean> mLaunchGameListener = (key, value) -> {
+    private final VoidExtraListener<Boolean> mLaunchGameListener = (key, value) -> {
         launchSelectedInstance();
         return false;
     };
@@ -229,9 +229,9 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         bindVoidNavigation();
         VoidProgressManager.addTaskCountListener(mProgressLayout);
 
-        ExtraCore.addExtraListener(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);
+        VoidExtraStore.addListener(VoidExtraKeys.LAUNCH_GAME, mLaunchGameListener);
 
-        new VoidVersionCatalogDownloader().getVersionList(versions -> ExtraCore.setValue(ExtraConstants.RELEASE_TABLE, versions));
+        new VoidVersionCatalogDownloader().getVersionList(versions -> VoidExtraStore.setValue(VoidExtraKeys.RELEASE_TABLE, versions));
 
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_GAME);
         mProgressLayout.observe(ProgressLayout.UNPACK_RUNTIME);
@@ -279,7 +279,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         mProgressLayout.cleanUpObservers();
         VoidProgressManager.removeTaskCountListener(mProgressLayout);
         VoidProgressManager.removeTaskCountListener(mProgressServiceKeeper);
-        ExtraCore.removeExtraListenerFromValue(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);
+        VoidExtraStore.removeListener(VoidExtraKeys.LAUNCH_GAME, mLaunchGameListener);
 
     }
 
