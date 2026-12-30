@@ -1117,6 +1117,7 @@ The active `VoidMinecraftDownloader` builds filesystem destinations directly fro
 
 - `createGameJsonPath(versionId)` and `createGameJarPath(versionId)` concatenate `versionId` into both directory and filename components.
 - `submitArtifact()` uses `LibraryArtifact.path` when present, otherwise `MavenName.toPath()`, as a child of the libraries directory. Neither value is validated as a safe relative path.
+- `getAssetsBasePath()` uses the metadata `indexName` directly under `assets/virtual/` for virtual assets.
 - `scheduleAssetDownloads()` uses `asset.getKey()` directly under the virtual/resource directory for non-hashed assets; in hashed mode it constructs a path from `assetInfo.hash` without first enforcing the expected 40-character hexadecimal SHA-1 format.
 - `scheduleLoggingAssetDownloadIfNeeded()` uses `loggingFileProperties.id` directly beneath the game directory and in the internal security directory.
 - `checkedCreateParentDirectory()` simply calls `mkdirs()` on the supplied parent; it does not verify that the canonical destination remains inside the intended root.
@@ -1125,7 +1126,7 @@ These values originate in Minecraft version JSON and asset metadata. Official Mo
 
 ### Required correction for Agent 2
 
-Validate every metadata path before constructing a `File`: reject absolute paths, `..` segments, backslashes, NUL/control characters and empty/dot segments; normalize separators; then resolve the canonical destination and require it to remain a strict child of the canonical intended root. Validate version IDs against a narrow safe identifier grammar, asset hashes as exactly 40 hexadecimal characters, and artifact/logging IDs as safe relative paths. Apply the same checks to Maven coordinate fields before `toPath()`. Add adversarial tests for traversal, absolute paths, mixed separators, symlinked parents, malformed hashes and legitimate nested Maven/resource paths. Do not rely on post-download SHA-1 checks as a path-safety control.
+Validate every metadata path before constructing a `File`: reject absolute paths, `..` segments, backslashes, NUL/control characters and empty/dot segments; normalize separators; then resolve the canonical destination and require it to remain a strict child of the canonical intended root. Validate version IDs and asset-index names against a narrow safe identifier grammar, asset hashes as exactly 40 hexadecimal characters, and asset keys, artifact/Maven paths and logging IDs as safe relative paths. Apply the same checks to Maven coordinate fields before `toPath()`. Add adversarial tests for traversal, absolute paths, mixed separators, symlinked parents, malformed hashes and legitimate nested Maven/resource paths. Do not rely on post-download SHA-1 checks as a path-safety control.
 
 Sources: `minecraft/download/VoidMinecraftDownloader.java` (`createGameJsonPath`, `createGameJarPath`, `submitArtifact`, `scheduleAssetDownloads`, `scheduleLoggingAssetDownloadIfNeeded`, `checkedCreateParentDirectory`), `VoidMinecraftMetadata.java` (`normalizeVersionId`), and `VoidMavenCoordinate`/legacy `MavenName` path generation. Agent 4 did not modify the Agent 2-owned downloader or run adversarial metadata tests.
 
