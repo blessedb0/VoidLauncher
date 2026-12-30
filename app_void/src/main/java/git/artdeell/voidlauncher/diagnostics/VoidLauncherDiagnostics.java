@@ -5,7 +5,7 @@ import android.os.Build;
 
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.mojo.game.platform.RenderSpec;
-import git.artdeell.mojo.utils.GpuUtils;
+import git.artdeell.voidlauncher.graphics.VoidGpuInfo;
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.voidlauncher.VoidBuildInfo;
 import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
@@ -26,7 +26,7 @@ public final class VoidLauncherDiagnostics {
         VoidLogger.append("Info: API version: " + Build.VERSION.SDK_INT);
         VoidLogger.append("Info: Selected game version: " + gameVersion);
         VoidLogger.append("Info: Custom Java arguments: \"" + javaArguments + "\"");
-        GpuUtils.GLInfo info = GpuUtils.getGlInfo();
+        VoidGpuInfo.Info info = VoidGpuInfo.getInfo();
         VoidLogger.append("Info: Total RAM on device: "
                 + VoidDeviceMemory.getTotalMemoryMegabytes(context) + " Mb");
         VoidLogger.append("Info: RAM allocated: "
