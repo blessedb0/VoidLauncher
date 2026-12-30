@@ -11,6 +11,7 @@
 #include "void_runtime_loader_api.h"
 #include "void_runtime_vulkan_loader.h"
 #include "void_runtime_vulkan_config.h"
+#include "void_runtime_gles_client.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -45,16 +46,14 @@ static jlong ndlopen_bugfix(__attribute__((unused)) JNIEnv *env,
                error);
         return (jlong) mojoexec_acq_vulkan_handle();
     }
-    // Load the selected EGL provider using a caller-owned module reference.
+    // libGLMojo is the GLES client wrapper, not the underlying EGL provider.
     if(strstr(filename, "libGLMojo.so") == filename) {
-        char error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
-        void *handle = void_runtime_loader_open_egl(error, sizeof(error));
+        void *handle = void_runtime_acquire_gles_client_handle();
         if (handle != NULL) {
-            printf("LWJGL linkerhook: opened EGL through VOID runtime\\n");
+            printf("LWJGL linkerhook: opened GLES client through VOID runtime\\n");
             return (jlong) handle;
         }
-        printf("LWJGL linkerhook: VOID EGL provider unavailable (%s); using isolated compatibility path\\n",
-               error);
+        printf("LWJGL linkerhook: VOID GLES client unavailable; using compatibility path\\n");
         return (jlong) mojoexec_acq_egl_handle();
     }
 
