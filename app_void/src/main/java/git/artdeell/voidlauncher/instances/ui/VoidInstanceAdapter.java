@@ -15,7 +15,7 @@ import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 
 
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.util.VoidText;
 
 import fr.spse.extended_view.ExtendedTextView;
 
@@ -82,7 +82,7 @@ public class VoidInstanceAdapter extends BaseAdapter {
         // Historically, the profile name "New" was hardcoded as the default profile name
         // We consider "New" the same as putting no name at all
 
-        String profileName = Tools.validOrNullString(i.name);
+        String profileName = VoidText.validOrNullString(i.name);
         String versionName = Tools.validOrNullString(i.versionId);
 
         if (VoidInstance.VERSION_LATEST_RELEASE.equalsIgnoreCase(versionName))
