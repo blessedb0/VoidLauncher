@@ -200,7 +200,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_void_launcher);
-        MoJsonDownloader.prepareSubstitutionMap(getAssets());
+        VoidMinecraftDownloader.prepareSubstitutionMap(getAssets());
 
         try {
             Os.setenv("TMPDIR", VoidRuntimePaths.getCacheDirectory(this).getAbsolutePath(), true);
