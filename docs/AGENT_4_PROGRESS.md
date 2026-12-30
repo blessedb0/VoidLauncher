@@ -1063,9 +1063,9 @@ Sources: `auth/accounts/Account.java`, `auth/accounts/VoidAccountRepository.java
 
 ### Finding: the manifest's MAIN/LAUNCHER Activity is a legacy Mojo class
 
-The manifest declares `.TestStorageActivity` as the exported MAIN/LAUNCHER Activity. The class is `git.artdeell.mojo.TestStorageActivity` and its startup flow imports and invokes legacy `Tools`, `LauncherPreferences`, `AsyncAssetManager.unpackComponents()` and `AsyncAssetManager.unpackSingleFiles()`, then explicitly starts `git.artdeell.mojo.LauncherActivity`. The VOID-owned `VoidLauncherActivity` is not the manifest entry point and is not reached by this bootstrap because the legacy component target is undeclared (Checkpoint 45).
+The manifest declares `.TestStorageActivity` as the exported MAIN/LAUNCHER Activity. The class is `git.artdeell.mojo.TestStorageActivity` and its startup flow imports legacy `Tools`, `LauncherPreferences` and `AsyncAssetManager` facades, then explicitly starts `git.artdeell.mojo.LauncherActivity`. `AsyncAssetManager` itself is a deprecated compatibility wrapper that delegates component/single-file extraction to the VOID-owned `VoidAssetManager`, so this is not evidence that the extraction implementation remains Mojo-owned. The VOID-owned `VoidLauncherActivity` is not the manifest entry point and is not reached by this bootstrap because the legacy component target is undeclared (Checkpoint 45).
 
-This means the active Android startup chain is still rooted in the Mojo namespace and legacy asset/preferences orchestration. It is not enough that the destination screen and several repositories have VOID-owned classes; the entry-point lifecycle and initialization path also need to be migrated.
+The confirmed independence blocker is the active Android entry-point/lifecycle identity and remaining legacy facade dependencies in the bootstrap, not the underlying asset extraction implementation. The launcher entry point should be migrated to a declared VOID-owned Activity while preserving the existing storage/data compatibility behavior.
 
 ### Recommended correction for Agent 2
 
