@@ -31,29 +31,49 @@ public class GamepadMap {
     /*
      * Sets all buttons to a not pressed state, sending an input if needed
      */
-    public void resetPressedState(){
-        BUTTON_A.resetButtonState();
-        BUTTON_B.resetButtonState();
-        BUTTON_X.resetButtonState();
-        BUTTON_Y.resetButtonState();
+    public void resetPressedState() {
+        reset(BUTTON_A);
+        reset(BUTTON_B);
+        reset(BUTTON_X);
+        reset(BUTTON_Y);
+        reset(BUTTON_START);
+        reset(BUTTON_SELECT);
+        reset(TRIGGER_LEFT);
+        reset(TRIGGER_RIGHT);
+        reset(SHOULDER_LEFT);
+        reset(SHOULDER_RIGHT);
+        reset(THUMBSTICK_LEFT);
+        reset(THUMBSTICK_RIGHT);
+        reset(DPAD_UP);
+        reset(DPAD_RIGHT);
+        reset(DPAD_DOWN);
+        reset(DPAD_LEFT);
+        reset(DIRECTION_FORWARD);
+        reset(DIRECTION_BACKWARD);
+        reset(DIRECTION_RIGHT);
+        reset(DIRECTION_LEFT);
+    }
 
-        BUTTON_START.resetButtonState();
-        BUTTON_SELECT.resetButtonState();
+    private static void reset(GamepadEmulatedButton button) {
+        if (button != null) button.resetButtonState();
+    }
 
-        TRIGGER_LEFT.resetButtonState();
-        TRIGGER_RIGHT.resetButtonState();
+    private static boolean hasKeycodes(GamepadEmulatedButton button) {
+        return button != null && button.keycodes != null;
+    }
 
-        SHOULDER_LEFT.resetButtonState();
-        SHOULDER_RIGHT.resetButtonState();
-
-        THUMBSTICK_LEFT.resetButtonState();
-        THUMBSTICK_RIGHT.resetButtonState();
-
-        DPAD_UP.resetButtonState();
-        DPAD_RIGHT.resetButtonState();
-        DPAD_DOWN.resetButtonState();
-        DPAD_LEFT.resetButtonState();
-
+    /** Returns false for partially deserialized maps that cannot safely process input. */
+    public boolean isUsable() {
+        return hasKeycodes(BUTTON_A) && hasKeycodes(BUTTON_B)
+                && hasKeycodes(BUTTON_X) && hasKeycodes(BUTTON_Y)
+                && hasKeycodes(BUTTON_START) && hasKeycodes(BUTTON_SELECT)
+                && hasKeycodes(TRIGGER_LEFT) && hasKeycodes(TRIGGER_RIGHT)
+                && hasKeycodes(SHOULDER_LEFT) && hasKeycodes(SHOULDER_RIGHT)
+                && hasKeycodes(THUMBSTICK_LEFT) && hasKeycodes(THUMBSTICK_RIGHT)
+                && hasKeycodes(DPAD_UP) && hasKeycodes(DPAD_DOWN)
+                && hasKeycodes(DPAD_LEFT) && hasKeycodes(DPAD_RIGHT)
+                && hasKeycodes(DIRECTION_FORWARD) && hasKeycodes(DIRECTION_BACKWARD)
+                && hasKeycodes(DIRECTION_LEFT) && hasKeycodes(DIRECTION_RIGHT);
     }
 
     private static GamepadMap createAndInitializeButtons() {
