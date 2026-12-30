@@ -140,12 +140,17 @@ public class JavaRunner {
         // footprint
         long javaArgsL = nativeTransferArguments(runtimeArgs.toArray(new String[0]));
         runtimeArgs.clear();
+        if(javaArgsL == 0) {
+            git.artdeell.voidlauncher.util.VoidCollections.clearQuietly(applicationArgs);
+            throw new VMLoadException("Failed to transfer JVM arguments", -1, -4);
+        }
 
         long appArgsL = nativeTransferArguments(applicationArgs.toArray(new String[0]));
         git.artdeell.voidlauncher.util.VoidCollections.clearQuietly(applicationArgs);
-
-        if(javaArgsL == 0 || appArgsL == 0)
-            throw new VMLoadException("Failed to transfer arguments", -1, -4);
+        if(appArgsL == 0) {
+            nativeFreeArguments(javaArgsL);
+            throw new VMLoadException("Failed to transfer application arguments", -1, -4);
+        }
 
         Logger.appendToLog("About to load JVM runtime " + runtime.name + " (Java " + runtime.javaVersion + ")");
 
@@ -155,6 +160,9 @@ public class JavaRunner {
     }
 
     public static native long nativeTransferArguments(String[] args);
+
+    /** Releases a native argument buffer when ownership cannot be transferred to the JVM. */
+    public static native void nativeFreeArguments(long args);
 
     public static native boolean nativeLoadJVM(String vmPath, long javaArgsL, String mainClass, long appArgsL, boolean hasJavaAgents) throws VMLoadException;
     public static native void nativeSetupExit(Context context);
