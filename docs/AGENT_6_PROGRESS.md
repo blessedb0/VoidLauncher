@@ -1,6 +1,6 @@
 # VOID Laucher — Agent 6 Runtime Independence & JVM Engineering
 
-Updated: 2026-12-30 20:5x -03:00
+Updated: 2026-12-30 20:48 -03:00
 Repository: `blessedb0/VoidLauncher`
 Required branch: `void-launcher`
 Mission state: IN PROGRESS
@@ -48,6 +48,8 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 
 - `e501a8f857324d1904f72ffe0b8835956569da1a` — `fix(runtime): redact sensitive environment values from logs`.
 - `1d9c5f22765a994b6f0705da5b8b675989788314` — `test(runtime): cover sensitive environment log redaction`.
+- `799c8b69e36f3ff60ffb74cbcb72d6622afe7af2` — `fix(runtime): normalize sensitive environment key matching`.
+- `60806b2d0e272c781bf4cacdbee66816f4d116a1` — `test(runtime): cover camel-case API key redaction`.
 
 ### Files modified
 
