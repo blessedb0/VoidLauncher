@@ -543,3 +543,10 @@ Next:
 - Converted legacy `GamepadMapStore` to a source-compatible adapter delegating to the VOID repository.
 - Added JVM tests for lazy defaults, JSON schema round-trip and malformed-file fallback. CI and physical controller validation are pending.
 - The data model and Android input protocol remain inherited; only persistence and validation ownership moved to VOID.
+
+## Agent 03 — VOID-owned pointer tracking (2026-12-30)
+
+- Added pure-Java `VoidPointerMotionState` and Android adapter `VoidPointerTracker`, including pointer-ID tracking, safe rebasing on pointer-count changes and cancellation reset.
+- `VoidTouchEventProcessor` now uses the VOID tracker; both in-game and GUI touch processors inherit it.
+- Added JVM tests for delta accumulation, pointer-count changes, pointer replacement and cancellation. Gesture recognizers and native mouse dispatch remain inherited.
+- CI and physical touch-device regression are pending.
