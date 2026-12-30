@@ -70,10 +70,24 @@ public final class VoidInstanceRepository {
         return new DisplaySnapshot(Collections.unmodifiableList(loaded), selection[0]);
     }
 
+    /** VOID-owned model API; the legacy method below remains for compatibility. */
+    public synchronized List<VoidInstance> loadAllInstanceModels() throws IOException {
+        List<Instance> legacyInstances = loadInstances(Instance.class, null);
+        ArrayList<VoidInstance> result = new ArrayList<>(legacyInstances.size());
+        result.addAll(legacyInstances);
+        return Collections.unmodifiableList(result);
+    }
+
+    @Deprecated
     public synchronized List<Instance> loadAllInstances() throws IOException {
         return loadInstances(Instance.class, null);
     }
 
+    public synchronized VoidInstance loadSelectedInstanceModel() {
+        return loadSelectedInstance();
+    }
+
+    @Deprecated
     public synchronized Instance loadSelectedInstance() {
         File selectedRoot = selectedInstanceLocation();
         if (selectedRoot == null) return null;
@@ -99,24 +113,35 @@ public final class VoidInstanceRepository {
         }
     }
 
-    public synchronized Instance createDefaultInstance() throws IOException {
-        return createInstance(instance -> {
+    public synchronized VoidInstance createDefaultInstanceModel() throws IOException {
+        return createInstanceModel(instance -> {
             instance.sharedData = true;
-            instance.versionId = Instance.VERSION_LATEST_RELEASE;
+            instance.versionId = VoidInstance.VERSION_LATEST_RELEASE;
         }, null);
     }
 
-    public synchronized Instance createInstance(VoidInstanceSetter setter, String namePrefix) throws IOException {
+    public synchronized VoidInstance createInstanceModel(VoidInstanceSetter setter, String namePrefix)
+            throws IOException {
         if (setter == null) throw new IllegalArgumentException("setter == null");
         ensureDirectory(instancesDirectory);
         File root = findNewInstanceRoot(namePrefix);
         ensureDirectory(root);
-        Instance instance = new Instance();
-        instance.attachStorageRoot(root);
-        instance.attachRepository(this);
-        setter.setInstanceProperties(instance);
-        instance.write();
-        return instance;
+        Instance compatibilityInstance = new Instance();
+        compatibilityInstance.attachStorageRoot(root);
+        compatibilityInstance.attachRepository(this);
+        setter.setInstanceProperties(compatibilityInstance);
+        compatibilityInstance.write();
+        return compatibilityInstance;
+    }
+
+    @Deprecated
+    public synchronized Instance createDefaultInstance() throws IOException {
+        return (Instance) createDefaultInstanceModel();
+    }
+
+    @Deprecated
+    public synchronized Instance createInstance(VoidInstanceSetter setter, String namePrefix) throws IOException {
+        return (Instance) createInstanceModel(setter, namePrefix);
     }
 
     public synchronized void renameInstanceDirectory(VoidInstance instance, String newName) {
