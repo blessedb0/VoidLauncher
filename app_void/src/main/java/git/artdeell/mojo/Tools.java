@@ -685,14 +685,9 @@ public final class Tools {
     }
 
     public static String getSelectedRuntime(Instance instance) {
-        String runtime = LauncherPreferences.PREF_DEFAULT_RUNTIME;
-        String profileRuntime = instance.selectedRuntime;
-        if(profileRuntime != null) {
-            if(VoidRuntimeManager.forceReread(new File(MULTIRT_HOME), profileRuntime).versionString != null) {
-                runtime = profileRuntime;
-            }
-        }
-        return runtime;
+        String profileRuntime = instance == null ? null : instance.selectedRuntime;
+        return VoidRuntimeManager.resolveSelectedRuntime(
+                new File(MULTIRT_HOME), profileRuntime, LauncherPreferences.PREF_DEFAULT_RUNTIME);
     }
 
     public static void createLibraryInfo(DependentLibrary library) {
