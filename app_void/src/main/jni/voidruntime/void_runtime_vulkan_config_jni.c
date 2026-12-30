@@ -44,7 +44,8 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_configureCustomVulkanDriver(
     }
 
     /* NULL Java arguments intentionally clear stale driver configuration. */
-    void_runtime_set_vulkan_driver_config(library, search_path);
+    if (!void_runtime_set_vulkan_driver_config(library, search_path))
+        log_vulkan_preload_error("could not atomically update Vulkan driver configuration; previous configuration retained");
 
     if (library != NULL)
         (*env)->ReleaseStringUTFChars(env, library_name, library);
@@ -60,7 +61,8 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_setQglConfigPath(
     const char *path = config_path ? (*env)->GetStringUTFChars(env, config_path, NULL) : NULL;
     if (config_path != NULL && path == NULL)
         return;
-    void_runtime_set_qgl_config_path(path);
+    if (!void_runtime_set_qgl_config_path(path))
+        log_vulkan_preload_error("could not update QGL configuration path; previous path retained");
     if (path != NULL)
         (*env)->ReleaseStringUTFChars(env, config_path, path);
 }
