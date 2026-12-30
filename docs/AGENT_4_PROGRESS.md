@@ -1547,3 +1547,18 @@ At the start of `VoidGameRunner.launchGame()`, the selected `Account` is passed 
 Do not silently mutate the selected account during launch preflight. Treat the ping as a diagnostic, not proof that the authentication provider is unavailable. If authentication is required and the endpoint cannot be reached, stop launch with a retry/cancel choice; if offline fallback is supported, require explicit user confirmation and clearly label the resulting offline identity before launching. Add tests for transient ping failure, HTTP timeout, provider outage, explicit offline choice and preservation of the selected account object/preferences.
 
 Sources: `game/launch/VoidGameRunner.java` (`launchGame()`, `performAuthPing()`) and `auth/accounts/Account.java` (`toLocal()`). Agent 4 did not modify the protected launch/auth path or run account-identity fallback tests.
+
+
+## Checkpoint 81 — unvalidated account profile ID is embedded in a filesystem path
+
+### Finding: a provider-supplied `profileId` can escape the skin-cache directory
+
+`VoidAccountRepository.skinFaceFile()` builds the skin-cache destination as `new File(cacheDirectory, "skin-face-" + account.profileId + "-" + account.authType.name() + ".webp")`. `Account.profileId` is populated from authentication-provider profile data and deserialized from account JSON. The repository normalizes only null values; it does not validate the identifier's character set or enforce canonical containment for the resulting skin file. `Account.updateSkinFace()` then opens that path with `new FileOutputStream(skinFile)`.
+
+A malformed or malicious profile ID containing enough `../` segments can therefore make the skin-cache path resolve outside `cacheDirectory`, allowing the skin refresh to overwrite another file within the app's filesystem permissions. The `isOwnedAccountFile()` check protects the account JSON file itself but does not protect this derived cache path.
+
+### Required correction for Agent 2
+
+Do not use raw provider identifiers as path components. Validate profile IDs against the exact provider UUID/ID grammar, and derive cache filenames from a safe digest or encoded identifier. Resolve the final skin file canonically and require it to remain a strict child of the canonical cache directory before reading or writing. Add tests for `../`, repeated traversal segments, absolute paths, backslashes, NUL/control characters, long IDs and valid UUIDs.
+
+Sources: `auth/accounts/VoidAccountRepository.java` (`skinFaceFile()`, `normalize()`), and `auth/accounts/Account.java` (`updateSkinFace()`, `getSkinFace()`). Agent 4 did not modify the protected account repository or run malicious-profile-ID tests.
