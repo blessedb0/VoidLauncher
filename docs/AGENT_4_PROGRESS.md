@@ -902,3 +902,18 @@ This may be a deliberate compatibility boundary while the UI and model schemas m
 Introduce VOID-owned catalog DTOs, HTTP/API client, pagination and detail models, download metadata validation, archive installation orchestration and error mapping. Keep the old `ModpackApi`/`ModrinthApi` adapter as a temporary bridge while UI call sites migrate. Validate existing store categories, search filters, pagination, detail pages, modpack install, local import and failure/retry behavior before removing the old provider classes.
 
 Source: `app_void/src/main/java/git/artdeell/voidlauncher/store/VoidStoreApi.java`. Agent 4 did not modify the store implementation or provider models; this is an independence audit finding, not a store runtime failure.
+
+
+## Checkpoint 37 — Minecraft downloads have no expected-size ceiling during transfer
+
+### Finding: a server can stream an arbitrarily large response before task size is checked
+
+`VoidDownloader.downloadTask()` knows each task's expected `task.size`, but calls `VoidHttpDownloader.downloadFileMonitored()` without passing that limit. `VoidHttpDownloader.downloadFileMonitoredInternal()` streams the response into a temporary file until EOF, checking only interruption and the server's own `Content-Length`. The task's expected size is compared with `output.length()` only after the full response has been written and atomically published. A malicious/misconfigured mirror can therefore send a response much larger than the expected Minecraft artifact (or an unbounded chunked response) and consume substantial app storage before the mismatch is detected.
+
+The generic `VoidHttpDownloader.downloadString()` is also unbounded. The active metadata path uses it to retrieve `.sha1` sidecar text, which should be tiny but is accepted into a `ByteArrayOutputStream` without a response-size cap.
+
+### Recommended correction for Agent 2
+
+Add a bounded download API that accepts an expected/max byte count. Reject an advertised `Content-Length` that exceeds the task limit before opening the body, and abort the streaming loop as soon as cumulative bytes exceed the limit even when the response is chunked or omits `Content-Length`. Keep the temporary file unpublished on any size violation. Give checksum sidecar responses a small fixed maximum (for example a few KiB) and validate the exact digest format before accepting it. Add tests for oversized Content-Length, oversized chunked responses, missing Content-Length and oversized checksum metadata.
+
+Sources: `VoidDownloader.downloadTask()` / `acquireMetadata()` and `VoidHttpDownloader.downloadFileMonitoredInternal()` / `downloadString()`. Agent 4 did not modify the Agent 2-owned download pipeline and did not execute network tests.
