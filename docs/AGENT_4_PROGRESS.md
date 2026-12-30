@@ -312,7 +312,7 @@ Argument order can be semantically significant for repeated JVM options and agen
 
 ### Confirmed whitespace loss
 
-The parser applies `arguments.trim().replace(" ", "")` before tokenization. This removes every ordinary space, including spaces inside a user-supplied property value or quoted argument, rather than only separating tokens. For example, a property value such as `-Ddisplay.name="My World"` is changed before parsing and cannot be preserved as entered. It also silently drops otherwise valid `-D`/`-X` arguments whose values contain more than one `=`: the multiple-equals branch only accepts tokens beginning with `--`. For example, `-Dservice.url=https://host/path?a=1` is discarded because the URL contains another equals sign.
+The parser applies `arguments.trim().replace(" ", "")` before tokenization. This removes every ordinary space, including spaces inside a user-supplied property value or quoted argument, rather than only separating tokens. For example, a property value such as `-Ddisplay.name="My World"` is changed before parsing and cannot be preserved as entered. It also silently drops otherwise valid `-D`/`-X` arguments whose values contain more than one `=`: the multiple-equals branch only accepts tokens beginning with `--`. For example, `-Dservice.url=https://host/path?a=1` is discarded because the URL contains another equals sign. More generally, tokens that do not begin with one of the hard-coded separator prefixes are discarded entirely, including valid JVM flags such as `-ea`, `-da`, `-agentlib:...` and `-agentpath:...`; the parser is not a general JVM argument tokenizer.
 
 ### Recommended correction for Agent 2
 
