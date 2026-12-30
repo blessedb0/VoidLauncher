@@ -731,3 +731,18 @@ The transport layer's atomic rename protects against interrupted/truncated trans
 Keep the downloaded file staged until both HTTP completeness and task-level size/hash checks pass. Expose a download-to-temporary-file API or a verifier callback that runs before `publishTemporaryFile()`. Only atomically replace the destination after all checks pass; remove the temporary artifact on every failure. Add tests that seed a known-good destination, serve a complete but wrong-hash response, exhaust retries, and prove the old destination remains unchanged and no temporary files remain.
 
 Sources: `VoidDownloader.downloadTask()` and `VoidHttpDownloader.downloadFileMonitoredInternal()` / `publishTemporaryFile()`. No dedicated `VoidDownloader` unit test currently exists under the network test package. Agent 4 did not modify the Agent 2-owned download pipeline and did not execute JVM tests.
+
+
+## Checkpoint 26 — emulator smoke test does not assert the expected launcher Activity
+
+### Finding: the current assertion accepts any resumed Activity in the emulator
+
+The Android workflow writes `dumpsys activity activities` to an artifact and then runs a generic `grep -E 'ResumedActivity|topResumedActivity'`. This proves only that some Activity is resumed. It does not assert that the VOID launcher home Activity is the resumed component. The separate `pidof "$PACKAGE:launcher"` assertion proves that the app process exists, but the process can remain alive while a permission/error/storage screen is shown instead of the intended launcher.
+
+This is especially relevant because `TestStorageActivity` has a branch that opens `MissingStorageActivity`, and the current bootstrap's attempt to start `git.artdeell.mojo.LauncherActivity` is not declared in the manifest (see Agent 5's handoff). The current smoke test could accept an unintended but non-crashing Activity if the launcher process remains alive.
+
+### Recommended correction for Agent 5
+
+Parse the resumed component from `dumpsys` and assert the exact expected launcher component (or an explicit small allowlist of legitimate launcher states). Separately fail if `MissingStorageActivity`, `VoidFatalErrorActivity`, or any error activity is resumed. Preserve the screenshot and filtered logcat artifacts. Keep the test robust to Android's component short-name formatting.
+
+Source: `.github/workflows/android.yml`, `Install and upgrade-check on Android 15` emulator script. Agent 4 did not modify Agent 5's protected CI workflow; the run for SHA `0543f6a49e35654aa3514aac698ff8ccc790020b` remains queued at the last status check, so no emulator result is available.
