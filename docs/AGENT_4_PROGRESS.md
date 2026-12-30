@@ -1922,3 +1922,12 @@ Commits: `35413b6a857f5f6bae5516c997cd003abb3c9c25` (redaction) and `7b8211d7646
 `VoidLauncherDiagnostics.printLauncherInfo()` now formats a null renderer as `unavailable` instead of dereferencing it and throwing before the game launch begins. Added a pure formatter and a JUnit regression test for the null-renderer case. This is a defensive diagnostics-only change; it does not change renderer selection or Minecraft graphics settings.
 
 Commits: `3910edce060cd292a0a14b3658f9d5ac5af526ea` (null-safe renderer formatting) and `3b8974025e251be0c235e227b0c94a0e8515a831` (test). The tests have not yet been executed by Agent 4; CI status must be checked before marking the change validated.
+
+
+## Checkpoint 110 — crash reports now use AtomicFile and checked UTF-8 writes
+
+### Change made by Agent 4
+
+`VoidCrashReporter.save()` no longer uses `PrintStream` or writes directly over `latestcrash.txt`. It now writes through Android `AtomicFile`, uses a buffered UTF-8 writer, flushes and syncs the file descriptor, commits with `finishWrite()`, and rolls back with `failWrite()` if the write does not complete. This prevents `PrintStream` from silently swallowing write failures and preserves the previous crash report if a new report is interrupted before commit.
+
+Commit: `a5ff7e18f38686558ab8f046f3a6dc4af0b3cf56`. Agent 4 has not run an Android build or storage-failure test for this change yet. The shared `latestcrash.txt` path can still be written by multiple Android processes concurrently; `AtomicFile` is not an interprocess lock, so simultaneous crash reports may still replace one another. That concurrency case remains open.
