@@ -257,3 +257,36 @@ Remaining boundary:
 - Android identity migration: BLOQUEADO por compatibilidade de dados/atualização e coordenação entre agentes.
 
 No source or workflow changes were made in this checkpoint.
+
+
+
+## Checkpoint 6 — runtime diagnostics side-effect review
+
+### Confirmed issue for Agent 2
+
+A focused review of `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnvironment.java` found that `redirectAndPrintJreLog()` starts its capture loop by executing:
+
+```java
+new ProcessBuilder().command("logcat", "-c")
+        .redirectErrorStream(true).start().waitFor();
+```
+
+This clears the Android device's shared logcat buffers before the VOID-specific filtered capture begins. Android logcat is a system-wide diagnostic facility, not a private per-process stream; clearing it can erase unrelated application/system evidence and race with other diagnostics or crash reporting. The subsequent capture already filters the relevant tags, so clearing the global buffers is not required to obtain a VOID-specific stream.
+
+**Severity:** medium reliability/diagnostics side effect; not a proven Minecraft launch failure.
+
+**Recommended correction for Agent 2:** remove the global `logcat -c` invocation. If a clean capture boundary is required, use a process-local timestamp/marker or filter records after the capture starts; do not mutate the shared device log buffers. Add a focused test or injectable process-launch seam to assert the capture path never issues a global clear command. Confirm that no other runtime path depends on clearing logcat before changing it.
+
+### Evidence and ownership
+
+- Source: `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnvironment.java`.
+- The clear command executes inside each restart attempt, before starting the filtered `logcat -v brief -s ...` process.
+- The runtime/environment implementation is part of Agent 2's protected Android/runtime ownership. Agent 4 did not modify it.
+- This is a source-review finding only; no Android device reproduction or test execution was performed.
+
+### Validation and mission state
+
+- No source, build, workflow, signing, native or version file was changed.
+- No CI run was triggered by this documentation-only checkpoint.
+- Android build, logcat behavior on device, JVM CI and Minecraft launch remain unvalidated by Agent 4.
+- Mission remains IN PROGRESS; this finding is handed to Agent 2 for implementation and validation.
