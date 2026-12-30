@@ -7,9 +7,9 @@ License: LGPL-3.0 (retain the full license and corresponding source availability
 
 ## Supply-chain status
 
-The Android workflow currently downloads the latest successful `output-aar` artifact from the LTW repository's `android.yml` workflow. The artifact is not tied to an immutable source commit in the VOID workflow. VOID then performs a same-length native string replacement from `MojoLauncher` to `Void Laucher`.
+The VOID Android workflow now checks out the exact source revision `ec0e899247bf79e93159c9e63e01cad2a54449d4`, applies the tracked patch `app_void/src/main/jni/patches/ltw-void-branding.patch` to the `GL_VENDOR` string, and runs `:ltw:assembleRelease` to produce `app_void/libs/ltw-release.aar`. It no longer downloads the latest successful `output-aar` artifact from the LTW repository's workflow. The build pins the source revision and NDK 28.2.13676358; the resulting AAR is checked for the four configured Android ABIs and expected vendor branding.
 
-This is a mutable binary input, not a reproducible VOID build. The source repository is public and has a Gradle/CMake Android build recipe (`:ltw:assembleRelease`). A future migration can build from an immutable source commit inside VOID CI, preserve LGPL notices, and apply a reviewed VOID patch set. The source repository itself is still hosted under MojoLauncher, so a source build removes the mutable binary-artifact dependency but does not by itself establish independent source ownership.
+This removes the mutable Mojo-hosted binary-artifact input and makes the source modification reviewable. It does **not** make LTW VOID-authored or eliminate the upstream-hosting relationship: the source remains third-party LGPL-3.0 code hosted under MojoLauncher. The full license text is included at `app_void/src/main/assets/licenses/LICENSE-LTW-LGPL-3.0`; the pinned upstream source and the tracked patch must remain available as corresponding source. The source-build workflow has been committed but still requires a successful integrated Actions run and APK/device validation before the migration can be marked validated.
 
 ## Hot-path findings
 
@@ -36,7 +36,7 @@ These paths should be profiled with Minecraft workloads that exercise texture st
 ## Safe optimization direction
 
 1. Keep the AArch64 swap trampoline unchanged until frame-time profiling identifies swap dispatch as a measurable bottleneck.
-2. Build LTW from an immutable source revision in VOID CI rather than downloading the latest successful external AAR.
+2. Keep the LTW source checkout immutable, the source patch reviewable, and the LGPL corresponding source and license available with distributed builds.
 3. Add reproducible tests for the source patch set and inspect ELF exports/SONAME/ABI for all supported architectures.
 4. Benchmark on the same device, renderer, world, camera path and thermal state; capture frame-time percentiles and 1% lows, not only average FPS.
 5. Do not change `LTW_NEVER_FLUSH_BUFFERS`, `LTW_COHERENT_DYNAMIC_STORAGE`, shader conversion, or buffer synchronization defaults without correctness and stability tests.
