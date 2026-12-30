@@ -35,3 +35,12 @@
 - `VoidGamepadMapperFragment` releases the Gamepad on view destruction, cancels delayed exit callbacks, and recreates the mapper when input switches to a different Android InputDevice ID. Null device references are rejected safely.
 - Added JVM tests for complete default maps and rejection of incomplete maps.
 - CI and physical-controller validation remain pending.
+
+## 2026-12-30 — VOID-owned gamepad persistence
+
+- Added `VoidGamepadMapRepository` under the VOID controls namespace. It now owns gamepad-map load, validation, default recovery, synchronized access and transactional file publication.
+- Preserved the existing `gamepad_map.json` schema and its `mInGameMap` / `mInMenuMap` field names.
+- Replaced the inherited `GamepadMapStore` implementation with a source-compatible adapter that delegates to the VOID repository; existing consumers do not need a call-site migration.
+- Added JVM tests for lazy default initialization, persisted schema compatibility, reload round-trip and malformed-file fallback.
+- The underlying `GamepadMap` model remains legacy and third-party-derived; this migration moves persistence/validation ownership, not the complete gamepad model or input protocol.
+- CI and physical-controller validation remain pending.
