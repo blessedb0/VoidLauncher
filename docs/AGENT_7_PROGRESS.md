@@ -34,3 +34,12 @@
 - Run `:app_void:testFullDebugUnitTest` and an integrated Android build through the existing workflow.
 - Coordinate with Agent 2 before changing process topology. The fatal-error Activity currently shares `:launcher`; moving it requires process-aware `VoidApplication` initialization to prevent launcher-only startup work in the crash process.
 - Continue the Android component/Intent inventory, then plan namespace/application-ID migration as a coordinated, data-preserving operation.
+
+
+## 2026-12-30 — VOID base Activity locale and storage lifecycle
+
+- Migrated `VoidBaseActivity` locale application from the legacy `LocaleUtils` entry point to the existing `VoidLocaleManager` implementation for both base-context attachment and Activity creation.
+- Removed the base Activity's direct dependency on `Tools.checkStorageInteractive()`. Storage availability is now evaluated through `VoidStoragePaths.getGameStorageRoot()`; the existing `MissingStorageActivity` remains the compatibility UI target and is still registered by the manifest.
+- Preserved existing window/insets and display-metrics behavior through `Tools`; these APIs are still active and were deliberately not rewritten in this change.
+- No data format, storage path, permission behavior, navigation destination or visual behavior was intentionally changed.
+- Static review confirms the compatibility Activity exists at `git.artdeell.mojo.MissingStorageActivity`. No build or runtime test has yet validated the migration.
