@@ -107,3 +107,15 @@ Validation:
 - LTW's upstream README warns that the library is intended for MojoLauncher usage and may not behave well elsewhere; the fallback and renderer integration must remain until Agent 1 validates the relevant device paths.
 
 Next gate: inspect run `52817765648` through completion. If it fails, fix only the LTW build integration after confirming the current branch head and preserving concurrent changes. If it passes, verify the packaged AAR and APK contents, then retain device-level LTW validation as an explicit blocker.
+
+
+## Recheck of account and instance persistence — 2026-12-30
+
+The 2026-12-26 handoff's next-step note is stale: the current tree already contains both repositories and unit tests.
+
+- `VoidAccountRepository` owns account file enumeration, JSON persistence, selected-account preference, normalization of legacy records, account creation/deletion and skin-cache paths. `VoidApplication` lazily provides the repository; `Account.save/reload` route through the repository.
+- `VoidInstanceRepository` owns instance enumeration, metadata persistence, selection, creation, rename and shared-data directory behavior. `VoidApplication` lazily provides it; `Instance.write/maybeWrite` route through the repository.
+- Deprecated static compatibility facades remain: `git.artdeell.voidlauncher.auth.accounts.Accounts` and `git.artdeell.mojo.instances.Instances`. The instance model classes `Instance` and `DisplayInstance` also remain in the legacy `git.artdeell.mojo.instances` package and are still used by the VOID repository's public API.
+- Unit tests exist for account legacy JSON normalization and selected-account behavior, and for instance metadata layout, selection, writes, rename and shared directory behavior.
+
+This audit does not yet prove that every production caller has moved off the static facades. The repository tree can be inspected, but the GitHub code-search index is unavailable for this repository and the local container cannot resolve GitHub to perform a clone/grep. No broad source migration was attempted based on an incomplete caller map. Next step is to obtain a complete call-site inventory using an available repository checkout or equivalent indexed search, then migrate consumers in cohesive batches without changing the legacy JSON schema, storage directories or preference keys.
