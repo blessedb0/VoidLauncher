@@ -51,7 +51,6 @@ import git.artdeell.voidlauncher.ui.base.VoidBaseActivity;
 import git.artdeell.mojo.CallbackBridge;
 import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
-import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.voidlauncher.input.VoidKeycodeMapper;
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.mojo.Tools;
