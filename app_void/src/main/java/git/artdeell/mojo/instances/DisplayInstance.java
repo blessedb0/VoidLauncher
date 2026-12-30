@@ -1,36 +1,11 @@
 package git.artdeell.mojo.instances;
 
-import java.io.File;
+import git.artdeell.voidlauncher.instances.model.VoidDisplayInstance;
 
-public class DisplayInstance {
-    protected transient File mInstanceRoot;
-    public String name;
-    public String versionId;
-    public String icon;
-
-    public void attachStorageRoot(File instanceRoot) {
-        if (instanceRoot == null) throw new IllegalArgumentException("instanceRoot == null");
-        this.mInstanceRoot = instanceRoot;
-    }
-
-    public File getStorageRoot() {
-        return mInstanceRoot;
-    }
-
-    public void sanitize() {
-        sanitizeIcon();
-    }
-
+/** @deprecated Use the VOID-owned instance display model. */
+@Deprecated
+public class DisplayInstance extends VoidDisplayInstance {
     public DisplayInstance() {
-    }
-
-    protected File getInstanceIconLocation() {
-        return new File(mInstanceRoot, "icon.webp");
-    }
-
-    private void sanitizeIcon() {
-        if(!InstanceIconProvider.hasStaticIcon(icon)) {
-            icon = InstanceIconProvider.FALLBACK_ICON_NAME;
-        }
+        super();
     }
 }
