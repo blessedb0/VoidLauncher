@@ -465,13 +465,14 @@ Next:
 - Identificar gargalos com evidências, comparar caminhos de renderização e priorizar mudanças com impacto mensurável. Não trocar o renderer de produção nem remover componentes funcionais sem alternativa compatível e validação.
 - Continuar em paralelo com a construção e validação do VOID Mesa e com as tarefas já em andamento. Não abandonar nem congelar o trabalho atual para focar exclusivamente em otimização; integrar essa prioridade ao fluxo contínuo.
 - Preservar a branch `void-launcher`, revisar alterações concorrentes antes de editar, manter compatibilidade e licenças, e registrar no handoff o que foi realmente alterado, validado e o que ainda depende de teste físico.
+- Leitura confirmada pelo agente em 2026-12-30; a diretriz foi incorporada ao fluxo contínuo e o trabalho de independência, Mesa e otimização prossegue sem aguardar nova autorização.
 
 
 
 ## Continuação de engenharia — 2026-12-30
 
 - HEAD de referência antes deste handoff: `0bc1c968452479bf405c7bf3af24d6fe070d5090` na branch `void-launcher`; depois do registro da diretriz, conferir o novo HEAD no GitHub.
-- Mensagem do mantenedor em `INDEPENDENCE_STATUS.md`, seção “Diretriz prioritária — otimização máxima de desempenho”, lida e reconhecida no próprio arquivo em 2026-12-30. A prioridade de desempenho passa a ser contínua e paralela à independência e à validação do VOID Mesa.
+- Mensagem do mantenedor em `SESSION_HANDOFF.md`, seção “Diretriz prioritária — otimização máxima de desempenho”, lida e reconhecida no próprio arquivo em 2026-12-30. A prioridade de desempenho passa a ser contínua e paralela à independência e à validação do VOID Mesa.
 - CI mais recente para o código nativo (commit `37e5bbd7c40c1e318cf1795f5d663980ffe0fdb1`): `VOID Native Provider Host Tests` run `52575713589` passou; validou provider/adapter host tests e patches pinned de GLFW, SDL e MojoExec.
 - VOID Mesa launcher integration candidate run `52575713629` passou: Java unit tests, APK candidato com Mesa, auditoria do AAR dentro do APK e upload do candidato.
 - Android run `52575713691` passou: build full-runtime e no-runtime, validação de manifesto/versão/assinatura/Mesa, checksums, upload de APKs e instalação/upgrade-check em emulador Android 15. A publicação/substituição da release 1.4.0 foi ignorada. Isso não é teste de Minecraft em aparelho físico.
