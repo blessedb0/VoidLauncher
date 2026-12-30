@@ -29,6 +29,7 @@ Este diretório reúne a documentação de arquitetura, dependências, independ�
 ## Desempenho
 
 - [Auditoria de otimização de desempenho](PERFORMANCE_OPTIMIZATION_AUDIT.md) — gargalos identificados e áreas de otimização.
+- [Auditoria de desempenho e origem do LTW](LTW_PERFORMANCE_AUDIT.md) — inspeção do hot path de EGL, caminhos de upload/readback e migração do AAR.
 
 ## Desenvolvimento e continuidade
 
