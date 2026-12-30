@@ -1143,3 +1143,18 @@ This is more than a namespace import: the dependency metadata schema, Maven coor
 Define VOID-owned version/asset/library DTOs with exact Mojang JSON compatibility, a tested rule evaluator implementing the official last-matching-rule semantics, a safe Maven coordinate parser/path builder, and VOID-owned native extraction descriptors. Migrate the downloader in one coherent batch, retain JSON compatibility tests against real Mojang/Forge/NeoForge metadata fixtures, and remove Mojo model imports only after launch/download tests pass. Avoid a mechanical class rename; preserve schema, inheritance and substitution behavior.
 
 Sources: `minecraft/download/VoidMinecraftDownloader.java`, `version/VoidMinecraftMetadata.java`, `mojo/value/MoJsonRule.java` (compatibility facade to the VOID rule evaluator), and `VoidMavenCoordinate.java` (no active call site confirmed). Agent 4 did not modify the Agent 2-owned Minecraft resolver and did not run full metadata compatibility tests.
+
+
+## Checkpoint 52 — OS-version Minecraft rules are unconditionally rejected
+
+### Finding: any rule containing `os.version` can never match
+
+`VoidMinecraftRule.OSDescriptor.matches()` ends with `&& version == null` and explicitly defers version matching. The Minecraft version-rule schema uses `os.version` as a regular-expression constraint; the current evaluator therefore returns false for every rule that supplies this field, regardless of whether the current OS version matches. This is active through the `MoJsonRule` compatibility facade used by `VoidMinecraftDownloader`.
+
+On Android the most common library rules are Linux/architecture-based, so this may not affect the ordinary Mojang dependency set. However, it is a correctness gap for metadata that contains a Linux version constraint, and it prevents the VOID evaluator from implementing the complete Minecraft rule contract. It also compounds the precedence issue in Checkpoint 21 because version-constrained rules still contribute a higher precedence level while always failing their match.
+
+### Recommended correction for Agent 2
+
+Define the exact OS-version value exposed to Minecraft metadata evaluation on Android (for example, the runtime's `os.version` property) and implement regex matching with bounded pattern length and safe failure handling. If a version rule cannot be evaluated on the current platform, do not silently treat it as a normal non-match while allowing it to suppress other matching rules. Add tests for matching/non-matching regexes, invalid patterns, null versions and Android Linux metadata fixtures.
+
+Source: `minecraft/VoidMinecraftRule.java` (`OSDescriptor.matches()`); active adapter path is `mojo/value/MoJsonRule.java` → `VoidMinecraftRule.ruleSetCheck()` → `VoidMinecraftDownloader.prepareLibraryDownloads()`. Agent 4 did not modify the Agent 2-owned rule evaluator and did not run dependency-resolution tests.
