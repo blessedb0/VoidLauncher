@@ -550,3 +550,9 @@ Next:
 - `VoidTouchEventProcessor` now uses the VOID tracker; both in-game and GUI touch processors inherit it.
 - Added JVM tests for delta accumulation, pointer-count changes, pointer replacement and cancellation. Gesture recognizers and native mouse dispatch remain inherited.
 - CI and physical touch-device regression are pending.
+
+## Agent 03 — GUI touch cancellation and multi-pointer handling (2026-12-30)
+
+- Tap detector now exposes reset; GUI touch cancellation clears partial tap sequences.
+- GUI movement uses the tracked pointer index and explicit move-start state. Multi-finger scrolling releases any active emulated left mouse button before sending scroll events.
+- CI and device touch regression remain pending.
