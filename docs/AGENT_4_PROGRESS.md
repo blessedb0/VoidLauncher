@@ -952,3 +952,18 @@ These values are credentials, not diagnostic metadata. They can be copied into L
 Remove all token/code/request-body logging. Log only stage names, HTTP status, safe provider error codes and non-sensitive correlation identifiers. Add a regression test or injectable logger test using sentinel authorization codes and tokens, asserting that none appear in any emitted log message. Audit all authentication implementations and shared HTTP helpers for `Authorization` headers, refresh tokens, access tokens, PKCE verifiers and full response bodies.
 
 Source: `app_void/src/main/java/git/artdeell/voidlauncher/auth/impl/MicrosoftBackgroundLogin.java`, `acquireAccessToken()`, `acquireXBLToken()`, `acquireXsts()`, and `acquireToken()`. Agent 4 did not modify the Agent 2-owned authentication implementation and did not execute a Logcat capture test.
+
+
+## Checkpoint 40 — authentication HTTP requests have no timeouts or bounded response bodies
+
+### Finding: OAuth/Xbox/Minecraft requests can hang indefinitely and response reads are unbounded
+
+The authentication network stack creates `HttpURLConnection` instances in `CommonLoginUtils.exchangeAuthCode()`, `ElyByBackgroundLogin.acquireAccountData()`, and multiple `MicrosoftBackgroundLogin` methods without setting connect or read timeouts. A stalled DNS/connect/server response can therefore occupy one of the four shared `VoidApplication.sExecutorService` workers indefinitely; enough stalled auth/skin operations can starve unrelated launcher tasks.
+
+The shared `VoidAuthUtils.read(InputStream)` reads the entire response into a `StringBuilder` without a byte/character limit. It is used for Xbox Live, XSTS, Minecraft token/profile and error responses. A compromised or malfunctioning endpoint can therefore cause unbounded memory growth. `CommonLoginUtils.exchangeAuthCode()` also logs the entire error response body on failure, which may expose details that should not be copied into Logcat.
+
+### Recommended correction for Agent 2
+
+Centralize authentication HTTP policy: explicit connect/read timeouts, bounded response-body readers, bounded error-body capture, consistent disconnect/stream closure, and HTTPS-only endpoint validation. Choose endpoint-specific limits (small for token/profile JSON), reject oversized responses before JSON parsing, and log only safe provider error identifiers/status codes. Add local-server tests for connect timeout, read timeout, oversized success body and oversized error body.
+
+Sources: `auth/VoidAuthUtils.java`, `auth/impl/CommonLoginUtils.java`, `auth/impl/ElyByBackgroundLogin.java`, and `auth/impl/MicrosoftBackgroundLogin.java`. Agent 4 did not modify the Agent 2-owned authentication network code and did not execute local HTTP fault-injection tests.
