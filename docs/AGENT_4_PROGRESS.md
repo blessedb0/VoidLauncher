@@ -518,3 +518,22 @@ In the same file, `replaceLibPathInEnvBlock()` formats into a fixed 1024-byte `e
 ### Ownership and validation
 
 These findings affect `mojort` / JRE bootstrap and should be fixed in coordination with Agent 2 before further runtime integration. No native host test, NDK build, Android launch or Minecraft session was run by Agent 4. Treat all four findings as OPEN; do not mark the runtime gate passed until corrected and validated on supported Android/Java combinations.
+
+
+## Checkpoint 14 — checked-exception compile blocker in runtime environment
+
+### Finding: `Os.setenv()` checked exception is not handled or declared
+
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnvironment.java`, inside `setGameEnvironment()`.
+
+The method declares only `throws IOException`, but calls `Os.setenv(entry.getKey(), entry.getValue(), true)` and catches only `NullPointerException`. Android's API contract declares `Os.setenv(String, String, boolean)` as throwing `android.system.ErrnoException`; Android documents `ErrnoException` as extending checked `Exception`, not `IOException`. Therefore this call must be caught or declared separately. As written, the source should fail Java compilation with an unhandled checked exception.
+
+Evidence:
+- Android API reference for `Os.setenv`: https://developer.android.com/reference/android/system/Os#setenv(java.lang.String,java.lang.String,boolean)
+- Android API reference confirms `ErrnoException extends Exception`: https://developer.android.com/reference/android/system/ErrnoException
+
+**Severity:** critical compile blocker, pending confirmation by the Android Java compiler/CI. A correct fix should catch `ErrnoException` per variable, log the key and errno without the value, and decide whether one invalid environment entry should abort the launch or allow remaining entries to proceed. Do not broaden the catch to silently swallow every failure.
+
+### Ownership and validation
+
+This is in Agent 2's protected runtime implementation. Agent 4 did not modify the source. The current Java/Android CI runs are still queued and provide no compile result. Treat this as OPEN until the owner fixes it and a source-triggered integrated Android build completes successfully.
