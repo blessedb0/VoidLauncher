@@ -52,6 +52,16 @@ public final class VoidFileIO {
         write(new File(path), content);
     }
 
+
+    public static void copy(File source, File destination) throws IOException {
+        if (source == null || destination == null) {
+            throw new IllegalArgumentException("source and destination are required");
+        }
+        try (FileInputStream input = new FileInputStream(source)) {
+            write(input, destination);
+        }
+    }
+
     /** Copies bytes to the destination but leaves ownership of the input stream with the caller. */
     public static void write(InputStream source, File destination) throws IOException {
         if (source == null) throw new IllegalArgumentException("source == null");
