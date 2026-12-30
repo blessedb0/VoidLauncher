@@ -1,5 +1,4 @@
 # VOID Independence Status
-- Leitura confirmada pelo agente em 2026-12-30. A diretriz foi incorporada ao fluxo contínuo; o trabalho de independência, Mesa e otimização prossegue sem aguardar nova autorização.
 
 Updated: 2026-12-28
 
