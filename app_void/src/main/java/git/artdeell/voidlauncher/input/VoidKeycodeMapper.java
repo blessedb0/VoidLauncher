@@ -2,7 +2,7 @@ package git.artdeell.voidlauncher.input;
 
 import android.view.KeyEvent;
 
-import git.artdeell.voidruntime.VoidRuntimeBridge;
+
 
 import java.util.Arrays;
 
@@ -143,7 +143,7 @@ public final class VoidKeycodeMapper {
     }
 
     public static void executeKeyIndex(int index) {
-        VoidRuntimeBridge.sendKeyPress(getValueByIndex(index));
+        VoidInputBridge.sendKeyPress(getValueByIndex(index));
     }
 
     public static int getValueByIndex(int index) {
