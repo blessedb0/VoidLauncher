@@ -1429,3 +1429,18 @@ Sources: `mojo/modding/modpacks/api/ModpackInstaller.java` (`downloadModpack()`)
 Write the sidecar to a unique temporary sibling and publish it only after the artifact has been downloaded, size/hash-validated and atomically moved into place. Treat the artifact and sidecar as one recoverable transaction: preserve/restore both previous files on failure, and clean orphaned temporary metadata during startup. Add tests for failed download, checksum mismatch, failed artifact rename, failed sidecar rename and replacement of an existing mod.
 
 Source: `mojo/modding/modpacks/api/ModrinthApi.java`, `installSingleProject()`. Agent 4 did not modify the protected store installer or run artifact/metadata transaction tests.
+
+
+## Checkpoint 73 — active game launch still loads Mojo native runtime libraries and requests `libGLMojo.so`
+
+### Finding: legacy native names are on the production game-launch path
+
+`VoidGameRunner.launchGame()` actively calls the `JREUtils` compatibility facade for environment setup and JVM argument parsing. Loading `JREUtils` triggers its static initializer, which executes `System.loadLibrary("mojort")` and `System.loadLibrary("mojoawt")`. These are therefore live native dependencies for the game launch path, not merely unused source-tree remnants. In the same active launch method, the JVM arguments include `-Dorg.lwjgl.opengl.libname=libGLMojo.so`, explicitly directing LWJGL to load the Mojo-named OpenGL library.
+
+Some Java-side behavior behind `JREUtils` already delegates into VOID-owned `VoidRuntimeEnvironment`, but the facade still forces the legacy native libraries to load. The GL loader property also remains a visible and functional Mojo identity/dependency at runtime.
+
+### Required migration for Agent 1 / Agent 2
+
+Split the Java compatibility facade from its native-loading responsibilities. Move the remaining required JNI exports into VOID-owned bridge classes and libraries, update `VoidGameRunner` to call the VOID bridge directly, and replace the `libGLMojo.so` contract with a VOID-owned library name/implementation only after GLFW/LWJGL loader wiring and packaged ELF dependencies are migrated together. Preserve JNI signatures or a temporary shim until all consumers are moved. Add APK ELF inspection and device tests proving no `libmojort.so`, `libmojoawt.so` or `libGLMojo.so` dependency remains on the normal game-launch path.
+
+Sources: `game/launch/VoidGameRunner.java` (`launchGame()`), `mojo/utils/JREUtils.java` (static library initializer and facade methods), root `app_void/src/main/jni/CMakeLists.txt`, and the GLFW target output configuration. Agent 4 did not modify the protected launch/JNI/GLFW implementation and did not build or inspect the final APK ELF set.
