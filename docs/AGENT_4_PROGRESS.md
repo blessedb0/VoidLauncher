@@ -1820,3 +1820,16 @@ This also means the asynchronous readiness race in Checkpoint 99 is not limited 
 Run runtime installation from exactly one designated process (normally `:launcher`) using an explicit process-name check, and expose its completion state to other processes through a durable marker/IPC mechanism. Also add an interprocess file lock around the runtime install transaction as defense in depth, since future runtime update entry points may run from other processes. Add multi-process tests that start two installers concurrently and assert one serialized transaction, no orphaned backups and a valid final runtime.
 
 Sources: `VoidApplication.onCreate()` (unconditional `VoidAssetManager.unpackRuntime()` call), `AndroidManifest.xml` (`:game` and installer process declarations), `assets/VoidAssetManager.java` (`unpackRuntime()` executor submission), and `runtime/VoidRuntimeManager.java` (`installRuntimeNamedBinpack()`, process-local `synchronized`). Agent 4 did not modify the protected application/runtime bootstrap or run multi-process install tests.
+
+
+## Checkpoint 101 — crash report persistence can silently fail and leaves the final file non-atomic
+
+### Finding: `PrintStream` suppresses write exceptions and the reporter never checks `checkError()`
+
+`VoidCrashReporter.save()` writes directly to `latestcrash.txt` using `PrintStream`. `PrintStream` records I/O failures internally rather than throwing them from `append()`/`print()`; the method never calls `checkError()`. Consequently, a full storage volume or write failure can leave a truncated crash report while the `try/catch` reports success. The file is also opened directly at its final path, so process death during report generation destroys the previous report and leaves a partial replacement. Multiple Android processes can also race on the same `latestcrash.txt` path.
+
+### Recommended correction for Agent 2
+
+Use a checked `OutputStreamWriter`/`BufferedWriter` or explicitly check `PrintStream.checkError()`. Write to a unique temporary sibling, flush and `FileDescriptor.sync()`, then atomically replace the final report. Use a process-safe lock or unique per-process crash files before selecting the latest report. Add tests for full storage, write failure, process interruption and simultaneous crash reports.
+
+Source: `errors/VoidCrashReporter.java`, `save()`. Agent 4 did not modify the protected crash-reporting implementation or run storage-failure tests.
