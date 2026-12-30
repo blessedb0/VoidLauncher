@@ -1,5 +1,8 @@
 package git.artdeell.mojo.instances;
 
-public interface InstanceSetter {
-    void setInstanceProperties(Instance instance);
+import git.artdeell.voidlauncher.instances.data.VoidInstanceSetter;
+
+/** @deprecated Use the VOID-owned instance creation callback contract. */
+@Deprecated
+public interface InstanceSetter extends VoidInstanceSetter {
 }
