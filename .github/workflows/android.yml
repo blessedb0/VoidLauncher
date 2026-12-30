@@ -274,6 +274,7 @@ jobs:
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_configureCustomVulkanDriver",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setQglConfigPath",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_preloadVulkan",
+              "Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareIsolatedGlesClient",
           )
           with ZipFile(apk) as zf, tempfile.TemporaryDirectory() as temp:
               for abi, expected_machine in abis.items():
