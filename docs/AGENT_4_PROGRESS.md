@@ -1931,3 +1931,16 @@ Commits: `3910edce060cd292a0a14b3658f9d5ac5af526ea` (null-safe renderer formatti
 `VoidCrashReporter.save()` no longer uses `PrintStream` or writes directly over `latestcrash.txt`. It now writes through Android `AtomicFile`, uses a buffered UTF-8 writer, flushes and syncs the file descriptor, commits with `finishWrite()`, and rolls back with `failWrite()` if the write does not complete. This prevents `PrintStream` from silently swallowing write failures and preserves the previous crash report if a new report is interrupted before commit.
 
 Commit: `a5ff7e18f38686558ab8f046f3a6dc4af0b3cf56`. Agent 4 has not run an Android build or storage-failure test for this change yet. The shared `latestcrash.txt` path can still be written by multiple Android processes concurrently; `AtomicFile` is not an interprocess lock, so simultaneous crash reports may still replace one another. That concurrency case remains open.
+
+
+## Checkpoint 111 — fatal-error Activity handoff serializes the entire Throwable through Binder
+
+### Finding: crash UI launch can itself fail for a large exception graph
+
+`VoidApplication.installFatalErrorHandler()` passes the full `Throwable` object to `VoidFatalErrorActivity.showError()`, which places it in an Intent extra with `putExtra("throwable", throwable)`. `Throwable` is Serializable and includes stack frames, causes and suppressed exceptions. A deeply nested or unusually large exception graph can exceed Android's Binder transaction budget when the Activity is started, causing `TransactionTooLargeException` during crash handling. This is particularly problematic because the crash reporter already writes the stack trace to a file and the Activity also receives the file path; serializing the full object is redundant.
+
+### Recommended correction for Agent 2
+
+Pass only a small, bounded error summary and the crash-report file path through the Intent. Have `VoidFatalErrorActivity` read the saved report with a strict byte/character cap, and fall back to a truncated summary if the file is unavailable. Avoid serializing the full Throwable graph or an unbounded stack-trace string through Binder. Add tests with deeply nested causes, many suppressed exceptions and oversized messages, verifying that the fatal Activity can always be launched.
+
+Sources: `VoidApplication.java` (`installFatalErrorHandler()`), `ui/VoidFatalErrorActivity.java` (`showError()`, `onCreate()`), and `errors/VoidCrashReporter.java` (`save()`). Agent 4 did not modify the protected fatal-error handoff or run large-Throwable Binder tests.
