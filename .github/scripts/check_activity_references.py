@@ -14,7 +14,7 @@ GRADLE = ROOT / "app_void/build.gradle"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 INTENT_CLASS = re.compile(
-    r"new\s+Intent\s*\([^;]*?,\s*"
+    r"new\s+(?:[A-Za-z_$][\w$]*\.)*Intent\s*\([^;]*?,\s*"
     r"((?:[A-Za-z_$][\w$]*\.)*[A-Za-z_$][\w$]*)\s*\.class\s*\)",
     re.DOTALL,
 )
