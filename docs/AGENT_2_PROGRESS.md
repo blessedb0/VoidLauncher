@@ -368,3 +368,16 @@ Validation remains pending on GitHub Actions; no Android build is claimed.
 Commits: `3287368e3a8257c8bb839258415a212928439cf8` (asset helper), `3c98963cb361d9aed7fd6327c08f0792c6ce8cf7`, `077c86ff3c6c4e60db6d85d4445d62dab4291e1c` (Tools asset adapter/cleanup), `1113b63b9c9ec7d6f5219456f1c7a0491e45ff79`, `5d3f250fdf7bdaef15aa7679a4e92215805fe360`, `fd4e543941e2b4ab69121af0820491a422329b82`, `f49816e1f5936e02a86849d34dd51c0cc92bfb86` (VOID exception formatting), `a77cfe1c56f99ee4f03cda19d090f95ce98b8e2c`, `8bbff7ab77e984756446bd2dd4eb1d71d6d6f2cf` (runtime paths and collections), `129839b7e0d24635922e2ac56423f9cdc9f28674`, `dfa7b0322eef4c5961188278dc47124118ee92f3` (JavaRunner path migration), `414490e87b9f1d88595c7646c90ef786620fe4d1`, `757a7934fb1e2bcd0845099c4a459105fa82435e` (preferences runtime paths), `17392c7026ee2c06a6d0077a88a42971fe55f6d4`, `df6f678c55af7d6d0e26ee70202f15d02c9cadb1` (collection adapter/test), `6cd3549aa17b9c1a5fd707e0e601ee7fe66d9d98`, `26e1a912e0b4ae9fd0ea3a7d5b3c99ce6bf5ffd5`, `e19d9eaa88031a1dc4981dac91ff91bd55654564` (game layout and legacy bootstrap adapter), `a84b068a192d964383ecf17de94fa0e22252aa1e`, `8b429aa923793e3b588595d70d65dcca1d38fd8d` (VOID preference consumers).
 
 CI remains queued/pending. The JNI startup methods, native environment bridge and old Logger/JREUtils dependencies remain integration boundaries.
+
+
+## VOID storage bootstrap consumers migrated — 2026-12-30
+
+- `JavaRunner` now has zero references to `Tools` path globals: game, account, runtime, cache, resolver and native-library paths all come from `VoidRuntimePaths`; list cleanup uses `VoidCollections`.
+- `VoidLauncherPreferences` uses `VoidRuntimePaths` for runtime discovery and default control-layout resolution, and consumes `VoidLauncherPreferences` directly from the runtime/model layer. The legacy `Tools.initStorageConstants` call remains solely to populate static fields still consumed by un-migrated legacy screens/services.
+- `Tools.initEarlyConstants` and `initStorageConstants` now delegate all derived path calculations to `VoidRuntimePaths.GameLayout` and the other VOID path methods.
+- `VoidApplication` now checks storage through `VoidStoragePaths`, derives crash-report fallback storage through `VoidRuntimePaths`, kills the process directly, and no longer calls redundant `Tools.initEarlyConstants` after `VoidLauncherPreferences.loadPreferences` has already initialized storage. Its legacy architecture static-field assignment remains for un-migrated callers.
+- Added `VoidRuntimePathsTest` to verify all game subpaths are derived consistently from the same root.
+
+Commits: `74a4664b974dbefd854f0d5d99d567ccf2482d5e` (application storage lifecycle), `00a6f93994305ef9b872b04d03b36f34ab716efc`, `e285444e51752b787d5bd95c569fde0e58bee82c` (crash report storage), `eb674d8496eca7c8b98dd49d3ddf586b317aee6b`, `c415c23e3323db348c4173852086eaef6bf0c380` (preference control path), alongside the runtime path/bootstrap commits listed above.
+
+GitHub Actions is still queued/pending. The Android app build and runtime/device behavior remain unverified.
