@@ -1202,3 +1202,18 @@ Sources: `minecraft/download/VoidMinecraftDownloader.java` (`downloadGameJson()`
 Pass a per-download inheritance context containing the normalized version IDs already visited and a conservative maximum depth. Reject self-cycles, repeated ancestors and excessive chain length with a typed metadata error delivered through `listener.onDownloadFailed()`. Add tests for direct self-reference, two-node cycles, longer cycles, repeated non-cyclic ancestors and a valid inheritance chain.
 
 Source: `minecraft/download/VoidMinecraftDownloader.java`, `downloadAndProcessMetadata()` inheritance recursion. Agent 4 did not modify the Agent 2-owned metadata resolver and did not run custom-version inheritance tests.
+
+
+## Checkpoint 56 — runtime directory swap is not crash-recoverable across process death
+
+### Finding: a process kill between backup rename and staging activation can orphan the only installed runtime
+
+`VoidRuntimeManager.installTransaction()` protects the previous runtime from ordinary Java exceptions by moving the existing destination directory to a `.__void_backup_...` sibling, then renaming the staging directory into place. Its `finally` block restores the backup when the method exits unsuccessfully. However, Android process death, force-stop, native crash or power loss does not execute that `finally` block.
+
+If the process dies after `destination.renameTo(backup)` but before `staging.renameTo(destination)`, the normal runtime directory is absent and the previously working runtime remains only in the backup directory. `getRuntimes()` explicitly filters backup/staging prefixes and there is no startup recovery routine in the reviewed manager, so the next launch will not discover or restore that runtime. A crash can therefore turn a safe in-process transaction into a persistent runtime outage. Process death after staging activation can also leave an orphan backup consuming storage.
+
+### Required correction for Agent 2
+
+Add a deterministic recovery/journal protocol before exposing the runtime directory to readers. On startup, under the same interprocess install lock, reconcile staging and backup directories: if the destination is missing and exactly one valid backup exists, restore it; if destination validates and a backup remains, clean the stale backup; delete abandoned staging directories only after confirming they are not active. Prefer a small durable transaction marker that records intended destination and phase. Add fault-injection tests that simulate process death at each rename boundary and verify the next process restores a valid runtime without data loss.
+
+Source: `runtime/VoidRuntimeManager.java` (`installTransaction()`, `createTemporaryDirectory()`, `createTemporaryPath()`, and `getRuntimes()` filtering). Agent 4 did not modify the Agent 2-owned runtime installer or perform process-kill recovery tests.
