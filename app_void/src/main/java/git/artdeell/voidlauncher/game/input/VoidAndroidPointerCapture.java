@@ -32,7 +32,7 @@ public class VoidAndroidPointerCapture implements ViewTreeObserver.OnWindowFocus
     private int mInputDeviceIdentifier;
     private boolean mDeviceSupportsRelativeAxis;
 
-    public AndroidPointerCapture(View touchpad, View hostView) {
+    public VoidAndroidPointerCapture(View touchpad, View hostView) {
         this.mTouchpadView = touchpad;
         this.mHostView = hostView;
         hostView.setOnFocusChangeListener(this);
