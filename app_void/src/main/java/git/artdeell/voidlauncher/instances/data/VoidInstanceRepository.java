@@ -7,7 +7,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 
-import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.voidlauncher.instances.model.VoidDisplayInstance;
 import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.mojo.instances.Instance;
@@ -58,7 +57,7 @@ public final class VoidInstanceRepository {
 
     public synchronized DisplaySnapshot loadDisplay() throws IOException {
         int[] selection = new int[] { -1 };
-        List<DisplayInstance> loaded = loadInstances(DisplayInstance.class, selection);
+        List<VoidDisplayInstance> loaded = loadInstances(VoidDisplayInstance.class, selection);
         if (loaded.isEmpty()) {
             createFirstTimeInstance();
             return loadDisplay();
@@ -208,13 +207,13 @@ public final class VoidInstanceRepository {
     }
 
     private void createFirstTimeInstance() throws IOException {
-        createInstance(instance -> {
+        createInstanceModel(instance -> {
             instance.sharedData = true;
             instance.versionId = "1.12.2";
         }, null);
     }
 
-    private <T extends DisplayInstance> List<T> loadInstances(Class<T> type, int[] selectionDestination)
+    private <T extends VoidDisplayInstance> List<T> loadInstances(Class<T> type, int[] selectionDestination)
             throws IOException {
         ensureDirectory(instancesDirectory);
         File[] roots = instancesDirectory.listFiles(this::isValidInstanceDirectory);
@@ -235,7 +234,7 @@ public final class VoidInstanceRepository {
         return result;
     }
 
-    private <T extends DisplayInstance> T read(File root, Class<T> type) {
+    private <T extends VoidDisplayInstance> T read(File root, Class<T> type) {
         if (!isOwnedInstanceDirectory(root)) return null;
         File metadata = metadataLocation(root);
         if (!isOwnedMetadataFile(root, metadata)
@@ -323,10 +322,10 @@ public final class VoidInstanceRepository {
     }
 
     public static final class DisplaySnapshot {
-        public final List<DisplayInstance> list;
+        public final List<VoidDisplayInstance> list;
         public final int selectedIndex;
 
-        private DisplaySnapshot(List<DisplayInstance> list, int selectedIndex) {
+        private DisplaySnapshot(List<VoidDisplayInstance> list, int selectedIndex) {
             this.list = list;
             this.selectedIndex = selectedIndex;
         }
