@@ -16,6 +16,11 @@ public final class VoidLauncherDiagnostics {
     private VoidLauncherDiagnostics() {
     }
 
+    static String formatJavaArgumentsForLog(String javaArguments) {
+        return javaArguments == null || javaArguments.trim().isEmpty()
+                ? "none" : "[redacted]";
+    }
+
     public static void printLauncherInfo(String gameVersion, String javaArguments,
                                          RenderSpec renderer, Context context) {
         VoidLogger.append("Info: Launcher version: " + VoidBuildInfo.VERSION_NAME);
@@ -25,7 +30,7 @@ public final class VoidLauncherDiagnostics {
         VoidLogger.append("Info: Device model: " + Build.MANUFACTURER + " " + Build.MODEL);
         VoidLogger.append("Info: API version: " + Build.VERSION.SDK_INT);
         VoidLogger.append("Info: Selected game version: " + gameVersion);
-        VoidLogger.append("Info: Custom Java arguments: \"" + javaArguments + "\"");
+        VoidLogger.append("Info: Custom Java arguments: " + formatJavaArgumentsForLog(javaArguments));
         VoidGpuInfo.Info info = VoidGpuInfo.getInfo();
         VoidLogger.append("Info: Total RAM on device: "
                 + VoidDeviceMemory.getTotalMemoryMegabytes(context) + " Mb");
