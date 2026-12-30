@@ -25,7 +25,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.instances.ui.VoidDeleteConfirmDialogFragment;
 import git.artdeell.voidlauncher.game.renderer.spec.VoidRendererCache;
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.multirt.RTSpinnerAdapter;
 import git.artdeell.voidlauncher.files.ui.VoidFileSelectorFragment;
@@ -43,7 +43,7 @@ import java.util.List;
 public class VoidInstanceEditorFragment extends Fragment implements CropperUtils.CropperReceiver {
     public static final String TAG = "VoidInstanceEditorFragment";
 
-    private Instance mInstance;
+    private VoidInstance mInstance;
     private String mSelectedControlLayout;
     private Button mSaveButton, mDeleteButton, mControlSelectButton, mVersionSelectButton, mContentManagerButton;
     private Spinner mDefaultRuntime, mDefaultRenderer;
@@ -127,7 +127,7 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
             mSharedDataCheckbox.setText(text);
         });
 
-        Instance selectedInstance = ((VoidApplication) requireContext().getApplicationContext())
+        VoidInstance selectedInstance = ((VoidApplication) requireContext().getApplicationContext())
                 .getInstanceRepository().loadSelectedInstance();
         Context context = view.getContext();
         if (selectedInstance == null) {
@@ -157,7 +157,7 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         return in == null ? "" : in;
     }
 
-    private void loadValues(@NonNull Instance instance, @NonNull Context context) {
+    private void loadValues(@NonNull VoidInstance instance, @NonNull Context context) {
         mInstance = instance;
         mInstanceIcon.setImageDrawable(VoidInstanceIconProvider.fetchIcon(getResources(), instance));
 
