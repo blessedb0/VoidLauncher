@@ -17,6 +17,8 @@ import git.artdeell.mojo.*;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
 import git.artdeell.voidlauncher.runtime.VoidJavaArgumentParser;
@@ -25,6 +27,7 @@ import git.artdeell.mojo.utils.GpuUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 import git.artdeell.mojo.R;
 
@@ -144,15 +147,17 @@ public class VoidLauncherPreferences {
                     PREF_CUSTOM_JAVA_ARGS.replace(arg, "")).apply();
             }
         }
-        if(DEFAULT_PREF.contains("defaultRuntime")) {
-            PREF_DEFAULT_RUNTIME = DEFAULT_PREF.getString("defaultRuntime","");
-        }else{
-            if(VoidRuntimeManager.getRuntimes(new File(Tools.MULTIRT_HOME)).isEmpty()) {
+        if (DEFAULT_PREF.contains("defaultRuntime")) {
+            PREF_DEFAULT_RUNTIME = DEFAULT_PREF.getString("defaultRuntime", "");
+        } else {
+            List<VoidRuntimeDescriptor> runtimes =
+                    VoidRuntimeManager.getRuntimes(VoidRuntimePaths.getRuntimeRoot(ctx));
+            if (runtimes.isEmpty()) {
                 PREF_DEFAULT_RUNTIME = "";
                 return;
             }
-            PREF_DEFAULT_RUNTIME = VoidRuntimeManager.getRuntimes(new File(Tools.MULTIRT_HOME)).get(0).name;
-            VoidLauncherPreferences.DEFAULT_PREF.edit().putString("defaultRuntime",VoidLauncherPreferences.PREF_DEFAULT_RUNTIME).apply();
+            PREF_DEFAULT_RUNTIME = runtimes.get(0).name;
+            DEFAULT_PREF.edit().putString("defaultRuntime", PREF_DEFAULT_RUNTIME).apply();
         }
     }
 
