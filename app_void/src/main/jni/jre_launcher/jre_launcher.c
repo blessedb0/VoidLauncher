@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <limits.h>
 #include <unistd.h>
 #include <linux/futex.h>
 #include "../jvm_hooks/jvm_hooks.h"
@@ -355,4 +356,10 @@ JNIEXPORT jlong JNICALL
 Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeTransferArguments(JNIEnv *env, jclass clazz,
                                                                       jobjectArray args) {
     return (jlong) hstr_from_jni(env, args);
+}
+
+JNIEXPORT void JNICALL
+Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeFreeArguments(JNIEnv *env, jclass clazz,
+                                                                 jlong argsL) {
+    hstr_free((heap_str_array*)argsL);
 }
