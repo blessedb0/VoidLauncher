@@ -80,6 +80,7 @@ public class VoidInstanceRepositoryTest {
         VoidInstanceRepository repository = new VoidInstanceRepository(
                 gameHome, new TestSharedPreferences());
         Instance instance = repository.createDefaultInstance();
+        repository.setSelectedInstance(instance);
         instance.name = "Atomic update";
         instance.write();
 
