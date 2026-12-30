@@ -19,12 +19,12 @@ import git.artdeell.voidlauncher.runtime.VoidRuntimeUpdateCoordinator;
 import git.artdeell.voidlauncher.version.VoidMinecraftMetadata;
 import git.artdeell.voidlauncher.net.VoidFileIntegrity;
 import git.artdeell.voidlauncher.net.VoidVerificationException;
+import git.artdeell.voidlauncher.net.download.VoidDownloader;
+import git.artdeell.voidlauncher.progress.VoidProgressManager;
 import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.downloader.Downloader;
 import git.artdeell.mojo.downloader.TaskMetadata;
-import git.artdeell.mojo.downloader.VerificationException;
 import git.artdeell.mojo.tasks.mojson.mirrors.DownloadMirror;
 import git.artdeell.mojo.tasks.mojson.mirrors.MirrorTamperedException;
 import git.artdeell.mojo.prefs.LauncherPreferences;
@@ -56,7 +56,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Future;
 
-public class MoJsonDownloader extends Downloader {
+public class MoJsonDownloader extends VoidDownloader {
 
     public static final String MC_RES = "https://resources.download.minecraft.net/";
 
@@ -106,7 +106,7 @@ public class MoJsonDownloader extends Downloader {
             } catch (Exception e) {
                 listener.onDownloadFailed(e);
             }
-            ProgressLayout.clearProgress(ProgressLayout.DOWNLOAD_GAME);
+            VoidProgressManager.submitProgress(ProgressLayout.DOWNLOAD_GAME, -1, -1);
         });
     }
 
@@ -120,7 +120,7 @@ public class MoJsonDownloader extends Downloader {
             throws PresentableException, RuntimeSelectionException, MirrorTamperedException, InterruptedException {
         // Put up a dummy progress line, for the activity to start the service and do all the other necessary
         // work to keep the launcher alive. We will replace this line when we will start downloading stuff.
-        ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, 0, R.string.newdl_starting);
+        VoidProgressManager.submitProgress(ProgressLayout.DOWNLOAD_GAME, 0, R.string.newdl_starting);
 
         mTargetJarFile = createGameJarPath(versionName);
         mScheduledDownloadTasks = new ArrayList<>();
@@ -147,7 +147,7 @@ public class MoJsonDownloader extends Downloader {
 
             runDownloads(mScheduledDownloadTasks);
 
-        } catch (VerificationException e) {
+        } catch (VoidVerificationException e) {
             throw new PresentableException(e, R.string.mjdl_download_error_title, R.string.mjdl_download_error_subtitle_2);
         } catch (IOException e) {
             throw new PresentableException(e, R.string.mjdl_download_error_title, R.string.mjdl_download_error_subtitle);
@@ -234,7 +234,7 @@ public class MoJsonDownloader extends Downloader {
         if(mDeclaredNatives.isEmpty()) return;
         int totalCount = mDeclaredNatives.size();
 
-        ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, 0,
+        VoidProgressManager.submitProgress(ProgressLayout.DOWNLOAD_GAME, 0,
                 R.string.newdl_extracting_native_libraries, 0, totalCount);
 
         File targetDirectory = new File(Tools.DIR_CACHE, "natives/"+versionName);
@@ -245,7 +245,7 @@ public class MoJsonDownloader extends Downloader {
             if(extractable.extractInfo == null) nativesExtractor.extractFromAar(extractable.path);
             else nativesExtractor.extractMoJson(extractable.path, extractable.extractInfo);
             extractedCount++;
-            ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, extractedCount * 100 / totalCount,
+            VoidProgressManager.submitProgress(ProgressLayout.DOWNLOAD_GAME, extractedCount * 100 / totalCount,
                     R.string.newdl_extracting_native_libraries, extractedCount, totalCount);
         }
     }
