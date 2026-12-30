@@ -847,9 +847,10 @@ public final class Tools {
         return git.artdeell.voidlauncher.util.VoidReferences.dereference(weakReference);
     }
 
+    /** @deprecated Use VOID-owned device capability checks. */
+    @Deprecated
     public static boolean deviceSupportsGyro(@NonNull Context context) {
-        return ((SensorManager)context.getSystemService(Context.SENSOR_SERVICE)).getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null;
-
+        return git.artdeell.voidlauncher.device.VoidDeviceCapabilities.hasGyroscope(context);
     }
 
     public static void dialogForceClose(Context ctx) {
