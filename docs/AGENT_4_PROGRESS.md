@@ -649,14 +649,7 @@ Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidLibraryC
 
 ### Finding: a non-matching rule can suppress a later matching rule
 
-`VoidMinecraftRule.ruleSetCheck()` currently performs these operations in order:
-
-1. Computes `ruleLevel`.
-2. Skips only if `ruleLevel <= precedenceLevel`.
-3. If the rule matches, updates `result`.
-4. Updates `precedenceLevel = ruleLevel` unconditionally, even when `rule.matches()` is false.
-
-This contradicts the unit-test contract expressed by `appliesHighestPrecedenceMatchingRule()`: only matching rules should compete for the winning precedence. A higher-precedence rule that does not match the current OS can raise the threshold and cause a later lower-precedence rule that does match to be ignored. For example, a non-matching version-specific rule before a matching general rule can leave the default `disallow` result.
+`VoidMinecraftRule.ruleSetCheck()` ranks rules by a synthetic specificity score (`name` +1, `version` +2, `arch` +3) and updates the result only when `rule.getPrecedenceLevel() >= precedenceLevel`. This does not implement Mojang's ordered last-matching-rule semantics: a later matching rule with a lower specificity score can be ignored in favor of an earlier rule, even though the later match should override it. There is a second defect: the evaluator updates `precedenceLevel = ruleLevel` unconditionally, even when `rule.matches()` is false. A non-matching high-score rule can therefore raise the threshold and suppress a later matching rule entirely. For example, a non-matching version-specific rule before a matching general rule can leave the default `disallow` result.
 
 ### Recommended correction for Agent 2
 
