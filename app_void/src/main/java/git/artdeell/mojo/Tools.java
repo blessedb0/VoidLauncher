@@ -895,11 +895,11 @@ public final class Tools {
         throw new RuntimeException();
     }
 
-    public static int getTranslationFromCursorY(int cursorY, int viewHeight, int imeHeight, int padding){
-        int visibleHeight = viewHeight - imeHeight;
-        if(cursorY < visibleHeight)
-            return 0;
-        return Math.min(imeHeight, cursorY - visibleHeight + padding);
+    /** @deprecated Use VOID-owned display calculations. */
+    @Deprecated
+    public static int getTranslationFromCursorY(int cursorY, int viewHeight, int imeHeight, int padding) {
+        return git.artdeell.voidlauncher.ui.VoidDisplayUnits.getTranslationFromCursorY(
+                cursorY, viewHeight, imeHeight, padding);
     }
 
     public static void restartLauncherActivity(Context context){
