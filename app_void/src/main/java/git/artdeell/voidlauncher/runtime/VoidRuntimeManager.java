@@ -6,7 +6,7 @@ import android.util.Log;
 import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.utils.jre.JavaRunner;
+import git.artdeell.voidlauncher.runtime.VoidJavaVmLocator;
 
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
@@ -214,7 +214,7 @@ public final class VoidRuntimeManager {
             throw new IOException("Runtime release metadata is missing or invalid");
         }
 
-        File vmPath = JavaRunner.findVmPath(runtimeDirectory, runtime.arch);
+        File vmPath = VoidJavaVmLocator.findVmPath(runtimeDirectory, runtime.arch);
         if (vmPath == null) throw new IOException("Could not find libjvm.so after extraction");
         File parent = vmPath.getParentFile();
         if (parent == null || parent.getParentFile() == null) {
