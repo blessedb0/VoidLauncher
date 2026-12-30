@@ -1859,3 +1859,16 @@ Sources: `mojo/utils/jre/JavaRunner.java` (`startJvm()`, ignored `nativeLoadJVM(
 Define a VOID-owned listener interface and log event model, then move log persistence/streaming behind a VOID-owned implementation. Keep a thin compatibility adapter for old `Logger` callers while migrating them, but make the VOID API and new callers independent of Mojo types. Preserve log rotation, thread safety, listener delivery order, crash-safe writes and the current log path during migration. Add tests for concurrent append, listener attach/detach, process restart and redaction of sensitive JVM/environment values.
 
 Source: `diagnostics/VoidLogger.java`. Agent 4 did not modify the protected diagnostics/native logging bridge or run logger compatibility tests.
+
+
+## Checkpoint 105 — native logging header still carries PojavLauncher source identity
+
+### Finding: active native code includes a legacy Pojav header guard and log tag
+
+`app_void/src/main/jni/log.h` still uses the include guard `POJAVLAUNCHER_LOG_H` and defaults native logging to the generic tag `jrelog`. This header is part of the current native source tree and is included by native runtime code. The guard is not a cosmetic app label, but a source-level inherited identifier that conflicts with the requirement to remove unnecessary Pojav/Mojo identity from VOID-owned code.
+
+### Recommended correction for Agent 1 / Agent 2
+
+After confirming there are no duplicate guard definitions, rename the guard to a VOID-owned identifier and use a VOID-specific default native log tag. Preserve the Android log levels/macros and do not mass-rename upstream third-party headers without checking their license/provenance. Add a source scan in CI for remaining Pojav/Mojo identifiers, with an allowlist for documented upstream/license compatibility files.
+
+Source: `app_void/src/main/jni/log.h`. Agent 4 did not modify protected native headers or upstream-derived source.
