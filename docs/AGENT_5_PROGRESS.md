@@ -225,3 +225,15 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - Agent 5 launch-evidence harness committed in the required branch.
 - Build and emulator run for the latest commit: not yet available in the Actions API at checkpoint time.
 - The run for the immediately preceding CI harness commit was cancelled by the next push due to workflow concurrency policy; no build result is inferred from it.
+
+
+## Checkpoint 4 — branch and CI queue revalidation
+
+- Current branch HEAD re-read from GitHub: `09f5a51dd90d578765a3db763a74d5eb952b3ce0` (commit message: `docs(qa): flag installer sandbox trust bypass`).
+- The Agent 5 Android launch-harness run remains queued: run `52852830447`, head `0543f6a49e35654aa3514aac698ff8ccc790020b`, job `build` queued with no runner assigned and no steps started. It is not a build pass or failure.
+- The branch has advanced beyond the commit attached to that run. Therefore the queued run does not validate the current HEAD.
+- The Android workflow source currently retains the install/upgrade + launcher-intent + ActivityManager/process + filtered Logcat + screenshot checks. Evidence upload is guarded with `if: always()`.
+- The workflow's existing Android test still does not launch Minecraft, validate a real-device ARM64 EGL/Vulkan path, or interactively exercise controls.
+- The workflow is a large shared integration pipeline with Agent 1/2/3 dependencies and release-gated steps. Agent 5 has not changed protected application/native code or altered release/version behavior.
+- No Android runner was assigned at the latest poll. The local container remains without Gradle, ADB, emulator, Android SDK/NDK and network access; no local execution is claimed.
+- CI queue contention remains an infrastructure blocker. No evidence supports declaring the integrated build or launcher test successful.
