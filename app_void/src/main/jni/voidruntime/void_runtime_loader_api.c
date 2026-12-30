@@ -44,6 +44,29 @@ static int resolve_egl_path(char *error, size_t error_capacity)
     return 1;
 }
 
+/* Caller must hold g_loader_api_mutex. */
+static struct android_namespace_t *ensure_isolated_egl_namespace(
+        char *error, size_t error_capacity)
+{
+    if (!resolve_egl_path(error, error_capacity))
+        return NULL;
+
+    const char *native_library_dir = void_runtime_get_native_library_dir();
+    if (native_library_dir == NULL || native_library_dir[0] == '\0') {
+        set_api_error(error, error_capacity,
+                      "native library directory is required for isolated EGL/GLES");
+        return NULL;
+    }
+
+    if (g_loader_api_isolated_egl_namespace == NULL) {
+        g_loader_api_isolated_egl_namespace =
+            void_runtime_android_namespace_create(
+                "void-runtime-isolated-egl", native_library_dir,
+                error, error_capacity);
+    }
+    return g_loader_api_isolated_egl_namespace;
+}
+
 
 
 static int reset_adapter(char *error, size_t error_capacity)
@@ -131,29 +154,14 @@ void *void_runtime_loader_open_egl(char *error, size_t error_capacity)
     }
 
     if (void_runtime_egl_uses_isolated_namespace()) {
-        if (!resolve_egl_path(error, error_capacity)) {
+        struct android_namespace_t *isolated_namespace =
+            ensure_isolated_egl_namespace(error, error_capacity);
+        if (isolated_namespace == NULL) {
             (void) pthread_mutex_unlock(&g_loader_api_mutex);
             return NULL;
-        }
-        const char *native_library_dir = void_runtime_get_native_library_dir();
-        if (native_library_dir == NULL || native_library_dir[0] == '\0') {
-            set_api_error(error, error_capacity,
-                          "native library directory is required for isolated EGL");
-            (void) pthread_mutex_unlock(&g_loader_api_mutex);
-            return NULL;
-        }
-        if (g_loader_api_isolated_egl_namespace == NULL) {
-            g_loader_api_isolated_egl_namespace =
-                void_runtime_android_namespace_create(
-                    "void-runtime-isolated-egl", native_library_dir,
-                    error, error_capacity);
-            if (g_loader_api_isolated_egl_namespace == NULL) {
-                (void) pthread_mutex_unlock(&g_loader_api_mutex);
-                return NULL;
-            }
         }
         void *isolated_module = void_runtime_android_namespace_dlopen(
-            g_loader_api_isolated_egl_namespace, g_loader_api_egl_path,
+            isolated_namespace, g_loader_api_egl_path,
             RTLD_NOW | RTLD_LOCAL);
         if (isolated_module == NULL) {
             const char *diagnostic = dlerror();
@@ -211,6 +219,39 @@ void *void_runtime_loader_open_egl(char *error, size_t error_capacity)
 
     (void) pthread_mutex_unlock(&g_loader_api_mutex);
     return owned_module;
+}
+
+void *void_runtime_loader_open_isolated_client(const char *library_path,
+                                               char *error, size_t error_capacity)
+{
+    if (library_path == NULL || library_path[0] == '\0') {
+        set_api_error(error, error_capacity, "isolated GLES client path is empty");
+        return NULL;
+    }
+    if (!void_runtime_egl_uses_isolated_namespace()) {
+        set_api_error(error, error_capacity,
+                      "isolated GLES client requested while isolated EGL is disabled");
+        return NULL;
+    }
+    if (pthread_mutex_lock(&g_loader_api_mutex) != 0) {
+        set_api_error(error, error_capacity, "could not lock VOID loader API");
+        return NULL;
+    }
+
+    struct android_namespace_t *isolated_namespace =
+        ensure_isolated_egl_namespace(error, error_capacity);
+    void *handle = isolated_namespace != NULL
+        ? void_runtime_android_namespace_dlopen(
+              isolated_namespace, library_path, RTLD_NOW | RTLD_LOCAL)
+        : NULL;
+    if (handle == NULL && error != NULL && error_capacity != 0 && error[0] == '\0') {
+        const char *diagnostic = dlerror();
+        set_api_error(error, error_capacity,
+                      diagnostic != NULL ? diagnostic : "isolated GLES client load failed");
+    }
+
+    (void) pthread_mutex_unlock(&g_loader_api_mutex);
+    return handle;
 }
 
 void *void_runtime_loader_open_vulkan(char *error, size_t error_capacity)
