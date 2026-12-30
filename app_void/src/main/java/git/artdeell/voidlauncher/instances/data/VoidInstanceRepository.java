@@ -91,12 +91,13 @@ public final class VoidInstanceRepository {
     }
 
     public synchronized void removeInstance(Instance instance) throws IOException {
-        if (instance == null || !isOwnedInstanceDirectory(instance.getStorageRoot())) return;
+        if (instance == null || !isOwnedInstanceDirectory(instance.getStorageRoot())
+                || !instance.getStorageRoot().isDirectory()) return;
         String directoryName = instance.getStorageRoot().getName();
+        org.apache.commons.io.FileUtils.deleteDirectory(instance.getStorageRoot());
         if (directoryName.equals(preferences.getString(SELECTED_INSTANCE_KEY, ""))) {
             preferences.edit().remove(SELECTED_INSTANCE_KEY).apply();
         }
-        org.apache.commons.io.FileUtils.deleteDirectory(instance.getStorageRoot());
     }
 
     public synchronized Instance createDefaultInstance() throws IOException {
@@ -131,7 +132,7 @@ public final class VoidInstanceRepository {
             throw new IllegalArgumentException("Instance is outside the repository directory");
         }
         String originalName = original.getName();
-        if (!isOwnedInstanceDirectory(target) && target.exists()) {
+        if (!isOwnedInstanceDirectory(target)) {
             throw new IllegalArgumentException("Instance target is outside the repository directory");
         }
         if (!original.renameTo(target)) {
@@ -152,6 +153,9 @@ public final class VoidInstanceRepository {
             throw new IOException("Instance directory is outside the repository");
         }
         File metadata = metadataLocation(root);
+        if (!isOwnedMetadataFile(root, metadata)) {
+            throw new IOException("Instance metadata file is outside its instance directory");
+        }
         ensureDirectory(metadata.getParentFile());
         File temporary = File.createTempFile(".void-instance-", ".tmp", root);
         boolean published = false;
@@ -204,7 +208,8 @@ public final class VoidInstanceRepository {
     private <T extends DisplayInstance> T read(File root, Class<T> type) {
         if (!isOwnedInstanceDirectory(root)) return null;
         File metadata = metadataLocation(root);
-        if (!metadata.isFile() || metadata.length() > MAX_INSTANCE_METADATA_CHARS) return null;
+        if (!isOwnedMetadataFile(root, metadata)
+                || !metadata.isFile() || metadata.length() > MAX_INSTANCE_METADATA_CHARS) return null;
         try (InputStreamReader reader = new InputStreamReader(
                 new FileInputStream(metadata), StandardCharsets.UTF_8)) {
             T instance = gson.fromJson(reader, type);
@@ -243,11 +248,22 @@ public final class VoidInstanceRepository {
         }
     }
 
+    private boolean isOwnedMetadataFile(File root, File metadata) {
+        if (root == null || metadata == null) return false;
+        try {
+            File parent = metadata.getCanonicalFile().getParentFile();
+            return parent != null && parent.equals(root.getCanonicalFile());
+        } catch (IOException exception) {
+            Log.w("VoidInstanceRepository", "Unable to validate instance metadata path", exception);
+            return false;
+        }
+    }
+
     private boolean isValidInstanceDirectory(File directory) {
         if (!isOwnedInstanceDirectory(directory)
                 || !directory.canRead() || !directory.canWrite() || !directory.isDirectory()) return false;
         File metadata = metadataLocation(directory);
-        return metadata.isFile() && metadata.canRead();
+        return isOwnedMetadataFile(directory, metadata) && metadata.isFile() && metadata.canRead();
     }
 
     private File findNewInstanceRoot(String prefix) {
