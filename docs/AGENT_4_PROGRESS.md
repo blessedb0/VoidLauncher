@@ -1641,3 +1641,18 @@ In `nativeLoadJVM()`, `mainClassLen` is assigned `strlen(mainClassNameBuf) + 1`,
 **Required correction:** make abort-wait setup return a managed handle/state object, provide an explicit shutdown/wake-and-join path for all initialization failures, and preserve/restore original signal actions when the JVM never takes ownership. Add fault-injection tests for `dlopen`, `JNI_CreateJavaVM` and class-loader-hook failures, verifying no thread leak and restoration of signal handlers.
 
 Sources: `jre_launcher/jre_launcher.c` (`nativeLoadJVM()`, `prepareSignalHandlers()`), `jre_launcher/abort_wait.c` (`callExit()`, `setup_abort_wait()`, `nativeSetupExit()`), and `mojo/utils/jre/JavaRunner.java` (`startJvm()`). Agent 4 did not modify the protected native JVM launcher or run JNI/device fault-injection tests.
+
+
+## Checkpoint 87 — abort-wait thread creation and futex wait results are unchecked
+
+### Finding: VM exit handling can hang or invoke the exit callback on an unrelated wake
+
+`abort_wait.c::setup_abort_wait()` ignores the return value from `pthread_create()` and discards the thread handle. If thread creation fails, the VM's `exit`/`abort` callback still enters `abort_call()`, which spins forever waiting for a waiter that does not exist. The waiter itself calls `syscall(SYS_futex, ..., FUTEX_WAIT, 1, NULL)` exactly once and unconditionally calls `callExit()` when the syscall returns. Linux futex waits can return because of `EINTR`, `EAGAIN` or a spurious wake; those cases do not prove that the abort state changed. The waiter should re-check the atomic state and continue waiting rather than dispatching the exit UI prematurely.
+
+This compounds Checkpoint 13's zero-count `FUTEX_WAKE` argument and Checkpoint 86's missing lifecycle cleanup. Fixing only the wake count is insufficient unless thread creation, wait-loop semantics and shutdown are handled together.
+
+### Required correction for Agent 2
+
+Check `pthread_create()` and propagate failure before allowing the JVM to start. Retain the thread handle and manage its lifecycle. Implement a futex loop around an atomic state value, retrying `EINTR` and validating the state after `EAGAIN`/wake; check syscall return codes and use a positive wake count. Add native tests for thread-creation failure, interrupted waits, spurious wake, normal abort and repeated launch/cleanup.
+
+Source: `jre_launcher/abort_wait.c` (`abort_wait()`, `setup_abort_wait()`, `abort_call()`). Agent 4 did not modify the protected native abort handler or run futex/thread fault-injection tests.
