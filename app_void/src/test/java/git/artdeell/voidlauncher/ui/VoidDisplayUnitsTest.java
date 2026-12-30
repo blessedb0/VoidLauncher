@@ -12,6 +12,13 @@ public class VoidDisplayUnitsTest {
     }
 
     @Test
+    public void calculatesKeyboardTranslationFromVisibleViewport() {
+        assertEquals(0, VoidDisplayUnits.getTranslationFromCursorY(400, 800, 300, 12));
+        assertEquals(112, VoidDisplayUnits.getTranslationFromCursorY(700, 800, 300, 12));
+        assertEquals(300, VoidDisplayUnits.getTranslationFromCursorY(1200, 800, 300, 12));
+    }
+
+    @Test
     public void roundsScaledResolutionDownToEvenPixels() {
         assertEquals(800, VoidDisplayUnits.getDisplayFriendlyResolution(1001, 0.8f));
         assertEquals(640, VoidDisplayUnits.getDisplayFriendlyResolution(640, 1.0f));
