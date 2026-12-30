@@ -358,3 +358,24 @@ This is in Agent 2's protected game/application migration area. Agent 4 did not 
 - The latest documentation-only commits do not trigger the Android or Java test path filters. Query the next source-triggered workflow run for confirmation.
 
 Mission remains IN PROGRESS. Do not consider the Android integration gate satisfied until this defect is corrected and the current integrated build passes.
+
+
+## Checkpoint 9 — runtime environment secret disclosure review
+
+### Finding: environment values are written verbatim to the launcher log
+
+In `VoidRuntimeEnvironment.setGameEnvironment()`, the implementation iterates every environment entry and appends both the key and its complete value to `VoidLogger` before calling `Os.setenv()`.
+
+The environment map includes values loaded from the user's `custom_env.txt` file. That file accepts arbitrary `KEY=value` entries, so users may reasonably configure tokens, credentials, private endpoints or other sensitive values. Writing the full value to the game log can expose those secrets in diagnostics, crash reports or logs later shared for support.
+
+**Severity:** medium security/privacy issue; actual exposure depends on what the user stores in `custom_env.txt` and how logs are shared.
+
+### Recommended correction for Agent 2
+
+Log only the environment variable name and a fixed redaction marker, never the value. If troubleshooting requires value visibility, use an explicit allowlist of non-sensitive keys and still redact path/user-specific values. Add a test around an injectable environment logger to assert that a sentinel secret never appears in emitted diagnostics.
+
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnvironment.java`, inside `setGameEnvironment()`. This remains Agent 2's protected runtime area; Agent 4 did not modify it.
+
+### Mission state
+
+The runtime audit now has three concrete owner handoffs: global logcat buffer clearing, JVM argument order/whitespace corruption, and environment-value disclosure. All are source-review findings; no Android device test or Gradle task was run. Mission remains IN PROGRESS.
