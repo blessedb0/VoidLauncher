@@ -1,6 +1,8 @@
 package git.artdeell.voidlauncher;
 
 import android.app.Application;
+import android.app.ActivityManager;
+import android.os.Build;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.Intent;
@@ -92,6 +94,27 @@ public class VoidApplication extends Application {
     public static final ExecutorService sExecutorService = new ThreadPoolExecutor(4, 4, 500,
             TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
 
+    private boolean isCrashProcess() {
+        final String processName;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            processName = Application.getProcessName();
+        } else {
+            ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            String currentProcess = null;
+            if (manager != null) {
+                int pid = android.os.Process.myPid();
+                for (ActivityManager.RunningAppProcessInfo process : manager.getRunningAppProcesses()) {
+                    if (process.pid == pid) {
+                        currentProcess = process.processName;
+                        break;
+                    }
+                }
+            }
+            processName = currentProcess;
+        }
+        return processName != null && processName.equals(getPackageName() + ":crash");
+    }
+
     private void installFatalErrorHandler() {
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
             VoidCrashReporter.CrashReport report = VoidCrashReporter.save(this, throwable);
@@ -107,27 +130,27 @@ public class VoidApplication extends Application {
 
     @Override
     public void onCreate() {
+        super.onCreate();
         sInstance = this;
+
+        // The crash UI runs in a dedicated lightweight process. Do not unpack runtimes,
+        // initialize launcher repositories, or install another fatal-error handler there.
+        if (isCrashProcess()) return;
+
         if (VoidLauncherPreferences.DEFAULT_PREF == null) {
             VoidLauncherPreferences.DEFAULT_PREF = PreferenceManager.getDefaultSharedPreferences(this);
         }
         VoidContextExecutor.setApplication(this);
-        // Disable fatal errors on gplay. This is necessary so that google can collect crash report data and send it to me
-        // (where i can find the cause and fix it)
+        // Disable fatal errors on gplay so the platform can collect crash data.
         //noinspection ConstantValue
         if (!VoidBuildInfo.BUILD_TYPE.equals("gplay")) installFatalErrorHandler();
 
         try {
-            super.onCreate();
             if (VoidStoragePaths.getGameStorageRoot(this) != null) {
-                // Implicitly initializes early constants and storage constants.
-                // Required to run the main activity properly.
                 VoidLauncherPreferences.loadPreferences(this);
-            } else {
-                // In other cases, only initialize enough for the basicmost basics to work
-                // and not explode.
             }
-            //Force x86 lib directory for Asus x86 based zenfones
+
+            // Force x86 lib directory for Asus x86 based zenfones.
             if (VoidArchitecture.isx86Device() && VoidArchitecture.is32BitsDevice()) {
                 String originalJNIDirectory = getApplicationInfo().nativeLibraryDir;
                 getApplicationInfo().nativeLibraryDir = originalJNIDirectory.substring(0,
@@ -141,7 +164,7 @@ public class VoidApplication extends Application {
             ferrorIntent.putExtra("savePath", report.file.getAbsolutePath());
             ferrorIntent.putExtra("storageAllow", report.storageAllowed);
             ferrorIntent.putExtra("errorSummary", VoidCrashReportText.summarize(throwable));
-            ferrorIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ferrorIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(ferrorIntent);
         }
     }
