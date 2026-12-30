@@ -416,6 +416,15 @@ public class Gamepad implements PlatformGrabListener, GamepadHandler {
      * After this call, the Gamepad is not recoverable and a new one must be made.
      */
     public void removeSelf() {
+        if (mRemoved) return;
         mRemoved = true;
+        if (mCurrentMap != null) {
+            sendDirectionalKeycode(mCurrentJoystickDirection, false, mCurrentMap);
+            mCurrentMap.resetPressedState();
+        }
+        mCurrentJoystickDirection = DIRECTION_NONE;
+        mLastHorizontalValue = 0f;
+        mLastVerticalValue = 0f;
+        mMouseMagnitude = 0d;
     }
 }
