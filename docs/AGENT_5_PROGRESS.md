@@ -158,3 +158,49 @@ All remain unverified by Agent 5 until source re-check and reproducible tests. P
 6. Continue through runtime and renderer/Minecraft only when the emulator/device and licensed test account/runtime conditions permit.
 
 No Release, tag, version number, APK artifact, branch, or protected implementation was changed by Agent 5.
+
+
+## Checkpoint 2 — revalidation of Agent 4 source findings
+
+The following source files were fetched again from the live branch after the initial checkpoint. These findings are now confirmed at source level, but none has been reproduced by a native/Android test because the execution environment remains unavailable.
+
+### Agent 2 — Java environment compile and diagnostic exposure
+
+File: `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnvironment.java`  
+Blob: `a2c14f26812658ba49a79963ae22c9897c4e6b51`
+
+- `setGameEnvironment()` declares `throws IOException`, but invokes `Os.setenv()` and catches only `NullPointerException`. The Android API's checked `ErrnoException` is not handled or declared. Treat as a likely Java compile blocker until the Android compiler confirms it. Agent 2 owns the file; Agent 5 did not edit it.
+- The same method appends every environment entry as `key=value` to `VoidLogger`. Since entries include user-provided `custom_env.txt`, arbitrary secrets may be disclosed in game logs. Source-level behavior is confirmed; actual secret exposure depends on user configuration. Agent 2 owns the fix.
+
+### Agent 2 — JVM lifecycle and abort synchronization
+
+File: `app_void/src/main/jni/jre_launcher/jre_launcher.c`  
+Blob: `e30e7678de8585c776671fbd4c85c1c7a2036c84`
+
+- After successful `initializeJavaVM()`, a false result from `installClassLoaderHooks()` frees app arguments and returns without destroying the VM or closing the runtime library handle.
+- On the normal path, `DestroyJavaVM()` is called directly, then `unloadJavaVM()` calls `DestroyJavaVM()` a second time before `dlclose()`.
+- These are source-confirmed lifecycle defects/risk points. Runtime impact and safe cleanup semantics still require targeted tests on supported Java runtimes. Agent 2 owns the file.
+
+File: `app_void/src/main/jni/jre_launcher/abort_wait.c`  
+Blob: `3ffe36940694214f9b9af4eadf343533be1bd73e`
+
+- `abort_call()` invokes `syscall(SYS_futex, &futex_word, FUTEX_WAKE, NULL)`; for this syscall the wake-count argument is zero, so it does not request waking the waiter. This is a source-confirmed synchronization defect. A host-side futex test is still required. Agent 2 owns the runtime implementation.
+
+### Agent 2 — native ProcessImpl hook memory safety and environment preservation
+
+File: `app_void/src/main/jni/jvm_hooks/java_exec_hooks.c`  
+Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
+
+- `prog_basename` is allocated with `basename_len` bytes, then `basename_len + 1` bytes are copied, including the NUL terminator. This is a one-byte stack overwrite.
+- `replaceLibPathInEnvBlock()` uses the required length returned by `snprintf()` to copy from a fixed 1024-byte stack buffer. If the formatted value is longer than the buffer, the subsequent JNI copy reads beyond that buffer.
+- The same helper explicitly replaces the complete environment block with only `LD_LIBRARY_PATH` and `PATH`, discarding unrelated entries. This is a source-confirmed compatibility regression.
+- Agent 2 owns the native runtime files. Agent 5 did not edit them.
+
+### Validation status
+
+- Source re-fetch: confirmed for the four files and exact blob SHAs listed above.
+- Compile reproduction: blocked; no Gradle/Android SDK/compiler in the container.
+- Native reproduction: blocked; no NDK/native test runner is configured.
+- Android/JVM runtime reproduction: blocked; no emulator or ADB.
+- Fixes: none applied by Agent 5 because these are protected Agent 2 files.
+- These are not counted as reproduced runtime failures and must remain open until owner fixes plus regression tests exist.
