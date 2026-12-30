@@ -15,7 +15,6 @@ import git.blessed.voidlauncher.awt.AWTView;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
-import git.artdeell.mojo.utils.JREUtils;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -69,7 +68,7 @@ public class JavaRunner {
         } catch (ErrnoException exception) {
             throw new RuntimeException(exception);
         }
-        JREUtils.setLdLibraryPath(ldLibPath);
+        git.artdeell.voidruntime.VoidRuntimeBridge.updateLdLibraryPath(ldLibPath);
     }
 
     private static void setImmutableEnvVars(File jreHome) {
