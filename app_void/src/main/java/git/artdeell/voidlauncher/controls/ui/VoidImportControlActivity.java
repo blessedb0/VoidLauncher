@@ -33,7 +33,7 @@ public class VoidImportControlActivity extends Activity {
     private static final String TAG = "VoidImportControl";
     // LayoutBitmaps already rejects raw JSON larger than 25 MiB. Apply the same
     // upper bound to every imported representation before parsing it.
-    private static final long MAX_IMPORT_BYTES = 25L * 1024L * 1024L;
+    private static final long MAX_IMPORT_BYTES = VoidControlLayoutImportValidator.MAX_COMPRESSED_BYTES;
 
     private Uri mUriData;
     private boolean mHasIntentChanged = true;
@@ -149,7 +149,23 @@ public class VoidImportControlActivity extends Activity {
         }
 
         File targetFile = new File(Tools.CTRLMAP_PATH, fileName + ".json");
-        if (targetFile.exists() || !tempFile.renameTo(targetFile)) {
+        boolean reservedTarget = false;
+        try {
+            // Reserve the destination atomically so two import activities cannot
+            // both pass an exists() check and overwrite one another.
+            if (!targetFile.createNewFile()) {
+                Toast.makeText(this, getText(R.string.import_control_invalid_name), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            reservedTarget = true;
+            if (!tempFile.renameTo(targetFile)) {
+                targetFile.delete();
+                Toast.makeText(this, getText(R.string.import_control_invalid_name), Toast.LENGTH_SHORT).show();
+                return;
+            }
+        } catch (IOException | SecurityException e) {
+            if (reservedTarget) deleteTemporaryFile(targetFile);
+            Log.w(TAG, "Unable to publish imported control layout", e);
             Toast.makeText(this, getText(R.string.import_control_invalid_name), Toast.LENGTH_SHORT).show();
             return;
         }
@@ -226,6 +242,9 @@ public class VoidImportControlActivity extends Activity {
 
     private static boolean verify(File file) {
         try {
+            // ZIP imports must be bounded by their expanded size as well as the
+            // compressed source size, otherwise a small archive can exhaust RAM.
+            VoidControlLayoutImportValidator.validate(file);
             LayoutBitmaps.ControlsContainer layout = LayoutBitmaps.load(file);
             JSONObject layoutJson = new JSONObject(layout.mControlsJson);
             return layoutJson.has("version") && layoutJson.has("mControlDataList");
