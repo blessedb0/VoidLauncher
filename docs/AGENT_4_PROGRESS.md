@@ -910,7 +910,7 @@ Source: `app_void/src/main/java/git/artdeell/voidlauncher/store/VoidStoreApi.jav
 
 `VoidDownloader.downloadTask()` knows each task's expected `task.size`, but calls `VoidHttpDownloader.downloadFileMonitored()` without passing that limit. `VoidHttpDownloader.downloadFileMonitoredInternal()` streams the response into a temporary file until EOF, checking only interruption and the server's own `Content-Length`. The task's expected size is compared with `output.length()` only after the full response has been written and atomically published. A malicious/misconfigured mirror can therefore send a response much larger than the expected Minecraft artifact (or an unbounded chunked response) and consume substantial app storage before the mismatch is detected.
 
-The generic `VoidHttpDownloader.downloadString()` is also unbounded. The active metadata path uses it to retrieve `.sha1` sidecar text, which should be tiny but is accepted into a `ByteArrayOutputStream` without a response-size cap.
+The generic `VoidHttpDownloader.downloadString()` is also unbounded. The active metadata path uses it to retrieve `.sha1` sidecar text, which should be tiny but is accepted into a `ByteArrayOutputStream` without a response-size cap. The runtime updater has the same storage-exhaustion exposure: `RuntimeArchiveDownloader.downloadAndVerify()` downloads universal/platform JRE archives through `VoidRuntimeDownloader.downloadFileMonitored()` with no maximum size, and only checks the RSA signature after the entire response has been written to a temporary file.
 
 ### Recommended correction for Agent 2
 
