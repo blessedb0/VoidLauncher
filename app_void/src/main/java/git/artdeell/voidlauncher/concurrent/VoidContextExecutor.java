@@ -28,7 +28,7 @@ public final class VoidContextExecutor {
         VoidMainThread.post(() -> {
             Activity activity = VoidReferences.dereference(sActivity);
             if (isUsableActivity(activity)) task.executeWithActivity(activity);
-            else clearActivity();
+            else clearActivity(activity);
         });
     }
 
@@ -59,13 +59,23 @@ public final class VoidContextExecutor {
         return decor != null && decor.getWindowToken() != null;
     }
 
-    public static void setActivity(Activity activity) {
-        sActivity = new WeakReference<>(activity);
+    public static synchronized void setActivity(Activity activity) {
+        sActivity = activity == null ? null : new WeakReference<>(activity);
     }
 
-    public static void clearActivity() {
+    public static synchronized void clearActivity() {
         WeakReference<Activity> reference = sActivity;
         if (reference != null) reference.clear();
+        sActivity = null;
+    }
+
+    /** Clears the registration only if it still belongs to the supplied Activity. */
+    public static synchronized void clearActivity(Activity activity) {
+        WeakReference<Activity> reference = sActivity;
+        if (reference != null && reference.get() == activity) {
+            reference.clear();
+            sActivity = null;
+        }
     }
 
     public static void setApplication(Application application) {
