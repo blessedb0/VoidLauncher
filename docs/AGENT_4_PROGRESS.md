@@ -746,3 +746,18 @@ This is especially relevant because `TestStorageActivity` has a branch that open
 Parse the resumed component from `dumpsys` and assert the exact expected launcher component (or an explicit small allowlist of legitimate launcher states). Separately fail if `MissingStorageActivity`, `VoidFatalErrorActivity`, or any error activity is resumed. Preserve the screenshot and filtered logcat artifacts. Keep the test robust to Android's component short-name formatting.
 
 Source: `.github/workflows/android.yml`, `Install and upgrade-check on Android 15` emulator script. Agent 4 did not modify Agent 5's protected CI workflow; the run for SHA `0543f6a49e35654aa3514aac698ff8ccc790020b` remains queued at the last status check, so no emulator result is available.
+
+
+## Checkpoint 27 — active runtime updater has no anti-rollback sequence enforcement
+
+### Finding: the production updater still trusts the legacy mutable signature-bundle feed
+
+`VoidRuntimeUpdateCoordinator` currently downloads `https://mojolauncher.github.io/jre-download/.../version`, interprets its contents as the legacy per-archive RSA signature bundle, and downloads/verifies the corresponding universal and platform archives using the legacy certificate in APK assets. The installed marker stores that signature-bundle text, and the updater decides whether to reinstall by comparing the remote string with the installed string.
+
+The branch also contains `VoidRuntimeManifest`, `VoidRuntimeManifestAuthenticator`, `VoidRuntimeReleaseSequencePolicy`, and `VoidRuntimeReleaseSequenceStore`, including monotonic-sequence logic and tests. However, the active `VoidRuntimeUpdateCoordinator` does not call these classes, does not authenticate a release sequence, and does not persist or enforce a monotonic sequence. A compromised or stale feed can therefore replay an older still-valid signed archive/signature bundle; archive signature verification proves authenticity of those bytes but does not prove freshness or prevent rollback.
+
+### Recommended correction for Agent 2 / runtime supply-chain owner
+
+Integrate the authenticated manifest and monotonic sequence policy into the actual updater before changing the feed. The signed manifest must bind Java major, architecture, release sequence, archive names, sizes and SHA-256 digests. Verify the manifest signature against an explicit trusted-key resolver, verify every archive digest and existing archive signature policy as required, stage all artifacts, complete the transactional runtime install, and only then atomically advance the per-runtime sequence. Reject duplicate, lower, and stale concurrent sequences. Keep the currently trusted feed/certificate working until the new VOID-controlled signing pipeline is operational; do not remove the old trust root prematurely.
+
+Sources: `VoidRuntimeUpdateCoordinator.java` (legacy active flow), `VoidRuntimeManifestAuthenticator.java`, `VoidRuntimeManifest.java`, `VoidRuntimeReleaseSequencePolicy.java`, and `VoidRuntimeReleaseSequenceStore.java`. This is a source-level integration gap; Agent 4 did not change runtime update code or trust material, and no remote feed replay/device test was performed.
