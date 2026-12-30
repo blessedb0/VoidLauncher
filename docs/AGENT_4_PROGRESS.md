@@ -1232,3 +1232,18 @@ This can make a previously valid user control layout disappear after an interrup
 Add a recoverable journal or deterministic backup naming scheme keyed to the target layout. On load/startup, reconcile target/temp/backup states under a per-layout file lock: restore a valid backup when the target is absent, discard stale backups only when a valid target exists, and remove abandoned temporary files. Add process-kill fault-injection tests at each rename boundary and verify the prior layout remains loadable.
 
 Source: `controls/ui/VoidControlLayoutFileStore.java` (`saveAtomically()`). Agent 4 did not modify Agent 3's protected controls persistence implementation and did not run process-death persistence tests.
+
+
+## Checkpoint 58 — runtime archive traversal follows symlink directories without cycle detection
+
+### Finding: a valid in-root symlink can make Java 8 pack discovery recurse indefinitely
+
+`VoidRuntimeManager.extractTarXz()` supports symbolic-link entries and `VoidArchivePathPolicy` validates only that the canonical link target remains inside the runtime root. It does not reject links to `.`/an ancestor or detect symlink cycles. Immediately afterward, `unpack200()` calls `collectFilesWithSuffix()`, which uses `File.isDirectory()` and recursively descends into every directory without checking whether it is a symbolic link or tracking canonical paths already visited.
+
+A runtime archive can therefore contain an in-root cycle such as a directory symlink pointing to its parent or itself. `collectFilesWithSuffix()` follows that link recursively until stack exhaustion, potentially crashing the installer process. This affects both imported runtime archives and any signed runtime archive containing such a link.
+
+### Required correction for Agent 2
+
+Do not follow symbolic links during recursive `.pack` discovery. Use `Os.lstat`/`Files.isSymbolicLink` where available, or compare canonical paths against a visited set and reject cycles. Define an explicit policy for supported JRE symlinks: allow only known relative links that resolve within the root and never traverse them during recursive discovery. Add tar fixtures for self-links, parent-links, two-link cycles and valid in-root symlinks; verify installation fails cleanly without stack overflow and preserves the prior runtime.
+
+Sources: `runtime/VoidRuntimeManager.java` (`extractTarXz()`, `collectFilesWithSuffix()`, `unpack200()`) and `runtime/VoidArchivePathPolicy.java` (`validateSymbolicLinkTarget()`). Agent 4 did not modify the Agent 2-owned runtime archive pipeline or run malicious-tar tests.
