@@ -173,7 +173,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         if (manager.isStateSaved()) return;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
         if (!(fragment instanceof VoidHomeFragment)) return;
-        Tools.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
+        VoidNavigation.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
     }
 
     private final VoidTaskCountListener mDoubleLaunchPreventionListener = taskCount -> {
@@ -407,7 +407,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
                 }
             }
             @Override public void onStore() {
-                Tools.swapFragment(VoidLauncherActivity.this, git.artdeell.voidlauncher.store.ui.VoidStoreFragment.class,
+                VoidNavigation.swapFragment(VoidLauncherActivity.this, git.artdeell.voidlauncher.store.ui.VoidStoreFragment.class,
                         git.artdeell.voidlauncher.store.ui.VoidStoreFragment.TAG, null);
             }
             @Override public void onControls() {
