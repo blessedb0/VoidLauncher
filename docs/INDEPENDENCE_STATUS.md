@@ -448,3 +448,8 @@ Remaining legacy coupling is explicit: the VOID model temporarily extends the le
 The active Java launch path now delegates pure argument construction to VOID-owned classes: `VoidJavaArgumentBuilder`, `VoidJavaArgumentPreprocessor` and `VoidCacioArguments`. These own default JVM properties, user override handling, module/unsupported-flag normalization, Java-agent detection, Java 8 boot classpath assembly, Java 17+ Cacio module access and the legacy x86 workaround. `JavaRunner` retains only compatibility delegation for these operations and continues to own the JNI JVM startup entry points.
 
 Historic `mojo.path.game` and `mojo.path.account` JVM property keys remain for existing mod/runtime compatibility. The native JVM bootstrap, environment setup and JNI library identifiers are still inherited integration points. Unit tests were added but GitHub Actions remained queued/pending; no validation pass is claimed.
+
+
+## JVM environment path construction moved to VOID (2026-12-30)
+
+`VoidRuntimeEnvironment` now owns the ordered JVM native-library search path and immutable environment map. `JavaRunner` retains only the Android `Os.setenv` calls and the existing `JREUtils.setLdLibraryPath` native bridge. Pure runtime helper sources were separately compiled with Java 8 source/target compatibility and exercised with a local smoke harness; this is not a full Android build. GitHub Actions remains queued/pending and device-level runtime validation is still outstanding.
