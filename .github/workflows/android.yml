@@ -86,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1"
 
       - name: Apply tracked VOID LTW source patch
         shell: bash
@@ -104,6 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ltw-source/gradlew
+          export SOURCE_DATE_EPOCH="$(git -C ltw-source show -s --format=%ct HEAD)"
           (cd ltw-source && ./gradlew --no-daemon :ltw:assembleRelease)
           AAR="ltw-source/ltw/build/outputs/aar/ltw-release.aar"
           test -s "$AAR"
