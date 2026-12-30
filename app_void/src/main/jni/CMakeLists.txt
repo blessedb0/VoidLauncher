@@ -223,64 +223,8 @@ endif()
 file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
 message(STATUS "VOID: GLFW selects LTW's translated GLES 3 renderable marker")
 
-# Add a lightweight native frame-submission counter at the EGL swap boundary.
-# It reports submitted buffer swaps per second (not guaranteed displayed FPS).
-set(VOID_GLFW_FPS_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
-file(READ "${VOID_GLFW_FPS_SOURCE}" VOID_GLFW_FPS_CONTENT)
-if(NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_COUNTER")
-    string(REPLACE
-        "#include <assert.h>"
-        [=[#include <assert.h>
-#if defined(VOID_ENABLE_FPS_COUNTER)
-#include <time.h>
-#endif]=]
-        VOID_GLFW_FPS_CONTENT
-        "${VOID_GLFW_FPS_CONTENT}")
-    string(REPLACE
-        "    eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);"
-        [=[#if defined(VOID_ENABLE_FPS_COUNTER)
-    const EGLBoolean void_fps_swap_succeeded =
-        eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
-    if (void_fps_swap_succeeded == EGL_TRUE) { /* VOID_NATIVE_FPS_SUCCESS_GATE */
-#else
-    eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
-#endif
-#if defined(VOID_ENABLE_FPS_COUNTER)
-    /* VOID_NATIVE_FPS_COUNTER: profiling-only; no per-frame clock call in normal builds. */
-    {
-        static struct timespec void_fps_window_start = {0, 0};
-        static unsigned long void_fps_frames = 0;
-        struct timespec void_fps_now;
-        if (clock_gettime(CLOCK_MONOTONIC, &void_fps_now) == 0) {
-            if (void_fps_window_start.tv_sec == 0 &&
-                void_fps_window_start.tv_nsec == 0) {
-                void_fps_window_start = void_fps_now;
-            }
-            ++void_fps_frames;
-            const long void_fps_elapsed_ns =
-                (void_fps_now.tv_sec - void_fps_window_start.tv_sec) * 1000000000L +
-                (void_fps_now.tv_nsec - void_fps_window_start.tv_nsec);
-            if (void_fps_elapsed_ns >= 1000000000L) {
-                const double void_fps_value =
-                    (double) void_fps_frames * 1000000000.0 /
-                    (double) void_fps_elapsed_ns;
-                fprintf(stderr, "[VOID FPS] %.1f EGL swaps/s\\n", void_fps_value);
-                void_fps_frames = 0;
-                void_fps_window_start = void_fps_now;
-            }
-        }
-    }
-    } /* VOID_NATIVE_FPS_SUCCESS_GATE_END */
-#endif]=]
-        VOID_GLFW_FPS_CONTENT
-        "${VOID_GLFW_FPS_CONTENT}")
-endif()
-if(NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_COUNTER" OR
-   NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_SUCCESS_GATE")
-    message(FATAL_ERROR "VOID FPS counter: failed to instrument successful EGL swaps")
-endif()
-file(WRITE "${VOID_GLFW_FPS_SOURCE}" "${VOID_GLFW_FPS_CONTENT}")
-message(STATUS "VOID: native EGL frame-submission counter enabled")
+# Apply the testable, idempotent VOID EGL swap instrumentation against pinned GLFW.
+include("${CMAKE_CURRENT_LIST_DIR}/patches/apply-glfw-egl-swap-counter.cmake")
 
 # GLFW normally omits desktop OpenGL context flags for an ES client. LTW's
 # context bridge checks the forward-compatible bit before accepting GL 3.0.
