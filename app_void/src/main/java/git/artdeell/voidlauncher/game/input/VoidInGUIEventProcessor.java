@@ -122,6 +122,7 @@ public class VoidInGUIEventProcessor extends VoidTouchEventProcessor {
     @Override
     public void prepareForSwitching() {
         super.prepareForSwitching();
+        mSingleTapDetector.reset();
         mScroller.resetScrollOvershoot();
         resetMove();
         if(mIsMouseDown) disableMouse();
