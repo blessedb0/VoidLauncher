@@ -1944,3 +1944,16 @@ Commit: `a5ff7e18f38686558ab8f046f3a6dc4af0b3cf56`. Agent 4 has not run an Andro
 Pass only a small, bounded error summary and the crash-report file path through the Intent. Have `VoidFatalErrorActivity` read the saved report with a strict byte/character cap, and fall back to a truncated summary if the file is unavailable. Avoid serializing the full Throwable graph or an unbounded stack-trace string through Binder. Add tests with deeply nested causes, many suppressed exceptions and oversized messages, verifying that the fatal Activity can always be launched.
 
 Sources: `VoidApplication.java` (`installFatalErrorHandler()`), `ui/VoidFatalErrorActivity.java` (`showError()`, `onCreate()`), and `errors/VoidCrashReporter.java` (`save()`). Agent 4 did not modify the protected fatal-error handoff or run large-Throwable Binder tests.
+
+
+## Checkpoint 112 — fatal-error Activity runs in the same process that the launcher crash handler kills
+
+### Finding: launcher-process crashes cannot reliably display the custom fatal-error UI
+
+The manifest sets the `<application>` default process to `:launcher`. `VoidFatalErrorActivity` has no `android:process` override, so it also runs in `:launcher`. `VoidApplication.installFatalErrorHandler()` starts that Activity and then immediately calls `Process.killProcess(Process.myPid())`. When the uncaught exception occurs in the `:launcher` process, the Activity is launched into the same process that the handler kills, so the fatal UI is terminated along with the crashed launcher. Crashes in `:game` or `:gui_installer` can appear to work because the fatal Activity is launched in `:launcher` while the source process is killed; the failure is specifically the default launcher process.
+
+### Recommended correction for Agent 2
+
+Run the fatal-error presentation in a dedicated process that is not the crashing process, or redesign the handoff so the source process exits only after the separate UI process has safely taken ownership. If adding a `:crash` process, first add process-aware initialization to `VoidApplication` so that this process does not also schedule the internal runtime installation or other launcher-only startup work. Add tests for crashes originating in `:launcher`, `:game` and `:gui_installer` and verify the dialog survives in every case.
+
+Sources: `AndroidManifest.xml` (`<application android:process=":launcher">`, `VoidFatalErrorActivity` without process override) and `VoidApplication.java` (`installFatalErrorHandler()`, `Process.killProcess()`). Agent 4 did not modify the protected application process topology or fatal-error handoff.
