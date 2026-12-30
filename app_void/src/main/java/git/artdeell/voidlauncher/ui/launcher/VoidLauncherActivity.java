@@ -71,7 +71,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
     private ImageButton mSettingsButton;
     private VoidNavigationController mVoidNavigationController;
     private ProgressLayout mProgressLayout;
-    private ProgressServiceKeeper mProgressServiceKeeper;
+    private VoidProgressServiceKeeper mProgressServiceKeeper;
     private NotificationManager mNotificationManager;
     private boolean mFragmentCallbacksRegistered;
     private static ActivityResultLauncher<String> mRequestPermissionLauncher;
