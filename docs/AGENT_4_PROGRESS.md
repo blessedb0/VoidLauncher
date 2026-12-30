@@ -642,7 +642,7 @@ This is not a valid semantic-version lower-bound comparison. For example, a futu
 
 Use a small tested numeric major/minor/patch comparator that handles qualifiers deliberately, or compare against a parsed supported-version policy. The minimum supported threshold should accept every major version above 5 and JNA 5.13.0 or newer within major 5. Add cases for `5.12.9`, `5.13.0`, `5.13.1`, `6.0.0`, and qualified versions; malformed metadata should produce a controlled validation error rather than crash library preprocessing.
 
-Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidLibraryCompatibilityPolicy.java`, `preprocess()`. A repository-wide reference search found no current call sites for this policy class, so this is a latent defect unless it is wired into dependency resolution elsewhere (including generated/reflection paths not visible in source search). It does not currently establish an observed dependency downgrade. Agent 4 did not modify the Agent 2-owned policy, and no JVM test run was performed.
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidLibraryCompatibilityPolicy.java`, `preprocess()`. The active `VoidMinecraftDownloader.prepareLibraryDownloads()` path calls `VoidLibraryCompatibilityPolicy.preprocess()` for dependency metadata, so this comparison is reachable during Minecraft library resolution. A JNA 6.0.x artifact would be downgraded to 5.13.0 rather than accepted as newer. Agent 4 did not modify the Agent 2-owned policy, and no JVM test run was performed.
 
 
 ## Checkpoint 21 — Minecraft rule precedence is consumed by non-matching rules
@@ -671,7 +671,7 @@ Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidMinecraf
 
 `VoidNativeLibraryExtractor.extract()` iterates every ZIP entry and streams selected entries through `VoidFileIO.write()` into the native-library destination. The loop does not enforce a maximum entry count, maximum expanded bytes per entry, maximum total expanded bytes, or an archive-level size policy. It also does not stop when a single entry exceeds a plausible native-library size.
 
-The class exposes both bundled-AAR and Maven/MOJAR archive entry points (`extractFromAar` / `extractMoJson`). A repository-wide source-tree search found no current call sites for `VoidNativeLibraryExtractor`, so the unbounded expansion behavior is a latent defect in an apparently unused extraction path, not a confirmed reachable launch path. If/when these entry points are wired into dependency installation, remote dependency archives could consume excessive app-private storage; ZIP paths are flattened to basenames and do not directly escape the destination directory.
+The active `VoidMinecraftDownloader.extractNatives()` path calls both `extractFromAar()` and `extractMoJson()` for downloaded Minecraft native dependencies. Those archives may be obtained from remote Maven repositories. A malformed or hostile dependency archive can therefore consume excessive app-private storage during actual game installation; ZIP paths are flattened to basenames and do not directly escape the destination directory.
 
 ### Recommended correction for Agent 2
 
@@ -754,7 +754,7 @@ Source: `.github/workflows/android.yml`, `Install and upgrade-check on Android 1
 
 `VoidRuntimeUpdateCoordinator` currently downloads `https://mojolauncher.github.io/jre-download/.../version`, interprets its contents as the legacy per-archive RSA signature bundle, and downloads/verifies the corresponding universal and platform archives using the legacy certificate in APK assets. The installed marker stores that signature-bundle text, and the updater decides whether to reinstall by comparing the remote string with the installed string.
 
-The branch also contains `VoidRuntimeManifest`, `VoidRuntimeManifestAuthenticator`, `VoidRuntimeReleaseSequencePolicy`, and `VoidRuntimeReleaseSequenceStore`, including monotonic-sequence logic and tests. However, the active `VoidRuntimeUpdateCoordinator` does not call these classes, does not authenticate a release sequence, and does not persist or enforce a monotonic sequence. A compromised or stale feed can therefore replay an older still-valid signed archive/signature bundle; archive signature verification proves authenticity of those bytes but does not prove freshness or prevent rollback.
+The branch also contains `VoidRuntimeManifest`, `VoidRuntimeManifestAuthenticator`, `VoidRuntimeReleaseSequencePolicy`, and `VoidRuntimeReleaseSequenceStore`, including monotonic-sequence logic and tests. `VoidMinecraftDownloader.downloadAndProcessMetadata()` calls the legacy `VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded()` during the active Minecraft installation path. That coordinator does not call the candidate manifest/sequence classes, does not authenticate a release sequence, and does not persist or enforce a monotonic sequence. A compromised or stale feed can therefore replay an older still-valid signed archive/signature bundle; archive signature verification proves authenticity of those bytes but does not prove freshness or prevent rollback.
 
 ### Recommended correction for Agent 2 / runtime supply-chain owner
 
