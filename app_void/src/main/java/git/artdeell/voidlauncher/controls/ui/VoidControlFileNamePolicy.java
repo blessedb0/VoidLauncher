@@ -52,7 +52,7 @@ public final class VoidControlFileNamePolicy {
     public static boolean isValid(String value) {
         if (value == null || value.isEmpty() || value.length() > MAX_LENGTH
                 || value.startsWith(".") || value.endsWith(".") || value.endsWith(" ")
-                || value.contains("..")) return false;
+                || value.contains("..") || value.toLowerCase(Locale.ROOT).endsWith(".json")) return false;
         for (int offset = 0; offset < value.length();) {
             int codePoint = value.codePointAt(offset);
             offset += Character.charCount(codePoint);
