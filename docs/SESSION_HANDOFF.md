@@ -569,3 +569,10 @@ Next:
 - `VoidInGameEventProcessor` now uses VOID left/right click gesture implementations. `VoidInGUIEventProcessor` uses the VOID still-finger distance helper.
 - Gesture lifecycle is scheduler-injectable and covered by JVM tests. Native mouse dispatch and preference timing remain integration boundaries; other legacy callers are not removed.
 - CI and physical touch-device regression remain pending.
+
+## Agent 03 — VOID-owned layout conversion (2026-12-30)
+
+- Migrated active layout conversion to `VoidControlLayoutConverter`; `ControlLayout` calls it directly and legacy `LayoutConverter` delegates through a compatibility facade.
+- Replaced the 101-case GLFW-to-Android keycode switch with an immutable lookup map; unknown codes remain `KEYCODE_UNKNOWN` and non-positive special values are preserved.
+- Added v1/v2 viewport checks and malformed v2 drawer/button guards. The old model/bitmap container and Gson schema remain inherited.
+- Added keycode conversion unit tests. Real legacy layout fixture tests, CI and device compatibility remain pending.
