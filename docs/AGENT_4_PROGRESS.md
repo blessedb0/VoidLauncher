@@ -767,7 +767,7 @@ Sources: `VoidRuntimeUpdateCoordinator.java` (legacy active flow), `VoidRuntimeM
 
 ### Finding: the active runtime coordinator selects by Java version without checking architecture
 
-`VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded()` accepts the profile-selected runtime when `selectedRuntime.javaVersion >= requiredVersion`, but does not compare `selectedRuntime.arch` with the current Android process ABI. Its `nearestInstalledRuntime()` likewise ranks every installed runtime only by Java major version. `VoidRuntimeManager.getNearestJreName()` has the same version-only selection behavior, and `resolveSelectedRuntime()` accepts any runtime with non-null version metadata.
+`AWTActivity.selectRuntime()` calls `VoidRuntimeManager.getNearestJreName()` for the active local-installer execution path. That selector ranks installed runtimes only by Java major version, and `resolveSelectedRuntime()` accepts any runtime with non-null version metadata; neither checks `VoidRuntimeDescriptor.arch` against the current Android process ABI. `VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded()` has the same omission in its selected-runtime and nearest-installed-runtime paths, although a production call site for that coordinator was not confirmed in this source review.
 
 The runtime descriptor already carries the `OS_ARCH` value, and the launcher has a canonical device ABI resolver. If the runtime root contains multiple/imported runtimes for different architectures, a higher/equal Java version for the wrong architecture can be selected and passed to the JVM loader, which cannot execute that binary. The normal app-managed runtime feed is device-architecture-specific, so this is most relevant to imported/custom runtimes and mixed runtime directories rather than the default single-device installation.
 
@@ -775,7 +775,7 @@ The runtime descriptor already carries the `OS_ARCH` value, and the launcher has
 
 Normalize `OS_ARCH` values (`aarch64`/`arm64`, `arm`/`arm32`, `amd64`/`x86_64`, `x86`) and require a match with the process ABI before accepting a selected runtime or ranking installed candidates. If no compatible runtime exists, select/download a compatible internal runtime or show a clear runtime-selection error. Add tests with same-version and higher-version wrong-architecture runtimes to prove they are skipped.
 
-Sources: `VoidRuntimeUpdateCoordinator.java` (`updateRuntimeIfNeeded()` / `nearestInstalledRuntime()`), `VoidRuntimeManager.java` (`getNearestJreName()` / `resolveSelectedRuntime()`), `VoidRuntimeDescriptor.java`, and `VoidArchitecture.java`. Agent 4 did not modify runtime selection code and did not run device/Java-runtime tests.
+Sources: `git/blessed/voidlauncher/awt/AWTActivity.java` (`selectRuntime()`), `VoidRuntimeManager.java` (`getNearestJreName()` / `resolveSelectedRuntime()`), `VoidRuntimeUpdateCoordinator.java`, `VoidRuntimeDescriptor.java`, and `VoidArchitecture.java`. Agent 4 did not modify runtime selection code and did not run device/Java-runtime tests.
 
 
 ## Checkpoint 29 — JVM default-property override matching is prefix-based
