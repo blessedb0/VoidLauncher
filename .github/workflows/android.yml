@@ -28,6 +28,7 @@ on:
       - "app_void/src/main/res/layout/activity_java_gui_launcher.xml"
       - ".github/scripts/prepare-openal-sources.sh"
       - ".github/scripts/check_activity_references.py"
+      - ".github/scripts/tests/test_activity_reference_checker.py"
       - "app_void/src/main/res/**"
       - "app_void/debug.keystore"
       - "app_void/src/main/jni/CMakeLists.txt"
@@ -58,6 +59,9 @@ jobs:
         uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
         with:
           submodules: true
+
+      - name: Test Android component checker
+        run: python3 -m unittest .github/scripts/tests/test_activity_reference_checker.py
 
       - name: Prepare pinned OpenAL sources for CI
         run: bash .github/scripts/prepare-openal-sources.sh
