@@ -919,9 +919,9 @@ public final class Tools {
         context.getApplicationContext().startActivity(intent);
     }
 
+    /** @deprecated Use VOID-owned collection utilities. */
+    @Deprecated
     public static void maybeClearList(List<?> list) {
-        try {
-            list.clear();
-        } catch (UnsupportedOperationException ignored) {}
+        git.artdeell.voidlauncher.util.VoidCollections.clearQuietly(list);
     }
 }
