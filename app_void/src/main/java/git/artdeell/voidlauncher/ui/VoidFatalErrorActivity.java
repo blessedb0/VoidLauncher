@@ -11,7 +11,9 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity;
 import git.artdeell.mojo.R;
-import git.artdeell.voidlauncher.util.VoidErrorFormatter;
+import git.artdeell.voidlauncher.errors.VoidCrashReportText;
+
+import java.io.File;
 
 /** VOID-owned fatal error presentation and recovery actions. */
 public class VoidFatalErrorActivity extends AppCompatActivity {
@@ -25,10 +27,9 @@ public class VoidFatalErrorActivity extends AppCompatActivity {
         }
 
         boolean storageAllowed = extras.getBoolean("storageAllow", false);
-        Throwable throwable = (Throwable) extras.getSerializable("throwable");
-        String stackTrace = throwable != null
-                ? VoidErrorFormatter.stackTraceToString(throwable) : "<null>";
         String savePath = extras.getString("savePath");
+        String errorSummary = extras.getString("errorSummary", "The launcher encountered an unexpected error.");
+        String stackTrace = VoidCrashReportText.read(new File(savePath == null ? "" : savePath), errorSummary);
         String errorHeader = storageAllowed
                 ? "Crash stack trace saved to " + savePath + "."
                 : "Storage permission is required to save crash stack trace!";
@@ -52,12 +53,12 @@ public class VoidFatalErrorActivity extends AppCompatActivity {
     }
 
     public static void showError(Context context, String savePath,
-                                 boolean storageAllowed, Throwable throwable) {
+                                 boolean storageAllowed, String errorSummary) {
         Intent intent = new Intent(context, VoidFatalErrorActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
-        intent.putExtra("throwable", throwable);
         intent.putExtra("savePath", savePath);
         intent.putExtra("storageAllow", storageAllowed);
+        intent.putExtra("errorSummary", errorSummary);
         context.startActivity(intent);
     }
 }
