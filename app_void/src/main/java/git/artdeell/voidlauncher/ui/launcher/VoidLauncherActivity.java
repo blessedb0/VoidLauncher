@@ -60,7 +60,7 @@ import git.artdeell.voidlauncher.progress.VoidProgressManager;
 import git.artdeell.voidlauncher.ui.VoidNavigationController;
 import git.artdeell.voidlauncher.progress.VoidProgressServiceKeeper;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
-import git.artdeell.mojo.tasks.AsyncVersionList;
+import git.artdeell.voidlauncher.version.VoidVersionCatalogDownloader;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
 import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
 
@@ -231,7 +231,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
 
         ExtraCore.addExtraListener(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);
 
-        new AsyncVersionList().getVersionList(versions -> ExtraCore.setValue(ExtraConstants.RELEASE_TABLE, versions));
+        new VoidVersionCatalogDownloader().getVersionList(versions -> ExtraCore.setValue(ExtraConstants.RELEASE_TABLE, versions));
 
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_GAME);
         mProgressLayout.observe(ProgressLayout.UNPACK_RUNTIME);
