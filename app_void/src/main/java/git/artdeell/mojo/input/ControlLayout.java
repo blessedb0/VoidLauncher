@@ -29,6 +29,7 @@ import git.artdeell.mojo.game.GameView;
 
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.controls.ui.VoidControlLayoutFileStore;
+import git.artdeell.voidlauncher.controls.model.VoidControlLayoutSanitizer;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.buttons.ControlButton;
 import git.artdeell.mojo.input.buttons.ControlDrawer;
@@ -94,7 +95,7 @@ public class ControlLayout extends FrameLayout {
 		this.mButtonsOpacity = (float) LauncherPreferences.PREF_BUTTON_TRANSPARENCY / 100;
 		boolean sanitizedModified = false;
 		if(controlLayout != null) {
-			sanitizedModified = LayoutSanitizer.sanitizeLayout(controlLayout);
+			sanitizedModified = VoidControlLayoutSanitizer.sanitizeLayout(controlLayout);
 		}
 		if(mActionRow == null){
 			mActionRow = new ActionRow(getContext());
