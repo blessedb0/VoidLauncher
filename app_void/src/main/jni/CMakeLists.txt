@@ -238,7 +238,13 @@ if(NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_COUNTER")
         "${VOID_GLFW_FPS_CONTENT}")
     string(REPLACE
         "    eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);"
-        [=[    eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
+        [=[#if defined(VOID_ENABLE_FPS_COUNTER)
+    const EGLBoolean void_fps_swap_succeeded =
+        eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
+    if (void_fps_swap_succeeded == EGL_TRUE) { /* VOID_NATIVE_FPS_SUCCESS_GATE */
+#else
+    eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
+#endif
 #if defined(VOID_ENABLE_FPS_COUNTER)
     /* VOID_NATIVE_FPS_COUNTER: profiling-only; no per-frame clock call in normal builds. */
     {
@@ -264,12 +270,14 @@ if(NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_COUNTER")
             }
         }
     }
+    } /* VOID_NATIVE_FPS_SUCCESS_GATE_END */
 #endif]=]
         VOID_GLFW_FPS_CONTENT
         "${VOID_GLFW_FPS_CONTENT}")
 endif()
-if(NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_COUNTER")
-    message(FATAL_ERROR "VOID FPS counter: failed to instrument the EGL swap path")
+if(NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_COUNTER" OR
+   NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_SUCCESS_GATE")
+    message(FATAL_ERROR "VOID FPS counter: failed to instrument successful EGL swaps")
 endif()
 file(WRITE "${VOID_GLFW_FPS_SOURCE}" "${VOID_GLFW_FPS_CONTENT}")
 message(STATUS "VOID: native EGL frame-submission counter enabled")
