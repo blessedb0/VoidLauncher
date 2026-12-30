@@ -24,7 +24,7 @@ This file lists active third-party and upstream-hosted components observed in th
 | Cacio Java 8 modules | VOID local project `:caciocavallo8`, built from pinned PojavLauncherTeam source | Java AWT compatibility; patches native library lookup to `libvoidawt.so` and avoids a hard dependency on an optional JDK-internal event class |
 | Cacio Java 17+ module | VOID local project `:caciocavallo17`, built from pinned PojavLauncherTeam source | Java 17+ AWT compatibility; builds the fat JAR locally |
 | OpenAL Android module | VOID local project `:openal_android` | Builds OpenAL Soft and Oboe from pinned upstream source; no Mojo-hosted AAR |
-| LTW AAR | Downloaded from `MojoLauncher/LTW` Actions artifact | Remaining Mojo-hosted renderer integration; CI still patches one native branding string |
+| LTW AAR | Downloaded from the latest successful `MojoLauncher/LTW` Actions artifact | Still a mutable Mojo-hosted binary input. Source audit identified LGPL-3.0 source at `MojoLauncher/LTW@ec0e899247bf79e93159c9e63e01cad2a54449d4` and a Gradle/CMake build recipe; source-built VOID CI integration is pending |
 | Mesa AAR | VOID-controlled Mesa 26.3.2 build artifact from this repository's workflow run `52063206568`; SHA-256 pinned in `.github/workflows/android.yml` | Built from official Mesa source by the VOID pipeline; static package audit is documented, device runtime validation remains pending |
 
 ## CI actions and services
@@ -49,7 +49,7 @@ Each binary needs a matching source/version/license record and checksum. A filen
 
 1. **Highest:** Java runtime updater and packaged Java 8 artifact. Reproduce metadata, signature bundle format, architecture-specific archives, cryptographic verification and rollback behavior before changing its host. See [the detailed runtime feed and signing-key migration map](JRE_RUNTIME_FEED_MIGRATION.md) for the exact current protocol and trust boundary.
 2. **Critical architectural work:** MojoExec and the Mojo-hosted GLFW fork. Replace isolated EGL/custom Vulkan loading and Android platform behavior only after mapping every JNI/native caller and preserving renderer semantics.
-3. **High:** LTW. It is still downloaded from a MojoLauncher Actions artifact; identify the complete renderer contract and build a VOID-controlled replacement without losing GL4ES/LTW compatibility.
+3. **High:** LTW. The active workflow still downloads a mutable MojoLauncher Actions AAR. A pinned LGPL-3.0 source revision and source-build recipe have been audited; replace the artifact download with a reproducible VOID CI source build while preserving the GL4ES/LTW renderer contract and notices.
 4. **Medium:** Cacio, OpenAL, Mesa and SDL source builds are now integrated into the repository; finish clean Android builds and physical-device runtime validation before marking them fully migrated.
 5. **Ongoing:** Pin third-party GitHub Actions to immutable commit SHAs and maintain an update policy.
 
