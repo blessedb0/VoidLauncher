@@ -205,3 +205,18 @@ Commits:
 - `d0313df1621efe996197b0b378c250fdd1228d21` — test VOID instance creation contract.
 
 CI status at the time of this update: Java unit tests for the latest commits were queued; the Android integrated workflow was also queued. No pass is claimed.
+
+
+## Follow-up repository mutation guards — 2026-12-30
+
+- Account persistence now rejects a directory at the account-file destination before creating or publishing a temporary replacement.
+- Instance persistence now rejects directory destinations for `mojo_instance.json` instead of allowing filesystem rename semantics to move a temporary file into that directory.
+- Instance selection, rename and deletion now require a valid instance directory with an in-root metadata file, in addition to canonical path containment.
+- The account JSON test fixtures were corrected to contain valid JSON literals; the latest test workflow was re-triggered after that correction.
+
+Commits:
+- `58c75dbcdd4e56de913fa55460b8f301e84eae02` — reject account directory destinations.
+- `7383145650eb9722c2ccefe70a3cb22ba87b3672` — reject instance metadata directory destinations.
+- `2eaa695fb1ba0d8540e4fb97779ab21def411c3a` — require valid instance roots for mutations.
+
+The Java unit and integrated Android workflows remained queued in the last observed GitHub Actions state. No successful test/build result is claimed.
