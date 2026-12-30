@@ -4,7 +4,7 @@ import android.content.Context;
 import android.system.Os;
 import android.util.Log;
 
-import git.artdeell.mojo.utils.GpuUtils;
+import git.artdeell.voidlauncher.graphics.VoidGpuInfo;
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.voidlauncher.plugins.VoidLibraryPlugin;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
@@ -158,7 +158,7 @@ public final class VoidRuntimeEnvironment {
     }
 
     public static int getDetectedOpenGlesVersion() {
-        return GpuUtils.getGlInfo().glesMajorVersion;
+        return VoidGpuInfo.getInfo().glesMajorVersion;
     }
 
 }
