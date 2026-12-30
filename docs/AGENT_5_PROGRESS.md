@@ -1,0 +1,160 @@
+# VOID Laucher — Agent 5 Execution Engineer
+
+Updated: 2026-12-30 19:22 -03:00
+Repository: `blessedb0/VoidLauncher`
+Required branch: `void-launcher`
+Mission state: IN PROGRESS — execution infrastructure blocked in this session
+
+## Scope and evidence policy
+
+Agent 5 owns execution infrastructure, build/install/launch testing, diagnostics, safe fixes outside protected Agent 1/2/3 implementation areas, regression and this progress record. This document distinguishes remote GitHub inspection from commands actually run in the execution container. No local clone, Gradle build, emulator boot, ADB install, app launch, screenshot, or Minecraft session is claimed unless explicitly recorded below.
+
+## Checkpoint 1 — live repository recognition
+
+### Repository and branch
+
+- GitHub repository confirmed: `blessedb0/VoidLauncher`.
+- Repository default branch: `void-launcher`.
+- The required branch exists; branch search returned only `void-launcher` for the requested branch name.
+- Live branch HEAD at inspection: `90105b0875aa2c1f124d481ba0d59c99072741c6`.
+- HEAD message: `docs(qa): record JVM hook failure cleanup leak`.
+- The latest 12 commits are documentation/QA records for Agent 4, including source-review findings for runtime, native JVM lifecycle, SDL/Mojort integration, CI saturation, and related launch risks. No source fix is implied by those documentation commits.
+- Repository permissions expose push/admin, but no branch, release, version, tag, or source change was made by Agent 5 in this checkpoint.
+
+### Project guidance and agent ownership
+
+Read from the live branch:
+- `AGENTS.md`
+- `CLAUDE.md`
+- `docs/AGENT_2_PROGRESS.md`
+- `docs/AGENT_3_PROGRESS.md`
+- `docs/AGENT_4_PROGRESS.md`
+
+Ownership boundaries confirmed:
+- Agent 1: VOID Mesa and native renderer integration (EGL/GLES/Vulkan/GLFW/renderer paths).
+- Agent 2: Android application architecture, runtime/JVM, identity, build supply chain and integration.
+- Agent 3: Controls/input migration and integration.
+- Agent 4: integration QA/reliability findings and cross-agent handoffs.
+- Agent 5: execution environment, external test harness, build/install/launch evidence, diagnostics and fixes outside protected implementation areas.
+
+No Agent 1/2/3 protected implementation files were edited.
+
+## Build graph and toolchain discovered remotely
+
+Live configuration inspected:
+- Root project name: `Void Laucher`.
+- Android application module: `:app_void`.
+- Gradle wrapper distribution: Gradle `8.14.5`.
+- Android Gradle Plugin: `8.11.1`.
+- Android compile SDK: `36`.
+- Android NDK: `29.0.14206865`.
+- Android namespace: `git.artdeell.mojo` (transitional; do not rename as an Agent 5 test fix).
+- Application ID: `git.artdeell.mjlaunch`; debug suffix `.debug`.
+- Product flavors: `full` and `noruntime`.
+- Native build: CMake at `app_void/src/main/jni/CMakeLists.txt`.
+- Included modules: `:forge_installer`, `:glfw:jni_bindings`, `:mojoexec:jni_bindings`, `:sdl:jni_bindings`, `:openal_android`, `:caciocavallo8`, `:caciocavallo17`.
+- App compile source/target compatibility: Java 8.
+- Integrated Android workflow sets up JDK 8 for Cacio Java 8 and JDK 17 for the Android build; its pinned LTW source sub-build uses JDK 11, NDK `28.2.13676358` and CMake `3.22.1`.
+- Full APK includes the Java 8 runtime fetched from the upstream rolling asset with a SHA-256 pin. This is still a network dependency and remains subject to Agent 2's provenance/redistribution gate.
+- The Android workflow checks out submodules, builds LTW from pinned source, obtains the Mesa candidate AAR, runs `:app_void:testFullDebugUnitTest`, builds `:app_void:assembleFullDebug` and `:app_void:assembleNoruntimeDebug`, then validates package/signature/alignment/native exports.
+
+## CI and emulator capability observed
+
+Current workflow: `.github/workflows/android.yml`.
+
+The workflow includes an Android Emulator step using:
+- API level 35 / Android 15
+- `google_apis`
+- `x86_64`
+- Pixel 2 profile
+- SwiftShader indirect GPU
+- QEMU TCG forced through `ANDROID_I_WANT_MY_TCG=yes`
+- Linux hardware acceleration disabled
+- 1200-second emulator boot timeout
+
+Important limitation: the current emulator script installs a prior APK and installs the new APK as an upgrade, then verifies PackageManager path. It does not launch the VOID Activity, assert that the UI is visible, collect application Logcat, capture a screenshot, or exercise Minecraft. Therefore this existing step is an install/upgrade smoke test, not proof of app launch or functional execution.
+
+Actions snapshot at inspection:
+- Current branch HEAD is `90105b0875aa2c1f124d481ba0d59c99072741c6`.
+- The newest visible Java, Mesa and Android workflow runs are tied to older HEAD `660f1fe1f5f93b0edd5c8ec6a54f6b74ff6791e4`, not current HEAD.
+- Java workflow run `52843170874` was queued.
+- Mesa integration run `52843170872` was pending.
+- Android workflow run `52843170864` was pending.
+- Several immediately preceding runs were cancelled as newer commits arrived. Cancellation is not a build failure and not a pass.
+- No Actions result at the live HEAD was observed. The latest documentation-only commits did not match the Android workflow's source/build path filters, so the pending older run cannot be represented as a build of HEAD.
+
+## Execution container capability check
+
+Commands actually run in the current container:
+- `command -v git` → `/usr/bin/git`.
+- `command -v java` → `/usr/bin/java`.
+- `command -v gradle` → unavailable.
+- `command -v adb` → unavailable.
+- `command -v emulator` → unavailable.
+- `git ls-remote https://github.com/blessedb0/VoidLauncher.git refs/heads/void-launcher` → failed before connecting: DNS could not resolve `github.com`.
+
+Consequences:
+- There is no checked-out working tree in this execution environment.
+- No Android SDK/Build Tools/NDK/ADB/Emulator installation was found on PATH.
+- The container cannot resolve GitHub, so it cannot clone the repository or download the Gradle wrapper/dependencies.
+- The current session cannot compile, install, boot an emulator, launch the app, capture Logcat/screenshots, or run Minecraft locally.
+- Remote GitHub file inspection is available, but it is not a substitute for a build or emulator execution.
+
+## Open high-priority owner handoffs from Agent 4
+
+These are source-review findings recorded by Agent 4, not defects reproduced by Agent 5:
+1. Agent 2 runtime: `Os.setenv()` checked `ErrnoException` reportedly not handled in `VoidRuntimeEnvironment.setGameEnvironment()` — potential Java compile blocker. Verify against current source and Android compiler once build infrastructure is available.
+2. Agent 2 runtime: possible incomplete cleanup if class-loader hook installation fails after JVM creation.
+3. Agent 2 native runtime: JVM destroy appears to be called twice on normal return; FUTEX_WAKE argument appears to request zero waiters; executable basename buffer appears one byte too small; environment-block formatting can read past a fixed stack buffer.
+4. Agent 2 game launch: automatic render-distance persistence mutation conflicts with the project requirement not to modify Minecraft graphics settings.
+5. Agent 2 diagnostics: custom environment values reportedly logged verbatim; redact values and test with a sentinel secret.
+6. Agent 1 renderer: renderer environment values reportedly logged verbatim.
+7. Agent 2 game activity: Agent 4 previously recorded unresolved executor type calls as a compile blocker; re-check current source before action.
+
+All remain unverified by Agent 5 until source re-check and reproducible tests. Protected owner code is not changed by this agent.
+
+## Confirmed
+
+- Repository, default branch and required branch confirmed remotely.
+- Live HEAD recorded.
+- Project guidance and Agent 2/3/4 progress records inspected.
+- Gradle/AGP/SDK/NDK/module configuration inspected remotely.
+- Existing Android workflow's emulator configuration and actual test scope inspected.
+- Local environment lacks Gradle, ADB and Android Emulator executables.
+- Direct GitHub clone access fails due DNS/network resolution.
+
+## Failed
+
+- Local `git ls-remote` failed: `Could not resolve host: github.com`.
+- No local build/install/launch was possible because the required SDK/build/emulator tools are absent and network access is unavailable.
+
+## Corrected and validated
+
+- None. No code or configuration changes were made in this checkpoint.
+
+## Corrected, not yet validated
+
+- None.
+
+## Blocked by infrastructure
+
+- Local clone/checkout and source-level grep across the complete tree.
+- Gradle wrapper/dependency download and Android/NDK compilation.
+- ADB installation and emulator startup.
+- Activity launch, Logcat, screenshots, interactive UI/control testing.
+- Runtime/JVM, renderer/EGL and Minecraft execution.
+
+## Not tested
+
+- All build, install, launch, functional, runtime, renderer, Minecraft and regression levels.
+
+## Exact next technical actions
+
+1. Obtain an execution runner with network access and Android SDK/NDK/CMake/ADB/Emulator installed, or a repository-controlled GitHub Actions runner that can access the repository and emulator images.
+2. Fetch the live `void-launcher` HEAD `90105b0875aa2c1f124d481ba0d59c99072741c6` and verify a clean working tree before running Gradle.
+3. Run `./gradlew :app_void:testFullDebugUnitTest`, then `./gradlew :app_void:assembleFullDebug -PvoidMesaCandidate=true` using the workflow's required pinned source artifacts and toolchain. Preserve full logs and exact commit SHA.
+4. Extend the existing emulator test (coordinating with Agent 2 because the Android workflow is shared) to launch the debug package's actual launcher Activity, assert the process and resumed Activity remain alive, collect filtered Logcat, and capture a screenshot. Do not call install/upgrade a launch test.
+5. Reproduce and route each Agent 4 finding to its protected owner; independently implement host-side tests/harnesses outside protected code where useful.
+6. Continue through runtime and renderer/Minecraft only when the emulator/device and licensed test account/runtime conditions permit.
+
+No Release, tag, version number, APK artifact, branch, or protected implementation was changed by Agent 5.
