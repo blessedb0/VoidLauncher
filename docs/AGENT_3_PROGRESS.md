@@ -44,3 +44,12 @@
 - Added JVM tests for lazy default initialization, persisted schema compatibility, reload round-trip and malformed-file fallback.
 - The underlying `GamepadMap` model remains legacy and third-party-derived; this migration moves persistence/validation ownership, not the complete gamepad model or input protocol.
 - CI and physical-controller validation remain pending.
+
+## 2026-12-30 — VOID-owned pointer tracking
+
+- Added `VoidPointerMotionState`, a pure Java motion accumulator with explicit begin/update/rebase/cancel semantics and reusable delta storage.
+- Added `VoidPointerTracker` as the Android MotionEvent adapter. It tracks pointer IDs rather than assuming a fixed index, rebases on pointer-count transitions, and safely resets when the event or pointer set is empty.
+- Migrated `VoidTouchEventProcessor` away from Mojo's `PointerTracker` to the VOID-owned tracker. This affects both in-game and GUI touch processors through their shared base class.
+- Added JVM tests for stable-pointer deltas, pointer-count rebasing, pointer replacement and cancellation.
+- The gesture recognizers, scroll/tap semantics and underlying native mouse dispatch remain inherited; this is a focused input-state migration, not a full touch-stack replacement.
+- CI and Android touch-device regression are pending.
