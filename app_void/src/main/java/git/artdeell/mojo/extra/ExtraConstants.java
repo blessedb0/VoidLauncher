@@ -1,26 +1,20 @@
 package git.artdeell.mojo.extra;
 
-public class ExtraConstants {
-    /* ExtraCore constant: a HashMap for converting values such as latest-snapshot or latest-release to actual game version names */
-    public static final String RELEASE_TABLE = "release_table";
-    /* ExtraCore constant: Serpent's back button tracking thing */
-    public static final String BACK_PREFERENCE = "back_preference";
-    /* ExtraCore constant: The OPENGL version that should be exposed */
-    public static final String OPEN_GL_VERSION = "open_gl_version";
-    /* ExtraCore constant: When the microsoft authentication via webview is done */
-    public static final String MICROSOFT_LOGIN_TODO = "ms_login_done";
-    /* ExtraCore constant: Mojang or "local" authentication to perform */
-    public static final String MOJANG_LOGIN_TODO = "mojang_login_todo";
-    /* ExtraCore constant: Ely.by authentication to perform */
-    public static final String ELYBY_LOGIN_TODO = "elyby_login_done";
-    /* ExtraCore constant: Add minecraft account procedure, the user has to select between mojang or microsoft */
-    public static final String SELECT_AUTH_METHOD = "start_login_procedure";
-    /* ExtraCore constant: Selected file or folder, as a String */
-    public static final String FILE_SELECTOR = "file_selector";
-    /* ExtraCore constant: Need to refresh the version spinner, selecting the uuid at the same time. Can be DELETED_PROFILE */
-    public static final String REFRESH_VERSION_SPINNER = "refresh_version";
-    /* ExtraCore Constant: When we want to launch the game */
-    public static final String LAUNCH_GAME = "launch_game";
-    /* ExtraCore constant: Notify the account spinner that user has returned to the main menu. */
-    public static final String REFRESH_ACCOUNT_SPINNER = "refresh_account_spinner";
+/** @deprecated Use the VOID-owned state keys. */
+@Deprecated
+public final class ExtraConstants {
+    public static final String RELEASE_TABLE = git.artdeell.voidlauncher.state.VoidExtraKeys.RELEASE_TABLE;
+    public static final String BACK_PREFERENCE = git.artdeell.voidlauncher.state.VoidExtraKeys.BACK_PREFERENCE;
+    public static final String OPEN_GL_VERSION = git.artdeell.voidlauncher.state.VoidExtraKeys.OPEN_GL_VERSION;
+    public static final String MICROSOFT_LOGIN_TODO = git.artdeell.voidlauncher.state.VoidExtraKeys.MICROSOFT_LOGIN_TODO;
+    public static final String MOJANG_LOGIN_TODO = git.artdeell.voidlauncher.state.VoidExtraKeys.MOJANG_LOGIN_TODO;
+    public static final String ELYBY_LOGIN_TODO = git.artdeell.voidlauncher.state.VoidExtraKeys.ELYBY_LOGIN_TODO;
+    public static final String SELECT_AUTH_METHOD = git.artdeell.voidlauncher.state.VoidExtraKeys.SELECT_AUTH_METHOD;
+    public static final String FILE_SELECTOR = git.artdeell.voidlauncher.state.VoidExtraKeys.FILE_SELECTOR;
+    public static final String REFRESH_VERSION_SPINNER = git.artdeell.voidlauncher.state.VoidExtraKeys.REFRESH_VERSION_SPINNER;
+    public static final String LAUNCH_GAME = git.artdeell.voidlauncher.state.VoidExtraKeys.LAUNCH_GAME;
+    public static final String REFRESH_ACCOUNT_SPINNER = git.artdeell.voidlauncher.state.VoidExtraKeys.REFRESH_ACCOUNT_SPINNER;
+
+    private ExtraConstants() {
+    }
 }
