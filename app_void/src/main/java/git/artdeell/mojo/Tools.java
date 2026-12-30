@@ -787,8 +787,10 @@ public final class Tools {
         return git.artdeell.voidlauncher.util.VoidText.validOrNullString(string);
     }
 
+    /** @deprecated Use VOID-owned main-thread dispatch. */
+    @Deprecated
     public static void runOnUiThread(Runnable runnable) {
-        MAIN_HANDLER.post(runnable);
+        git.artdeell.voidlauncher.concurrent.VoidMainThread.post(runnable);
     }
 
     /** Triggers the share intent chooser, with the latestlog file attached to it */
