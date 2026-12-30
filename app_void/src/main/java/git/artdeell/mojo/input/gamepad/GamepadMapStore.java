@@ -40,8 +40,12 @@ public class GamepadMapStore {
         if (mapStore == null) {
             mapStore = createDefault();
         } else {
-            if (mapStore.mInGameMap == null) mapStore.mInGameMap = GamepadMap.getDefaultGameMap();
-            if (mapStore.mInMenuMap == null) mapStore.mInMenuMap = GamepadMap.getDefaultMenuMap();
+            if (mapStore.mInGameMap == null || !mapStore.mInGameMap.isUsable()) {
+                mapStore.mInGameMap = GamepadMap.getDefaultGameMap();
+            }
+            if (mapStore.mInMenuMap == null || !mapStore.mInMenuMap.isUsable()) {
+                mapStore.mInMenuMap = GamepadMap.getDefaultMenuMap();
+            }
         }
         sMapStore = mapStore;
     }
