@@ -642,7 +642,7 @@ This is not a valid semantic-version lower-bound comparison. For example, a futu
 
 Use a small tested numeric major/minor/patch comparator that handles qualifiers deliberately, or compare against a parsed supported-version policy. The minimum supported threshold should accept every major version above 5 and JNA 5.13.0 or newer within major 5. Add cases for `5.12.9`, `5.13.0`, `5.13.1`, `6.0.0`, and qualified versions; malformed metadata should produce a controlled validation error rather than crash library preprocessing.
 
-Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidLibraryCompatibilityPolicy.java`, `preprocess()`. This affects dependency resolution, not the game graphics configuration. Agent 4 did not modify the Agent 2-owned compatibility policy, and no JVM test run was performed.
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidLibraryCompatibilityPolicy.java`, `preprocess()`. A repository-wide reference search found no current call sites for this policy class, so this is a latent defect unless it is wired into dependency resolution elsewhere (including generated/reflection paths not visible in source search). It does not currently establish an observed dependency downgrade. Agent 4 did not modify the Agent 2-owned policy, and no JVM test run was performed.
 
 
 ## Checkpoint 21 — Minecraft rule precedence is consumed by non-matching rules
@@ -662,7 +662,7 @@ This contradicts the unit-test contract expressed by `appliesHighestPrecedenceMa
 
 Evaluate the match first and update both `result` and `precedenceLevel` only for a matching rule. Add a regression test with a non-matching high-precedence rule followed by a matching lower-precedence rule, plus the reverse order and equal-precedence cases. Keep the intended first-vs-last tie policy explicit and tested.
 
-Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidMinecraftRule.java`, `ruleSetCheck()`; existing tests in `VoidMinecraftRuleTest.java` do not cover the non-match precedence leak. Agent 4 did not modify the Agent 2-owned metadata rule evaluator and did not execute JVM tests.
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidMinecraftRule.java`, `ruleSetCheck()`; existing tests in `VoidMinecraftRuleTest.java` do not cover the non-match precedence leak. A repository-wide reference search found no current production call sites for this evaluator, so treat it as a latent logic defect until integration is confirmed. Agent 4 did not modify the Agent 2-owned evaluator and did not execute JVM tests.
 
 
 ## Checkpoint 22 — native library ZIP extraction has no expansion limits
