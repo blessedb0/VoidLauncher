@@ -186,3 +186,36 @@ At the latest poll, Java run `52843170874`, Mesa integration run `52843170872` a
 ### No source changes
 
 This checkpoint only inspected source and workflow definitions. No native, JNI, controls, Gradle or workflow files were changed.
+
+
+## Checkpoint 4 — CI queue saturation and ownership handoff
+
+### Confirmed CI queue condition
+
+A fresh repository Actions query returned 100 recent runs. The observed aggregate was:
+
+- 34 `VOID Java Unit Tests` runs queued with no conclusion.
+- 1 current `VOID Mesa — launcher integration candidate` run pending.
+- 1 current `Void Laucher • Android` run pending.
+- 32 Android runs cancelled.
+- 32 Mesa integration candidate runs cancelled.
+
+The current Java test workflow has no `concurrency` group, unlike Android and Mesa integration workflows, which use `cancel-in-progress: true`. The Java workflow's broad source path filters therefore enqueue a separate run for many rapid commits, producing a large backlog. This is an operational CI reliability issue, not a test failure.
+
+**Recommended owner action:** Agent 2 should consider a branch-scoped concurrency group for `void-java-tests.yml` so newer commits supersede stale queued Java runs, or use a non-cancelling strategy if every intermediate commit must be audited. The tradeoff must be explicit: latest-HEAD validation is useful for integration, but cancelling older runs loses per-commit test evidence. Agent 4 did not modify this Agent 2-owned workflow.
+
+### Native workflow status
+
+The `VOID Native Provider Host Tests` workflow is enabled. No run for it appeared in the latest 100-run listing, consistent with the recent commits being Java/input-only rather than native source changes. Do not infer a current pass from the workflow being enabled. The workflow's declared tests cover host provider/adapter behavior and pinned GLFW/SDL/MojoExec patches.
+
+### Validation status update
+
+The three source-HEAD runs `52843170874`, `52843170872` and `52843170864` remain queued/pending in the latest available run listing. The Java backlog is the current CI bottleneck. No local test/build or device validation was performed.
+
+### Ownership handoff items
+
+- Agent 2: Java workflow queue policy and Android path-filter scope; review debug signing compatibility only if changing the APK identity/update path.
+- Agent 3: close the input-to-platform boundary and add isolated tests for `VoidInputBridge`, `VoidInputModifiers` and `VoidKeycodeMapper`; maintain lifecycle/device validation for touch, keyboard and gamepad.
+- Agent 1: provide/identify the current native/Mesa progress handoff; continue to own EGL/GLES/Vulkan/Mesa renderer implementation and device approval.
+
+No application, native, workflow, signing, submodule or version file was changed in this checkpoint.
