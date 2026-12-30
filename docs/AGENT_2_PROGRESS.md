@@ -122,3 +122,16 @@ This audit does not yet prove that every production caller has moved off the sta
 
 
 The LTW build environment was tightened in commit `312a95f4c7ad30873f01ecf921a44a5482bd6298`: CMake 3.22.1 is installed explicitly and `SOURCE_DATE_EPOCH` is derived from the pinned source commit. This improves determinism but does not constitute a verified bit-for-bit reproducibility claim; CI comparison is still required.
+
+
+## Java 8 runtime provenance revalidation — 2026-12-30
+
+Rechecked the active Java 8 Gradle input against the upstream GitHub release metadata and source branch:
+
+- Active artifact URL remains the mutable `rolling/jre8-pojav.zip` release asset.
+- GitHub release metadata reports SHA-256 `a97cf40dc2eb1e642c3b5188260d7c42908a8f603556cc52492bf29d03eab6b3`, exactly matching the SHA-256 pinned in `app_void/build.gradle`.
+- Upstream `buildjre8` source HEAD observed: `a0d811b6c5ebd251374751438ec8b635f0746ab4`.
+- Upstream build uses four architecture jobs and an old Android NDK r10e toolchain, then repacks the universal and architecture-specific runtime archives. Replacing this with a modern toolchain without compatibility evidence is unsafe.
+- The exact upstream source HEAD, artifact digest, asset update date and toolchain caveat are recorded in `docs/JRE_RUNTIME_FEED_MIGRATION.md`.
+
+No runtime URL, runtime trust root, packaged runtime or user data was changed. The digest is an integrity pin, not proof of independent build provenance or redistribution rights. A VOID-controlled runtime pipeline remains required.
