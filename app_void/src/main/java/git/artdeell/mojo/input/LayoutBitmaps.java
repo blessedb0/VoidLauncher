@@ -1,5 +1,8 @@
 package git.artdeell.mojo.input;
 
+import git.artdeell.voidlauncher.controls.model.VoidControlLayoutBitmapDecoder;
+import git.artdeell.voidlauncher.controls.ui.VoidControlLayoutImportValidator;
+
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
@@ -67,7 +70,7 @@ public class LayoutBitmaps {
                 layoutContent = IOUtils.toString(zipIn, StandardCharsets.UTF_8);
                 continue;
             }
-            layoutBitmaps.mBitmaps.put(entryName, BitmapFactory.decodeStream(zipIn));
+            layoutBitmaps.mBitmaps.put(entryName, VoidControlLayoutBitmapDecoder.decode(zipIn));
             zipIn.closeEntry();
         }
         if(layoutContent == null) throw new ZipException("Incorrect ZIP file structure");
@@ -111,7 +114,9 @@ public class LayoutBitmaps {
                 Bitmap outBitmap = bitmapEntry.getValue();
                 if(outBitmap == null) continue;
                 zipOutputStream.putNextEntry(new ZipEntry(bitmapEntry.getKey()));
-                outBitmap.compress(Bitmap.CompressFormat.WEBP, 100, zipOutputStream);
+                if (!outBitmap.compress(Bitmap.CompressFormat.WEBP, 100, zipOutputStream)) {
+                    throw new IOException("Unable to encode control-layout bitmap");
+                }
                 zipOutputStream.closeEntry();
             }
         }
@@ -128,6 +133,9 @@ public class LayoutBitmaps {
     }
 
     public static @NonNull ControlsContainer load(File jsonLocation) throws IOException {
+        // Enforce archive expansion and entry-count limits for every load path,
+        // not only files arriving through the import Activity.
+        VoidControlLayoutImportValidator.validate(jsonLocation);
         try (FileInputStream fileInputStream = new FileInputStream(jsonLocation)) {
             return load(fileInputStream, jsonLocation.length());
         }
