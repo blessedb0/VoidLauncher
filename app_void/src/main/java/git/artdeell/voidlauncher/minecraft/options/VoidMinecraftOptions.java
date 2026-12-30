@@ -13,6 +13,9 @@ import git.artdeell.voidlauncher.io.VoidFileIO;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.InputStreamReader;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -27,6 +30,7 @@ public final class VoidMinecraftOptions {
     private static final ArrayList<WeakReference<MCOptionListener>> LISTENERS = new ArrayList<>();
     private static FileObserver fileObserver;
     private static File optionDirectory;
+    private static File observedFile;
 
     private VoidMinecraftOptions() {
     }
@@ -49,7 +53,8 @@ public final class VoidMinecraftOptions {
 
         VALUES.clear();
         if (!optionFile.isFile()) return;
-        try (BufferedReader reader = new BufferedReader(new FileReader(optionFile))) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new FileInputStream(optionFile), StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 int separator = line.indexOf(':');
@@ -139,13 +144,14 @@ public final class VoidMinecraftOptions {
     }
 
     private static File getObservedFile() {
-        return optionDirectory == null ? null : new File(optionDirectory, "options.txt");
+        return observedFile;
     }
 
     private static void stopObserver() {
         if (fileObserver != null) {
             fileObserver.stopWatching();
             fileObserver = null;
+            observedFile = null;
         }
     }
 
@@ -182,6 +188,7 @@ public final class VoidMinecraftOptions {
             };
         }
         fileObserver = observer;
+        observedFile = optionFile;
         observer.startWatching();
     }
 
