@@ -824,3 +824,23 @@ This is a broader persistent settings mutation than the individual render-distan
 Move compatibility workarounds to renderer/runtime behavior where possible. If a workaround truly requires a Minecraft option override, make it explicit and opt-in, preserve the original value, and restore it without losing changes made by the user while the game is running. Do not automatically lower cloud distance or force ambient occlusion. Add before/after `options.txt` regression tests for Mali/LTW and non-LTW launch paths, including interrupted/crashed sessions.
 
 Sources: `app_void/src/main/java/git/artdeell/voidlauncher/game/launch/VoidGameRunner.java` (`GameOptionsUtils.fixOptions(isLtw)`) and `app_void/src/main/java/git/artdeell/mojo/utils/GameOptionsUtils.java` (`fixDeathCloud`, `disableFullscreen`, `enableSmoothLighting`, `fixOptions`). Agent 4 did not modify the protected launch/settings path and did not perform an on-device options-file comparison.
+
+
+## Checkpoint 32 — remaining Pojav/Mojo runtime contracts in VOID-owned Java code
+
+### Confirmed legacy identifiers that are still emitted or persisted
+
+The current VOID-owned runtime/launch code still emits or depends on several inherited identifiers:
+
+- `VoidJavaArgumentBuilder` emits `-Dmojo.path.game` and `-Dmojo.path.account`.
+- `VoidRuntimeEnvironment` exports `POJAV_FFMPEG_PATH` and `POJAV_BIG_CORE_AFFINITY`.
+- `VoidRuntimeManager` reads/writes the legacy `pojav_version` runtime marker.
+- `VoidStoragePaths` retains `games/PojavLauncher` as the pre-Android-10 storage root.
+
+These are not all equivalent branding defects. JVM properties and environment variables may be ABI contracts consumed by the remaining Mojo/Pojav runtime hooks, plugins or mods; the runtime marker and storage directory are on-disk compatibility contracts for existing installations. Blind renaming would break runtime discovery, mod compatibility or existing user data.
+
+### Required migration discipline
+
+Inventory every consumer of each property/environment variable and marker. Introduce VOID-named contracts alongside the old names, migrate in-tree consumers first, and retain compatibility aliases for external consumers where required. For storage/runtime markers, implement explicit migration with backup/rollback and test existing installations before retiring the old names. Remove an identifier only after source search, packaged-binary string/symbol inspection and compatibility tests show no remaining consumer.
+
+Sources: `VoidJavaArgumentBuilder.java`, `VoidRuntimeEnvironment.java`, `VoidRuntimeManager.java`, and `VoidStoragePaths.java`. This checkpoint records remaining compatibility surface, not an instruction to rename or delete it immediately. Agent 4 made no code or on-disk format changes.
