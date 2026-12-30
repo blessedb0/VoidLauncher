@@ -38,7 +38,7 @@ public final class VoidContextExecutor {
             task.executeWithActivity(activity);
             return;
         }
-        clearActivity();
+        clearActivity(activity);
         Application application = VoidReferences.dereference(sApplication);
         if (application != null) {
             task.executeWithApplication(application);
