@@ -43,7 +43,6 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 
 import git.blessed.voidlauncher.awt.AWTActivity;
 import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
@@ -53,7 +52,6 @@ import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
 import git.artdeell.mojo.utils.HashUtils;
 import git.artdeell.mojo.utils.maven.MavenName;
-import git.artdeell.mojo.utils.maven.MavenNameAdapter;
 import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
@@ -82,10 +80,9 @@ public final class Tools {
     public static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     public static String APP_NAME = git.artdeell.voidlauncher.VoidAppInfo.APP_NAME;
 
-    public static final Gson GLOBAL_GSON = new GsonBuilder()
-            .registerTypeAdapter(MavenName.class, new MavenNameAdapter())
-            .setPrettyPrinting()
-            .create();
+    /** @deprecated Use VOID-owned JSON configuration. */
+    @Deprecated
+    public static final Gson GLOBAL_GSON = git.artdeell.voidlauncher.json.VoidJson.GSON;
 
     @Deprecated
     public static final String URL_HOME = git.artdeell.voidlauncher.VoidAppInfo.HOMEPAGE_URL;
