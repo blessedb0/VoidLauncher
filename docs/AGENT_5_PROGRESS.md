@@ -268,3 +268,11 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - The change is limited to CI test orchestration; no app implementation, renderer/runtime/controls code, version, release or APK was modified.
 - Branch HEAD at this checkpoint: `936225332456289674ee99123a8ccea782ea51d8`.
 - Latest Android Actions snapshot: `52857711403` queued @ `936225332456`; `52857679145` completed/cancelled @ `eb3a587d6732`; `52857417150` completed/cancelled @ `c107f5c0d8c5`; `52857335982` completed/cancelled @ `f790b958632b`; `52852830447` completed/cancelled @ `0543f6a49e35`; `52852724139` completed/cancelled @ `c29d9166107b`; `52843170874` queued @ `660f1fe1f5f9`; `52843170872` pending @ `660f1fe1f5f9`. No run has supplied a build or emulator result yet.
+
+
+## Checkpoint 8 — targeted explicit-intent cross-check
+
+- Re-fetched the launcher bootstrap, installer, notification, application and navigation source files from the live branch.
+- Confirmed that the bootstrap and installer completion notification still reference the compatibility `git.artdeell.mojo.LauncherActivity`, while the manifest registers `git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity` and does not register the compatibility Activity.
+- Confirmed the other explicit Activity targets in the reviewed files (`MissingStorageActivity`, `AWTActivity`, `VoidFatalErrorActivity`, `VoidCustomControlsActivity`, and `VoidLauncherActivity`) have corresponding manifest registrations.
+- This is a targeted source cross-check, not execution of the complete checker across all 474 Java files and not a runtime reproduction. Agent 2 retains ownership of the manifest/navigation correction.
