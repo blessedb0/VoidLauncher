@@ -36,8 +36,14 @@ public final class VoidNativeLibraryExtractor {
 
     private static Set<String> createProtectedLibrarySet(File nativeLibraryDirectory) {
         Set<String> protectedFiles = new HashSet<>();
+        if (nativeLibraryDirectory == null || !nativeLibraryDirectory.isDirectory()
+                || !nativeLibraryDirectory.canRead()) {
+            throw new IllegalStateException("Native library directory is unavailable");
+        }
         File[] includedLibraries = nativeLibraryDirectory.listFiles();
-        if (includedLibraries == null) return protectedFiles;
+        if (includedLibraries == null) {
+            throw new IllegalStateException("Unable to enumerate native libraries safely");
+        }
         for (File library : includedLibraries) {
             String name = library.getName();
             // The integrated JNA dispatch library may be older than the game dependency.
