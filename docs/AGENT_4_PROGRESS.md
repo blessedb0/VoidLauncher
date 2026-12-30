@@ -328,3 +328,33 @@ The parser is part of Agent 2's protected runtime implementation. Agent 4 did no
 - Runtime diagnostics global-log clearing and JVM argument ordering/whitespace defects are now recorded for Agent 2 in this QA log.
 - No source code, Gradle, workflow, native, signing, or version files were modified by Agent 4.
 - Mission remains IN PROGRESS; neither issue is considered fixed until the owning implementation and tests are updated and validated.
+
+
+## Checkpoint 8 — confirmed Android compile blocker in game activity
+
+### Finding: unresolved executor type
+
+Current source:
+- `app_void/src/main/java/git/artdeell/voidlauncher/game/ui/VoidGameActivity.java`
+- `app_void/src/main/java/git/artdeell/voidlauncher/concurrent/VoidContextExecutor.java`
+
+The activity imports the real type `git.artdeell.voidlauncher.concurrent.VoidContextExecutor`, and valid calls to `VoidContextExecutor.setActivity(this)` / `VoidContextExecutor.clearActivity()` are present. However, two other call sites use the identifier `VoidVoidContextExecutor`:
+- `VoidGameActivity.java:234` — `VoidVoidContextExecutor.setActivity(this)`
+- `VoidGameActivity.java:355` — `VoidVoidContextExecutor.clearActivity()`
+
+No `VoidVoidContextExecutor` source file exists at the expected package path, and repository code search returned no matching type. The imported `VoidContextExecutor` does define both methods. These unresolved identifiers are compile-time errors unless another generated source/type is introduced; no such source was found in this audit.
+
+**Severity:** critical build blocker, pending confirmation by the current Android/JVM CI job. The deterministic correction is to use the imported `VoidContextExecutor` at both call sites, then run the Android Java compilation and unit-test workflow. Do not infer a successful build until CI confirms it.
+
+### Ownership and action
+
+This is in Agent 2's protected game/application migration area. Agent 4 did not edit the activity. It is recorded as an immediate owner handoff rather than risking an overlapping source write.
+
+### Evidence boundary
+
+- The activity source and executor class were fetched from the live `void-launcher` branch.
+- The executor declaration exposes `setActivity(Activity)` and `clearActivity()`; the activity contains both correctly spelled calls elsewhere.
+- No local compile was run. This is a source-level compile error determination, not a report of a failed CI run.
+- The latest documentation-only commits do not trigger the Android or Java test path filters. Query the next source-triggered workflow run for confirmation.
+
+Mission remains IN PROGRESS. Do not consider the Android integration gate satisfied until this defect is corrected and the current integrated build passes.
