@@ -1887,3 +1887,18 @@ This appears to be a stale feature toggle left behind after the component was re
 Remove the missing agent argument from the active launch path and set the default preference to a safe disabled state. Remove the dead component-unpack attempt and either remove the obsolete preference/UI control or replace it only with a separately reviewed, properly licensed implementation. Add a fresh-install test with empty SharedPreferences and assert that no `-javaagent` points to a missing file.
 
 Sources: `preferences/VoidLauncherPreferences.java` (`PREF_DISABLE_BLOCKLIST` default), `game/launch/VoidGameRunner.java` (`addNoBlocklistArgs()`), `assets/VoidAssetManager.java` (`unpackComponents()`), current repository asset tree and `app_void/build.gradle` (no artifact generation task). Agent 4 did not modify the protected preferences/launch path or reintroduce an unverified component.
+
+
+## Checkpoint 107 — local JAR/AAR dependencies are auto-included without a matching provenance inventory
+
+### Finding: Gradle compiles every binary under `app_void/libs`, but the provenance register does not identify each artifact
+
+`app_void/build.gradle` uses `implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])`, so any binary added to that directory is silently included in the app without an explicit dependency declaration. The current directory contains `ExagearApacheCommons.jar`, `exp4j-0.4.8-SNAPSHOT.jar`, `gson-2.8.6.jar`, `shaderc-android-0.1.0.aar` and `spvc-android-0.1.0.aar`. `docs/THIRD_PARTY_PROVENANCE.md` records major submodules and runtime artifacts but does not provide a source commit, exact license/NOTICE, checksum or redistribution status for each of these local binaries.
+
+This makes it difficult to establish whether the artifacts contain modified upstream code, whether their license notices are packaged, and whether a future `libs/` addition changes the shipped dependency graph without review. `ExagearApacheCommons.jar` especially needs exact provenance rather than inferring its license from the Apache Commons name.
+
+### Required correction for Agent 2 / release owner
+
+Inventory each binary by extracting its manifest and `META-INF` notices, identify the exact upstream project/revision and license, record SHA-256 and redistribution obligations, and include required notices in the APK. Replace the broad `fileTree` dependency with explicit per-artifact dependencies or a generated allowlist so an unreviewed binary cannot silently enter the build. Do not remove any existing artifact until its runtime use and replacement are verified.
+
+Sources: `app_void/build.gradle` (`fileTree` dependency), current `app_void/libs` directory contents, and `docs/THIRD_PARTY_PROVENANCE.md`. Agent 4 did not modify dependency declarations or remove third-party binaries.
