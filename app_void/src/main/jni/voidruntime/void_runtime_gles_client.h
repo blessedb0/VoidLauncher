@@ -7,6 +7,8 @@ extern "C" {
 
 /* Load the selected GLES client in the app linker namespace and retain its handle. */
 int void_runtime_prepare_gles_client(const char *library_path);
+/* Load the client into the same isolated namespace as the selected EGL provider. */
+int void_runtime_prepare_isolated_gles_client(const char *library_path);
 
 /*
  * Acquire a caller-owned dlopen reference to the selected GLES client, or NULL
