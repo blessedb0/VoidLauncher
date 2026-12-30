@@ -26,7 +26,7 @@ import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
-import git.artdeell.mojo.tasks.AsyncAssetManager;
+import git.artdeell.voidlauncher.assets.VoidAssetManager;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.LocaleUtils;
 
@@ -164,7 +164,7 @@ public class VoidApplication extends Application {
 								originalJNIDirectory.lastIndexOf("/"))
 						.concat("/x86");
 			}
-			AsyncAssetManager.unpackRuntime(getAssets());
+			VoidAssetManager.unpackRuntime(getAssets());
 		} catch (Throwable throwable) {
 			Intent ferrorIntent = new Intent(this, FatalErrorActivity.class);
 			ferrorIntent.putExtra("throwable", throwable);
