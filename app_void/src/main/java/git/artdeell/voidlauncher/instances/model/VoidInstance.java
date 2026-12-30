@@ -6,7 +6,7 @@ import android.util.Log;
 
 import git.artdeell.voidlauncher.util.VoidText;
 import git.artdeell.mojo.instances.DisplayInstance;
-import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 
@@ -81,7 +81,7 @@ public class VoidInstance extends DisplayInstance {
 
     public String getLaunchRenderer() {
         if (VoidText.isValidString(renderer)) return renderer;
-        return LauncherPreferences.PREF_RENDERER;
+        return VoidLauncherPreferences.PREF_RENDERER;
     }
 
     public String getLaunchArgs() {
