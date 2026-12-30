@@ -257,7 +257,7 @@ public class MoJsonDownloader extends VoidDownloader {
         checkedCreateParentDirectory(targetFile);
         try {
             VoidFileIntegrity.ensureSha1(targetFile, LauncherPreferences.PREF_VERIFY_MANIFEST ? verInfo.sha1 : null, () -> {
-                ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, 0,
+                VoidProgressManager.submitProgress(ProgressLayout.DOWNLOAD_GAME, 0,
                         R.string.newdl_downloading_metadata, targetFile.getName());
                 DownloadMirror.downloadFileMirrored(DownloadMirror.DOWNLOAD_CLASS_METADATA, verInfo.url, targetFile);
             });
@@ -274,7 +274,7 @@ public class MoJsonDownloader extends VoidDownloader {
         File targetFile = new File(Tools.ASSETS_PATH, "indexes"+ File.separator + verInfo.assets + ".json");
         checkedCreateParentDirectory(targetFile);
         VoidFileIntegrity.ensureSha1(targetFile, assetIndex.sha1, ()-> {
-            ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, 0,
+            VoidProgressManager.submitProgress(ProgressLayout.DOWNLOAD_GAME, 0,
                     R.string.newdl_downloading_metadata, targetFile.getName());
             DownloadMirror.downloadFileMirrored(DownloadMirror.DOWNLOAD_CLASS_METADATA, assetIndex.url, targetFile);
         });
