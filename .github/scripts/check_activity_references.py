@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Check explicit Java Activity intents against the merged app manifest.
+"""Check explicit Java Activity intents against the app manifest.
 
-This is a static integration guard: it does not replace Android's manifest merger
-or runtime navigation tests. It catches stale Activity.class targets before APK
+This static guard complements (but does not replace) manifest merging and
+runtime navigation tests. It catches stale Activity.class targets before APK
 assembly, including compatibility classes that exist in source but are not
 registered in the manifest.
 """
@@ -20,13 +20,13 @@ GRADLE = ROOT / "app_void/build.gradle"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 INTENT_CLASS = re.compile(
-    r"new\\s+Intent\\s*\\([^;]*?,\\s*"
-    r"((?:[A-Za-z_$][\\w$]*\\.)*[A-Za-z_$][\\w$]*)\\s*\\.class\\s*\\)",
+    r"new\s+Intent\s*\([^;]*?,\s*"
+    r"((?:[A-Za-z_$][\w$]*\.)*[A-Za-z_$][\w$]*)\s*\.class\s*\)",
     re.DOTALL,
 )
-PACKAGE = re.compile(r"^\\s*package\\s+([\\w.]+)\\s*;", re.MULTILINE)
-IMPORT = re.compile(r"^\\s*import\\s+([\\w.]+)\\s*;", re.MULTILINE)
-NAMESPACE = re.compile(r"namespace\\s*=\\s*['\"]([^'\"]+)['\"]")
+PACKAGE = re.compile(r"^\s*package\s+([\w.]+)\s*;", re.MULTILINE)
+IMPORT = re.compile(r"^\s*import\s+([\w.]+)\s*;", re.MULTILINE)
+NAMESPACE = re.compile(r"namespace\s*=\s*['\"]([^'\"]+)['\"]")
 
 
 def main() -> int:
@@ -34,8 +34,7 @@ def main() -> int:
         print("Activity reference check: required Android source files are missing", file=sys.stderr)
         return 2
 
-    gradle_text = GRADLE.read_text(encoding="utf-8")
-    namespace_match = NAMESPACE.search(gradle_text)
+    namespace_match = NAMESPACE.search(GRADLE.read_text(encoding="utf-8"))
     if not namespace_match:
         print("Activity reference check: could not resolve Android namespace", file=sys.stderr)
         return 2
@@ -60,7 +59,7 @@ def main() -> int:
         package_match = PACKAGE.search(text)
         package = package_match.group(1) if package_match else ""
         imports = {item.rsplit(".", 1)[-1]: item for item in IMPORT.findall(text)}
-        for class_name in re.findall(r"\\b(?:class|interface|enum|record)\\s+([A-Za-z_$][\\w$]*)", text):
+        for class_name in re.findall(r"\b(?:class|interface|enum|record)\s+([A-Za-z_$][\w$]*)", text):
             source_classes.add(f"{package}.{class_name}" if package else class_name)
         sources.append((path, text, package, imports))
 
