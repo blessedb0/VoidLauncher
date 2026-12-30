@@ -8,7 +8,7 @@ import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 /** @deprecated Use the VOID-owned context execution framework. */
 @Deprecated
 public final class ContextExecutor {
-    private ContextExecutor() {
+    public ContextExecutor() {
     }
 
     public static void execute(ContextExecutorTask task) {
