@@ -273,7 +273,7 @@ public class MoJsonDownloader extends VoidDownloader {
                 VoidDownloadSource.downloadFileMirrored(VoidDownloadSource.DOWNLOAD_CLASS_METADATA, verInfo.url, targetFile);
             });
         }catch (VoidVerificationException e) {
-            if(VoidDownloadSource.isMirrored()) throw new VoidVoidMirrorTamperedException();
+            if(VoidDownloadSource.isMirrored()) throw new VoidMirrorTamperedException();
             else throw e;
         }
         return targetFile;
