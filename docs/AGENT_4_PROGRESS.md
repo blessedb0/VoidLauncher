@@ -636,7 +636,7 @@ The current `VoidHttpDownloaderTest` covers plain-HTTP rejection for direct meta
 
 `if (Integer.parseInt(version[0]) >= 5 && Integer.parseInt(version[1]) >= 13) return;`
 
-This is not a valid semantic-version lower-bound comparison. For example, a future JNA `6.0.x` release has a greater major version than `5.13.0`, but the condition evaluates false because its minor version is zero; the policy then rewrites it backwards to JNA `5.13.0`. Versions with qualifiers such as `5.13.0-beta` can also throw `NumberFormatException` because the minor/major parsing is not qualifier-aware (the exact affected component depends on the qualifier placement).
+This is not a valid semantic-version lower-bound comparison. For example, a future JNA `6.0.x` release has a greater major version than `5.13.0`, but the condition evaluates false because its minor version is zero; the policy then rewrites it backwards to JNA `5.13.0`. Non-numeric major or minor components can also throw `NumberFormatException`; the current implementation does not validate the version string before parsing.
 
 ### Recommended correction for Agent 2
 
