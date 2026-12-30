@@ -441,3 +441,10 @@ The migration is deliberately compatibility-preserving rather than a package-wid
 The VOID instance repository now offers VOID-native model APIs and returns `VoidDisplayInstance` for display discovery. Core VOID UI and installer consumers have been migrated to `VoidInstance` / `VoidDisplayInstance`. The deprecated `git.artdeell.mojo.instances.Instance`, `DisplayInstance`, `InstanceSetter` and `Instances` APIs remain as compatibility adapters; the static facade converts display models explicitly to preserve its public type. Persistence filenames, JSON field names and preference keys remain unchanged.
 
 Remaining legacy coupling is explicit: the VOID model temporarily extends the legacy display adapter, the repository deserializes persisted full instances through the legacy `Instance` adapter, and a subset of install workflows still calls inherited `Tools`, `R` and mod-installer utilities. This is an incremental ownership migration, not zero-inheritance completion. GitHub Actions remains queued/pending and device validation is outstanding.
+
+
+## JVM launch configuration separated from JNI bridge (2026-12-30)
+
+The active Java launch path now delegates pure argument construction to VOID-owned classes: `VoidJavaArgumentBuilder`, `VoidJavaArgumentPreprocessor` and `VoidCacioArguments`. These own default JVM properties, user override handling, module/unsupported-flag normalization, Java-agent detection, Java 8 boot classpath assembly, Java 17+ Cacio module access and the legacy x86 workaround. `JavaRunner` retains only compatibility delegation for these operations and continues to own the JNI JVM startup entry points.
+
+Historic `mojo.path.game` and `mojo.path.account` JVM property keys remain for existing mod/runtime compatibility. The native JVM bootstrap, environment setup and JNI library identifiers are still inherited integration points. Unit tests were added but GitHub Actions remained queued/pending; no validation pass is claimed.
