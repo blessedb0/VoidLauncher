@@ -1504,3 +1504,18 @@ If a child Forge/NeoForge/custom version declares a Java major requirement diffe
 Include `javaVersion` in the version inheritance merge with explicit child-over-parent precedence, and define behavior when the child omits or supplies an invalid Java requirement. Add fixtures where a child changes Java major version relative to its parent and assert `VoidGameRunner` selects a compatible runtime. Include Java 8/17/21 inheritance cases.
 
 Sources: `mojo/Tools.java` (`getVersionInfo()`, `insertSafety()`), and `game/launch/VoidGameRunner.java` (`launchGame()`, `pickRuntime()`). Agent 4 did not modify the protected metadata merger or runtime-selection path and did not run inherited Java-version tests.
+
+
+## Checkpoint 78 — launcher version metadata merger resolves only one inheritance level
+
+### Finding: multi-level `inheritsFrom` chains are not fully merged for the active launch model
+
+`Tools.getVersionInfo(versionName, false)` reads the selected version JSON, then—if `inheritsFrom` is present—reads the immediate parent JSON directly with `GLOBAL_GSON.fromJson()`. It copies a fixed set of child fields into that one parent object and returns it. It does not recursively call `getVersionInfo()` for the parent when the parent itself has `inheritsFrom`.
+
+The downloader independently recurses through inheritance when assembling libraries/assets, but the `JVersionList.Version` object used later by `VoidGameRunner` is only merged one level deep. For a valid chain `child -> parent -> grandparent`, fields and arguments defined only by the grandparent can remain absent from the final launch metadata. This can produce mismatched classpath versus launch arguments/assets and select an incorrect runtime requirement.
+
+### Required correction for Agent 2
+
+Use one shared recursive metadata resolver for both download preparation and game launch. Track visited IDs and enforce a maximum inheritance depth (see Checkpoint 55), merge each parent from oldest ancestor to selected child with explicit field/argument precedence, and return a fully resolved immutable metadata model. Add two-level and three-level inheritance fixtures with fields/arguments split across each level and assert the downloader and launcher consume the same resolved result.
+
+Source: `mojo/Tools.java`, `getVersionInfo()` (immediate-parent JSON read and return). Agent 4 did not modify the protected metadata merger or run multi-level inheritance tests.
