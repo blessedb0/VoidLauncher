@@ -20,6 +20,7 @@ public class VoidInGUIEventProcessor extends VoidTouchEventProcessor {
     private View mTouchpad;
     private boolean mIsMouseDown = false;
     private float mStartX, mStartY;
+    private boolean mHasMoveStart;
     private final Scroller mScroller = new Scroller(FINGER_SCROLL_THRESHOLD);
 
     public VoidInGUIEventProcessor(VoidGameView hostView) {
@@ -36,7 +37,7 @@ public class VoidInGUIEventProcessor extends VoidTouchEventProcessor {
                 mTracker.startTracking(motionEvent);
                 if(!touchpadDisplayed()) {
                     sendTouchCoordinates(motionEvent.getX(), motionEvent.getY());
-                    setMoveStart(motionEvent);
+                    setMoveStart(motionEvent, 0);
                 }
                 break;
 
@@ -55,17 +56,22 @@ public class VoidInGUIEventProcessor extends VoidTouchEventProcessor {
                             if(LauncherPreferences.PREF_DISABLE_GESTURES) {
                                 enableMouse();
                             }else {
-                                if(!hasStartedMoving()) setMoveStart(motionEvent);
+                                if (!hasStartedMoving()) setMoveStart(motionEvent, pointerIndex);
                                 if(!LeftClickGesture.isFingerStill(mStartX, mStartY, mainPointerX, mainPointerY, FINGER_STILL_THRESHOLD))
                                     enableMouse();
                             }
                         }
 
                     }
-                } else mScroller.performScroll(mTracker.getMotionVector());
+                } else {
+                    if (mIsMouseDown) disableMouse();
+                    mScroller.performScroll(mTracker.getMotionVector());
+                }
                 break;
 
             case MotionEvent.ACTION_CANCEL:
+                mSingleTapDetector.reset();
+                // The cancelled stream has the same pointer/button cleanup as ACTION_UP.
             case MotionEvent.ACTION_UP:
                 mScroller.resetScrollOvershoot();
                 mTracker.cancelTracking();
@@ -98,17 +104,19 @@ public class VoidInGUIEventProcessor extends VoidTouchEventProcessor {
         mIsMouseDown = false;
     }
 
-    private void setMoveStart(MotionEvent event) {
-        mStartX = event.getX();
-        mStartY = event.getY();
+    private void setMoveStart(MotionEvent event, int pointerIndex) {
+        mStartX = event.getX(pointerIndex);
+        mStartY = event.getY(pointerIndex);
+        mHasMoveStart = true;
     }
 
     private void resetMove() {
-        mStartX = mStartY = -1;
+        mStartX = mStartY = 0f;
+        mHasMoveStart = false;
     }
 
     private boolean hasStartedMoving() {
-        return mStartX != -1 || mStartY != -1;
+        return mHasMoveStart;
     }
 
     @Override
