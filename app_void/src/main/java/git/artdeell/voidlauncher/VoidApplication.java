@@ -1,7 +1,5 @@
 package git.artdeell.voidlauncher;
 
-import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
-
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -20,6 +18,7 @@ import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 
 import git.artdeell.voidlauncher.ui.VoidFatalErrorActivity;
 import git.artdeell.voidlauncher.errors.VoidCrashReporter;
+import git.artdeell.voidlauncher.errors.VoidCrashReportText;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.locale.VoidLocaleManager;
 import git.artdeell.voidlauncher.assets.VoidAssetManager;
@@ -88,8 +87,10 @@ public class VoidApplication extends Application {
         }
         return repository;
     }
-	public static final String CRASH_REPORT_TAG = "VoidCrashReport";
-	public static final ExecutorService sExecutorService = new ThreadPoolExecutor(4, 4, 500, TimeUnit.MILLISECONDS,  new LinkedBlockingQueue<>());
+
+    public static final String CRASH_REPORT_TAG = "VoidCrashReport";
+    public static final ExecutorService sExecutorService = new ThreadPoolExecutor(4, 4, 500,
+            TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
 
     private void installFatalErrorHandler() {
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
@@ -98,58 +99,61 @@ public class VoidApplication extends Application {
                     this,
                     report.file.getAbsolutePath(),
                     report.storageAllowed,
-                    throwable
+                    VoidCrashReportText.summarize(throwable)
             );
             android.os.Process.killProcess(android.os.Process.myPid());
         });
     }
 
-	@Override
-	public void onCreate() {
+    @Override
+    public void onCreate() {
         sInstance = this;
         if (VoidLauncherPreferences.DEFAULT_PREF == null) {
             VoidLauncherPreferences.DEFAULT_PREF = PreferenceManager.getDefaultSharedPreferences(this);
         }
-		VoidContextExecutor.setApplication(this);
-		// Disable fatal errors on gplay. This is necessary so that google can collect crash report data and send it to me
-		// (where i can find the cause and fix it)
+        VoidContextExecutor.setApplication(this);
+        // Disable fatal errors on gplay. This is necessary so that google can collect crash report data and send it to me
+        // (where i can find the cause and fix it)
         //noinspection ConstantValue
-        if(!VoidBuildInfo.BUILD_TYPE.equals("gplay")) installFatalErrorHandler();
-		
-		try {
-			super.onCreate();
-			if (VoidStoragePaths.getGameStorageRoot(this) != null) {
-				// Implicitly initializes early constants and storage constants.
-				// Required to run the main activity properly.
-				VoidLauncherPreferences.loadPreferences(this);
-			} else {
-				// In other cases, only initialize enough for the basicmost basics to work
-				// and not explode.
-			}
-			//Force x86 lib directory for Asus x86 based zenfones
-			if(VoidArchitecture.isx86Device() && VoidArchitecture.is32BitsDevice()) {
-				String originalJNIDirectory = getApplicationInfo().nativeLibraryDir;
-				getApplicationInfo().nativeLibraryDir = originalJNIDirectory.substring(0,
-								originalJNIDirectory.lastIndexOf("/"))
-						.concat("/x86");
-			}
-			VoidAssetManager.unpackRuntime(getAssets());
-		} catch (Throwable throwable) {
-			Intent ferrorIntent = new Intent(this, VoidFatalErrorActivity.class);
-			ferrorIntent.putExtra("throwable", throwable);
-			ferrorIntent.setFlags(FLAG_ACTIVITY_NEW_TASK);
-			startActivity(ferrorIntent);
-		}
-	}
+        if (!VoidBuildInfo.BUILD_TYPE.equals("gplay")) installFatalErrorHandler();
 
-	@Override
-	public void onTerminate() {
-		super.onTerminate();
+        try {
+            super.onCreate();
+            if (VoidStoragePaths.getGameStorageRoot(this) != null) {
+                // Implicitly initializes early constants and storage constants.
+                // Required to run the main activity properly.
+                VoidLauncherPreferences.loadPreferences(this);
+            } else {
+                // In other cases, only initialize enough for the basicmost basics to work
+                // and not explode.
+            }
+            //Force x86 lib directory for Asus x86 based zenfones
+            if (VoidArchitecture.isx86Device() && VoidArchitecture.is32BitsDevice()) {
+                String originalJNIDirectory = getApplicationInfo().nativeLibraryDir;
+                getApplicationInfo().nativeLibraryDir = originalJNIDirectory.substring(0,
+                        originalJNIDirectory.lastIndexOf("/"))
+                        .concat("/x86");
+            }
+            VoidAssetManager.unpackRuntime(getAssets());
+        } catch (Throwable throwable) {
+            VoidCrashReporter.CrashReport report = VoidCrashReporter.save(this, throwable);
+            Intent ferrorIntent = new Intent(this, VoidFatalErrorActivity.class);
+            ferrorIntent.putExtra("savePath", report.file.getAbsolutePath());
+            ferrorIntent.putExtra("storageAllow", report.storageAllowed);
+            ferrorIntent.putExtra("errorSummary", VoidCrashReportText.summarize(throwable));
+            ferrorIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(ferrorIntent);
+        }
+    }
+
+    @Override
+    public void onTerminate() {
+        super.onTerminate();
         if (sInstance == this) sInstance = null;
-		VoidContextExecutor.clearApplication();
-	}
+        VoidContextExecutor.clearApplication();
+    }
 
-	@Override
+    @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(VoidLocaleManager.setLocale(base));
     }
