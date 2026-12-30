@@ -1656,3 +1656,16 @@ This compounds Checkpoint 13's zero-count `FUTEX_WAKE` argument and Checkpoint 8
 Check `pthread_create()` and propagate failure before allowing the JVM to start. Retain the thread handle and manage its lifecycle. Implement a futex loop around an atomic state value, retrying `EINTR` and validating the state after `EAGAIN`/wake; check syscall return codes and use a positive wake count. Add native tests for thread-creation failure, interrupted waits, spurious wake, normal abort and repeated launch/cleanup.
 
 Source: `jre_launcher/abort_wait.c` (`abort_wait()`, `setup_abort_wait()`, `abort_call()`). Agent 4 did not modify the protected native abort handler or run futex/thread fault-injection tests.
+
+
+## Checkpoint 88 — JVM path JNI string and argument buffer leak on runtime load failure
+
+### Finding: `initializeJavaVM()` does not release `vmpath` UTF chars, and its early `dlopen`/`dlsym` failure bypasses cleanup
+
+`initializeJavaVM()` obtains `jvm_path` with `GetStringUTFChars(env, vmpath, NULL)` and never calls `ReleaseStringUTFChars()` on any path. On the `loadJavaVM()` failure branch, it throws and returns immediately without freeing the `vmargs` heap string array or closing `java_vm->handle` when `dlopen()` succeeded but `dlsym(JNI_CreateJavaVM)` failed. The later `fail:` and `JNI_CreateJavaVM` error paths free `vmargs` and close the handle, but still leak the JNI UTF string. Because `nativeLoadJVM()` has already called `setup_abort_wait()` before entering this function, these leaks compound the thread/signal cleanup gaps in Checkpoints 86–87 when the runtime cannot be loaded.
+
+### Required correction for Agent 2
+
+Use a single cleanup path with explicit ownership flags for the JNI UTF string, heap argument array and DSO handle. Check `GetStringUTFChars()` for null, release it exactly once after `dlopen()` has consumed the path, free `vmargs` on every exit path, and `dlclose()` any successfully opened handle when symbol resolution fails. Add fault-injection tests for `GetStringUTFChars` failure, `dlopen` failure, `dlsym` failure, invalid argument arrays and `JNI_CreateJavaVM` failure; assert no retained handle/buffer/thread remains.
+
+Source: `jre_launcher/jre_launcher.c`, `initializeJavaVM()` and `loadJavaVM()`. Agent 4 did not modify the protected native JVM loader or run JNI allocation/DSO failure tests.
