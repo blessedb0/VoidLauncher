@@ -8,6 +8,11 @@ public final class VoidJavaArgumentPreprocessor {
     private VoidJavaArgumentPreprocessor() {
     }
 
+    public static void addX86SignalWorkaround(List<String> arguments, int sdkInt, boolean isX86) {
+        if (arguments == null) throw new IllegalArgumentException("arguments == null");
+        if (sdkInt == 23 && isX86) arguments.add("-Xrs");
+    }
+
     public static boolean preprocess(List<String> arguments) {
         if (arguments == null) throw new IllegalArgumentException("arguments == null");
         ListIterator<String> iterator = arguments.listIterator();
