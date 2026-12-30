@@ -859,3 +859,16 @@ Catching `OutOfMemoryError` around one decode converts that particular failure t
 Track aggregate decoded pixel count (or a conservative decoded-byte estimate) across the entire archive load, not only per entry. Choose the total cap based on low-memory Android devices and the actual control editor use case; reject additional images before decoding once the budget would be exceeded. Also consider a maximum number of bitmap entries and an explicit cleanup path for already-decoded bitmaps when a later entry fails. Add a multi-image compressed fixture where every image is individually under the limit but their combined decoded size exceeds the aggregate budget.
 
 Sources: `VoidControlLayoutBitmapDecoder.java`, `VoidControlLayoutImportValidator.java`, and the `LayoutBitmaps.load()` integration. Agent 4 did not modify Agent 3's protected controls implementation and did not run Android BitmapFactory/device memory tests.
+
+
+## Checkpoint 34 — Android release workflow force-updates a fixed Git tag
+
+### Finding: the gated release path uses force tag operations
+
+The Android workflow's release step sets `RELEASE_TAG="void-build-383-1"`, runs `git tag --force "$RELEASE_TAG" "$GITHUB_SHA"`, and pushes the tag with `git push --force`. The step is gated behind an explicit `publish_release` dispatch input or a special commit-message marker, so it is not an unconditional release on ordinary pushes. However, when enabled, it can move an existing published tag to a different commit and replace the APK asset, which conflicts with the repository's no-force-push/no-overwrite policy and makes a release tag non-immutable.
+
+### Recommended correction for Agent 5 / release owner
+
+Use a unique, immutable tag per validated release and refuse to publish if the tag already exists at a different commit. If a release must be corrected, create a new patch/build tag and clearly supersede the prior release rather than rewriting its history. Keep the existing explicit publish gate and ensure no workflow path publishes without user authorization.
+
+Source: `.github/workflows/android.yml`, `Replace the existing 1.4.0 release after validation`. Agent 4 did not invoke the release workflow, create a tag, modify a Release, or change the CI file.
