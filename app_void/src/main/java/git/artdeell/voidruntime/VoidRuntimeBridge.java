@@ -5,9 +5,37 @@ package git.artdeell.voidruntime;
  * The existing launcher preference still controls the affinity behavior.
  */
 public final class VoidRuntimeBridge {
-    /** Compatibility bridge until the input JNI callback is registered under VOID. */
+    /** VOID input dispatch through the active game platform. */
     public static void sendKeyPress(int androidKeyCode) {
-        git.artdeell.mojo.CallbackBridge.sendKeyPress(androidKeyCode);
+        sendKeyEvent(androidKeyCode, true, 0);
+        sendKeyEvent(androidKeyCode, false, 0);
+    }
+
+    public static void sendKeyEvent(int keyCode, boolean pressed, int modifiers) {
+        git.artdeell.mojo.game.platform.Platform.PLATFORM
+                .sendKeyEvent(keyCode, pressed, modifiers);
+    }
+
+    public static void sendMouseButtonEvent(int button, int action, int modifiers) {
+        git.artdeell.mojo.game.platform.Platform.PLATFORM
+                .sendMouseButtonEvent(button, action, modifiers);
+    }
+
+    public static void sendScrollEvent(double xOffset, double yOffset) {
+        git.artdeell.mojo.game.platform.Platform.PLATFORM.sendScrollEvent(xOffset, yOffset);
+    }
+
+    public static double getCursorX() {
+        return git.artdeell.mojo.game.platform.Platform.cursorX;
+    }
+
+    public static double getCursorY() {
+        return git.artdeell.mojo.game.platform.Platform.cursorY;
+    }
+
+    public static void setCursorPosition(double x, double y) {
+        git.artdeell.mojo.game.platform.Platform.cursorX = x;
+        git.artdeell.mojo.game.platform.Platform.cursorY = y;
     }
 
     static {
