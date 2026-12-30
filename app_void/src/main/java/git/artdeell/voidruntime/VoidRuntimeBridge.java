@@ -39,4 +39,7 @@ public final class VoidRuntimeBridge {
 
     /** Set the optional Qualcomm Vulkan driver configuration file path. */
     public static native void setQglConfigPath(String configPath);
+
+    /** Load and retain the selected system or custom Vulkan loader through VOID. */
+    public static native boolean preloadVulkan();
 }
