@@ -8,6 +8,8 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 
 import git.artdeell.mojo.instances.DisplayInstance;
+import git.artdeell.voidlauncher.instances.model.VoidDisplayInstance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.mojo.instances.Instance;
 
 import java.io.File;
@@ -81,14 +83,14 @@ public final class VoidInstanceRepository {
         return instance;
     }
 
-    public synchronized void setSelectedInstance(DisplayInstance instance) {
+    public synchronized void setSelectedInstance(VoidDisplayInstance instance) {
         if (instance == null || !isValidInstanceDirectory(instance.getStorageRoot())) {
             throw new IllegalArgumentException("Instance must belong to this repository");
         }
         preferences.edit().putString(SELECTED_INSTANCE_KEY, instance.getStorageRoot().getName()).apply();
     }
 
-    public synchronized void removeInstance(Instance instance) throws IOException {
+    public synchronized void removeInstance(VoidInstance instance) throws IOException {
         if (instance == null || !isValidInstanceDirectory(instance.getStorageRoot())) return;
         String directoryName = instance.getStorageRoot().getName();
         org.apache.commons.io.FileUtils.deleteDirectory(instance.getStorageRoot());
@@ -117,7 +119,7 @@ public final class VoidInstanceRepository {
         return instance;
     }
 
-    public synchronized void renameInstanceDirectory(Instance instance, String newName) {
+    public synchronized void renameInstanceDirectory(VoidInstance instance, String newName) {
         if (newName == null || instance == null || instance.getStorageRoot() == null) return;
         String normalized = newName.trim().isEmpty() ? UUID.randomUUID().toString()
                 : escapeFileName(newName);
@@ -141,7 +143,7 @@ public final class VoidInstanceRepository {
         }
     }
 
-    public synchronized void write(Instance instance) throws IOException {
+    public synchronized void write(VoidInstance instance) throws IOException {
         if (instance == null || instance.getStorageRoot() == null) {
             throw new IllegalStateException("Instance is not attached to persistent storage");
         }
