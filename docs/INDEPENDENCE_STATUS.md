@@ -460,3 +460,8 @@ Historic `mojo.path.game` and `mojo.path.account` JVM property keys remain for e
 `VoidText` now owns common text helpers, and `VoidFileIO` owns UTF-8 text and byte-stream operations. Legacy `Tools` APIs delegate to these VOID implementations; the VOID instance model and adapter no longer import `Tools` for string validation. `VoidApplication` resolves account/cache paths directly and uses `VoidStoragePaths` as the primary game-root resolver, retaining the old configured path only as a compatibility fallback when storage is unavailable.
 
 The broader `Tools` class remains a large compatibility hub and still owns UI, storage bootstrap, error reporting, download and miscellaneous utility entry points. These focused migrations do not represent complete removal of the legacy namespace. CI is queued and device validation remains outstanding.
+
+
+## Display and preference utility ownership (2026-12-30)
+
+`VoidDisplayUnits` now owns density conversion and even-pixel resolution scaling, with the old `Tools` methods retained as adapters. `VoidLauncherPreferences` now consumes VOID-owned architecture, device-memory, JVM argument parsing and file-I/O helpers directly rather than calling the legacy `Architecture`, `Tools` memory/file methods or `JREUtils` argument parser. Preference loading still uses `Tools.initStorageConstants` and legacy resource/constants, so the preferences/storage bootstrap is not yet independent.
