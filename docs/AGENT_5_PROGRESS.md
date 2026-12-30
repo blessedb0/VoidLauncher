@@ -294,3 +294,14 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - Re-read the resulting workflow from GitHub and confirmed the ADB script is nested under the emulator-runner action and the prior-release checks remain in the normal build job.
 - This fixes a CI orchestration defect introduced during Agent 5's earlier diagnostic enhancement. It does not establish a successful run; run `52861573429` is queued for commit `de22a4958fdeaf7f891024c1d468106ef5ab95f1`.
 - Current branch HEAD before this documentation update: `8e9d11cb61df57851f3296dcb37078685d358aa5`.
+
+
+## Checkpoint 11 — component-check scope and manifest-source handling
+
+- Expanded the static guard to include explicit Intent targets for Activities, activity aliases, Services and BroadcastReceivers rather than treating every explicit Intent as an Activity.
+- Scoped strict source/manifest validation to VOID-owned `git.artdeell.*` components. Components from external libraries may be supplied by dependency manifests and are not incorrectly required to exist under `app_void/src/main/java`.
+- Kept the guard focused on the current app manifest and Java source tree; it does not claim to replace the Android manifest merger.
+- The known compatibility `git.artdeell.mojo.LauncherActivity` references are VOID-owned and remain absent from the manifest, so the check is expected to report them until Agent 2 resolves the Activity registration/intent target.
+- The guard change is CI-only and does not modify Android implementation ownership.
+- Branch HEAD at this checkpoint: `6d63ec42cd0ee933e25be9d6a9a6edad4274cd39`.
+- Latest Android run snapshot: `52861822970` queued @ `6d63ec42cd0e`; `52861765507` completed/cancelled @ `768fd9dce79b`; `52861573429` completed/cancelled @ `de22a4958fde`; `52857711403` completed/cancelled @ `936225332456`; `52857679145` completed/cancelled @ `eb3a587d6732`; `52857417150` completed/cancelled @ `c107f5c0d8c5`.
