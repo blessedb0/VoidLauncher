@@ -42,19 +42,34 @@ bool apiRequiresHints() {
 }
 
 void throwException(JNIEnv *env, jint loadStage, jint errorCode, const char* errorInfo) {
-    jclass loadException = (*env)->FindClass(env, "git/artdeell/mojo/utils/jre/VMLoadException");
-    if(loadException == NULL) {
-        jthrowable exception = (*env)->ExceptionOccurred(env);
-        (*env)->Throw(env, exception);
+    if(env == NULL || (*env)->ExceptionCheck(env)) return;
+
+    jclass loadException = (*env)->FindClass(
+            env, "git/artdeell/mojo/utils/jre/VMLoadException");
+    if(loadException == NULL || (*env)->ExceptionCheck(env)) return;
+
+    jmethodID constructor = (*env)->GetMethodID(
+            env, loadException, "<init>", "(Ljava/lang/String;II)V");
+    if(constructor == NULL || (*env)->ExceptionCheck(env)) {
+        (*env)->DeleteLocalRef(env, loadException);
         return;
     }
-    jmethodID loadException_constructor = (*env)->GetMethodID(env, loadException, "<init>", "(Ljava/lang/String;II)V");
+
     if(errorInfo == NULL) errorInfo = "unspecified";
     jstring infoString = (*env)->NewStringUTF(env, errorInfo);
-    jthrowable throwable = (*env)->NewObject(env,loadException, loadException_constructor, infoString, loadStage, errorCode);
+    if(infoString == NULL || (*env)->ExceptionCheck(env)) {
+        (*env)->DeleteLocalRef(env, loadException);
+        return;
+    }
+
+    jthrowable throwable = (*env)->NewObject(
+            env, loadException, constructor, infoString, loadStage, errorCode);
     (*env)->DeleteLocalRef(env, infoString);
     (*env)->DeleteLocalRef(env, loadException);
+    if(throwable == NULL || (*env)->ExceptionCheck(env)) return;
+
     (*env)->Throw(env, throwable);
+    (*env)->DeleteLocalRef(env, throwable);
 }
 
 _Noreturn static void vm_exit(int code) {
