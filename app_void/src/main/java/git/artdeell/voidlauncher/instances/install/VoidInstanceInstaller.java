@@ -93,7 +93,7 @@ public class VoidInstanceInstaller implements ContextExecutorTask {
         if(!sLastInstallInfo.delete()) throw new IOException("Failed to delete mod installer info");
         String targetVersionId = VoidProfileWatcher.consumePendingVersion(assetManager);
         if(targetVersionId == null) return;
-        for(VoidInstance instance : VoidApplication.getInstance().getInstanceRepository().loadAllInstances()) {
+        for(VoidInstance instance : VoidApplication.getInstance().getInstanceRepository().loadAllInstanceModels()) {
             if(!lastInstaller.equals(instance.installer)) continue;
             instance.installer = null;
             instance.versionId = targetVersionId;
