@@ -73,7 +73,7 @@ import git.artdeell.mojo.game.platform.Platform;
 import git.artdeell.mojo.game.platform.backend.DummyBackend;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.mojo.prefs.QuickSettingSideDialog;
-import git.artdeell.mojo.services.GameService;
+import git.artdeell.voidlauncher.game.service.VoidGameService;
 import git.artdeell.mojo.tasks.AsyncAssetManager;
 import git.artdeell.mojo.utils.JREUtils;
 import git.artdeell.mojo.utils.MCOptionUtils;
@@ -112,7 +112,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     private AdapterView.OnItemClickListener gameActionClickListener;
     public ArrayAdapter<String> ingameControlsEditorArrayAdapter;
     public AdapterView.OnItemClickListener ingameControlsEditorListener;
-    private GameService.LocalBinder mServiceBinder;
+    private VoidGameService.LocalBinder mServiceBinder;
 
     private QuickSettingSideDialog mQuickSettingSideDialog;
 
@@ -143,7 +143,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         AsyncAssetManager.extractDefaultSettings(this, instance.getGameDirectory());
         MCOptionUtils.load(instance.getGameDirectory().getAbsolutePath());
 
-        Intent gameServiceIntent = new Intent(this, GameService.class);
+        Intent gameServiceIntent = new Intent(this, VoidGameService.class);
         // Start the service a bit early
         ContextCompat.startForegroundService(this, gameServiceIntent);
         initLayout(R.layout.activity_basemain);
@@ -571,7 +571,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
     @Override
     public void onServiceConnected(ComponentName name, IBinder service) {
-        GameService.LocalBinder localBinder = (GameService.LocalBinder) service;
+        VoidGameService.LocalBinder localBinder = (VoidGameService.LocalBinder) service;
         mServiceBinder = localBinder;
         launcherGLView.start(localBinder.isActive);
         localBinder.isActive = true;
