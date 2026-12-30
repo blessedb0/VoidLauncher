@@ -24,7 +24,7 @@ This file lists active third-party and upstream-hosted components observed in th
 | Cacio Java 8 modules | VOID local project `:caciocavallo8`, built from pinned PojavLauncherTeam source | Java AWT compatibility; patches native library lookup to `libvoidawt.so` and avoids a hard dependency on an optional JDK-internal event class |
 | Cacio Java 17+ module | VOID local project `:caciocavallo17`, built from pinned PojavLauncherTeam source | Java 17+ AWT compatibility; builds the fat JAR locally |
 | OpenAL Android module | VOID local project `:openal_android` | Builds OpenAL Soft and Oboe from pinned upstream source; no Mojo-hosted AAR |
-| LTW AAR | Downloaded from the latest successful `MojoLauncher/LTW` Actions artifact | Still a mutable Mojo-hosted binary input. Source audit identified LGPL-3.0 source at `MojoLauncher/LTW@ec0e899247bf79e93159c9e63e01cad2a54449d4` and a Gradle/CMake build recipe; source-built VOID CI integration is pending |
+| LTW AAR | Built in VOID CI from `MojoLauncher/LTW@ec0e899247bf79e93159c9e63e01cad2a54449d4` using the pinned source checkout and `:ltw:assembleRelease`; branding change is tracked in `app_void/src/main/jni/patches/ltw-void-branding.patch` | Mutable external AAR download removed. The source remains a third-party LGPL-3.0 dependency hosted by MojoLauncher; source build is pinned but not a clean-room VOID implementation. License text is packaged at `app_void/src/main/assets/licenses/LICENSE-LTW-LGPL-3.0`. |
 | Mesa AAR | VOID-controlled Mesa 26.3.2 build artifact from this repository's workflow run `52063206568`; SHA-256 pinned in `.github/workflows/android.yml` | Built from official Mesa source by the VOID pipeline; static package audit is documented, device runtime validation remains pending |
 
 ## CI actions and services
@@ -49,7 +49,7 @@ Each binary needs a matching source/version/license record and checksum. A filen
 
 1. **Highest:** Java runtime updater and packaged Java 8 artifact. Reproduce metadata, signature bundle format, architecture-specific archives, cryptographic verification and rollback behavior before changing its host. See [the detailed runtime feed and signing-key migration map](JRE_RUNTIME_FEED_MIGRATION.md) for the exact current protocol and trust boundary.
 2. **Critical architectural work:** MojoExec and the Mojo-hosted GLFW fork. Replace isolated EGL/custom Vulkan loading and Android platform behavior only after mapping every JNI/native caller and preserving renderer semantics.
-3. **High:** LTW. The active workflow still downloads a mutable MojoLauncher Actions AAR. A pinned LGPL-3.0 source revision and source-build recipe have been audited; replace the artifact download with a reproducible VOID CI source build while preserving the GL4ES/LTW renderer contract and notices.
+3. **High:** LTW. The mutable MojoLauncher Actions AAR has been replaced in the workflow by a build from the exact LGPL-3.0 source revision `ec0e899247bf79e93159c9e63e01cad2a54449d4`, with a tracked VOID vendor-string patch. The source is still hosted under MojoLauncher and remains third-party code; retain the source link, patch, license and corresponding-source availability.
 4. **Medium:** Cacio, OpenAL, Mesa and SDL source builds are now integrated into the repository; finish clean Android builds and physical-device runtime validation before marking them fully migrated.
 5. **Ongoing:** Pin third-party GitHub Actions to immutable commit SHAs and maintain an update policy.
 
@@ -76,9 +76,9 @@ The Android workflow now pins each GitHub Action to an immutable commit SHA rath
 | `actions/upload-artifact` v4 | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
 | `softprops/action-gh-release` v3.1.1 | `4b16ca36ffa01f3b44351ceb81325d21f48602d5` |
 
-The workflow token permission was reduced from `actions: write` to `actions: read`; `contents: write` remains required for release publishing. The remaining Mojo-hosted LTW artifact download fails the workflow if the artifact is unavailable. Mesa acquisition now uses a pinned VOID-controlled artifact from this repository rather than the former Mojo-hosted Mesa artifact.
+The workflow token permission was reduced from `actions: write` to `actions: read`; `contents: write` remains required for release publishing. LTW is now checked out at an immutable source commit and compiled in the VOID workflow; the source repository is still hosted by MojoLauncher. Mesa acquisition uses a pinned VOID-controlled artifact from this repository rather than the former Mojo-hosted Mesa artifact.
 
-This hardens CI reproducibility and least privilege. LTW and the Java runtime feed remain Mojo-hosted; they are still migration work.
+This hardens CI reproducibility and least privilege. LTW's mutable binary feed is no longer used, but its LGPL source remains hosted under MojoLauncher. The Java runtime feed remains a separate Mojo-hosted dependency and is still migration work.
 
 
 ## Dependency removed from VOID (2026-12-25)
