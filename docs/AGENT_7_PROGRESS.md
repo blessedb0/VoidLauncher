@@ -1,0 +1,36 @@
+# Agent 7 — Android Core & Identity Independence
+
+## 2026-12-30 — Initial repository audit and crash handoff hardening
+
+### Starting state
+- Repository: `blessedb0/VoidLauncher`.
+- Working branch verified: `void-launcher`.
+- Read the independence status/audit and Agent 2–5 progress records before editing.
+- Agent 7 progress file did not exist at the start of this mission.
+
+### Confirmed architecture
+- The manifest registers `VoidApplication` and `VoidLauncherActivity`, but the application namespace remains `git.artdeell.mojo` and the application ID remains `git.artdeell.mjlaunch`.
+- The manifest's default application process is `:launcher`; `VoidFatalErrorActivity` has no process override and therefore shares that process.
+- `VoidApplication` already owns startup, repositories, storage initialization, locale, assets and fatal-error registration. It still bridges to legacy resource/build namespaces and other inherited contracts.
+- Agent 2 has active storage/bootstrap and application ownership migrations; Agent 3 owns controls contracts; Agent 4 has documented QA findings; Agent 5 owns CI/execution integration. Shared Android files require coordination and exact-scope changes.
+- Package/application ID migration remains deferred because it affects update identity, signing, authorities, generated resources and user data.
+
+### Implemented — bounded crash report handoff
+- Added `VoidCrashReportText` as a VOID-owned, pure-Java helper.
+- Replaced transmission of the complete `Throwable` object through the fatal-error Intent with a bounded textual summary (maximum 1 KiB).
+- The fatal-error Activity now reads the persisted crash report from disk with a 256 Ki-character cap and uses the summary as a safe fallback.
+- Applied the same compact Intent contract to the startup-failure path in `VoidApplication`.
+- Added JVM tests for UTF-8 loading, missing-file fallback, report-size bounds and exception summarization.
+- The full stack trace remains in the crash report file; this change does not truncate the persisted report.
+
+### Validation and evidence
+- Repository/branch and source state were inspected through GitHub before editing.
+- Source changes are committed on `void-launcher`.
+- Unit tests have been added but have not yet been executed.
+- No Android build, emulator launch, installation or physical-device test is claimed.
+- The separate-process fatal-Activity issue identified in Agent 4 checkpoint 112 remains open; this change addresses Binder payload size only.
+
+### Risks / next task
+- Run `:app_void:testFullDebugUnitTest` and an integrated Android build through the existing workflow.
+- Coordinate with Agent 2 before changing process topology. The fatal-error Activity currently shares `:launcher`; moving it requires process-aware `VoidApplication` initialization to prevent launcher-only startup work in the crash process.
+- Continue the Android component/Intent inventory, then plan namespace/application-ID migration as a coordinated, data-preserving operation.
