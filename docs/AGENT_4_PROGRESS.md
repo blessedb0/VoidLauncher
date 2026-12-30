@@ -643,3 +643,23 @@ This is not a valid semantic-version lower-bound comparison. For example, a futu
 Use a small tested numeric major/minor/patch comparator that handles qualifiers deliberately, or compare against a parsed supported-version policy. The minimum supported threshold should accept every major version above 5 and JNA 5.13.0 or newer within major 5. Add cases for `5.12.9`, `5.13.0`, `5.13.1`, `6.0.0`, and qualified versions; malformed metadata should produce a controlled validation error rather than crash library preprocessing.
 
 Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidLibraryCompatibilityPolicy.java`, `preprocess()`. This affects dependency resolution, not the game graphics configuration. Agent 4 did not modify the Agent 2-owned compatibility policy, and no JVM test run was performed.
+
+
+## Checkpoint 21 — Minecraft rule precedence is consumed by non-matching rules
+
+### Finding: a non-matching rule can suppress a later matching rule
+
+`VoidMinecraftRule.ruleSetCheck()` currently performs these operations in order:
+
+1. Computes `ruleLevel`.
+2. Skips only if `ruleLevel <= precedenceLevel`.
+3. If the rule matches, updates `result`.
+4. Updates `precedenceLevel = ruleLevel` unconditionally, even when `rule.matches()` is false.
+
+This contradicts the unit-test contract expressed by `appliesHighestPrecedenceMatchingRule()`: only matching rules should compete for the winning precedence. A higher-precedence rule that does not match the current OS can raise the threshold and cause a later lower-precedence rule that does match to be ignored. For example, a non-matching version-specific rule before a matching general rule can leave the default `disallow` result.
+
+### Recommended correction for Agent 2
+
+Evaluate the match first and update both `result` and `precedenceLevel` only for a matching rule. Add a regression test with a non-matching high-precedence rule followed by a matching lower-precedence rule, plus the reverse order and equal-precedence cases. Keep the intended first-vs-last tie policy explicit and tested.
+
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidMinecraftRule.java`, `ruleSetCheck()`; existing tests in `VoidMinecraftRuleTest.java` do not cover the non-match precedence leak. Agent 4 did not modify the Agent 2-owned metadata rule evaluator and did not execute JVM tests.
