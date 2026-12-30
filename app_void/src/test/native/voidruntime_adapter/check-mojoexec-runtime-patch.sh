@@ -35,6 +35,7 @@ require_contains() {
 }
 
 require_contains "$MOJOEXEC/mojoexec.c" "void_runtime_android_namespace_dlopen"
+require_contains "$MOJOEXEC/mojoexec.c" "native_egl_path == NULL"
 require_contains "$MOJOEXEC/utils.c" "void_runtime_android_namespace_create"
 require_contains "$MOJOEXEC/vulkan_loader.c" "void_runtime_android_namespace_create"
 require_contains "$MOJOEXEC/vulkan_loader.c" "linker_ns_dlopen_unique"
