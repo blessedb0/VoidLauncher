@@ -13,6 +13,6 @@ public class LocaleUtils extends ContextWrapper {
     }
 
     public static ContextWrapper setLocale(Context context) {
-        return VoidLocaleManager.setLocale(context);
+        return new LocaleUtils(VoidLocaleManager.setLocale(context));
     }
 }
