@@ -275,3 +275,18 @@ The Java unit workflow remained queued in the last observed Actions state; no CI
 Commits: `470c077d25cb59155daa34c9afa4b2598c6f17eb` (VOID parser), `a437218dd2631ea294c113236d707b6649088a49` (legacy adapter), `563e171f301e27680f834465385b0988f9b014c8` (tests).
 
 CI remains unverified; the Java unit workflow had been queued during the preceding batch. `JREUtils` still contains native runtime environment/JNI responsibilities and remains a legacy integration boundary.
+
+
+## VOID instance model implementation migration — 2026-12-30
+
+Moved the persisted/display instance model behavior into `git.artdeell.voidlauncher.instances.model`:
+
+- `VoidDisplayInstance` now owns instance identity fields, storage-root attachment, icon-name sanitization and icon-file location.
+- `VoidInstance` now owns instance configuration fields, repository attachment, persistence calls, argument-mode sanitization, icon encoding and launch configuration resolution.
+- The old `git.artdeell.mojo.instances.DisplayInstance` and `Instance` classes are now deprecated compatibility adapters with no duplicate model implementation. Their inheritance chain preserves existing method/field access and the `mojo_instance.json` Gson field schema.
+- `VoidInstanceIconProvider` now accepts VOID model types directly; the legacy icon provider remains a delegating adapter.
+- Added a regression test asserting the legacy model classes inherit the VOID-owned implementations. Existing repository tests continue to cover load/write/rename and the legacy metadata contract.
+
+Commits: `4e3f215b4bdeef17a10001675afcc3dd4c3f2c15` (VOID display model), `b34203e9e8b55c76875754cb11b13ed5d2193092` (VOID instance model), `217f610a46161f256733a5c7b13d0c552fa8f2ed` and `bce1df60f2cd70957c70a22085817453a5bc24ab` (legacy adapters), `e4fcc179c71696df300e75dec15382ebcf27e0e6` (adapter test), `59dac6d8027a4ef953c547d46838f46cbed2f16b` (VOID icon-provider API).
+
+The VOID model still temporarily extends the legacy display adapter to preserve Java source/binary call compatibility while all existing UI callers use `Instance`/`DisplayInstance`. `VoidInstance` also still depends on legacy `Tools` and `LauncherPreferences` for path/preferences. CI remains pending; no build or device test is claimed.
