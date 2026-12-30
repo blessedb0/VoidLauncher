@@ -6,35 +6,25 @@ import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
-import android.os.Build;
 import android.os.Environment;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
-import androidx.core.app.ActivityCompat;
 
 import git.artdeell.voidlauncher.auth.accounts.VoidAccountRepository;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
-import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 
 import git.artdeell.voidlauncher.ui.VoidFatalErrorActivity;
-import git.artdeell.mojo.R;
+import git.artdeell.voidlauncher.errors.VoidCrashReporter;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.locale.VoidLocaleManager;
 import git.artdeell.voidlauncher.assets.VoidAssetManager;
-import git.artdeell.voidlauncher.io.VoidFiles;
 
 import java.io.File;
-import java.io.PrintStream;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -100,39 +90,18 @@ public class VoidApplication extends Application {
 	public static final String CRASH_REPORT_TAG = "VoidCrashReport";
 	public static final ExecutorService sExecutorService = new ThreadPoolExecutor(4, 4, 500, TimeUnit.MILLISECONDS,  new LinkedBlockingQueue<>());
 
-	private void installFatalErrorHandler() {
-		Thread.setDefaultUncaughtExceptionHandler((thread, th) -> {
-            File gameHome = VoidStoragePaths.getGameStorageRoot(VoidApplication.this);
-            boolean storagePermAllowed = (Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29 ||
-                    ActivityCompat.checkSelfPermission(VoidApplication.this,
-                            android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
-                    && gameHome != null;
-            File crashRoot = storagePermAllowed
-                    ? gameHome : VoidRuntimePaths.getDataDirectory(VoidApplication.this);
-            File crashFile = new File(crashRoot, "latestcrash.txt");
-			try {
-				// Write to file, since some devices may not able to show error
-				VoidFiles.ensureParentDirectory(crashFile);
-				PrintStream crashStream = new PrintStream(crashFile);
-				crashStream.append(getString(R.string.app_short_name)).append(" crash report\n");
-				SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US);
-				crashStream.append(" - Time: ").append(sdf.format(new Date())).append("\n");
-				crashStream.append(" - Device: ").append(Build.PRODUCT).append(" ").append(Build.MODEL).append("\n");
-				crashStream.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\n");
-				crashStream.append(" - Launcher version: " + VoidBuildInfo.VERSION_NAME + "\n");
-				crashStream.append(" - Build type: " + VoidBuildInfo.BUILD_TYPE + "\n");
-				crashStream.append(" - Crash stack trace:\n");
-				crashStream.append(Log.getStackTraceString(th));
-				crashStream.close();
-			} catch (Throwable throwable) {
-				Log.e(CRASH_REPORT_TAG, " - Exception attempt saving crash stack trace:", throwable);
-				Log.e(CRASH_REPORT_TAG, " - The crash stack trace was:", th);
-			}
-
-			VoidFatalErrorActivity.showError(VoidApplication.this, crashFile.getAbsolutePath(), storagePermAllowed, th);
-			android.os.Process.killProcess(android.os.Process.myPid());
-		});
-	}
+    private void installFatalErrorHandler() {
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            VoidCrashReporter.CrashReport report = VoidCrashReporter.save(this, throwable);
+            VoidFatalErrorActivity.showError(
+                    this,
+                    report.file.getAbsolutePath(),
+                    report.storageAllowed,
+                    throwable
+            );
+            android.os.Process.killProcess(android.os.Process.myPid());
+        });
+    }
 
 	@Override
 	public void onCreate() {
