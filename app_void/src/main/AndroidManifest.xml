@@ -87,6 +87,7 @@
         </activity>
         <activity
             android:name="git.artdeell.voidlauncher.ui.VoidFatalErrorActivity"
+            android:process=":crash"
             android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation"
             android:theme="@style/Theme.AppCompat.DayNight.Dialog" />
         <activity
