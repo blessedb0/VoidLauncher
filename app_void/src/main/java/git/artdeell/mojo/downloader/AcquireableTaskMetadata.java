@@ -1,15 +1,12 @@
 package git.artdeell.mojo.downloader;
 
-import java.io.IOException;
+import git.artdeell.voidlauncher.net.download.VoidAcquireableTaskMetadata;
 
-public abstract class AcquireableTaskMetadata extends TaskMetadata {
+/** @deprecated Use the VOID-owned acquireable metadata contract. */
+@Deprecated
+public abstract class AcquireableTaskMetadata extends TaskMetadata
+        implements VoidAcquireableTaskMetadata {
     public AcquireableTaskMetadata(int mirrorType) {
         super(null, null, mirrorType);
     }
-
-    /**
-     * Fill the missing fields of this AcquireableTaskMetadata (by, for example, performing an API request)
-     * @throws IOException if metadata acquisition failed
-     */
-    public abstract void acquireMetadata() throws IOException;
 }
