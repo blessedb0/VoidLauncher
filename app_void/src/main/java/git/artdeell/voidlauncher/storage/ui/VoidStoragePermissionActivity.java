@@ -33,6 +33,10 @@ public class VoidStoragePermissionActivity extends Activity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            permissionDialogShown = savedInstanceState.getBoolean("permissionDialogShown", false);
+            permissionRequestInFlight = savedInstanceState.getBoolean("permissionRequestInFlight", false);
+        }
         storagePermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestMultiplePermissions(),
                 this::onStoragePermissionResult
@@ -42,6 +46,13 @@ public class VoidStoragePermissionActivity extends Activity {
                 && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
                 && !isStorageAllowed(this);
         if (!permissionsRequired) continueToLauncher();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putBoolean("permissionDialogShown", permissionDialogShown);
+        outState.putBoolean("permissionRequestInFlight", permissionRequestInFlight);
+        super.onSaveInstanceState(outState);
     }
 
     @Override
