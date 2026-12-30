@@ -19,6 +19,12 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 
 import git.artdeell.mojo.input.LayoutBitmaps;
+import git.artdeell.voidlauncher.controls.model.VoidControlLayoutConverter;
+
+import android.graphics.Point;
+import android.util.DisplayMetrics;
+
+import com.google.gson.JsonSyntaxException;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -272,15 +278,19 @@ public class VoidImportControlActivity extends Activity {
         }
     }
 
-    private static boolean verify(File file) {
+    private boolean verify(File file) {
         try {
             // ZIP imports must be bounded by their expanded size as well as the
             // compressed source size, otherwise a small archive can exhaust RAM.
             VoidControlLayoutImportValidator.validate(file);
             LayoutBitmaps.ControlsContainer layout = LayoutBitmaps.load(file);
-            JSONObject layoutJson = new JSONObject(layout.mControlsJson);
-            return layoutJson.has("version") && layoutJson.has("mControlDataList");
-        } catch (IOException | JSONException e) {
+            DisplayMetrics metrics = getResources().getDisplayMetrics();
+            Point viewport = new Point(metrics.widthPixels, metrics.heightPixels);
+            // Run the real version converter before publishing the imported file.
+            // This accepts supported v1/v2 layouts without a version field and
+            // rejects malformed or unsupported versions before they enter storage.
+            return VoidControlLayoutConverter.internalLoad(viewport, layout.mControlsJson) != null;
+        } catch (IOException | JSONException | JsonSyntaxException e) {
             Log.w(TAG, "Failed to validate layout", e);
             return false;
         }
