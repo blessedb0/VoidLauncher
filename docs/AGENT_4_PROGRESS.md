@@ -1747,3 +1747,18 @@ Sources: `game/ui/VoidGameActivity.java` (`onCreate()`, direct call) and `assets
 Drain the process output asynchronously (or redirect it to a bounded temporary log file), enforce a finite timeout, and destroy/forcibly destroy the process on timeout or interruption. Check the exit code and preserve a bounded diagnostic excerpt without dumping untrusted output to Logcat. Add tests with a helper that writes beyond pipe capacity, sleeps indefinitely, exits nonzero and processes a valid `.pack` fixture.
 
 Source: `runtime/VoidRuntimeManager.java`, `unpack200()` (`ProcessBuilder`, `redirectErrorStream(true)`, `waitFor()`). Agent 4 did not modify the protected runtime installer or run subprocess timeout tests.
+
+
+## Checkpoint 96 — Android package identity and generated resource namespace remain Mojo-branded
+
+### Finding: the installed application identity and generated `R` namespace are still legacy
+
+The current `app_void/build.gradle` declares `namespace 'git.artdeell.mojo'` and `applicationId 'git.artdeell.mjlaunch'`; the debug build adds `.debug`. The project source has moved many classes into `git.artdeell.voidlauncher`, but Android-generated resources and the installed package identity remain Mojo/MJ-branded. The Gradle group is also still `git.artdeell`. This is a concrete remaining identity boundary, not merely a string in a comment.
+
+Changing `namespace` affects generated `R`/`BuildConfig` package references and relative manifest component resolution. Changing `applicationId` affects install/update identity, app-private storage, permissions and the ability to update existing 1.3.x installations. The existing debug signing key/update compatibility must also be preserved as part of any migration.
+
+### Required correction for Agent 2 / release owner
+
+Treat namespace migration and application-ID migration as separate, versioned operations. Migrate generated-resource references and manifest component names to the VOID namespace first while preserving the installed application ID for update compatibility. Only change the application ID with an explicit data/account/runtime migration plan and a release strategy that avoids silently presenting the new package as an in-place update. Add CI checks that fail if generated package identity or active Java/native symbols regress to Mojo identifiers outside documented compatibility shims.
+
+Source: `app_void/build.gradle` (`android.namespace`, `defaultConfig.applicationId`, `applicationIdSuffix`, `group_id`). Agent 4 did not modify Gradle package identity or signing configuration.
