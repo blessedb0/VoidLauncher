@@ -1708,3 +1708,16 @@ When the render surface becomes available, `VoidGameView.realStart()` unconditio
 Keep the embedded surface's runtime dimensions in the VOID surface/render bridge and avoid persisting launcher-required fullscreen/resolution overrides into the user's `options.txt`. If Minecraft requires temporary option values, snapshot the original values and restore them after launch/exit, or use a session-only configuration path. Add before/after `options.txt` tests proving fullscreen, overrideWidth and overrideHeight are unchanged across normal launch, surface recreation and Activity restart.
 
 Source: `game/ui/VoidGameView.java`, `realStart()` and `refreshSize()`. Agent 4 did not modify Agent 3's protected game-view implementation or run options persistence tests.
+
+
+## Checkpoint 92 — surface-ready worker waits once and can dereference a null listener after a spurious wake
+
+### Finding: `VoidGameView.realStart()` does not loop on its wait condition or cancel the worker on detach
+
+`VoidGameView.realStart()` starts a new thread that synchronizes on `mSurfaceReadyListenerLock`, calls `wait()` once when `mSurfaceReadyListener == null`, then unconditionally invokes `mSurfaceReadyListener.isReady()`. Java monitor waits may return spuriously; if that occurs before `setSurfaceReadyListener()` runs, the worker dereferences a null listener. If the Activity/view is detached or destroyed before the listener is attached, there is no cancellation/timeout/notification path to release the waiting thread, so a non-daemon worker can remain blocked for the rest of the process lifetime.
+
+### Recommended correction for Agent 3
+
+Use a `while (mSurfaceReadyListener == null && !isCancelled)` condition under the lock, and provide an explicit cancellation/notification path from `onDetachedFromWindow()` / Activity teardown. Re-check the listener after waking, handle interruption, and avoid invoking callbacks after the owning Activity is destroyed. Add tests for listener-before-wait, listener-after-wait, spurious wake, interruption, detach-before-listener and repeated surface recreation.
+
+Source: `game/ui/VoidGameView.java` (`realStart()`, `setSurfaceReadyListener()`, `onDetachedFromWindow()`). Agent 4 did not modify Agent 3's protected game-view lifecycle or run surface race tests.
