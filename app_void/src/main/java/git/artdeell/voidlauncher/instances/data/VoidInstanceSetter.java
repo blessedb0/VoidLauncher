@@ -1,9 +1,9 @@
 package git.artdeell.voidlauncher.instances.data;
 
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 
 /** VOID-owned callback contract for configuring a newly created instance. */
 @FunctionalInterface
 public interface VoidInstanceSetter {
-    void setInstanceProperties(Instance instance);
+    void setInstanceProperties(VoidInstance instance);
 }
