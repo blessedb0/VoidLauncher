@@ -841,9 +841,10 @@ public final class Tools {
         return t.getMeasuredHeight();
     }
 
+    /** @deprecated Use VOID-owned reference utilities. */
+    @Deprecated
     public static <T> T getWeakReference(WeakReference<T> weakReference) {
-        if(weakReference == null) return null;
-        return weakReference.get();
+        return git.artdeell.voidlauncher.util.VoidReferences.dereference(weakReference);
     }
 
     public static boolean deviceSupportsGyro(@NonNull Context context) {
