@@ -27,7 +27,7 @@ public class VoidControlLayoutFileStoreTest {
     public void rejectsNamesThatSanitizeToEmpty() throws Exception {
         File directory = temporaryFolder.newFolder("controls");
         try {
-            new VoidControlLayoutFileStore(directory).resolveLayoutFile("../");
+            new VoidControlLayoutFileStore(directory).resolveLayoutFile("...");
             fail("Expected invalid name to be rejected");
         } catch (IOException expected) {
             // Expected.
