@@ -449,3 +449,28 @@ Therefore, VOID owns important state, provider and hook components, but the Mojo
 ### Evidence and scope
 
 Sources inspected: root `app_void/src/main/jni/CMakeLists.txt`, `patches/mojoexec-void-runtime-bridge.patch`, pinned upstream MojoExec commit/tree/source/license, pinned GLFW commit/license, `.gitmodules`, and `VoidGameRunner`. No submodule, CMake, native source, Java source or license file was changed by Agent 4. This checkpoint is an integration/dependency audit only.
+
+
+## Checkpoint 12 — SDL/GLFW and Mojort integration provenance
+
+### SDL pin is a custom integration commit, not an untouched upstream tag
+
+The SDL submodule is pinned to `c63845bd49c5a7667d1de0f6134f85ed1ccc8889`. Its commit metadata identifies a merge of `origin/feat/affinity`; the merge's only conflict-resolution change adds a MojoExec include and calls `mojoexec_make_bigcore_affine()` from Android `SDL_androidgl.c`. The root CMake then patches the integration to call `void_runtime_make_big_core_affine()` instead.
+
+This confirms that the current SDL source pin contains a launcher-specific integration hook. Keep the SDL upstream license and provenance, but maintain the VOID patch as the authoritative implementation of the affinity call. A future SDL update must reapply and test this patch rather than silently dropping the integration.
+
+### Remaining runtime/native legacy boundary
+
+The root native build still creates the `mojort` shared target from inherited JVM hooks, JRE launcher, native library hook, ELF helper, abort wait and minibridge source files. It links both `mojoexec` and `voidruntime`. This is a substantial remaining native runtime dependency and should be treated separately from standard upstream SDL/GLFW/OpenAL dependencies.
+
+The root CMake also explicitly keeps MojoExec as the compatibility backend for System ANGLE and custom Vulkan driver isolation. Ordinary EGL/system Vulkan paths are documented as VOID-owned, but the custom driver isolation path is not yet independent.
+
+### Recommended next engineering split
+
+- Agent 1: continue the GLFW/Mesa/EGL/Vulkan boundary and preserve the upstream GLFW license/altered-source notices. The pinned GLFW license explicitly requires altered source versions to be marked and its notice retained.
+- Agent 2: own Java/JNI package identity and the Android runtime/JRE launcher migration; coordinate the `mojort` native API boundary with Agent 1 rather than renaming the target alone.
+- Integration acceptance: build all four ABIs, inspect ELF exports/SONAME/DT_NEEDED and verify SDL/GLFW/JNI linkage, then run device EGL/GLES and custom Vulkan driver paths before removing any compatibility target.
+
+Sources: pinned SDL commit metadata/diff, root `CMakeLists.txt` lines 284–345 and 374–418, `.gitmodules`, and the GLFW/SDL/MojoExec source/license metadata. No source, submodule pin, build target or license was changed by Agent 4.
+
+Mission remains IN PROGRESS; this dependency boundary is not a runtime approval.
