@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 
-import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 import git.artdeell.voidlauncher.errors.VoidErrorPresenter;
 import git.artdeell.voidlauncher.VoidApplication;
@@ -12,11 +11,12 @@ import git.artdeell.voidlauncher.concurrent.VoidContextExecutorTask;
 import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
 import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
+import git.artdeell.voidlauncher.version.VoidMinecraftMetadata;
 
 import java.io.File;
 
 /** VOID-owned bridge from Minecraft metadata downloads to game launch. */
-public class VoidContextAwareDoneListener implements MoJsonExtras.DoneListener, VoidContextExecutorTask {
+public class VoidContextAwareDoneListener implements VoidMinecraftMetadata.DoneListener, VoidContextExecutorTask {
     private final String normalizedVersionId;
     private File[] classpath;
 
