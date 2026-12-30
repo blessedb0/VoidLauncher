@@ -1260,3 +1260,18 @@ Sources: `runtime/VoidRuntimeManager.java` (`extractTarXz()`, `collectFilesWithS
 Track entry count, per-file bytes and total expanded bytes while streaming; abort before writing beyond a documented budget derived from supported JRE distributions. Reject negative/unknown sizes where the archive format cannot be safely bounded, and cap path depth and total file count. Keep the existing path/symlink checks and transactional staging behavior. Add tests for oversized regular entries, aggregate expansion, excessive entries/depth, truncated XZ streams and a valid runtime fixture near the supported size ceiling.
 
 Source: `runtime/VoidRuntimeManager.java`, `extractTarXz()` (`XZCompressorInputStream`, `TarArchiveInputStream`, `IOUtils.copyLarge`). Agent 4 did not modify the Agent 2-owned runtime extractor or run archive-bomb/fault-injection tests.
+
+
+## Checkpoint 60 — runtime freshness checks trust markers without validating the JVM payload
+
+### Finding: a runtime with a valid `release` file but missing JVM binaries is treated as installed and up to date
+
+`VoidRuntimeManager.read()` validates only the runtime `release` metadata and caches a descriptor containing Java version/architecture. `getRuntimeHome()` considers the runtime usable when the directory exists and `versionString != null`; it does not verify that the expected `lib/server/libjvm.so` or `lib/<arch>/server/libjvm.so` exists and is a readable regular file. `VoidRuntimeUpdateCoordinator.checkInternalRuntime()` then returns early whenever the legacy version marker exists and the last update check is within three days, without checking the runtime payload.
+
+A damaged or manually modified runtime can therefore retain a valid `release` file and version marker while its JVM binary or essential libraries are missing. The updater treats it as current and does not repair it until the update interval expires; the game later fails during JVM startup. This also weakens crash recovery after an interrupted update if metadata survives but part of the runtime payload does not.
+
+### Required correction for Agent 2
+
+Add a runtime health validator that checks the ABI-compatible `libjvm.so`, required launcher/native libraries, executable/helper presence and canonical in-root paths before treating a runtime as usable or honoring the update interval. If validation fails, bypass the freshness shortcut and reinstall/repair transactionally. Cache validation results only with a reliable generation/mtime key, and add tests for missing JVM binary, missing required library, wrong-ABI binary, stale marker and valid runtime.
+
+Sources: `runtime/VoidRuntimeManager.java` (`readFromDirectory()`, `getRuntimeHome()`, `findVmPath()`), `runtime/VoidRuntimeUpdateCoordinator.java` (`checkInternalRuntime()`). Agent 4 did not modify the Agent 2-owned runtime health/update path and did not run corrupted-runtime tests.
