@@ -7,7 +7,7 @@ public class VoidProgressServiceKeeper implements VoidTaskCountListener {
     private final Context context;
 
     public VoidProgressServiceKeeper(Context context) {
-        this.context = context;
+        this.context = context == null ? null : context.getApplicationContext();
     }
 
     @Override
