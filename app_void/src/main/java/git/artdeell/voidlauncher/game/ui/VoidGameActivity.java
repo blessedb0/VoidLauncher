@@ -76,7 +76,7 @@ import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.mojo.prefs.QuickSettingSideDialog;
 import git.artdeell.voidlauncher.game.service.VoidGameService;
 import git.artdeell.voidlauncher.assets.VoidAssetManager;
-import git.artdeell.mojo.utils.MCOptionUtils;
+import git.artdeell.voidlauncher.minecraft.options.VoidMinecraftOptions;
 import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.game.launch.VoidGameRunner;
@@ -148,7 +148,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         }
 
         VoidAssetManager.extractDefaultSettings(this, instance.getGameDirectory());
-        MCOptionUtils.load(instance.getGameDirectory().getAbsolutePath());
+        VoidMinecraftOptions.load(instance.getGameDirectory());
 
         Intent gameServiceIntent = new Intent(this, VoidGameService.class);
         // Start the service a bit early
@@ -226,8 +226,8 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         };
 
         // Recompute the gui scale when options are changed
-        MCOptionUtils.MCOptionListener optionListener = MCOptionUtils::getMcScale;
-        MCOptionUtils.addMCOptionListener(optionListener);
+        VoidMinecraftOptions.MCOptionListener optionListener = () -> VoidMinecraftOptions.getMcScale(launcherGLView.getWidth(), launcherGLView.getHeight());
+        VoidMinecraftOptions.addListener(optionListener);
         mControlLayout.setModifiable(false);
 
         // Set the activity for the executor. Must do this here, or else the VOID error presenter may not
