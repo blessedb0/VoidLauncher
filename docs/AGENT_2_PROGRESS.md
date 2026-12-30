@@ -220,3 +220,26 @@ Commits:
 - `2eaa695fb1ba0d8540e4fb97779ab21def411c3a` — require valid instance roots for mutations.
 
 The Java unit and integrated Android workflows remained queued in the last observed GitHub Actions state. No successful test/build result is claimed.
+
+
+## VOID-owned process-memory analysis migration — 2026-12-30
+
+Moved the active process-map/address-space measurement implementation out of the legacy `git.artdeell.mojo.utils.memory` package:
+
+- Added `VoidProcessMapsParser`, which reads `/proc/self/maps` as US-ASCII through a buffered reader, validates address ranges and safely skips malformed lines.
+- Added `VoidMemoryHoleFinder`, with an injectable address-space limit for deterministic host tests and the VOID architecture provider as its Android default.
+- Added `VoidDeviceMemory` for total RAM, available RAM and largest contiguous address-space measurements. Memory conversion now saturates safely rather than overflowing an `int`.
+- Updated the legacy `Tools` methods to delegate to the VOID implementation; the active launcher call path no longer instantiates the inherited parser/finder.
+- Kept `SelfMapsParser` and `MemoryHoleFinder` as deprecated compatibility adapters so unknown legacy callers remain source-compatible.
+- Added JVM coverage for valid/malformed maps lines, callback termination, address-limit clamping and largest-gap calculations.
+
+Commits:
+- `95c42bd192cc3b8b7bb1fd4c88e210b12d86e5ca` — VOID process maps parser.
+- `38f8a888df29fd8283d01e35acca8e01216f9419` — VOID memory-hole finder.
+- `fa89c71b2db83d606622558a5edf7febadeaf552`, `c4c8604c584a48c432767a480f91d1117f1add4e` — parser and finder tests.
+- `a43e66c871829a64e40fe6649618001935d42673`, `1a71c9c31f6071131e97224568e2052d9f238a18` — deprecated compatibility adapters.
+- `a1dc65095443d75c95fbc161e47a7d843d2335a9` — active Tools call path delegated to VOID.
+- `b878c06b23627f26d6eb4b10fa7bafdda6124ff1` — VOID device-memory service.
+- `a2974fd436944115ee485b1652dcf8f46f993fbc`, `a9af04be7e5d2d1c87c8e8b920c4c77065e88c48` — legacy API delegation and import cleanup.
+
+Validation: the latest Java unit workflow was queued and the Android/Mesa integration workflows were pending in the last observed Actions state. No test pass or device-level measurement is claimed. The old compatibility adapters and broader Mojo package migration remain open.
