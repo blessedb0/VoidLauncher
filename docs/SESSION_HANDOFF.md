@@ -576,3 +576,9 @@ Next:
 - Replaced the 101-case GLFW-to-Android keycode switch with an immutable lookup map; unknown codes remain `KEYCODE_UNKNOWN` and non-positive special values are preserved.
 - Added v1/v2 viewport checks and malformed v2 drawer/button guards. The old model/bitmap container and Gson schema remain inherited.
 - Added keycode conversion unit tests. Real legacy layout fixture tests, CI and device compatibility remain pending.
+
+## Agent 03 — bounded layout bitmap/archive decoding (2026-12-30)
+
+- Added VOID-owned bitmap decoding with an 8 MiB expanded payload cap, 8192-pixel maximum dimension and 8 Mi-pixel maximum image area.
+- `LayoutBitmaps.load(File)` now runs the VOID archive preflight for all loads, not just imported files. ZIP image entries use the VOID decoder and failed image encoding is reported.
+- Added JVM payload-bound tests. Android BitmapFactory behavior and real legacy layout compatibility remain to be validated on CI/device.
