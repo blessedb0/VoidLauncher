@@ -18,7 +18,7 @@ import android.util.Log;
 import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.game.renderer.spec.VoidGLESRenderSpec;
-import git.artdeell.mojo.game.renderer.impl.MesaRenderSpec;
+import git.artdeell.voidlauncher.game.renderer.spec.VoidMesaRenderSpec;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 
 import java.io.File;
@@ -72,11 +72,11 @@ public class VoidGameRenderer {
             case "opengles2_5":
             case GL4ES_RENDERER: return new VoidGLESRenderSpec.GL4ESRenderSpec();
             case LTW_RENDERER: return new VoidGLESRenderSpec.LTWRenderSpec();
-            case ZINK_RENDERER: return new MesaRenderSpec.ZinkRenderSpec();
-            case FREEDRENO_RENDERER: return new MesaRenderSpec.FreedrenoRenderSpec();
-            case MESA_RENDERER: return new MesaRenderSpec();
-            case MESA_RENDERER_EXT: return new MesaRenderSpec.ExtMesaRenderSpec();
-            case LEGACYZINK_RENDERER: return new MesaRenderSpec.LegacyZinkRenderSpec();
+            case ZINK_RENDERER: return new VoidMesaRenderSpec.ZinkRenderSpec();
+            case FREEDRENO_RENDERER: return new VoidMesaRenderSpec.FreedrenoRenderSpec();
+            case MESA_RENDERER: return new VoidMesaRenderSpec();
+            case MESA_RENDERER_EXT: return new VoidMesaRenderSpec.ExtMesaRenderSpec();
+            case LEGACYZINK_RENDERER: return new VoidMesaRenderSpec.LegacyZinkRenderSpec();
             default:
                 Log.e(TAG, "Unknown renderer " + renderer);
                 return null;
