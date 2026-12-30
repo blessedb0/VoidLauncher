@@ -257,3 +257,14 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - These are synthetic parser tests only. The checker has not yet been executed against the complete live application tree because no repository checkout is available in the local container.
 - Current branch HEAD at this checkpoint: `ee42df85b606a84504be451231bdcdf056c9a54d`.
 - Android workflow run `52857417150` for checker integration remains `queued`; job state: `queued`. No result is inferred while no runner has started.
+
+
+## Checkpoint 7 — emulator failure evidence hardening
+
+- Reworked the emulator smoke-test command so install/launch failures no longer short-circuit evidence collection.
+- The emulator step now attempts to preserve PackageManager output, ActivityManager state, PID output, full Logcat, PID-filtered Logcat, screenshot and screenshot errors before evaluating final assertions.
+- The final gate requires successful upgrade and launcher invocation, a live `:launcher` process, a non-empty screenshot, a resumed-Activity record naming `VoidLauncherActivity`, and no fatal startup/linkage/class-resolution exceptions in full Logcat.
+- Corrected carriage-return normalization for the PID output.
+- The change is limited to CI test orchestration; no app implementation, renderer/runtime/controls code, version, release or APK was modified.
+- Branch HEAD at this checkpoint: `936225332456289674ee99123a8ccea782ea51d8`.
+- Latest Android Actions snapshot: `52857711403` queued @ `936225332456`; `52857679145` completed/cancelled @ `eb3a587d6732`; `52857417150` completed/cancelled @ `c107f5c0d8c5`; `52857335982` completed/cancelled @ `f790b958632b`; `52852830447` completed/cancelled @ `0543f6a49e35`; `52852724139` completed/cancelled @ `c29d9166107b`; `52843170874` queued @ `660f1fe1f5f9`; `52843170872` pending @ `660f1fe1f5f9`. No run has supplied a build or emulator result yet.
