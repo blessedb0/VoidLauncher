@@ -320,3 +320,13 @@ Further separated pure JVM launch configuration from the inherited JNI bridge:
 Commits: `5a701f19e483d92eaaad5c607b60939754386151` (builder), `e3600ddd4e6c876f4fb038e2014c0ef2fef5add9` and `ea0aa704c1e24e641c71bfb884cb7389cddfdbe1` (JavaRunner delegation/path adaptation), `e2f9908962e6cce58d8057b8ca2881cc2f70e3f0` (builder tests), `f055146f270f80a5b1fd4c4293ee0062cc852d63` and `1271b9a0b50befb8d093c2b349b0b1df4fecf5a4` (VOID preprocessor and delegation), `245fe284986c4a50d125092e5453940ced870086` (preprocessor tests), `d598a9ec05f6ebfcaf87eab251f0ec5ab99d8c08`, `9ebdd12ef1179c06d355834851d7e4b2f8d63298`, `c904ae31bdfa968e0e9bf2f8c3d50fd4dc1fb1b0` (x86 workaround and tests), `6d7110191f995b908b18d7d5a988c05ea2c62c9d` (JavaRunner import cleanup), `63eecfc1e3cfb7b139ff0543642f2e74a0d1f8f7`, `70d68707a9dd2e3c9937fece7442e7a8fde22713`, `32c18807b62875835e9783449c35554c3fb10300` (Cacio builder, delegation and tests).
 
 CI remains queued/pending in the last observed Actions state. The JNI entry points and environment setup in `JavaRunner`/`JREUtils` remain legacy integration boundaries and were not renamed without coordinated native symbol migration.
+
+
+## VOID JVM process environment construction — 2026-12-30
+
+- Added `VoidRuntimeEnvironment` to own JVM `LD_LIBRARY_PATH` composition and the immutable `JAVA_HOME`, `HOME` and `TMPDIR` environment map.
+- `JavaRunner` now delegates path composition and environment-value construction to the VOID helper; the final `Os.setenv` calls and `JREUtils.setLdLibraryPath` JNI bridge remain in the legacy launcher class because they are platform/native integration operations.
+- Added tests for library search-path ordering, optional directories and deterministic environment key/value construction.
+- Performed an offline Java 8 source-compatibility compile (`javac -source 8 -target 8`) of the extracted pure runtime helper classes and a smoke harness covering argument parsing/preprocessing, JVM defaults, Cacio Java 8/17 setup, VM lookup, memory-gap calculation and environment path composition. This is not an Android Gradle build and does not replace the pending GitHub workflows.
+
+Commits: `8d1825fe339088108448f54d9ff7a149fafdb4da` (VOID environment helper), `981be1f2c910e546edf73a7ae954fb40484db88b` (JavaRunner delegation), `6fe9602353cb220bbdfd10e2ca78b93dcfe33906` (tests).
