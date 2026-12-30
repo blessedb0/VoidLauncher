@@ -342,3 +342,14 @@ Commits: `8d1825fe339088108448f54d9ff7a149fafdb4da` (VOID environment helper), `
 Commits: `cba5185182d3c609ef6721e11e2625de8c435840` (VoidText), `c94db07b2977cc5210aee36561a1f56aee8d4a10` (Tools text adapters), `22c94d35e1edd586d5fb32621023b1edf94b266d` (VOID model), `e59fdee231a73ad71ee13226093e8610818ff204` (VOID adapter), `b9d2aa49a7bca209f4f97ed42302eea5075ac97b` (text tests), `a7148e5e553b657c589092340083c422b0306733` (VoidFileIO), `db355bf49e2f126fd0e879d993a670805488fa88` (Tools I/O adapters), `772f2104a1fb3a9d74b2648927795f7e52ea9b2f` (I/O tests), `0e042bae57d1726eed9995c4f21d141ed5eb153a0` (account/cache paths), `28f8d119c5330416bdff7ff473021699ebd44cc8` (VOID storage resolver primary).
 
 CI is still queued; no Android build or device validation is claimed.
+
+
+## VOID display and preference utility migration — 2026-12-30
+
+- Added `VoidDisplayUnits` for density conversion and even-pixel resolution scaling; legacy `Tools.dpToPx`, `pxToDp` and `getDisplayFriendlyRes` now delegate to it.
+- `VoidLauncherPreferences` now uses `VoidArchitecture`, `VoidDeviceMemory`, `VoidJavaArgumentParser` and `VoidFileIO` directly for ABI classification, RAM-based defaults, JVM argument cleanup and CPU-frequency reads. Removed its direct `JREUtils` parser dependency and static import of the legacy `Architecture` helper.
+- Added host tests for density conversion and even-resolution behavior.
+
+Commits: `4f2b8b64fbe98e7d35e2ac0d774c89e00b2d124e` (VOID display utilities), `b7d67e41f590e5b2c08314c38dce9db1c01c2db0` (Tools adapters), `d3a34e8b63ec1d098aef3d0a08c0cc1d9f68a9ad` (tests), `d6a53356c58641f73f6515a649b82e44a40c1a33`, `c618f48308e373a9abf7d4d0f010f5dc5644ef01` (preferences migration).
+
+Validation remains pending on GitHub Actions; no Android build is claimed.
