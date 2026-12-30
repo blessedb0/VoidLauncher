@@ -98,6 +98,13 @@ The Java 8 payload used by the **full** Gradle flavor is independent of the Java
 
 The upstream workflow builds four Android architectures (`aarch64`, `aarch32`, `x86_64`, `x86`) in separate matrix jobs, then combines their JRE archives into `jre8-pojav.zip`.
 
+A point-in-time provenance snapshot was rechecked on 2026-12-30:
+- Upstream branch `buildjre8` HEAD: `a0d811b6c5ebd251374751438ec8b635f0746ab4`.
+- The `rolling` release asset `jre8-pojav.zip` reports SHA-256 `a97cf40dc2eb1e642c3b5188260d7c42908a8f603556cc52492bf29d03eab6b3`, matching the digest currently pinned by `app_void/build.gradle`.
+- GitHub reports the asset was last updated 2026-10-22. The tag remains mutable, so this snapshot is provenance evidence for the bytes currently accepted by the pinned digest, not a permanent immutable artifact address.
+- The upstream CI uses OpenJDK 8 build sources and an Android NDK r10e toolchain as described in its README; a VOID rebuild must preserve or deliberately replace this legacy toolchain with demonstrated output compatibility rather than silently substituting a modern NDK.
+
+
 The build scripts show that:
 - `clonejdk.sh` clones `openjdk/jdk8u` for 64-bit and x86 builds, and `openjdk/aarch32-port-jdk8u` for 32-bit ARM. These are shallow clones without an explicit commit SHA, so the source revision can move between workflow runs.
 - Android-specific patches are stored in the fork's `patches/` directory. The build applies the general Android patch, branding patch and architecture-specific patch.
