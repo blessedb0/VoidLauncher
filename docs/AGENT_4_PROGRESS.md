@@ -1682,3 +1682,16 @@ Source: `jre_launcher/jre_launcher.c`, `initializeJavaVM()` and `loadJavaVM()`. 
 Enforce explicit maximum JVM argument count, per-argument length and total encoded argument bytes before crossing JNI. Allocate `JavaVMOption` and class-name buffers on the heap with checked arithmetic and allocation failures reported as `VMLoadException`; reject oversized main class names before allocation. Add tests for boundary values and adversarially large argument arrays, verifying clean errors rather than native stack exhaustion.
 
 Sources: `jre_launcher/jre_launcher.c` (`initializeJavaVM()`, `nativeLoadJVM()`, `executeMain()`) and `utils.c` (`hstr_from_jni()`). Agent 4 did not modify the protected native JVM loader or run native stack-boundary tests.
+
+
+## Checkpoint 90 — game working-directory change result is ignored
+
+### Finding: launch continues even if `chdir()` fails
+
+`VoidGameRunner.launchGame()` calls `JREUtils.chdir(instance.getGameDirectory().getAbsolutePath())` and ignores its integer return value. The JNI implementation returns the native `chdir()` result, where `-1` indicates failure. If the instance directory was removed, became inaccessible or could not be entered, the JVM still launches with the previous process working directory. Relative paths used by Minecraft, loaders, mods and configuration code can then resolve against the wrong directory, producing missing files or writing state to an unintended location.
+
+### Recommended correction for Agent 2
+
+Check the return value and abort launch with a typed, user-visible error if `chdir()` fails. Prefer validating the canonical game directory before changing it and log the failing path without exposing unrelated user data. Add tests for valid directory, missing directory, non-directory path and permission failure.
+
+Sources: `game/launch/VoidGameRunner.java` (`launchGame()`) and `jni/utils.c` (`Java_git_artdeell_mojo_utils_JREUtils_chdir()`). Agent 4 did not modify the protected launch path or run working-directory failure tests.
