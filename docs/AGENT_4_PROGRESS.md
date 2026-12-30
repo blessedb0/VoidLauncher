@@ -474,3 +474,47 @@ The root CMake also explicitly keeps MojoExec as the compatibility backend for S
 Sources: pinned SDL commit metadata/diff, root `CMakeLists.txt` lines 284–345 and 374–418, `.gitmodules`, and the GLFW/SDL/MojoExec source/license metadata. No source, submodule pin, build target or license was changed by Agent 4.
 
 Mission remains IN PROGRESS; this dependency boundary is not a runtime approval.
+
+
+## Checkpoint 13 — native JVM lifecycle and memory-safety defects
+
+A focused review of the remaining `mojort` / JRE launcher code found three high-priority defects in the inherited runtime path. These files belong to the Android/JRE runtime workstream; Agent 4 did not edit them.
+
+### Finding A — zero-count FUTEX_WAKE prevents the abort waiter from being notified
+
+Source: `app_void/src/main/jni/jre_launcher/abort_wait.c`.
+
+- The waiter blocks in `abort_wait()` on `FUTEX_WAIT` with expected value 1 (line 45).
+- `abort_call()` sets `futex_word = 0`, but calls `syscall(SYS_futex, &futex_word, FUTEX_WAKE, NULL)` (line 59).
+- For `FUTEX_WAKE`, the third futex argument is the maximum number of waiters to wake. Passing NULL supplies zero, so the call requests that no waiter be woken. The aborting thread then spins forever and the dedicated waiter may never run the Java exit callback.
+
+**Severity:** critical runtime/termination defect. Pass a positive wake count (normally 1 for the single waiter), check the syscall result, and use an atomic/futex-compatible state transition with appropriate ordering. Add a native host test or isolated futex test that proves the waiter wakes exactly once.
+
+### Finding B — JVM destruction is invoked twice on the normal return path
+
+Source: `app_void/src/main/jni/jre_launcher/jre_launcher.c`.
+
+- `unloadJavaVM()` itself calls `DestroyJavaVM()` (lines 174–176).
+- The normal `nativeLoadJVM()` path calls `DetachCurrentThread()` and `DestroyJavaVM()` directly (lines 225–226), then calls `unloadJavaVM()` immediately afterward (line 227).
+
+This creates a second `DestroyJavaVM()` call on an already-destroyed VM handle. The cleanup path should have exactly one owner for VM destruction; the handle-close helper should not destroy an already-destroyed VM. Verify behavior against each supported runtime (Java 8/17/21) and test normal return plus startup failure cleanup.
+
+**Severity:** high JVM lifecycle correctness risk. No runtime reproduction was performed.
+
+### Finding C — one-byte stack overwrite in executable basename handling
+
+Source: `app_void/src/main/jni/jvm_hooks/java_exec_hooks.c`, lines 46–48.
+
+The code allocates `char prog_basename[basename_len]` but copies `basename_len + 1` bytes, including the terminating NUL. The destination is one byte too small, so every non-empty executable basename writes one byte beyond the VLA.
+
+**Severity:** high native memory-safety defect in the ProcessImpl hook. Allocate `basename_len + 1` bytes or avoid the copy and compare the original basename safely. Add boundary tests for one-character and maximum-supported executable names.
+
+### Additional related defect — environment block truncation can read past a stack buffer
+
+In the same file, `replaceLibPathInEnvBlock()` formats into a fixed 1024-byte `envStr` using `snprintf`, but uses the *required* output length returned by `snprintf` to allocate a Java byte array and then copies that full length from the fixed stack buffer. If the formatted path does not fit, the reported length exceeds 1024 and `SetByteArrayRegion` reads beyond `envStr`. The function also deliberately discards the existing environment block and replaces it with only `LD_LIBRARY_PATH` and `PATH`, which can drop custom environment variables.
+
+**Severity:** high native memory-safety risk for long paths and an environment compatibility regression. Use a checked two-pass allocation (or reject overlong values before copying) and preserve unrelated environment entries while replacing only the intended keys.
+
+### Ownership and validation
+
+These findings affect `mojort` / JRE bootstrap and should be fixed in coordination with Agent 2 before further runtime integration. No native host test, NDK build, Android launch or Minecraft session was run by Agent 4. Treat all four findings as OPEN; do not mark the runtime gate passed until corrected and validated on supported Android/Java combinations.
