@@ -535,3 +535,11 @@ Next:
 - Gamepad map reset now releases emulated directional buttons too. `Gamepad.removeSelf()` releases held input and clears mouse-axis state before its frame callback stops.
 - `VoidGamepadMapperFragment` tears down gamepad/handler state in `onDestroyView` and replaces its mapper when the Android input device ID changes.
 - Added JVM tests for default and incomplete maps. CI/device controller testing is pending.
+
+## Agent 03 — VOID-owned gamepad persistence (2026-12-30)
+
+- Added `VoidGamepadMapRepository` for gamepad map loading, validation, default recovery, synchronized access and transactional persistence.
+- Preserved the existing `gamepad_map.json` JSON field names `mInGameMap` and `mInMenuMap`.
+- Converted legacy `GamepadMapStore` to a source-compatible adapter delegating to the VOID repository.
+- Added JVM tests for lazy defaults, JSON schema round-trip and malformed-file fallback. CI and physical controller validation are pending.
+- The data model and Android input protocol remain inherited; only persistence and validation ownership moved to VOID.
