@@ -169,3 +169,23 @@ The custom Vulkan orchestration in the patched `vulkan_loader.c` now loads the V
 The new `void_runtime_vulkan_loader` module owns the custom-driver path end-to-end: it creates the primary and driver namespaces, loads the custom driver, configures the VOID Vulkan interposition library, optionally configures the arm64 QGL hook, creates the unique `libvoidvk.so` system-loader copy and returns caller-owned references. The platform `android_dlopen_ext` callback is captured from `libdl.so` before loading the interposition DSO, preventing recursive resolution. The hook is installed before loading the unique system Vulkan loader so its relocations bind to VOID's symbols.
 
 GLFW, SDL and the LWJGL loader hook now call `void_runtime_vulkan_acquire_handle()` first for custom drivers and use `mojoexec_acq_vulkan_handle()` only if the VOID path fails. The legacy MojoExec custom-driver orchestration remains compiled as a compatibility fallback. Host tests cover the non-Android fail-closed contract and system-loader acquisition; Android build and real custom-driver/Turnip device validation remain pending.
+
+
+## VOID Mesa renderer and isolated GLES client handoff — 2026-12-30
+
+The active `VoidGameRenderer` now selects `VoidMesaRenderSpec` from the VOID renderer package. The old `MesaRenderSpec` remains only as a compatibility facade. Built-in Mesa, Zink, Freedreno gating, external Mesa and Legacy Zink setup are now routed through VOID renderer specifications. Zink and Legacy Zink preload the selected system/custom Vulkan loader through `VoidRuntimeBridge.preloadVulkan()`; the JNI layer retains a caller-independent loader reference and rejects changing an already-loaded custom driver configuration.
+
+A deeper loader review found that isolated EGL setup previously did not prepare the corresponding GLES client. GLFW could therefore fall back to `mojoexec_acq_egl_handle()` without a configured legacy path; `dlopen(NULL)` could then return the main executable rather than a renderer library. The new path:
+- creates/reuses the VOID isolated EGL namespace;
+- loads the EGL provider and the GLES client in that same namespace;
+- keeps a process-owned client reference and returns distinct caller-owned references to GLFW/LWJGL;
+- routes LWJGL's `libGLMojo.so` request to the GLES client handle, not the EGL provider handle;
+- keeps MojoExec as a compatibility fallback only when the VOID path fails, and makes the legacy EGL helper reject a null/empty path.
+
+The direct Freedreno renderer is not advertised while the official Mesa package remains Zink/Turnip-oriented and does not include the required Gallium Freedreno/KGSL implementation.
+
+Validation at this handoff:
+- Native provider host tests: run `52781900899` passed, including isolated-client fail-closed behavior and pinned MojoExec patch application.
+- Java unit tests: run `52782384099` passed.
+- Integrated Android build and Mesa candidate build for commit `94ad8731`: in progress at the time of this note.
+- No physical-device Minecraft launch, EGL/ANGLE, GL4ES/LTW, Mesa or Turnip runtime test has been claimed.
