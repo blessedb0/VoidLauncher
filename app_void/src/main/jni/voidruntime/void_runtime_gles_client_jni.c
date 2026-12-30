@@ -40,6 +40,23 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareGlesClient(
 }
 
 JNIEXPORT jboolean JNICALL
+Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareIsolatedGlesClient(
+        JNIEnv *env, jclass clazz, jstring library_path)
+{
+    (void) clazz;
+    if (library_path == NULL || !void_runtime_egl_uses_isolated_namespace())
+        return JNI_FALSE;
+
+    const char *path = (*env)->GetStringUTFChars(env, library_path, NULL);
+    if (path == NULL)
+        return JNI_FALSE;
+
+    const int loaded = void_runtime_prepare_isolated_gles_client(path);
+    (*env)->ReleaseStringUTFChars(env, library_path, path);
+    return loaded ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
 Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareIsolatedEgl(
         JNIEnv *env, jclass clazz)
 {
