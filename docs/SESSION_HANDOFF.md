@@ -505,3 +505,11 @@ Next:
 - Added JVM tests for bounded archives, expanded-size limits, oversized JSON entries, missing layout metadata, excessive entry count and traversal-like names.
 - Validation status at commit time: GitHub Actions Java unit tests, Android integration candidate and Android build were queued; no test is claimed as passed. Device import/export and large-image decode memory behavior remain unverified.
 - Follow-up audit: inspect export/share flow, lifecycle cancellation under slow content providers, image dimension limits for compressed bitmap entries, and the remaining inherited `git.artdeell.mojo.input` editor/model classes. Do not migrate those shared classes without a caller/JNI/resource audit.
+
+## Agent 03 — import cancellation and export chooser correction (2026-12-30)
+
+- Imported control documents now use Android `CancellationSignal` through `ContentResolver.openAssetFileDescriptor`; a replacement intent and Activity destruction cancel the active provider read.
+- The import worker clears only its own cancellation token, so a late worker cannot clear the token belonging to a newer import generation.
+- The imported temporary file is flushed and synchronized before validation/publication.
+- Fixed the editor export action to launch only the chooser (it previously launched the raw share intent and then launched the chooser, potentially opening two share flows). Added `ClipData` so URI read grants propagate consistently to chooser targets.
+- CI for the previous bounded-archive batch remained queued at the last check. This batch is not yet validated by CI or on-device testing.

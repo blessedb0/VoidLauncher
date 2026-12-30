@@ -4,6 +4,7 @@ import git.artdeell.voidlauncher.ui.base.VoidBaseActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 
+import android.content.ClipData;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -103,12 +104,11 @@ public class VoidCustomControlsActivity extends VoidBaseActivity implements Edit
 						Intent shareIntent = new Intent();
 						shareIntent.setAction(Intent.ACTION_SEND);
 						shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+						shareIntent.setClipData(ClipData.newUri(
+								getContentResolver(), mControlLayout.mLayoutFileName, contentUri));
 						shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 						shareIntent.setType("application/json");
-						startActivity(shareIntent);
-
-						Intent sendIntent = Intent.createChooser(shareIntent, mControlLayout.mLayoutFileName);
-						startActivity(sendIntent);
+						startActivity(Intent.createChooser(shareIntent, mControlLayout.mLayoutFileName));
 					}catch (Exception e) {
 						Tools.showError(this, e);
 					}

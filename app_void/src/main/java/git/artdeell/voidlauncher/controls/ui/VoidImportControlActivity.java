@@ -5,8 +5,11 @@ import git.artdeell.mojo.Tools;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.OperationCanceledException;
 import android.util.Log;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -40,6 +43,7 @@ public class VoidImportControlActivity extends Activity {
     private volatile boolean mIsFileVerified = false;
     private volatile File mImportedTempFile;
     private volatile long mImportGeneration = 0L;
+    private CancellationSignal mImportCancellationSignal;
 
     private EditText mEditText;
 
@@ -61,6 +65,7 @@ public class VoidImportControlActivity extends Activity {
         super.onNewIntent(intent);
         if (intent != null) setIntent(intent);
         synchronized (this) {
+            cancelActiveImport();
             mImportGeneration++;
             discardPendingImport();
             mHasIntentChanged = true;
@@ -82,9 +87,12 @@ public class VoidImportControlActivity extends Activity {
 
         final Uri sourceUri = mUriData;
         final long generation;
+        final CancellationSignal cancellationSignal = new CancellationSignal();
         synchronized (this) {
+            cancelActiveImport();
             generation = ++mImportGeneration;
             discardPendingImport();
+            mImportCancellationSignal = cancellationSignal;
         }
         mEditText.setText(trimFileName(Tools.getFileName(this, sourceUri)));
         mHasIntentChanged = false;
@@ -97,7 +105,7 @@ public class VoidImportControlActivity extends Activity {
                     throw new IOException("Unable to create control-layout directory");
                 }
                 tempFile = File.createTempFile(".void-control-import-", ".json", directory);
-                importControlFile(sourceUri, tempFile);
+                importControlFile(sourceUri, tempFile, cancellationSignal);
                 if (!verify(tempFile)) {
                     throw new IOException("Imported control layout failed validation");
                 }
@@ -122,6 +130,12 @@ public class VoidImportControlActivity extends Activity {
                             Toast.LENGTH_SHORT).show();
                     finishAndRemoveTask();
                 });
+            } finally {
+                synchronized (VoidImportControlActivity.this) {
+                    if (mImportCancellationSignal == cancellationSignal) {
+                        mImportCancellationSignal = null;
+                    }
+                }
             }
         }, "VoidControlImport").start();
 
@@ -175,10 +189,13 @@ public class VoidImportControlActivity extends Activity {
         finishAndRemoveTask();
     }
 
-    private void importControlFile(Uri sourceUri, File destination) throws IOException {
-        try (InputStream input = getContentResolver().openInputStream(sourceUri)) {
-            if (input == null) throw new IOException("Selected document could not be opened");
-            try (OutputStream output = new FileOutputStream(destination, false)) {
+    private void importControlFile(Uri sourceUri, File destination,
+                                   CancellationSignal cancellationSignal) throws IOException {
+        try (AssetFileDescriptor descriptor = getContentResolver()
+                .openAssetFileDescriptor(sourceUri, "r", cancellationSignal)) {
+            if (descriptor == null) throw new IOException("Selected document could not be opened");
+            try (InputStream input = descriptor.createInputStream();
+                 FileOutputStream output = new FileOutputStream(destination, false)) {
                 byte[] buffer = new byte[8192];
                 long totalBytes = 0L;
                 int count;
@@ -191,8 +208,9 @@ public class VoidImportControlActivity extends Activity {
                     totalBytes += count;
                 }
                 output.flush();
+                output.getFD().sync();
             }
-        } catch (IOException | SecurityException e) {
+        } catch (IOException | SecurityException | OperationCanceledException e) {
             deleteTemporaryFile(destination);
             if (e instanceof IOException) throw (IOException) e;
             throw new IOException("Permission denied while reading control layout", e);
@@ -205,6 +223,12 @@ public class VoidImportControlActivity extends Activity {
         }
     }
 
+    private void cancelActiveImport() {
+        CancellationSignal active = mImportCancellationSignal;
+        mImportCancellationSignal = null;
+        if (active != null) active.cancel();
+    }
+
     private void discardPendingImport() {
         File pending = mImportedTempFile;
         mImportedTempFile = null;
@@ -215,6 +239,7 @@ public class VoidImportControlActivity extends Activity {
     @Override
     protected void onDestroy() {
         synchronized (this) {
+            cancelActiveImport();
             mImportGeneration++;
             discardPendingImport();
         }
