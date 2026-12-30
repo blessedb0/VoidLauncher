@@ -14,6 +14,7 @@ static void *g_preloaded_system_vulkan = NULL;
 static void *g_preloaded_custom_vulkan = NULL;
 static char *g_preloaded_custom_library = NULL;
 static char *g_preloaded_custom_path = NULL;
+static char *g_preloaded_custom_qgl_path = NULL;
 
 static void log_vulkan_preload_error(const char *message)
 {
@@ -78,6 +79,9 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_preloadVulkan(
     const char *search_path =
         custom_driver && config.driver_search_path != NULL
             ? config.driver_search_path : "";
+    const char *qgl_path =
+        custom_driver && config.qgl_config_path != NULL
+            ? config.qgl_config_path : "";
 
     if (pthread_mutex_lock(&g_vulkan_preload_mutex) != 0) {
         log_vulkan_preload_error("could not lock Vulkan preload state");
@@ -88,8 +92,10 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_preloadVulkan(
         const int same_config =
             g_preloaded_custom_library != NULL &&
             g_preloaded_custom_path != NULL &&
+            g_preloaded_custom_qgl_path != NULL &&
             strcmp(g_preloaded_custom_library, library) == 0 &&
-            strcmp(g_preloaded_custom_path, search_path) == 0;
+            strcmp(g_preloaded_custom_path, search_path) == 0 &&
+            strcmp(g_preloaded_custom_qgl_path, qgl_path) == 0;
         (void) pthread_mutex_unlock(&g_vulkan_preload_mutex);
         if (!same_config)
             log_vulkan_preload_error(
@@ -115,9 +121,11 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_preloadVulkan(
     if (custom_driver) {
         char *library_copy = strdup(library);
         char *path_copy = strdup(search_path);
-        if (library_copy == NULL || path_copy == NULL) {
+        char *qgl_copy = strdup(qgl_path);
+        if (library_copy == NULL || path_copy == NULL || qgl_copy == NULL) {
             free(library_copy);
             free(path_copy);
+            free(qgl_copy);
             (void) dlclose(handle);
             (void) pthread_mutex_unlock(&g_vulkan_preload_mutex);
             log_vulkan_preload_error("could not retain custom Vulkan configuration");
@@ -125,6 +133,7 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_preloadVulkan(
         }
         g_preloaded_custom_library = library_copy;
         g_preloaded_custom_path = path_copy;
+        g_preloaded_custom_qgl_path = qgl_copy;
         g_preloaded_custom_vulkan = handle;
     } else {
         g_preloaded_system_vulkan = handle;
