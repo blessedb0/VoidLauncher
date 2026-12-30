@@ -1,6 +1,5 @@
 package git.artdeell.voidlauncher.net.download;
 
-import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.io.VoidFiles;
@@ -33,6 +32,7 @@ public abstract class VoidDownloader {
 
     private final String progressKey;
     private final AtomicLong downloadedBytes = new AtomicLong();
+    private final AtomicLong transferredBytes = new AtomicLong();
     private final AtomicInteger completedFiles = new AtomicInteger();
     private volatile long totalSize;
     private volatile int totalFiles;
@@ -48,6 +48,7 @@ public abstract class VoidDownloader {
         if (tasks == null || tasks.isEmpty()) return;
         totalFiles = tasks.size();
         downloadedBytes.set(0L);
+        transferredBytes.set(0L);
         completedFiles.set(0);
 
         completeMetadata(tasks);
@@ -186,12 +187,14 @@ public abstract class VoidDownloader {
                             long delta = currentBytes - attemptBytes.getAndSet(currentBytes);
                             if (delta > 0L) {
                                 downloadedBytes.addAndGet(delta);
+                                transferredBytes.addAndGet(delta);
                                 reportProgress(completedFiles.get());
                             }
                         }
                 );
             } catch (IOException exception) {
                 downloadedBytes.addAndGet(-attemptBytes.get());
+                transferredBytes.addAndGet(-attemptBytes.get());
                 throw exception;
             }
 
@@ -201,6 +204,7 @@ public abstract class VoidDownloader {
             if (sizeMatches && hashMatches) return;
 
             downloadedBytes.addAndGet(-attemptBytes.get());
+            transferredBytes.addAndGet(-attemptBytes.get());
             if (attempt == MAX_VERIFICATION_ATTEMPTS - 1) {
                 throw new VoidVerificationException(
                         "Downloaded file failed integrity verification: " + output);
@@ -248,7 +252,7 @@ public abstract class VoidDownloader {
     private double getSpeed() {
         double elapsedSeconds = (System.nanoTime() - startTimeNanos) / 1_000_000_000d;
         if (elapsedSeconds <= 0d) return 0d;
-        return downloadedBytes.get() / ONE_MEGABYTE / elapsedSeconds;
+        return transferredBytes.get() / ONE_MEGABYTE / elapsedSeconds;
     }
 
     private static void cancelAll(List<Future<Void>> futures) {
