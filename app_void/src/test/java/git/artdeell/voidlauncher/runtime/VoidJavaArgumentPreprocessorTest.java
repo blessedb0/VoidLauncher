@@ -43,6 +43,21 @@ public class VoidJavaArgumentPreprocessorTest {
     }
 
     @Test
+    public void addsX86SignalWorkaroundOnlyOnAndroidMarshmallowX86() {
+        List<String> arguments = new ArrayList<>();
+        VoidJavaArgumentPreprocessor.addX86SignalWorkaround(arguments, 23, true);
+        assertTrue(arguments.contains("-Xrs"));
+
+        List<String> otherSdk = new ArrayList<>();
+        VoidJavaArgumentPreprocessor.addX86SignalWorkaround(otherSdk, 24, true);
+        assertTrue(otherSdk.isEmpty());
+
+        List<String> otherArchitecture = new ArrayList<>();
+        VoidJavaArgumentPreprocessor.addX86SignalWorkaround(otherArchitecture, 23, false);
+        assertTrue(otherArchitecture.isEmpty());
+    }
+
+    @Test
     public void removesDanglingModuleAndClasspathSwitchesSafely() {
         List<String> arguments = new ArrayList<>(Arrays.asList("--add-exports", "-cp"));
         assertFalse(VoidJavaArgumentPreprocessor.preprocess(arguments));
