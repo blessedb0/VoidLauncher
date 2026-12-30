@@ -1792,3 +1792,16 @@ The versioned component path has a related availability issue: `unpackComponent(
 For non-user-owned bundled assets, copy to a unique temporary sibling, flush/fsync, validate the expected length or digest, then atomically publish. For versioned component directories, extract into a staging directory and swap with a backup only after all files and the version marker are complete. Keep `options.txt` non-overwrite semantics for user data, but validate an existing file before treating it as complete and never replace a user-edited valid file. Add interruption/fault-injection tests that terminate during copy and verify next-launch recovery plus preservation of the previous component version.
 
 Sources: `io/VoidAssetFiles.java` (`copy()`), `io/VoidFileIO.java` (`write(InputStream, File)`), and `assets/VoidAssetManager.java` (`unpackSingleFiles()`, `unpackComponent()`, `extractDefaultSettings()`). Agent 4 did not modify the protected asset extraction implementation or run interrupted-copy tests.
+
+
+## Checkpoint 99 — bundled internal runtime installation is asynchronous but not part of the launch readiness gate
+
+### Finding: the launcher can attempt a game launch before the internal JRE update finishes
+
+`VoidApplication.onCreate()` calls `VoidAssetManager.unpackRuntime(getAssets())`. That method starts the actual runtime extraction/update on `VoidApplication.sExecutorService` and returns immediately. Unlike component/single-file extraction, it does not register a `ProgressLayout` task or expose a completion/failure state to `VoidLauncherActivity`. The launcher can therefore become interactive and allow game launch while the `Internal` runtime is still being installed or replaced. `VoidGameRunner.pickRuntime()` may inspect the runtime directory before the new runtime has been published, choose a different installed runtime, or fail to find a compatible runtime. A failed background extraction is only logged and does not block or clearly report the missing runtime.
+
+### Required correction for Agent 2
+
+Represent internal runtime preparation as an explicit startup task with a completion future/state. Include it in the same launch readiness gate as required assets, and surface a retryable error if extraction fails. Ensure the runtime transaction publishes atomically before runtime selection reads the directory. Add tests for launch requested during install, install failure, app process recreation and an existing compatible user runtime when the internal runtime is absent.
+
+Sources: `VoidApplication.onCreate()` and `assets/VoidAssetManager.java` (`unpackRuntime()`, asynchronous executor submission), `runtime/VoidRuntimeManager.java` (`installRuntimeNamedBinpack()`), and `game/launch/VoidGameRunner.java` (`pickRuntime()`). Agent 4 did not modify the protected application/runtime bootstrap or run launch-during-install tests.
