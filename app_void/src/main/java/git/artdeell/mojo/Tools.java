@@ -773,22 +773,22 @@ public final class Tools {
         });
     }
 
+    /** @deprecated Use the VOID-owned text utilities. */
+    @Deprecated
     public static String extractUntilCharacter(String input, String whatFor, char terminator) {
-        int whatForStart = input.indexOf(whatFor);
-        if(whatForStart == -1) return null;
-        whatForStart += whatFor.length();
-        int terminatorIndex = input.indexOf(terminator, whatForStart);
-        if(terminatorIndex == -1) return null;
-        return input.substring(whatForStart, terminatorIndex);
+        return git.artdeell.voidlauncher.util.VoidText.extractUntilCharacter(input, whatFor, terminator);
     }
 
+    /** @deprecated Use the VOID-owned text utilities. */
+    @Deprecated
     public static boolean isValidString(String string) {
-        return string != null && !string.isEmpty();
+        return git.artdeell.voidlauncher.util.VoidText.isValidString(string);
     }
 
+    /** @deprecated Use the VOID-owned text utilities. */
+    @Deprecated
     public static String validOrNullString(String string) {
-        if(!isValidString(string)) return null;
-        return string;
+        return git.artdeell.voidlauncher.util.VoidText.validOrNullString(string);
     }
 
     public static void runOnUiThread(Runnable runnable) {
