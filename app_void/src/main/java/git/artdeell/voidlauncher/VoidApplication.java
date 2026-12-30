@@ -27,7 +27,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.assets.VoidAssetManager;
-import git.artdeell.mojo.utils.FileUtils;
+import git.artdeell.voidlauncher.io.VoidFiles;
 import git.artdeell.mojo.utils.LocaleUtils;
 
 import java.io.File;
@@ -113,7 +113,7 @@ public class VoidApplication extends Application {
             File crashFile = new File(crashRoot, "latestcrash.txt");
 			try {
 				// Write to file, since some devices may not able to show error
-				FileUtils.ensureParentDirectory(crashFile);
+				VoidFiles.ensureParentDirectory(crashFile);
 				PrintStream crashStream = new PrintStream(crashFile);
 				crashStream.append(getString(R.string.app_short_name)).append(" crash report\n");
 				SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US);
