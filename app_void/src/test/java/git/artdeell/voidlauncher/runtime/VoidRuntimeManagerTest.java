@@ -100,6 +100,19 @@ public class VoidRuntimeManagerTest {
         }
     }
 
+    @Test
+    public void profileRuntimeOverridesDefaultOnlyWhenInstalledAndValid() throws Exception {
+        File root = createTempDirectory("void-runtime-select");
+        createRuntime(root, "profile-java-21", "21.0.2", "aarch64");
+
+        assertEquals("profile-java-21", VoidRuntimeManager.resolveSelectedRuntime(
+                root, "profile-java-21", "default-java"));
+        assertEquals("default-java", VoidRuntimeManager.resolveSelectedRuntime(
+                root, "missing-profile-runtime", "default-java"));
+        assertEquals("default-java", VoidRuntimeManager.resolveSelectedRuntime(
+                root, null, "default-java"));
+    }
+
     private static void createRuntime(File root, String name, String version, String arch)
             throws IOException {
         File runtime = new File(root, name);
