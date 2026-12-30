@@ -486,3 +486,10 @@ Remaining compatibility work includes the static `Tools` fields used by legacy U
 `VoidAppInfo` owns the app name and project homepage; the old `Tools` constants delegate to it and no longer point to Mojo. `VoidMimeTypeResolver`, `VoidReferences` and `VoidDeviceCapabilities` own MIME detection, weak-reference access and gyro capability checks, with compatibility delegates retained in `Tools`. `VoidApplication` no longer uses the legacy storage check, redundant early-storage initialization or `fullyExit` helper for its own lifecycle.
 
 `Tools` remains a large legacy UI/platform compatibility class, and `VoidApplication` still assigns `Tools.DEVICE_ARCHITECTURE` for remaining consumers. Package/namespace migration and JNI/native bridge ownership are still open. CI and device validation remain pending.
+
+
+## Application and asset lifecycle migrated into VOID (2026-12-30)
+
+`VoidApplication` now has no `git.artdeell.mojo` imports. Its repositories, storage decisions, crash reporting, asset runtime extraction, locale configuration and context lifecycle use VOID-owned implementations. `VoidAssetManager`, `VoidContextExecutor`, `VoidMainThread`, `VoidLocaleManager`, `VoidCrashReporter`, `VoidFatalErrorActivity` and `VoidFiles` own these implementations; legacy `AsyncAssetManager`, `ContextExecutor`, `LocaleUtils`, `FatalErrorActivity` and `FileUtils` remain adapters for callers not yet migrated.
+
+Remaining app-level inherited dependencies are now concentrated in the launcher Activity/UI, resource namespace (`R`), generated build metadata (`BuildConfig`), runtime/native bridge (`JavaRunner`, `JREUtils`, Logger), instance model compatibility hierarchy and several Mojo screens/services. The asset unpacker still uses the existing `ProgressLayout` component. This is a major ownership migration, not 100% independence. GitHub CI and device validation remain pending.
