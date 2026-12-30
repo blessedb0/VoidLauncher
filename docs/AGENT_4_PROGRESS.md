@@ -1581,7 +1581,7 @@ Sources: `ui/launcher/VoidContextAwareDoneListener.java` (`createGameStartIntent
 
 ### Finding: `VoidGameActivity` reloads the global selected instance instead of receiving the source instance identity
 
-`VoidLauncherActivity` starts `VoidMinecraftDownloader` for the currently selected `Instance`, but constructs `VoidContextAwareDoneListener` with only the normalized version ID. `VoidContextAwareDoneListener.createGameStartIntent()` passes the version ID and downloaded `File[] classpath`, but does not pass the instance directory/identity or a launch-session ID. In the separate `:game` process, `VoidGameActivity.onCreate()` independently calls `VoidInstanceRepository.loadSelectedInstanceModel()` and uses whichever instance is selected at that later time.
+`VoidLauncherActivity` starts `VoidMinecraftDownloader` for the currently selected `Instance`, but constructs `VoidContextAwareDoneListener` with only the normalized version ID. `VoidContextAwareDoneListener.createGameStartIntent()` passes the version ID and downloaded `File[] classpath`, but does not pass the instance directory/identity or a launch-session ID. In the separate `:game` process, `VoidGameActivity.onCreate()` independently calls `VoidInstanceRepository.loadSelectedInstanceModel()` and `VoidAccountRepository.getCurrent()`, using whichever instance and account are selected at that later time.
 
 If the selected instance changes while a download is running (for example through multi-window, an activity recreation or another launcher entry point), the game Activity can load a different instance from the one whose version/libraries produced the classpath. This can launch the wrong game directory with an incompatible classpath or write runtime state into the wrong instance.
 
