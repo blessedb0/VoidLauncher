@@ -51,6 +51,7 @@ public class VoidGamepadMapperFragment extends Fragment implements
     private RemapperManager mInputManager;
     private GamepadMapperAdapter mMapperAdapter;
     private Gamepad mGamepad;
+    private int mGamepadDeviceId = InputDevice.INVALID_DEVICE_ID;
     public VoidGamepadMapperFragment() {
         super(R.layout.fragment_controller_remapper);
     }
@@ -84,6 +85,29 @@ public class VoidGamepadMapperFragment extends Fragment implements
                 super.handleGamepadInput(keycode, value);
             }
         };
+        mGamepadDeviceId = inputDevice.getId();
+    }
+
+    private boolean ensureGamepad(InputDevice inputDevice) {
+        if (inputDevice == null) return false;
+        if (mGamepad == null || mGamepadDeviceId != inputDevice.getId()) {
+            if (mGamepad != null) mGamepad.removeSelf();
+            createGamepad(inputDevice);
+        }
+        return true;
+    }
+
+    @Override
+    public void onDestroyView() {
+        mExitHandler.removeCallbacksAndMessages(null);
+        if (mGamepad != null) {
+            mGamepad.removeSelf();
+            mGamepad = null;
+        }
+        mGamepadDeviceId = InputDevice.INVALID_DEVICE_ID;
+        mInputManager = null;
+        mMapperAdapter = null;
+        super.onDestroyView();
     }
 
     private void handleExitButton(boolean isPressed) {
@@ -94,8 +118,8 @@ public class VoidGamepadMapperFragment extends Fragment implements
     @Override
     public boolean onKey(View view, int i, KeyEvent keyEvent) {
         View mainView = getView();
-        if(!Gamepad.isGamepadEvent(keyEvent) || mainView == null) return false;
-        if(mGamepad == null) createGamepad(keyEvent.getDevice());
+        if (!Gamepad.isGamepadEvent(keyEvent) || mainView == null
+                || !ensureGamepad(keyEvent.getDevice())) return false;
         mInputManager.handleKeyEventInput(mainView.getContext(), keyEvent, mGamepad);
         return true;
     }
@@ -103,8 +127,8 @@ public class VoidGamepadMapperFragment extends Fragment implements
     @Override
     public boolean onGenericMotion(View view, MotionEvent motionEvent) {
         View mainView = getView();
-        if(!Gamepad.isGamepadEvent(motionEvent) || mainView == null) return false;
-        if(mGamepad == null) createGamepad(motionEvent.getDevice());
+        if (!Gamepad.isGamepadEvent(motionEvent) || mainView == null
+                || !ensureGamepad(motionEvent.getDevice())) return false;
         mInputManager.handleMotionEventInput(mainView.getContext(), motionEvent, mGamepad);
         return true;
     }
