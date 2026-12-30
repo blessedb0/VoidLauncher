@@ -247,3 +247,13 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - The check is intentionally a validation gate, not an automatic manifest edit. It will identify stale or undeclared Activity targets for Agent 2 to resolve while preserving ownership of Android navigation and manifest implementation.
 - The check has not yet run on a GitHub runner. Latest observed Android workflow runs remain queued; no static-check, compile, APK, emulator or launch result is claimed.
 - Agent 5 did not edit the manifest, Java Activity implementations, renderer, runtime/JVM or controls implementation.
+
+
+## Checkpoint 6 — isolated checker behavior tests
+
+- Ran an isolated temporary-repository test of the Activity-reference parser with a Groovy `namespace 'demo'` declaration and relative/qualified manifest Activity names.
+- Positive case: a source-backed explicit Activity target declared in the manifest passed.
+- Negative case: an explicit target absent from source and manifest was rejected with both missing-source and undeclared-manifest diagnostics.
+- These are synthetic parser tests only. The checker has not yet been executed against the complete live application tree because no repository checkout is available in the local container.
+- Current branch HEAD at this checkpoint: `ee42df85b606a84504be451231bdcdf056c9a54d`.
+- Android workflow run `52857417150` for checker integration remains `queued`; job state: `queued`. No result is inferred while no runner has started.
