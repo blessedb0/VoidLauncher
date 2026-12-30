@@ -1,0 +1,8 @@
+diff --git a/ltw/src/main/tinywrapper/main.c b/ltw/src/main/tinywrapper/main.c
+index 0000000..0000000 100644
+--- a/ltw/src/main/tinywrapper/main.c
++++ b/ltw/src/main/tinywrapper/main.c
+@@
+         case GL_VENDOR:
+-            return (const GLubyte*)"MojoLauncher";
++            return (const GLubyte*)"Void Laucher";
