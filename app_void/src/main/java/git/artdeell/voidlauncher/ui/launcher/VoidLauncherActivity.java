@@ -43,11 +43,14 @@ import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.controls.ui.VoidCustomControlsActivity;
 import git.artdeell.voidlauncher.ui.auth.VoidAuthenticationHost;
 import git.artdeell.voidlauncher.auth.AuthType;
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 
 import git.artdeell.mojo.utils.lifecycle.ContextAwareDoneListener;
-import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
+import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
+import git.artdeell.voidlauncher.concurrent.VoidMainThread;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
+import git.artdeell.voidlauncher.util.VoidText;
 import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
@@ -107,7 +110,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
     private void launchSelectedInstance() {
         if(!ProgressLayout.ensureNoOngoingTasks(this)) return;
 
-        Instance selectedInstance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstance();
+        VoidInstance selectedInstance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstanceModel();
 
         if(selectedInstance == null) {
             Toast.makeText(this, R.string.no_instance, Toast.LENGTH_LONG).show();
@@ -119,7 +122,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
             return;
         }
 
-        if (!Tools.isValidString(selectedInstance.versionId)){
+        if (!VoidText.isValidString(selectedInstance.versionId)){
             Toast.makeText(this, R.string.error_no_version, Toast.LENGTH_LONG).show();
             return;
         }
@@ -177,7 +180,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         // Hide the notification that starts the game if there are tasks executing.
         // Prevents the user from trying to launch the game with tasks ongoing.
         if(taskCount > 0) {
-            Tools.runOnUiThread(() ->
+            VoidMainThread.post(() ->
                     mNotificationManager.cancel(NotificationUtils.NOTIFICATION_ID_GAME_START)
             );
         }
@@ -200,7 +203,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         MoJsonDownloader.prepareSubstitutionMap(getAssets());
 
         try {
-            Os.setenv("TMPDIR", Tools.DIR_CACHE.getAbsolutePath(), true);
+            Os.setenv("TMPDIR", VoidRuntimePaths.getCacheDirectory(this).getAbsolutePath(), true);
          }
         catch (Exception e) {
             throw new RuntimeException(e);
@@ -242,14 +245,14 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
     @Override
     protected void onResume() {
         super.onResume();
-        ContextExecutor.setActivity(this);
+        VoidContextExecutor.setActivity(this);
         VoidInstanceInstaller.postInstallCheck(this);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        ContextExecutor.clearActivity();
+        VoidContextExecutor.clearActivity();
     }
 
     @Override
