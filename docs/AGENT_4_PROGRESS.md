@@ -671,7 +671,7 @@ Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidMinecraf
 
 `VoidNativeLibraryExtractor.extract()` iterates every ZIP entry and streams selected entries through `VoidFileIO.write()` into the native-library destination. The loop does not enforce a maximum entry count, maximum expanded bytes per entry, maximum total expanded bytes, or an archive-level size policy. It also does not stop when a single entry exceeds a plausible native-library size.
 
-The extractor is used for both bundled AAR native libraries and Maven/MOJAR native archives (`extractFromAar` / `extractMoJson`). Bundled assets are controlled by the build, but dependency archives may be obtained from remote repositories. A malformed or hostile archive can therefore consume excessive app-private storage during extraction even though ZIP paths are flattened to basenames and do not directly escape the destination directory.
+The class exposes both bundled-AAR and Maven/MOJAR archive entry points (`extractFromAar` / `extractMoJson`). A repository-wide source-tree search found no current call sites for `VoidNativeLibraryExtractor`, so the unbounded expansion behavior is a latent defect in an apparently unused extraction path, not a confirmed reachable launch path. If/when these entry points are wired into dependency installation, remote dependency archives could consume excessive app-private storage; ZIP paths are flattened to basenames and do not directly escape the destination directory.
 
 ### Recommended correction for Agent 2
 
