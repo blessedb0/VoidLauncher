@@ -1872,3 +1872,18 @@ Source: `diagnostics/VoidLogger.java`. Agent 4 did not modify the protected diag
 After confirming there are no duplicate guard definitions, rename the guard to a VOID-owned identifier and use a VOID-specific default native log tag. Preserve the Android log levels/macros and do not mass-rename upstream third-party headers without checking their license/provenance. Add a source scan in CI for remaining Pojav/Mojo identifiers, with an allowlist for documented upstream/license compatibility files.
 
 Source: `app_void/src/main/jni/log.h`. Agent 4 did not modify protected native headers or upstream-derived source.
+
+
+## Checkpoint 106 — default NoBlocklist preference points Java at an artifact absent from the repository
+
+### Finding: fresh preference state enables a Java agent whose bundled component no longer exists
+
+`VoidLauncherPreferences.loadPreferences()` defaults `PREF_DISABLE_BLOCKLIST` to `true` when the `disableServerBlocklist` key is absent. `VoidGameRunner.addNoBlocklistArgs()` then appends `-javaagent:<game-data>/noblocklist/NoBlocklist-1.0-SNAPSHOT-all.jar`. `VoidAssetManager.unpackComponents()` still attempts to unpack a `noblocklist` component, but the current repository tree contains no `noblocklist` asset/component, no `NoBlocklist` JAR and no Gradle task that generates or downloads it. A fresh install with no stored preference therefore reaches JVM startup with a `-javaagent` path that does not exist; HotSpot rejects the missing agent and the Minecraft process fails before the game main class runs.
+
+This appears to be a stale feature toggle left behind after the component was removed for provenance/licensing reasons. Reintroducing an unverified binary is not an acceptable fix.
+
+### Required correction for Agent 2
+
+Remove the missing agent argument from the active launch path and set the default preference to a safe disabled state. Remove the dead component-unpack attempt and either remove the obsolete preference/UI control or replace it only with a separately reviewed, properly licensed implementation. Add a fresh-install test with empty SharedPreferences and assert that no `-javaagent` points to a missing file.
+
+Sources: `preferences/VoidLauncherPreferences.java` (`PREF_DISABLE_BLOCKLIST` default), `game/launch/VoidGameRunner.java` (`addNoBlocklistArgs()`), `assets/VoidAssetManager.java` (`unpackComponents()`), current repository asset tree and `app_void/build.gradle` (no artifact generation task). Agent 4 did not modify the protected preferences/launch path or reintroduce an unverified component.
