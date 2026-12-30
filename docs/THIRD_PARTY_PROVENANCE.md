@@ -1,6 +1,6 @@
 # Third-party component provenance and license review
 
-Updated: 2026-12-25
+Updated: 2026-12-30
 
 This inventory separates upstream components from VOID-authored integration code. A dependency is not considered VOID-owned merely because the app brands it as VOID.
 
@@ -9,12 +9,12 @@ This inventory separates upstream components from VOID-authored integration code
 | GLFW Android backend | `MojoLauncher/glfw`, pinned submodule commit `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6` | Zlib | Keep copyright and license notices. Extract VOID-specific changes into a documented patch set or maintained fork. |
 | MojoExec | `MojoLauncher/mojoexec`, pinned commit `9ec4b836e93900135bad823eaac16ebc81cf6b98` | MIT | Map API/JNI use, then replace the bridge incrementally with a VOID-owned implementation. Retain MIT notices for any reused code. |
 | SDL | `libsdl-org/SDL`, pinned upstream commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889` | Zlib | Use the official upstream source and keep the SDL license. VOID's small Android controller integration is maintained as a patch in this repository. |
-| LTW | `MojoLauncher/LTW`, pinned source commit `ec0e899247bf79e93159c9e63e01cad2a54449d4` | LGPL-3.0; root `LICENSE` verified | VOID CI builds `:ltw:assembleRelease` from the pinned source and applies the tracked vendor-branding patch. The code remains third-party LGPL source, not VOID-authored; retain the full license and corresponding-source link. |
-| NoBlocklist | `MojoLauncher/NoBlocklist`, pinned commit `f4209d4755d6af6a19fedbe578313e29ebfc45ff` | Not confirmed in repository metadata during this review | Inspect its source headers and license file before copying, rewriting, or removing it. |
-| CacioCavallo | JitPack coordinate `com.github.MojoLauncher:caciocavallo:cacio-shared/cacio-androidnw:d0efb5aaba` | Source repository metadata declares GPL-2.0 | Review GPL obligations and exact source revision before redistributing modified binaries or replacing coordinates. |
-| CacioCavallo17 | JitPack coordinate `com.github.MojoLauncher:caciocavallo17:cacio-tta:-411454b006-1` | Source repository metadata declares GPL-2.0 | Confirm exact source project and artifact composition; review GPL obligations before redistribution. |
-| OpenAL Soft Android AAR | `com.github.MojoLauncher:alsoft-android-aar:f369161d5f` | Not confirmed from repository metadata | Obtain source, license, build recipe and binary hash before replacing or mirroring. |
-| Java 8 runtime | `MojoLauncher/android-openjdk-build-multiarch`, rolling release asset | Runtime distribution licensing must be checked against the bundled OpenJDK build and its notices | Current archive hash is pinned in Gradle, but origin remains external. Establish reproducible build/provenance and compliant distribution before hosting under VOID. |
+| LTW | `MojoLauncher/LTW`, pinned source commit `ec0e899247bf79e93159c9e63e01cad2a54449d4` | LGPL-3.0; root `LICENSE` verified | VOID CI now builds `:ltw:assembleRelease` from pinned source with a tracked vendor-branding patch and packages the license/notice. CI build is pending; source remains third-party and Mojo-hosted. Preserve corresponding-source and LGPL relinking obligations. |
+| NoBlocklist | Historical `MojoLauncher/NoBlocklist` submodule | License not established; source was not copied | Removed from the VOID tree/build graph without redistributing its source. Normal Minecraft server blocklist behavior is restored. |
+| CacioCavallo | `PojavLauncherTeam/caciocavallo@9ba6264d8c5d8d78060159256c1523fa8721b840` | GPL-2.0; source build | Built locally from pinned source; VOID patch changes the AWT library name and handles an optional internal type. Preserve GPL-2.0 source and notices; Android/device AWT validation remains pending. |
+| CacioCavallo17 | `PojavLauncherTeam/caciocavallo17@d4553e56890cb0fedd76807725d468d054eb7df8` | GPL-2.0; source build | Built locally from pinned source. Preserve GPL-2.0 source and notices; Android/device AWT validation remains pending. |
+| OpenAL Soft / Oboe | `kcat/openal-soft@dc7d7054a5b4f3bec1dc23a42fd616a0847af948`; `google/oboe@b15f5e39c01a7ada306d959e5129620b145fb8b4` | Upstream licenses retained in generated AAR | Mojo-hosted AAR coordinate replaced by local `:openal_android` source build. Four ABI libraries and license assets were inspected in a candidate APK; in-game audio/device validation remains pending. |
+| Java 8 runtime | `MojoLauncher/android-openjdk-build-multiarch`, `rolling/jre8-pojav.zip`; observed source branch `buildjre8` HEAD `a0d811b6c5ebd251374751438ec8b635f0746ab4` | Fork repository has no declared root license; OpenJDK and included components retain separate obligations | Gradle pins SHA-256 `a97cf40dc2eb1e642c3b5188260d7c42908a8f603556cc52492bf29d03eab6b3`, matching release metadata. Upstream build uses NDK r10e and unpinned OpenJDK clones; keep current artifact until a legally reviewed, compatibility-tested VOID pipeline exists. |
 | Portrait SDP / SSP (historical) | `PojavLauncherTeam/portrait-sdp` commit `ed33e89cbc7b8384ab19c064acf822a1e69de023`; `portrait-ssp` commit `6c02fd739b9dbe756073e5e519d89d4f2a4f7778` | MIT, copyright Intuit Inc. (verified from both LICENSE files) | Migrated to local VOID landscape fallback dimensions; full MIT notice retained in `app_void/src/main/assets/licenses/LICENSE-intuit-sdp-ssp`. No active Gradle dependency remains. |
 
 ## Important distinction
@@ -25,7 +25,7 @@ The goal is to own the launcher architecture, native integration, patches, build
 
 ## Current conclusion
 
-The project is not yet independent of MojoLauncher infrastructure or source. The active native submodules and build-time artifacts remain coupled to MojoLauncher. No license-sensitive code has been copied into VOID-owned files or removed based on guesswork in this review.
+The project is not yet independent of MojoLauncher infrastructure or source. Mojo-hosted GLFW/MojoExec submodules, the Java 8 runtime artifact, and Java 17/21/25 runtime feed/signing trust remain active dependencies. LTW is now source-built from a pinned third-party revision in VOID CI (validation pending), not a Mojo-hosted prebuilt AAR. Cacio and OpenAL no longer resolve through Mojo-hosted Maven/JitPack artifacts. No license-sensitive code has been copied into VOID-owned files or removed based on guesswork.
 
 
 ## Follow-up source-tree inspection
