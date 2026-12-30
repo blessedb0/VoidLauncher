@@ -1721,3 +1721,16 @@ Source: `game/ui/VoidGameView.java`, `realStart()` and `refreshSize()`. Agent 4 
 Use a `while (mSurfaceReadyListener == null && !isCancelled)` condition under the lock, and provide an explicit cancellation/notification path from `onDetachedFromWindow()` / Activity teardown. Re-check the listener after waking, handle interruption, and avoid invoking callbacks after the owning Activity is destroyed. Add tests for the current listener-before-start ordering plus listener-after-wait, spurious wake, interruption, detach-before-listener and repeated surface recreation. Keep this classified as a latent robustness concern unless a normal-path caller can reproduce the null-listener wait.
 
 Source: `game/ui/VoidGameView.java` (`realStart()`, `setSurfaceReadyListener()`, `onDetachedFromWindow()`). Agent 4 did not modify Agent 3's protected game-view lifecycle or run surface race tests.
+
+
+## Checkpoint 93 — `VoidGameActivity.onCreate()` does not handle checked asset extraction failure
+
+### Finding: `extractDefaultSettings()` declares `IOException`, but the Activity calls it without catch or declaration
+
+The current `VoidGameActivity.onCreate()` calls `VoidAssetManager.extractDefaultSettings(this, instance.getGameDirectory())` directly. The current VOID method signature explicitly declares `throws IOException`. `Activity.onCreate()` cannot add that checked exception to its override signature, and the call site has no surrounding catch. This is a Java compile-time error (`unreported exception IOException; must be caught or declared to be thrown`) independent of the other `VoidGameActivity` typo recorded in Checkpoint 8.
+
+### Required correction for Agent 2
+
+Handle the extraction failure at the Activity boundary: catch `IOException`, report a recoverable initialization error, and stop game startup rather than continuing with missing settings. Add a compile check and a test for unwritable/missing game-directory extraction.
+
+Sources: `game/ui/VoidGameActivity.java` (`onCreate()`, direct call) and `assets/VoidAssetManager.java` (`extractDefaultSettings()` signature). Agent 4 did not modify the protected Activity/bootstrap path or run Android compilation.
