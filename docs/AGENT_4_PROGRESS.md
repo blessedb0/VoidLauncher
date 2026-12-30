@@ -887,3 +887,18 @@ A later feed response with any sequence greater than the stale stored value—in
 Make runtime activation and anti-rollback state one recoverable transaction. Options include keeping the old runtime backup until sequence persistence succeeds and restoring it if persistence fails, or introducing a durable pending-install journal that is reconciled on startup before any new candidate is accepted. Add a fault-injection test where artifact verification/staging and activation succeed but sequence persistence fails; assert that either the old runtime is restored or the new sequence is durably recoverable, and that no lower candidate can be accepted afterward.
 
 Sources: `VoidRuntimeReleaseSequencePolicy.java` (`commit()` contract), `VoidRuntimeReleaseSequenceStore.java` (`commitIfUnchanged()` / `writeAtomically()`), and `VoidRuntimeReleaseSequencePolicyTest.java` (`failedDurableWriteDoesNotAdvanceInMemoryState`). This is a latent defect in the candidate anti-rollback implementation, which is not yet integrated into the active updater (see Checkpoint 27). Agent 4 did not modify the sequence store or runtime installation transaction.
+
+
+## Checkpoint 36 — VOID Store facade still delegates its implementation to Mojo classes
+
+### Finding: the current VOID store entry point is an adapter, not an independent store implementation
+
+`VoidStoreApi` is declared as the VOID-owned entry point and selects Modrinth as the visible catalog, but its implementation delegates every operation directly to the legacy `git.artdeell.mojo.modding.modpacks.api.ModrinthApi` instance. Its method signatures also expose inherited Mojo model and installer types (`SearchFilters`, `SearchResult`, `ModItem`, `ModDetail`, `LoaderInstaller`). Search, detail retrieval, modpack resolution and installation therefore remain implemented behind the Mojo namespace.
+
+This may be a deliberate compatibility boundary while the UI and model schemas migrate, but it does not meet the project's independence objective by itself. Renaming the wrapper or changing the selected provider does not replace the implementation.
+
+### Recommended migration for Agent 2 / store owner
+
+Introduce VOID-owned catalog DTOs, HTTP/API client, pagination and detail models, download metadata validation, archive installation orchestration and error mapping. Keep the old `ModpackApi`/`ModrinthApi` adapter as a temporary bridge while UI call sites migrate. Validate existing store categories, search filters, pagination, detail pages, modpack install, local import and failure/retry behavior before removing the old provider classes.
+
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/store/VoidStoreApi.java`. Agent 4 did not modify the store implementation or provider models; this is an independence audit finding, not a store runtime failure.
