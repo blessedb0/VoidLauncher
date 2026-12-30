@@ -6,7 +6,7 @@ import java.io.IOException;
 /** @deprecated Use the VOID-owned filesystem utilities. */
 @Deprecated
 public final class FileUtils {
-    private FileUtils() {
+    public FileUtils() {
     }
 
     public static boolean exists(String filePath) {
