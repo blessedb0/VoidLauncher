@@ -1079,3 +1079,18 @@ This means the active Android startup chain is still rooted in the Mojo namespac
 Make a VOID-owned bootstrap Activity the declared MAIN/LAUNCHER component. Move the storage gate, preferences initialization and asset unpack orchestration to VOID-owned classes, then launch the declared `VoidLauncherActivity` directly. Preserve the existing storage/data compatibility behavior and ensure asset unpack is awaited or exposes a completion callback before the launcher reads runtime/components. Remove the legacy `TestStorageActivity`/`LauncherActivity` entry chain only after the new bootstrap is tested on API 28 and API 29+.
 
 Sources: `app_void/src/main/AndroidManifest.xml`, `git/artdeell/mojo/TestStorageActivity.java`, `git/artdeell/mojo/Tools.java`, and `git/artdeell/mojo/tasks/AsyncAssetManager.java`. Agent 4 did not modify the protected manifest or bootstrap implementation and did not perform an install/upgrade device test.
+
+
+## Checkpoint 48 — bundled runtime installation can race across the app's three Android processes
+
+### Finding: `Application.onCreate()` schedules the same runtime install independently in each process
+
+`VoidApplication.onCreate()` unconditionally calls `VoidAssetManager.unpackRuntime(getAssets())`. The manifest assigns the application default process `:launcher`, but runs `VoidGameActivity`/`VoidGameService` in `:game` and `AWTActivity` in `:gui_installer`. Android creates a separate `Application` instance and static executor in each process, so starting the launcher, game process or installer process can each schedule the same bundled Java 8 runtime installation when the installed version marker is missing or stale.
+
+`VoidRuntimeManager.installRuntimeNamedBinpack()` and `installTransaction()` use `static synchronized` methods/locks, but Java monitors are process-local. There is no filesystem lock or interprocess installation coordinator around the shared runtime directory. Two processes can therefore create independent staging directories and race while backing up/renaming the same `Internal` runtime. The transactional rename protects against a single-process failure, but it does not serialize concurrent processes. The runtime unpack task also does not set `ProgressLayout.UNPACK_RUNTIME` before scheduling; the installer only clears that progress key in `finally`, so the launcher launch guard may not wait for first-run runtime installation to finish.
+
+### Required correction for Agent 2
+
+Run bundled runtime installation from exactly one designated process (preferably the launcher process) and expose completion/failure through an explicit cross-process state/service or persisted marker. Also add an OS-level file lock around runtime install/replace operations so imports and updater installs cannot race across processes. Set a visible progress/task state before scheduling and clear it only after completion/failure; make game launch wait for a verified compatible runtime. Add an integration test that starts launcher and game/installer processes concurrently on a clean data directory and proves only one install commits and the final runtime validates.
+
+Sources: `VoidApplication.java` (`onCreate()`), `VoidAssetManager.java` (`unpackRuntime()`), `VoidRuntimeManager.java` (`installRuntimeNamedBinpack()` / `installTransaction()`), and `AndroidManifest.xml` process declarations for `:launcher`, `:game`, and `:gui_installer`. Agent 4 did not modify the protected application/runtime manager and did not run a multi-process Android installation test.
