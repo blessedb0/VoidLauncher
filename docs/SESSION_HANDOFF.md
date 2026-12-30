@@ -466,3 +466,18 @@ Next:
 - Continuar em paralelo com a construção e validação do VOID Mesa e com as tarefas já em andamento. Não abandonar nem congelar o trabalho atual para focar exclusivamente em otimização; integrar essa prioridade ao fluxo contínuo.
 - Preservar a branch `void-launcher`, revisar alterações concorrentes antes de editar, manter compatibilidade e licenças, e registrar no handoff o que foi realmente alterado, validado e o que ainda depende de teste físico.
 
+
+
+## Continuação de engenharia — 2026-12-30
+
+- HEAD de referência antes deste handoff: `0bc1c968452479bf405c7bf3af24d6fe070d5090` na branch `void-launcher`; depois do registro da diretriz, conferir o novo HEAD no GitHub.
+- Mensagem do mantenedor em `INDEPENDENCE_STATUS.md`, seção “Diretriz prioritária — otimização máxima de desempenho”, lida e reconhecida no próprio arquivo em 2026-12-30. A prioridade de desempenho passa a ser contínua e paralela à independência e à validação do VOID Mesa.
+- CI mais recente para o código nativo (commit `37e5bbd7c40c1e318cf1795f5d663980ffe0fdb1`): `VOID Native Provider Host Tests` run `52575713589` passou; validou provider/adapter host tests e patches pinned de GLFW, SDL e MojoExec.
+- VOID Mesa launcher integration candidate run `52575713629` passou: Java unit tests, APK candidato com Mesa, auditoria do AAR dentro do APK e upload do candidato.
+- Android run `52575713691` passou: build full-runtime e no-runtime, validação de manifesto/versão/assinatura/Mesa, checksums, upload de APKs e instalação/upgrade-check em emulador Android 15. A publicação/substituição da release 1.4.0 foi ignorada. Isso não é teste de Minecraft em aparelho físico.
+- O APK foi compilado com as novas bibliotecas VOID de hook Vulkan/QGL e o loader customizado, mas CI não demonstra que System ANGLE, Turnip, Zink, LTW ou GL4ES inicializam corretamente no dispositivo.
+- Estado de arquitetura observado: SDL app-namespace EGL/system Vulkan e afinidade usam VOID; GLFW app-namespace EGL/system Vulkan usa VOID; isolated EGL tem backend VOID com fallback MojoExec; custom Vulkan tenta o loader VOID e mantém fallback MojoExec; MojoExec ainda é compilado e seu `vulkan_loader.c` continua presente.
+- Dependências estruturais ainda ativas: submódulos MojoLauncher GLFW e MojoExec; Java 8 runtime e feed/certificado de runtimes hospedados pela MojoLauncher; AAR LTW hospedado pela MojoLauncher; identificadores Android `git.artdeell.mojo` / `git.artdeell.mjlaunch`; namespace e classes Java legadas; integrações adicionais e licenças ainda precisam de auditoria.
+- Próximas tarefas técnicas: (1) mapear e migrar os callers restantes de JNI e C ABI do MojoExec; (2) provar o carregamento isolado EGL e custom Vulkan do VOID em Android físico antes de retirar fallbacks; (3) extrair as mudanças Android do GLFW fork como patches VOID reproduzíveis sobre uma base upstream apropriada; (4) eliminar os artefatos de runtime e LTW hospedados pela MojoLauncher mediante pipelines com origem, licenças, hashes e compatibilidade; (5) planejar a migração coordenada de namespace/application ID sem quebrar atualizações e dados; (6) iniciar benchmark repetível no mesmo dispositivo/cena/renderer, medindo frame-time, 1% lows, temperatura e estabilidade, sem mudar qualidade visual por padrão.
+- Não publicar release 1.4.5 nem remover fallbacks/dependências até os gates de compatibilidade e autorização aplicáveis serem cumpridos.
+- Teste físico do Minecraft, renderizadores, áudio, input, retomada de superfície e benchmark comparativo: pendentes.
