@@ -761,3 +761,18 @@ The branch also contains `VoidRuntimeManifest`, `VoidRuntimeManifestAuthenticato
 Integrate the authenticated manifest and monotonic sequence policy into the actual updater before changing the feed. The signed manifest must bind Java major, architecture, release sequence, archive names, sizes and SHA-256 digests. Verify the manifest signature against an explicit trusted-key resolver, verify every archive digest and existing archive signature policy as required, stage all artifacts, complete the transactional runtime install, and only then atomically advance the per-runtime sequence. Reject duplicate, lower, and stale concurrent sequences. Keep the currently trusted feed/certificate working until the new VOID-controlled signing pipeline is operational; do not remove the old trust root prematurely.
 
 Sources: `VoidRuntimeUpdateCoordinator.java` (legacy active flow), `VoidRuntimeManifestAuthenticator.java`, `VoidRuntimeManifest.java`, `VoidRuntimeReleaseSequencePolicy.java`, and `VoidRuntimeReleaseSequenceStore.java`. This is a source-level integration gap; Agent 4 did not change runtime update code or trust material, and no remote feed replay/device test was performed.
+
+
+## Checkpoint 28 — runtime selection does not filter installed runtimes by device ABI
+
+### Finding: the active runtime coordinator selects by Java version without checking architecture
+
+`VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded()` accepts the profile-selected runtime when `selectedRuntime.javaVersion >= requiredVersion`, but does not compare `selectedRuntime.arch` with the current Android process ABI. Its `nearestInstalledRuntime()` likewise ranks every installed runtime only by Java major version. `VoidRuntimeManager.getNearestJreName()` has the same version-only selection behavior, and `resolveSelectedRuntime()` accepts any runtime with non-null version metadata.
+
+The runtime descriptor already carries the `OS_ARCH` value, and the launcher has a canonical device ABI resolver. If the runtime root contains multiple/imported runtimes for different architectures, a higher/equal Java version for the wrong architecture can be selected and passed to the JVM loader, which cannot execute that binary. The normal app-managed runtime feed is device-architecture-specific, so this is most relevant to imported/custom runtimes and mixed runtime directories rather than the default single-device installation.
+
+### Recommended correction for Agent 2
+
+Normalize `OS_ARCH` values (`aarch64`/`arm64`, `arm`/`arm32`, `amd64`/`x86_64`, `x86`) and require a match with the process ABI before accepting a selected runtime or ranking installed candidates. If no compatible runtime exists, select/download a compatible internal runtime or show a clear runtime-selection error. Add tests with same-version and higher-version wrong-architecture runtimes to prove they are skipped.
+
+Sources: `VoidRuntimeUpdateCoordinator.java` (`updateRuntimeIfNeeded()` / `nearestInstalledRuntime()`), `VoidRuntimeManager.java` (`getNearestJreName()` / `resolveSelectedRuntime()`), `VoidRuntimeDescriptor.java`, and `VoidArchitecture.java`. Agent 4 did not modify runtime selection code and did not run device/Java-runtime tests.
