@@ -1375,3 +1375,16 @@ Sources: `mojo/modding/modpacks/api/ModrinthApi.java` (`ModrinthDownloader.start
 Enforce an encoded icon byte limit during download, and trigger cache eviction based on current size after successful writes (or use a periodic/threshold-triggered janitor rather than a once-per-process flag). Ensure the janitor cannot race with an active write to the same cache file, and retain the existing decoded-dimension cap. Add tests for a cache that grows after initial cleanup, a single oversized image, concurrent downloads and deletion of active/stale cache entries.
 
 Sources: `cache/VoidIconCacheJanitor.java` (`sJanitorRan`, `CACHE_SIZE_LIMIT`, `runJanitor()`) and `mojo/modding/modpacks/imagecache/DownloadImageTask.java` (`runCatching()`). Agent 4 did not modify the protected store cache or run large-image storage tests.
+
+
+## Checkpoint 68 — bounded icon queue silently discards live image requests
+
+### Finding: `DiscardOldestPolicy` drops a queued receiver without completing or marking it cancelled
+
+`ModIconCache.cacheLoaderPool` uses a bounded queue of 48 tasks with `ThreadPoolExecutor.DiscardOldestPolicy`. When the queue is full, Java removes the oldest queued `ReadFromDiskTask` and silently discards it before submitting the new task. `ReadFromDiskTask` has no rejection/cancellation callback, and the receiver is not notified that its request was dropped. If the corresponding item remains visible, its icon can remain in the loading/placeholder state indefinitely because no retry is scheduled for that receiver. The comment that stale queued requests are replaced is not enforced by checking whether the receiver was actually cancelled or its view recycled.
+
+### Recommended correction for Agent 2 / store owner
+
+Use a custom rejection policy that removes only tasks whose receivers are confirmed cancelled/stale, and notify or retry any live receiver whose task is rejected. Alternatively maintain a keyed request map by image tag/receiver and explicitly supersede older requests. Add a queue-saturation test with more than 48 live receivers and assert every still-active receiver eventually receives either an image or an explicit failure callback.
+
+Sources: `mojo/modding/modpacks/imagecache/ModIconCache.java` (bounded queue and `DiscardOldestPolicy`) and `ReadFromDiskTask.java` (receiver callback/cancellation behavior). Agent 4 did not modify the protected icon cache or run queue-saturation UI tests.
