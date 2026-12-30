@@ -155,12 +155,11 @@ public class JavaRunner {
     }
 
     private static void addx86SignalWorkaround(List<String> args) {
-        if(Build.VERSION.SDK_INT != 23) return;
-        if(VoidArchitecture.getDeviceArchitecture() != VoidArchitecture.ARCH_X86) return;
-        // On Marshmallow x86, something related to signal handling is broken inside of ART/sigchain library
-        // is broken, causing unclaimed signals to be sent into the sigchain. This drops the whole launcher into an abort.
-        // Enabling -Xrs prevents the VM from sending those signals (
-        args.add("-Xrs");
+        git.artdeell.voidlauncher.runtime.VoidJavaArgumentPreprocessor.addX86SignalWorkaround(
+                args,
+                Build.VERSION.SDK_INT,
+                VoidArchitecture.getDeviceArchitecture() == VoidArchitecture.ARCH_X86
+        );
     }
 
     /**
