@@ -1777,3 +1777,18 @@ Source: `app_void/build.gradle` (`android.namespace`, `defaultConfig.application
 Filter automatic and profile-selected runtimes by a normalized architecture compatibility policy derived from `VoidArchitecture`/`Build.SUPPORTED_ABIS`. Validate the actual `libjvm.so` ELF class/machine against the device ABI before accepting a runtime, and report incompatible imports clearly rather than silently selecting them. Add fixtures for aarch64, arm, x86_64 and x86 runtimes on each supported device ABI, including universal/generic layouts and mismatched ELF headers.
 
 Sources: `runtime/VoidRuntimeManager.java` (`getNearestJreName()`, `resolveSelectedRuntime()`, `readFromDirectory()`), `runtime/VoidRuntimeDescriptor.java` (`arch`), `runtime/VoidJavaVmLocator.java` (`findVmPath()`), and `VoidArchitecture.java`. Agent 4 did not modify the protected runtime-selection path or run cross-ABI runtime selection tests.
+
+
+## Checkpoint 98 — bundled single-file assets are copied directly to final paths and partial files are never repaired
+
+### Finding: `overwrite=false` treats any existing destination as a complete asset
+
+`VoidAssetFiles.copy()` returns immediately whenever `overwrite` is false and `destination.exists()` is true. Otherwise it calls `VoidFileIO.write(InputStream, File)`, which opens the final destination directly with `FileOutputStream` and streams bytes into it; it does not use a temporary sibling, atomic rename or checksum. `VoidAssetManager.unpackSingleFiles()` uses this path for `default.json`, `launcher_profiles.json` and `resolv.conf` with `overwrite=false`, and `extractDefaultSettings()` uses it for the default `options.txt` template. If Android kills the process or storage fails during the copy, a truncated destination remains. On the next launch, `copy()` sees that the file exists and skips it permanently, so the corrupted asset is not repaired.
+
+The versioned component path has a related availability issue: `unpackComponent()` deletes the previous component directory before copying the new version directly into its final location. The version marker is written last, so the next launch detects an incomplete extraction and retries, but the last known-good component has already been destroyed.
+
+### Required correction for Agent 2
+
+For non-user-owned bundled assets, copy to a unique temporary sibling, flush/fsync, validate the expected length or digest, then atomically publish. For versioned component directories, extract into a staging directory and swap with a backup only after all files and the version marker are complete. Keep `options.txt` non-overwrite semantics for user data, but validate an existing file before treating it as complete and never replace a user-edited valid file. Add interruption/fault-injection tests that terminate during copy and verify next-launch recovery plus preservation of the previous component version.
+
+Sources: `io/VoidAssetFiles.java` (`copy()`), `io/VoidFileIO.java` (`write(InputStream, File)`), and `assets/VoidAssetManager.java` (`unpackSingleFiles()`, `unpackComponent()`, `extractDefaultSettings()`). Agent 4 did not modify the protected asset extraction implementation or run interrupted-copy tests.
