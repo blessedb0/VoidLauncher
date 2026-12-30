@@ -52,3 +52,14 @@
 - The launcher is registered by the Activity instance and only used by that instance's `askForPermission()` callback. Keeping it static retained an Activity-owned registration across recreation and could leak or route a permission result through a stale Activity.
 - The launcher remains registered through `registerForActivityResult` in `onCreate`; no permission names, request flow or UI behavior changed.
 - Static source inspection confirms there are no other references to the field outside its declaration, registration and instance method. Lifecycle instrumentation/device recreation has not yet been run.
+
+
+## 2026-12-30 — Dedicated fatal-error process isolation
+
+- Moved `VoidFatalErrorActivity` to the dedicated Android process `:crash` in the manifest.
+- Made `VoidApplication.onCreate()` process-aware: the crash process now skips launcher repository/bootstrap initialization, runtime extraction and installation of a second default uncaught-exception handler. The normal launcher process retains the existing startup path.
+- Added API 28+ process-name lookup with an ActivityManager fallback for Android 5.0–8.1; the fallback safely handles an unavailable process list.
+- Kept the crash-report handoff file-based and same-UID; only the bounded path/status/summary cross the Intent boundary.
+- The fatal dialog's restart action explicitly targets `VoidLauncherActivity`, which remains in the default `:launcher` process.
+- This is a manifest/Application shared-boundary change. Agent 2's current branch changes were re-read before editing; the implementation does not modify storage paths, repositories, runtime extraction, renderer or signing configuration.
+- Validation remains pending: no Android build, process-level instrumentation, emulator or physical-device launch has yet been confirmed for this commit.
