@@ -1519,3 +1519,18 @@ The downloader independently recurses through inheritance when assembling librar
 Use one shared recursive metadata resolver for both download preparation and game launch. Track visited IDs and enforce a maximum inheritance depth (see Checkpoint 55), merge each parent from oldest ancestor to selected child with explicit field/argument precedence, and return a fully resolved immutable metadata model. Add two-level and three-level inheritance fixtures with fields/arguments split across each level and assert the downloader and launcher consume the same resolved result.
 
 Source: `mojo/Tools.java`, `getVersionInfo()` (immediate-parent JSON read and return). Agent 4 did not modify the protected metadata merger or run multi-level inheritance tests.
+
+
+## Checkpoint 79 — child game-argument overrides are ignored and duplicate terminal flags can crash metadata merge
+
+### Finding: `Tools.getVersionInfo()` detects duplicate option names but does not replace parent values
+
+Inside the `arguments.game` inheritance merge, when a child string argument begins with `--` and the parent list already contains the same key, the code reads the child's next array element into `perCustomArg` and increments `nskip` when it looks like a value. It never removes the parent's existing key/value pair or appends the child's replacement value. The parent's value therefore wins even when the child version explicitly overrides it. If the duplicate option is the final array element (a valueless flag), the code still reads `customVer.arguments.game[i + 1]` without checking bounds and can throw `ArrayIndexOutOfBoundsException`.
+
+This is separate from the missing JVM argument merge in Checkpoint 76: even for game arguments that are merged, the override behavior is incomplete and can fail on a terminal flag.
+
+### Required correction for Agent 2
+
+Implement argument merging as token-aware key/value operations that understand both valueless flags and options with values, preserve rule-object entries, replace parent values when the child overrides a key, and never index beyond the array. Add fixtures for duplicate valued options, duplicate valueless flags at the end, repeated options, child-only options, and rule-object options. Assert exact final argument arrays.
+
+Source: `mojo/Tools.java`, `getVersionInfo()` game argument merge loop (`arguments.game`). Agent 4 did not modify the protected metadata merger or run override-merge tests.
