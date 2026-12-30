@@ -44,6 +44,8 @@ jobs:
         run: sh app_void/src/test/native/voidruntime_adapter/run-host-tests.sh
       - name: Validate GLFW provider patch against pinned source
         run: sh app_void/src/test/native/voidruntime_adapter/check-glfw-provider-patch.sh
+      - name: Compile and test EGL swap instrumentation in isolation
+        run: sh app_void/src/test/native/voidruntime_adapter/check-glfw-egl-swap-counter.sh
       - name: Validate SDL provider compatibility patch against pinned source
         run: sh app_void/src/test/native/voidruntime_adapter/check-sdl-runtime-patch.sh
       - name: Validate MojoExec-to-VOID namespace patch against pinned source
