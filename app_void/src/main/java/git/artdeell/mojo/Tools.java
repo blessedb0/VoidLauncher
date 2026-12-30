@@ -310,22 +310,21 @@ public final class Tools {
         return px / currentDisplayMetrics.density;
     }
 
+    /** @deprecated Use VOID-owned asset extraction. */
+    @Deprecated
     public static void copyAssetFile(Context ctx, String assetPath, String output, boolean overwrite) throws IOException {
         String fileName = FileUtils.getFileName(assetPath);
-        if(fileName == null) fileName = assetPath;
+        if (fileName == null) fileName = assetPath;
         File outputFile = new File(output, fileName);
-        copyAssetFile(ctx.getAssets(), assetPath, outputFile, overwrite);
+        git.artdeell.voidlauncher.io.VoidAssetFiles.copy(
+                ctx.getAssets(), assetPath, outputFile, overwrite);
     }
 
-    public static void copyAssetFile(AssetManager assetManager, String fileName, File output, boolean overwrite) throws IOException {
-        FileUtils.ensureParentDirectory(output);
-        if(output.exists() && !overwrite) return;
-        try (
-                InputStream inputStream = assetManager.open(fileName);
-                FileOutputStream fileOutputStream = new FileOutputStream(output)
-        ){
-            IOUtils.copy(inputStream, fileOutputStream);
-        }
+    /** @deprecated Use VOID-owned asset extraction. */
+    @Deprecated
+    public static void copyAssetFile(AssetManager assetManager, String fileName, File output,
+                                    boolean overwrite) throws IOException {
+        git.artdeell.voidlauncher.io.VoidAssetFiles.copy(assetManager, fileName, output, overwrite);
     }
 
     public static String printToString(Throwable throwable) {
