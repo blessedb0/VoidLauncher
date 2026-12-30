@@ -521,3 +521,10 @@ Next:
 - Added JVM tests for path containment, invalid names, successful replacement and writer-failure preservation.
 - Fixed the inverted `GamepadMapStore.loadIfNecessary()` guard and synchronized load/save/access. Missing top-level game/menu maps now receive defaults.
 - CI and device validation are pending. No gamepad hardware regression is claimed.
+
+## Agent 03 — malformed layout model hardening (2026-12-30)
+
+- `LayoutSanitizer` now normalizes missing control/drawer/joystick collections, discards null/unknown entries, rejects null or blank dynamic formulas, null keycode arrays and non-finite/non-positive dimensions.
+- `ControlDrawerData.buttonProperties` is mutable so an explicitly null collection from legacy JSON can be restored as an empty list without changing the JSON schema.
+- Added JVM tests for null layout input, collection normalization and null-entry removal.
+- CI and device validation are pending; do not claim old-layout compatibility or editor/runtime success until workflows and device tests complete.

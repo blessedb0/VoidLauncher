@@ -11,7 +11,7 @@ import static git.artdeell.mojo.input.ControlDrawerData.Orientation.FREE;
 @androidx.annotation.Keep
 public class ControlDrawerData {
 
-    public final ArrayList<ControlData> buttonProperties;
+    public ArrayList<ControlData> buttonProperties;
     public final ControlData properties;
     public Orientation orientation;
 

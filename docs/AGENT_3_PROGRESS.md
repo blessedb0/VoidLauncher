@@ -18,3 +18,11 @@
 - Added JVM tests for path containment, empty-name rejection, successful overwrite and preservation after a simulated writer failure.
 - Corrected the inverted lazy initialization guard in inherited `GamepadMapStore`; first access previously returned while the singleton was null and could dereference it. Load/save/access are synchronized, and missing top-level game/menu maps fall back to defaults.
 - CI and device validation are pending. No controller hardware regression is claimed.
+
+## 2026-12-30 — malformed control-layout model hardening
+
+- Hardened `LayoutSanitizer` against null layout collections, null entries, null/blank position formulas, null keycode arrays, non-finite dimensions and non-positive dimensions.
+- Missing control, drawer and joystick lists are restored to empty collections so the editor/runtime view inflation loops do not dereference null lists.
+- Drawer button collections can now be restored when an imported Gson layout explicitly contains `null`; the persisted JSON field names and existing layout schema remain unchanged.
+- Added JVM tests for null layout handling, collection normalization and null-entry removal.
+- No full Gradle test result or device regression is claimed yet. Older layout samples and normal touch/gamepad behavior still require CI and device validation.
