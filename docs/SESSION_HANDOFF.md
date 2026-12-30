@@ -562,3 +562,10 @@ Next:
 - `VoidInGUIEventProcessor` now uses VOID-owned `VoidScroller` and `VoidTapDetector` / `VoidTapSequenceState`, removing its dependencies on Mojo `Scroller` and `TapDetector`.
 - Scroll accumulation preserves fractional deltas and resets on invalid motion. Tap recognition requires down/up pairs and resets on cancellation.
 - Added JVM tests for scroll and tap state. Remaining legacy gesture handlers are still used by the in-game processor. CI and device validation are pending.
+
+## Agent 03 — VOID-owned long-press click gestures (2026-12-30)
+
+- Added `VoidTimedGesture`, `VoidDistanceGesture`, `VoidLeftClickGesture` and `VoidRightClickGesture`.
+- `VoidInGameEventProcessor` now uses VOID left/right click gesture implementations. `VoidInGUIEventProcessor` uses the VOID still-finger distance helper.
+- Gesture lifecycle is scheduler-injectable and covered by JVM tests. Native mouse dispatch and preference timing remain integration boundaries; other legacy callers are not removed.
+- CI and physical touch-device regression remain pending.
