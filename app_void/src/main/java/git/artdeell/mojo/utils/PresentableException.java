@@ -1,63 +1,39 @@
 package git.artdeell.mojo.utils;
 
-import android.app.Activity;
-import android.content.Context;
-
-import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
+import git.artdeell.voidlauncher.errors.VoidPresentableException;
 
-import git.artdeell.mojo.R;
-
-public class PresentableException extends Exception implements ContextExecutorTask {
-    // Do not change. Android really hates when this value changes for some reason.
+/** @deprecated Use the VOID-owned presentable exception. */
+@Deprecated
+public class PresentableException extends VoidPresentableException implements ContextExecutorTask {
     private static final long serialVersionUID = -7482301619612640658L;
 
-    private final int mCauseTitle;
-    private final int mCauseSubtitle;
-    private final Object[] mSubtileVa;
-
-    public PresentableException(int mCauseSubtitle) {
-        this(R.string.global_error, mCauseSubtitle, (Object[]) null);
+    public PresentableException(int subtitleResource) {
+        super(subtitleResource);
     }
 
-    public PresentableException(Throwable cause, int mCauseSubtitle) {
-        this(cause, R.string.global_error, mCauseSubtitle);
+    public PresentableException(Throwable cause, int subtitleResource) {
+        super(cause, subtitleResource);
     }
 
-    public PresentableException(Throwable cause, int mCauseSubtitle, Object... causeVa) {
-        this(cause, R.string.global_error, mCauseSubtitle, causeVa);
+    public PresentableException(Throwable cause, int subtitleResource, Object... arguments) {
+        super(cause, subtitleResource, arguments);
     }
 
-    public PresentableException(int mCauseTitle, int mCauseSubtitle) {
-        this(mCauseTitle, mCauseSubtitle, (Object[]) null);
+    public PresentableException(int titleResource, int subtitleResource) {
+        super(titleResource, subtitleResource);
     }
 
-    public PresentableException(int mCauseTitle, int mCauseSubtitle, Object... mCauseVa) {
-        this.mCauseTitle = mCauseTitle;
-        this.mCauseSubtitle = mCauseSubtitle;
-        this.mSubtileVa = mCauseVa;
+    public PresentableException(int titleResource, int subtitleResource, Object... arguments) {
+        super(titleResource, subtitleResource, arguments);
     }
 
-    public PresentableException(Throwable cause, int mCauseTitle, int mCauseSubtitle) {
-        this(cause, mCauseTitle, mCauseSubtitle, (Object[]) null);
+    public PresentableException(Throwable cause, int titleResource, int subtitleResource) {
+        super(cause, titleResource, subtitleResource);
     }
 
-    public PresentableException(Throwable cause, int mCauseTitle, int mCauseSubtitle, Object... causeVa) {
-        super(cause);
-        this.mCauseTitle = mCauseTitle;
-        this.mCauseSubtitle = mCauseSubtitle;
-        this.mSubtileVa = causeVa;
-    }
-
-    @Override
-    public void executeWithApplication(Context context) {}
-
-    @Override
-    public void executeWithActivity(Activity activity) {
-        Throwable cause = getCause();
-        String subtitle = mSubtileVa != null ?
-                activity.getString(mCauseSubtitle, mSubtileVa) : activity.getString(mCauseSubtitle);
-        if(cause == null) Tools.dialog(activity, activity.getString(mCauseTitle), subtitle);
-        else Tools.showError(activity, mCauseTitle, subtitle, cause);
+    public PresentableException(Throwable cause, int titleResource, int subtitleResource,
+                                Object... arguments) {
+        super(cause, titleResource, subtitleResource, arguments);
     }
 }
