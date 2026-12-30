@@ -932,3 +932,23 @@ This turns a recoverable account-storage problem into a full launcher-process te
 Catch repository I/O failures in the asynchronous task, return to the main thread, and show a recoverable error state/message without throwing from the executor. Keep the account list unchanged when refresh fails and provide a retry path. Add tests with an injected repository/listing failure and verify that the UI error callback is invoked without an uncaught worker exception.
 
 Sources: `ui/auth/VoidAccountSpinner.java` (`reload()`) and `auth/accounts/VoidAccountRepository.java` (`load()`). Agent 4 did not modify the Agent 2-owned account UI/repository and did not run Android UI tests.
+
+
+## Checkpoint 39 — Microsoft authentication logs live bearer credentials and authorization material
+
+### Finding: authentication code and bearer tokens are written verbatim to Logcat
+
+`MicrosoftBackgroundLogin` contains several `Log.i()` calls that include secret authentication material:
+
+- `acquireAccessToken()` logs the raw authorization code or refresh token in `code`.
+- `acquireXBLToken()` logs the full Xbox Live token.
+- `acquireXsts()` logs the request JSON containing the XBL user token and later logs the full XSTS token.
+- `acquireToken()` logs the Minecraft access token.
+
+These values are credentials, not diagnostic metadata. They can be copied into Logcat captures, bug reports, crash diagnostics, or developer tooling. This is a critical account-security issue, especially because the launcher already has code paths that collect and persist runtime logs.
+
+### Required correction for Agent 2
+
+Remove all token/code/request-body logging. Log only stage names, HTTP status, safe provider error codes and non-sensitive correlation identifiers. Add a regression test or injectable logger test using sentinel authorization codes and tokens, asserting that none appear in any emitted log message. Audit all authentication implementations and shared HTTP helpers for `Authorization` headers, refresh tokens, access tokens, PKCE verifiers and full response bodies.
+
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/auth/impl/MicrosoftBackgroundLogin.java`, `acquireAccessToken()`, `acquireXBLToken()`, `acquireXsts()`, and `acquireToken()`. Agent 4 did not modify the Agent 2-owned authentication implementation and did not execute a Logcat capture test.
