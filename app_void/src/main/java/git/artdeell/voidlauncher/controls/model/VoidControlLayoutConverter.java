@@ -1,0 +1,404 @@
+package git.artdeell.voidlauncher.controls.model;
+
+import git.artdeell.mojo.input.ControlData;
+import git.artdeell.mojo.input.ControlDrawerData;
+import git.artdeell.mojo.input.ControlJoystickData;
+import git.artdeell.mojo.input.CustomControls;
+import git.artdeell.mojo.input.LayoutBitmaps;
+import git.artdeell.voidlauncher.controls.model.VoidControlLayoutSanitizer;
+
+import android.graphics.Point;
+import android.view.KeyEvent;
+
+import com.google.gson.JsonSyntaxException;
+
+import git.artdeell.mojo.LwjglGlfwKeycode;
+import git.artdeell.mojo.Tools;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+public final class VoidControlLayoutConverter {
+
+    private static final int TARGET_VERSION = 9;
+
+    public static CustomControls loadAndConvertIfNecessary(Point size, String jsonPath) throws IOException, JsonSyntaxException{
+        File jsonFile = new File(jsonPath);
+        LayoutBitmaps.ControlsContainer container = LayoutBitmaps.load(jsonFile);
+        LayoutBitmaps layoutBitmaps = container.mLayoutZip;
+        CustomControls controls = internalLoad(size, container.mControlsJson);
+        if(controls == null) throw new IOException("Unsupported control layout version");
+        controls.mLayoutBitmaps = layoutBitmaps;
+        return controls;
+    }
+
+    public static CustomControls internalLoad(Point size, String jsonLayoutData) throws JsonSyntaxException {
+        try {
+            JSONObject layoutJobj = new JSONObject(jsonLayoutData);
+
+            if (!layoutJobj.has("version")) {
+                // Fixed conversion, layout object is completely rebuilt
+                return LayoutConverter.convertV1Layout(size, layoutJobj);
+            }
+
+            int version = layoutJobj.getInt("version");
+            if(version == 2) {
+                // Almost-fixed conversion due to data structure changes
+                return LayoutConverter.convertV2Layout(size, layoutJobj);
+            }
+
+            // On version 3 and above, the data structure is pretty much fixed. Changes were
+            // only made to fix bugs or improve scalability.
+
+            CustomControls layout = Tools.GLOBAL_GSON.fromJson(jsonLayoutData, CustomControls.class);
+            if (layout == null) throw new JsonSyntaxException("Control layout data is empty");
+            if (layout.version < 3) {
+                throw new JsonSyntaxException("Unsupported control layout version: " + layout.version);
+            }
+            VoidControlLayoutSanitizer.sanitizeLayout(layout);
+
+            if(layout.version > TARGET_VERSION)
+                throw new JsonSyntaxException("Layout version " +layout.version+ " is too new, only up to "+TARGET_VERSION +" is supported");
+
+            if(layout.version == 3 || layout.version == 4 || layout.version == 5)
+                LayoutConverter.convertV3_4Layout(layout);
+
+            if(layout.version == 6 || layout.version == 7)
+                LayoutConverter.convertV6_7Layout(layout);
+
+            if(layout.version == 8)
+                convertV8Layout(layout);
+
+            return layout;
+
+
+        } catch (JSONException e) {
+            throw new JsonSyntaxException("Failed to load the layout. Maybe it's corrupted?", e);
+        }
+    }
+
+
+    /**
+     * Normalize the layout to v8 from v6/7. An issue from the joystick height and position has to be fixed.
+     * @param layout The layout object to upgrade
+     */
+    public static void convertV6_7Layout(CustomControls layout) {
+        for (ControlJoystickData data : layout.mJoystickDataList) {
+            if (data.getHeight() > data.getWidth()) {
+                // Make the size square, adjust the dynamic position related to height
+                float ratio = data.getHeight() / data.getWidth();
+
+                data.dynamicX = data.dynamicX.replace("${height}", "(" + ratio + " * ${height})");
+                data.dynamicY = data.dynamicY.replace("${height}", "(" + ratio + " * ${height})") +  " + (" + (ratio-1) + " * ${height})";
+
+                data.setHeight(data.getWidth());
+            }
+        }
+        layout.version = 8;
+    }
+
+    /**
+     * Normalize the layout to v6 from v3/4: The stroke width is no longer dependant on the button size
+     */
+    private static void convertV3_4Layout(CustomControls layout) {
+        for (ControlData data : layout.mControlDataList) {
+            convertStrokeWidth(data);
+        }
+
+        for (ControlDrawerData data : layout.mDrawerDataList) {
+            convertStrokeWidth(data.properties);
+            for (ControlData subButtonData : data.buttonProperties) {
+                convertStrokeWidth(subButtonData);
+            }
+        }
+        layout.version = 6;
+    }
+
+    private static CustomControls convertV2Layout(Point size, JSONObject oldLayoutJson) throws JSONException {
+        requireValidSize(size);
+        CustomControls layout = Tools.GLOBAL_GSON.fromJson(oldLayoutJson.toString(), CustomControls.class);
+        if (layout == null) throw new JSONException("V2 control layout is empty");
+        if (layout.mJoystickDataList == null) layout.mJoystickDataList = new ArrayList<>();
+        assert layout.mJoystickDataList == null || layout.mJoystickDataList.isEmpty(); // Joysticks shouldn't be in v2 layouts
+        JSONArray layoutMainArray = oldLayoutJson.getJSONArray("mControlDataList");
+        layout.mControlDataList = new ArrayList<>(layoutMainArray.length());
+        for (int i = 0; i < layoutMainArray.length(); i++) {
+            JSONObject button = layoutMainArray.getJSONObject(i);
+            ControlData n_button = Tools.GLOBAL_GSON.fromJson(button.toString(), ControlData.class);
+            if (!Tools.isValidString(n_button.dynamicX) && button.has("x")) {
+                double buttonC = button.getDouble("x");
+                double ratio = buttonC / size.x;
+                n_button.dynamicX = ratio + " * ${screen_width}";
+            }
+            if (!Tools.isValidString(n_button.dynamicY) && button.has("y")) {
+                double buttonC = button.getDouble("y");
+                double ratio = buttonC / size.y;
+                n_button.dynamicY = ratio + " * ${screen_height}";
+            }
+            convertKeycodes(n_button.keycodes);
+            convertStrokeWidth(n_button);
+            layout.mControlDataList.add(n_button);
+        }
+        JSONArray layoutDrawerArray = oldLayoutJson.getJSONArray("mDrawerDataList");
+        layout.mDrawerDataList = new ArrayList<>();
+        for (int i = 0; i < layoutDrawerArray.length(); i++) {
+            JSONObject button = layoutDrawerArray.getJSONObject(i);
+            JSONObject buttonProperties = button.getJSONObject("properties");
+            ControlDrawerData n_button = Tools.GLOBAL_GSON.fromJson(button.toString(), ControlDrawerData.class);
+            if (!Tools.isValidString(n_button.properties.dynamicX) && buttonProperties.has("x")) {
+                double buttonC = buttonProperties.getDouble("x");
+                double ratio = buttonC / size.x;
+                n_button.properties.dynamicX = ratio + " * ${screen_width}";
+            }
+            if (!Tools.isValidString(n_button.properties.dynamicY) && buttonProperties.has("y")) {
+                double buttonC = buttonProperties.getDouble("y");
+                double ratio = buttonC / size.y;
+                n_button.properties.dynamicY = ratio + " * ${screen_height}";
+            }
+
+            convertKeycodes(n_button.properties.keycodes);
+            convertStrokeWidth(n_button.properties);
+            if (n_button.properties == null) throw new JSONException("Drawer properties are missing");
+            if (n_button.buttonProperties == null) n_button.buttonProperties = new ArrayList<>();
+            for(ControlData subButton : n_button.buttonProperties) {
+                convertKeycodes(subButton.keycodes);
+                convertStrokeWidth(subButton);
+            }
+            layout.mDrawerDataList.add(n_button);
+        }
+
+        layout.version = 9;
+        return layout;
+    }
+
+    private static CustomControls convertV1Layout(Point size, JSONObject oldLayoutJson) throws JSONException {
+        requireValidSize(size);
+        CustomControls empty = new CustomControls();
+        JSONArray layoutMainArray = oldLayoutJson.getJSONArray("mControlDataList");
+        for (int i = 0; i < layoutMainArray.length(); i++) {
+            JSONObject button = layoutMainArray.getJSONObject(i);
+            ControlData n_button = new ControlData();
+            int[] keycodes = new int[]{
+                    KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_UNKNOWN,
+                    KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_UNKNOWN
+            };
+            n_button.dynamicX = button.getString("dynamicX");
+            n_button.dynamicY = button.getString("dynamicY");
+            if (!Tools.isValidString(n_button.dynamicX) && button.has("x")) {
+                double buttonC = button.getDouble("x");
+                double ratio = buttonC / size.x;
+                n_button.dynamicX = ratio + " * ${screen_width}";
+            }
+            if (!Tools.isValidString(n_button.dynamicY) && button.has("y")) {
+                double buttonC = button.getDouble("y");
+                double ratio = buttonC / size.y;
+                n_button.dynamicY = ratio + " * ${screen_height}";
+            }
+            n_button.name = button.getString("name");
+            n_button.opacity = ((float) ((button.getInt("transparency") - 100) * -1)) / 100f;
+            n_button.passThruEnabled = button.getBoolean("passThruEnabled");
+            n_button.isToggle = button.getBoolean("isToggle");
+            n_button.setHeight(button.getInt("height"));
+            n_button.setWidth(button.getInt("width"));
+            n_button.bgColor = 0x4d000000;
+            n_button.strokeWidth = 0;
+            if (button.getBoolean("isRound")) {
+                n_button.cornerRadius = 35f;
+            }
+            int next_idx = 0;
+            if (button.getBoolean("holdShift")) {
+                keycodes[next_idx] = KeyEvent.KEYCODE_SHIFT_LEFT;
+                next_idx++;
+            }
+            if (button.getBoolean("holdCtrl")) {
+                keycodes[next_idx] = KeyEvent.KEYCODE_CTRL_LEFT;
+                next_idx++;
+            }
+            if (button.getBoolean("holdAlt")) {
+                keycodes[next_idx] = KeyEvent.KEYCODE_ALT_LEFT;
+                next_idx++;
+            }
+            keycodes[next_idx] = keyCodeFromGLFW(button.getInt("keycode"));
+            n_button.keycodes = keycodes;
+            empty.mControlDataList.add(n_button);
+        }
+        empty.scaledAt = (float) oldLayoutJson.getDouble("scaledAt");
+        empty.version = 9;
+        return empty;
+    }
+
+    /**
+     * Upgrade v8 layout to v9. Switched button keycodes from GLFW to Android
+     */
+    private static void convertV8Layout(CustomControls layout) {
+        if(layout.mControlDataList != null){
+            for(ControlData data : layout.mControlDataList){
+                convertKeycodes(data.keycodes);
+            }
+        }
+        if(layout.mDrawerDataList != null){
+            for(ControlDrawerData drawerData : layout.mDrawerDataList){
+                convertKeycodes(drawerData.properties.keycodes);
+                if(drawerData.buttonProperties != null){
+                    for(ControlData data : drawerData.buttonProperties){
+                        convertKeycodes(data.keycodes);
+                    }
+                }
+            }
+        }
+        if(layout.mJoystickDataList != null){
+            for(ControlJoystickData data : layout.mJoystickDataList){
+                convertKeycodes(data.keycodes);
+            }
+        }
+        layout.version = 9;
+    }
+
+    static void convertKeycodes(int[] keycodes){
+        if (keycodes == null) return;
+        for(int i = 0; i < keycodes.length; i++){
+            if(keycodes[i] > 0)
+                keycodes[i] = keyCodeFromGLFW(keycodes[i]);
+        }
+    }
+
+
+    private static void convertStrokeWidth(ControlData data) {
+        data.strokeWidth = Tools.pxToDp(computeStrokeWidth(data.strokeWidth, data.getWidth(), data.getHeight()));
+    }
+
+    /**
+     * Convert a size percentage into a px size, used by older layout versions
+     */
+    static int computeStrokeWidth(float widthInPercent, float width, float height) {
+        float maxSize = Math.max(width, height);
+        return (int) ((maxSize / 2) * (widthInPercent / 100));
+    }
+
+    private static final Map<Integer, Integer> GLFW_TO_ANDROID_KEYCODES = createKeycodeMap();
+
+    private static Map<Integer, Integer> createKeycodeMap() {
+        Map<Integer, Integer> map = new HashMap<>();
+        map.put(LwjglGlfwKeycode.GLFW_KEY_SPACE, KeyEvent.KEYCODE_SPACE);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_APOSTROPHE, KeyEvent.KEYCODE_APOSTROPHE);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_COMMA, KeyEvent.KEYCODE_COMMA);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_MINUS, KeyEvent.KEYCODE_MINUS);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_PERIOD, KeyEvent.KEYCODE_PERIOD);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_SLASH, KeyEvent.KEYCODE_SLASH);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_0, KeyEvent.KEYCODE_0);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_1, KeyEvent.KEYCODE_1);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_2, KeyEvent.KEYCODE_2);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_3, KeyEvent.KEYCODE_3);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_4, KeyEvent.KEYCODE_4);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_5, KeyEvent.KEYCODE_5);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_6, KeyEvent.KEYCODE_6);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_7, KeyEvent.KEYCODE_7);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_8, KeyEvent.KEYCODE_8);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_9, KeyEvent.KEYCODE_9);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_SEMICOLON, KeyEvent.KEYCODE_SEMICOLON);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_EQUAL, KeyEvent.KEYCODE_EQUALS);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_A, KeyEvent.KEYCODE_A);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_B, KeyEvent.KEYCODE_B);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_C, KeyEvent.KEYCODE_C);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_D, KeyEvent.KEYCODE_D);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_E, KeyEvent.KEYCODE_E);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F, KeyEvent.KEYCODE_F);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_G, KeyEvent.KEYCODE_G);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_H, KeyEvent.KEYCODE_H);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_I, KeyEvent.KEYCODE_I);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_J, KeyEvent.KEYCODE_J);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_K, KeyEvent.KEYCODE_K);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_L, KeyEvent.KEYCODE_L);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_M, KeyEvent.KEYCODE_M);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_N, KeyEvent.KEYCODE_N);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_O, KeyEvent.KEYCODE_O);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_P, KeyEvent.KEYCODE_P);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_Q, KeyEvent.KEYCODE_Q);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_R, KeyEvent.KEYCODE_R);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_S, KeyEvent.KEYCODE_S);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_T, KeyEvent.KEYCODE_T);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_U, KeyEvent.KEYCODE_U);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_V, KeyEvent.KEYCODE_V);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_W, KeyEvent.KEYCODE_W);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_X, KeyEvent.KEYCODE_X);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_Y, KeyEvent.KEYCODE_Y);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_Z, KeyEvent.KEYCODE_Z);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_LEFT_BRACKET, KeyEvent.KEYCODE_LEFT_BRACKET);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_BACKSLASH, KeyEvent.KEYCODE_BACKSLASH);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_RIGHT_BRACKET, KeyEvent.KEYCODE_RIGHT_BRACKET);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_GRAVE_ACCENT, KeyEvent.KEYCODE_GRAVE);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_ESCAPE, KeyEvent.KEYCODE_ESCAPE);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_ENTER, KeyEvent.KEYCODE_ENTER);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_TAB, KeyEvent.KEYCODE_TAB);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_BACKSPACE, KeyEvent.KEYCODE_DEL);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_INSERT, KeyEvent.KEYCODE_INSERT);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_DELETE, KeyEvent.KEYCODE_FORWARD_DEL);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_LEFT, KeyEvent.KEYCODE_DPAD_LEFT);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_UP, KeyEvent.KEYCODE_DPAD_UP);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_DOWN, KeyEvent.KEYCODE_DPAD_DOWN);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_PAGE_UP, KeyEvent.KEYCODE_PAGE_UP);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_PAGE_DOWN, KeyEvent.KEYCODE_PAGE_DOWN);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_HOME, KeyEvent.KEYCODE_MOVE_HOME);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_END, KeyEvent.KEYCODE_MOVE_END);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_CAPS_LOCK, KeyEvent.KEYCODE_CAPS_LOCK);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_SCROLL_LOCK, KeyEvent.KEYCODE_SCROLL_LOCK);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_NUM_LOCK, KeyEvent.KEYCODE_NUM_LOCK);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_PRINT_SCREEN, KeyEvent.KEYCODE_SYSRQ);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_PAUSE, KeyEvent.KEYCODE_BREAK);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F1, KeyEvent.KEYCODE_F1);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F2, KeyEvent.KEYCODE_F2);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F3, KeyEvent.KEYCODE_F3);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F4, KeyEvent.KEYCODE_F4);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F5, KeyEvent.KEYCODE_F5);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F6, KeyEvent.KEYCODE_F6);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F7, KeyEvent.KEYCODE_F7);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F8, KeyEvent.KEYCODE_F8);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F9, KeyEvent.KEYCODE_F9);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F10, KeyEvent.KEYCODE_F10);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F11, KeyEvent.KEYCODE_F11);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_F12, KeyEvent.KEYCODE_F12);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_0, KeyEvent.KEYCODE_NUMPAD_0);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_1, KeyEvent.KEYCODE_NUMPAD_1);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_2, KeyEvent.KEYCODE_NUMPAD_2);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_3, KeyEvent.KEYCODE_NUMPAD_3);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_4, KeyEvent.KEYCODE_NUMPAD_4);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_5, KeyEvent.KEYCODE_NUMPAD_5);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_6, KeyEvent.KEYCODE_NUMPAD_6);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_7, KeyEvent.KEYCODE_NUMPAD_7);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_8, KeyEvent.KEYCODE_NUMPAD_8);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_9, KeyEvent.KEYCODE_NUMPAD_9);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_DECIMAL, KeyEvent.KEYCODE_NUMPAD_DOT);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_DIVIDE, KeyEvent.KEYCODE_NUMPAD_DIVIDE);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_SUBTRACT, KeyEvent.KEYCODE_NUMPAD_SUBTRACT);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_ADD, KeyEvent.KEYCODE_NUMPAD_ADD);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_KP_EQUAL, KeyEvent.KEYCODE_NUMPAD_EQUALS);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_LEFT_SHIFT, KeyEvent.KEYCODE_SHIFT_LEFT);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_LEFT_CONTROL, KeyEvent.KEYCODE_CTRL_LEFT);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_LEFT_ALT, KeyEvent.KEYCODE_ALT_LEFT);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_RIGHT_SHIFT, KeyEvent.KEYCODE_SHIFT_RIGHT);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_RIGHT_CONTROL, KeyEvent.KEYCODE_CTRL_RIGHT);
+        map.put(LwjglGlfwKeycode.GLFW_KEY_RIGHT_ALT, KeyEvent.KEYCODE_ALT_RIGHT);
+        return Collections.unmodifiableMap(map);
+    }
+
+    static int keyCodeFromGLFW(int keycode) {
+        Integer androidKeycode = GLFW_TO_ANDROID_KEYCODES.get(keycode);
+        return androidKeycode == null ? KeyEvent.KEYCODE_UNKNOWN : androidKeycode;
+    }
+
+    private static void requireValidSize(Point size) throws JSONException {
+        if (size == null || size.x <= 0 || size.y <= 0) {
+            throw new JSONException("A positive control-layout viewport is required");
+        }
+    }
+}
