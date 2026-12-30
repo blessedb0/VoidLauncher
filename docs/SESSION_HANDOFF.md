@@ -528,3 +528,10 @@ Next:
 - `ControlDrawerData.buttonProperties` is mutable so an explicitly null collection from legacy JSON can be restored as an empty list without changing the JSON schema.
 - Added JVM tests for null layout input, collection normalization and null-entry removal.
 - CI and device validation are pending; do not claim old-layout compatibility or editor/runtime success until workflows and device tests complete.
+
+## Agent 03 — gamepad map integrity and lifecycle (2026-12-30)
+
+- `GamepadMap.isUsable()` detects incomplete mappings; malformed persisted maps fall back to complete defaults.
+- Gamepad map reset now releases emulated directional buttons too. `Gamepad.removeSelf()` releases held input and clears mouse-axis state before its frame callback stops.
+- `VoidGamepadMapperFragment` tears down gamepad/handler state in `onDestroyView` and replaces its mapper when the Android input device ID changes.
+- Added JVM tests for default and incomplete maps. CI/device controller testing is pending.
