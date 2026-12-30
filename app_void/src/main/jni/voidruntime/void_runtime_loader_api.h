@@ -15,6 +15,9 @@ extern "C" {
  * VOID runtime mode before a caller-owned reference is returned.
  */
 void *void_runtime_loader_open_egl(char *error, size_t error_capacity);
+/* Load a GLES client into the same isolated namespace used by the EGL provider. */
+void *void_runtime_loader_open_isolated_client(const char *library_path,
+                                               char *error, size_t error_capacity);
 void *void_runtime_loader_open_vulkan(char *error, size_t error_capacity);
 
 #ifdef __cplusplus
