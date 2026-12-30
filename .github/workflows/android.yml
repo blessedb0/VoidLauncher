@@ -363,7 +363,16 @@ jobs:
           script: |
             # The action executes each script line in a separate /bin/sh process.
             # Keep assignments, installs and the PackageManager assertion on one line.
-            OLD_APK="$RUNNER_TEMP/previous-release/Void-laucher1.3.5.apk"; NEW_APK="$GITHUB_WORKSPACE/out/void-laucher1.4.0.apk"; adb install "$OLD_APK" && adb install -r "$NEW_APK" && PACKAGE_PATH="$(adb shell pm path git.artdeell.mjlaunch.debug | tr -d '\r')" && test -n "$PACKAGE_PATH" && echo "Android PackageManager accepted the APK and completed the 1.3.5 -> 1.4.0 upgrade"
+            OLD_APK="$RUNNER_TEMP/previous-release/Void-laucher1.3.5.apk"; NEW_APK="$GITHUB_WORKSPACE/out/void-laucher1.4.0.apk"; PACKAGE="git.artdeell.mjlaunch.debug"; mkdir -p "$GITHUB_WORKSPACE/out/emulator"; adb install "$OLD_APK" && adb install -r "$NEW_APK" && PACKAGE_PATH="$(adb shell pm path "$PACKAGE" | tr -d '\r')" && test -n "$PACKAGE_PATH" && echo "Android PackageManager accepted the APK and completed the 1.3.5 -> 1.4.0 upgrade" && adb logcat -c && adb shell monkey -p "$PACKAGE" 1 && sleep 15 && adb shell dumpsys activity activities > "$GITHUB_WORKSPACE/out/emulator/activities.txt" && adb shell pidof "$PACKAGE" > "$GITHUB_WORKSPACE/out/emulator/pid.txt" && grep -E 'ResumedActivity|topResumedActivity' "$GITHUB_WORKSPACE/out/emulator/activities.txt" && test -s "$GITHUB_WORKSPACE/out/emulator/pid.txt" && adb logcat -d -v threadtime > "$GITHUB_WORKSPACE/out/emulator/logcat.txt" && adb exec-out screencap -p > "$GITHUB_WORKSPACE/out/emulator/launcher.png" && test -s "$GITHUB_WORKSPACE/out/emulator/launcher.png" && ! grep -E 'FATAL EXCEPTION|UnsatisfiedLinkError|NoClassDefFoundError' "$GITHUB_WORKSPACE/out/emulator/logcat.txt"
+
+      - name: Upload Android emulator launch evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: void-android-emulator-evidence
+          path: out/emulator/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Replace the existing 1.4.0 release after validation
         if: ${{ github.ref == 'refs/heads/void-launcher' && (inputs.publish_release == true || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-void-1.4.0]'))) }}
