@@ -76,7 +76,6 @@ import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.mojo.prefs.QuickSettingSideDialog;
 import git.artdeell.voidlauncher.game.service.VoidGameService;
 import git.artdeell.voidlauncher.assets.VoidAssetManager;
-import git.artdeell.mojo.utils.JREUtils;
 import git.artdeell.mojo.utils.MCOptionUtils;
 import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.voidlauncher.VoidApplication;
@@ -87,6 +86,7 @@ import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.voidlauncher.ui.VoidDisplayUnits;
 import git.artdeell.voidlauncher.util.VoidReferences;
 import git.artdeell.voidlauncher.diagnostics.VoidLauncherDiagnostics;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment;
 
 import java.io.File;
 import java.io.IOException;
@@ -430,7 +430,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     private void runCraft(String versionId, File[] classpath) throws Throwable {
         Logger.appendToLog("--------- Starting game with Launcher Debug!");
         VoidLauncherDiagnostics.printLauncherInfo(versionId, instance.getLaunchArgs(), mVoidGameRenderer.getCurrentRenderer(), this);
-        JREUtils.redirectAndPrintJRELog();
+        VoidRuntimeEnvironment.redirectAndPrintJreLog();
         VoidGameRunner.launchGame(this, account, instance, versionId, classpath, mVoidGameRenderer);
         //Note that we actually stall in the above function, even if the game crashes. But let's be safe.
         VoidMainThread.post(()-> mServiceBinder.isActive = false);
