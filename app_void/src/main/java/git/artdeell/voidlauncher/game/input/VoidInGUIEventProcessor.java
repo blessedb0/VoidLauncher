@@ -8,7 +8,7 @@ import android.view.View;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.mouse.LeftClickGesture;
 
-import git.artdeell.mojo.input.mouse.TapDetector;
+
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
 import git.artdeell.mojo.CallbackBridge;
@@ -16,7 +16,8 @@ import git.artdeell.mojo.CallbackBridge;
 public class VoidInGUIEventProcessor extends VoidTouchEventProcessor {
     public static final float FINGER_SCROLL_THRESHOLD = Tools.dpToPx(6);
     public static final float FINGER_STILL_THRESHOLD = Tools.dpToPx(5);
-    private final TapDetector mSingleTapDetector;
+    private static final float TAP_SLOP_SQUARE_PX = Tools.dpToPx(2500);
+    private final VoidTapDetector mSingleTapDetector;
     private View mTouchpad;
     private boolean mIsMouseDown = false;
     private float mStartX, mStartY;
@@ -25,7 +26,7 @@ public class VoidInGUIEventProcessor extends VoidTouchEventProcessor {
 
     public VoidInGUIEventProcessor(VoidGameView hostView) {
         super(hostView);
-        mSingleTapDetector = new TapDetector(1, TapDetector.DETECTION_METHOD_BOTH);
+        mSingleTapDetector = new VoidTapDetector(1, VoidTapDetector.DETECTION_METHOD_BOTH, 300L, TAP_SLOP_SQUARE_PX);
     }
 
     @Override
