@@ -93,6 +93,10 @@ public class VoidAccountRepositoryTest {
         File root = temporaryDirectory("void-large-account");
         File accounts = new File(root, "accounts");
         assertEquals(true, accounts.mkdirs());
+        File interruptedWrite = new File(accounts, ".void-account-interrupted.tmp");
+        try (FileOutputStream output = new FileOutputStream(interruptedWrite)) {
+            output.write("{\\"username\\":\\"Incomplete\\"}".getBytes(StandardCharsets.UTF_8));
+        }
         File oversized = new File(accounts, "oversized-profile");
         byte[] chunk = new byte[8192];
         java.util.Arrays.fill(chunk, (byte) ' ');
