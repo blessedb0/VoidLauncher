@@ -144,3 +144,26 @@ No runtime URL, runtime trust root, packaged runtime or user data was changed. T
 - Revalidated the Java 8 archive digest against GitHub release metadata. The observed digest matches Gradle's pin, but the `rolling` asset is mutable, the fork does not declare a root license, OpenJDK clone scripts do not pin source commit IDs, and the upstream build uses NDK r10e. No runtime replacement or mirroring is justified yet.
 - The newest Android workflow run observed during this audit (`52819129160`, commit `312a95f4c7ad30873f01ecf921a44a5482bd6298`) and Java unit workflow run (`52818054270`) were queued. The prior LTW workflow run `52817765648` was cancelled when superseded. No successful LTW source build or integrated APK result is claimed.
 - No application/runtime code, user data, renderer implementation, release tag or APK was changed in this reconciliation.
+
+
+## Account persistence hardening — 2026-12-30
+
+Agent 2 continued the Java/Kotlin architecture ownership work without changing the account JSON schema, account directory, selected-account preference key, or login/provider flow.
+
+Changes:
+- Bound account JSON reads to 1 MiB of decoded UTF-8 text before invoking Gson. Oversized or malformed files continue to be skipped through the repository's existing failure behavior rather than being parsed without a bound.
+- Replaced direct truncating writes with same-directory temporary writes, UTF-8 serialization, file-descriptor sync, and atomic rename publication. A failed publication cleans up the temporary file and leaves the previous account file intact.
+- Ignore interrupted `.void-account-*` temporary files during enumeration so a process interruption cannot expose a partial or unpublished account as a selectable profile.
+- Constrain repository reads, writes, selection and deletion to files whose canonical parent is the configured account directory. This prevents a corrupted selected-account preference or foreign Account instance from escaping the repository's storage boundary.
+- Added JVM tests for oversized JSON, atomic replacement/temporary cleanup, stale interrupted writes and foreign-path rejection.
+
+Commits:
+- `11716e5f1d5149706a6ea34225ecf77fe329567b` — bounded reads and atomic persistence.
+- `41f208e0a6049c7419091bcc91247ad1b57d9d04` — persistence boundary tests.
+- `ea33feb7d28a80e3503cea6c017c5e6a756701da` — ignore interrupted temporary files.
+- `964e3b5bcf6f7f1b5b6b4725c6d0ec111c44c65a` — stale temporary-file test.
+
+Validation:
+- Source and tests were reviewed against the current branch files.
+- Java unit workflow was triggered by these commits; its result must be checked before treating the changes as CI-validated.
+- No APK, emulator or physical-device test is claimed in this batch.
