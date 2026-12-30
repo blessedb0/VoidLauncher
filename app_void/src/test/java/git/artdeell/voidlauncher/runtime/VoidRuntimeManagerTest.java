@@ -111,6 +111,8 @@ public class VoidRuntimeManagerTest {
                 root, "missing-profile-runtime", "default-java"));
         assertEquals("default-java", VoidRuntimeManager.resolveSelectedRuntime(
                 root, null, "default-java"));
+        assertEquals("default-java", VoidRuntimeManager.resolveSelectedRuntime(
+                null, "profile-java-21", "default-java"));
     }
 
     private static void createRuntime(File root, String name, String version, String arch)
