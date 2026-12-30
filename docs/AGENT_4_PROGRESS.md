@@ -1833,3 +1833,16 @@ Sources: `VoidApplication.onCreate()` (unconditional `VoidAssetManager.unpackRun
 Use a checked `OutputStreamWriter`/`BufferedWriter` or explicitly check `PrintStream.checkError()`. Write to a unique temporary sibling, flush and `FileDescriptor.sync()`, then atomically replace the final report. Use a process-safe lock or unique per-process crash files before selecting the latest report. Add tests for full storage, write failure, process interruption and simultaneous crash reports.
 
 Source: `errors/VoidCrashReporter.java`, `save()`. Agent 4 did not modify the protected crash-reporting implementation or run storage-failure tests.
+
+
+## Checkpoint 102 — JavaRunner ignores the native JVM loader's boolean failure result
+
+### Finding: class-loader-hook installation failure can return `false` without surfacing a Java exception
+
+`JavaRunner.startJvm()` invokes `nativeLoadJVM(...)` as a bare statement and ignores its boolean return value. In `jre_launcher.c`, the `installClassLoaderHooks(env, vm_env)` failure path logs an error, frees `appArgs` and returns `JNI_FALSE` without throwing `VMLoadException`. Because the Java caller discards the result, that failure can return normally from `startJvm()` and be interpreted by the Activity/launch flow as if the JVM had started, leaving the user with a blank/stalled game screen and no actionable error. Other native failure paths may throw, but this particular branch does not.
+
+### Required correction for Agent 2
+
+Check the boolean result from `nativeLoadJVM()` and convert `false` into a typed `VMLoadException` unless the native contract is changed to guarantee that every failure throws. Prefer making the JNI contract consistent: success returns true; every failure returns false and throws a descriptive exception, with native resources cleaned up exactly once. Add a test/fault-injection case where class-loader hook installation fails and assert the Java launch path reports failure rather than returning success.
+
+Sources: `mojo/utils/jre/JavaRunner.java` (`startJvm()`, ignored `nativeLoadJVM()` result) and `jni/jre_launcher/jre_launcher.c` (`installClassLoaderHooks()` failure branch). Agent 4 did not modify the protected JVM launch/JNI bridge or run hook-install failure tests.
