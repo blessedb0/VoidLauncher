@@ -300,6 +300,8 @@ Source reviewed:
 - `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidJavaArgumentParser.java`
 - `app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidJavaArgumentParserTest.java`
 
+The parser is on the active launch path: `VoidGameRunner` calls `JREUtils.parseJavaArguments()`, which delegates to `VoidRuntimeEnvironment.parseJavaArguments()`, which calls `VoidJavaArgumentParser.parse()`.
+
 The parser iterates the separator *types* in a fixed array order (`-XX`, `--`, `-D`, `-X`, `-javaagent`, etc.) and extracts all arguments of one type before moving to the next. It therefore does not preserve the order in which the user entered JVM arguments.
 
 Concrete source-level reproduction:
