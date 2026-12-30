@@ -5,7 +5,6 @@ import git.artdeell.mojo.prefs.QuickSettingSideDialog;
 import static android.os.Build.VERSION.SDK_INT;
 import static android.os.Build.VERSION_CODES.P;
 
-import static git.artdeell.mojo.Architecture.is32BitsDevice;
 
 import android.app.Activity;
 import android.content.*;
@@ -18,6 +17,10 @@ import git.artdeell.mojo.*;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
+import git.artdeell.voidlauncher.VoidArchitecture;
+import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
+import git.artdeell.voidlauncher.runtime.VoidJavaArgumentParser;
+import git.artdeell.voidlauncher.io.VoidFileIO;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.JREUtils;
 
@@ -135,7 +138,7 @@ public class VoidLauncherPreferences {
         PREF_VULKAN_DRIVER = DEFAULT_PREF.getString("customVulkanDriver", null);
 
         String argLwjglLibname = "-Dorg.lwjgl.opengl.libname=";
-        for (String arg : JREUtils.parseJavaArguments(PREF_CUSTOM_JAVA_ARGS)) {
+        for (String arg : VoidJavaArgumentParser.parse(PREF_CUSTOM_JAVA_ARGS)) {
             if (arg.startsWith(argLwjglLibname)) {
                 // purge arg
                 DEFAULT_PREF.edit().putString("javaArgs",
@@ -164,12 +167,12 @@ public class VoidLauncherPreferences {
      * @return The best default value found.
      */
     private static int findBestRAMAllocation(Context ctx){
-        int deviceRam = Tools.getTotalDeviceMemory(ctx);
+        int deviceRam = VoidDeviceMemory.getTotalMemoryMegabytes(ctx);
         if (deviceRam < 1024) return 296;
         if (deviceRam < 1536) return 448;
         if (deviceRam < 2048) return 656;
         // Limit the max for 32 bits devices more harshly
-        if (is32BitsDevice()) return 696;
+        if (VoidArchitecture.is32BitsDevice()) return 696;
 
         if (deviceRam < 3064) return 936;
         if (deviceRam < 4096) return 1144;
@@ -208,8 +211,8 @@ public class VoidLauncherPreferences {
     private static boolean hasAllCoreSameFreq() {
         int coreCount = Runtime.getRuntime().availableProcessors();
         try {
-            String freq0 = Tools.read("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq");
-            String freqX = Tools.read("/sys/devices/system/cpu/cpu" + (coreCount - 1) + "/cpufreq/cpuinfo_max_freq");
+            String freq0 = VoidFileIO.read("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq");
+            String freqX = VoidFileIO.read("/sys/devices/system/cpu/cpu" + (coreCount - 1) + "/cpufreq/cpuinfo_max_freq");
             if(freq0.equals(freqX)) return true;
         } catch (IOException e) {
             Log.e("VoidLauncherPreferences", "Failed to read CPU frequencies", e);
