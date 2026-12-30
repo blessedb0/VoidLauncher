@@ -58,7 +58,7 @@ public class VoidProfileTypeSelectFragment extends Fragment {
         view.findViewById(R.id.vanilla_profile).setOnClickListener(v -> {
             try {
                 VoidApplication application = (VoidApplication) requireContext().getApplicationContext();
-                VoidInstance instance = application.getInstanceRepository().createDefaultInstance();
+                VoidInstance instance = application.getInstanceRepository().createDefaultInstanceModel();
                 application.getInstanceRepository().setSelectedInstance(instance);
                 Tools.swapFragment(requireActivity(), VoidInstanceEditorFragment.class,
                         VoidInstanceEditorFragment.TAG, new Bundle(1));
