@@ -119,3 +119,6 @@ The 2026-12-26 handoff's next-step note is stale: the current tree already conta
 - Unit tests exist for account legacy JSON normalization and selected-account behavior, and for instance metadata layout, selection, writes, rename and shared directory behavior.
 
 This audit does not yet prove that every production caller has moved off the static facades. The repository tree can be inspected, but the GitHub code-search index is unavailable for this repository and the local container cannot resolve GitHub to perform a clone/grep. No broad source migration was attempted based on an incomplete caller map. Next step is to obtain a complete call-site inventory using an available repository checkout or equivalent indexed search, then migrate consumers in cohesive batches without changing the legacy JSON schema, storage directories or preference keys.
+
+
+The LTW build environment was tightened in commit `312a95f4c7ad30873f01ecf921a44a5482bd6298`: CMake 3.22.1 is installed explicitly and `SOURCE_DATE_EPOCH` is derived from the pinned source commit. This improves determinism but does not constitute a verified bit-for-bit reproducibility claim; CI comparison is still required.
