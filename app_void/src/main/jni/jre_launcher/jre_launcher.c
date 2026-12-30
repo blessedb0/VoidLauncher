@@ -64,13 +64,29 @@ _Noreturn static void vm_abort() {
     abort_call(0, true);
 }
 
-static bool loadJavaVM(java_vm_t* java_vm, const char* jvm_path) {
+static bool loadJavaVM(java_vm_t* java_vm, const char* jvm_path,
+                         char* error_buffer, size_t error_buffer_size) {
     java_vm->handle = dlopen(jvm_path, RTLD_NOW | RTLD_GLOBAL);
-    if(java_vm->handle == NULL) return false;
-#define JVM_LOAD(name) java_vm->name = dlsym(java_vm->handle, #name)
-    JVM_LOAD(JNI_CreateJavaVM);
-#undef JVM_LOAD
-    return java_vm->JNI_CreateJavaVM != NULL;
+    if(java_vm->handle == NULL) {
+        const char* error = dlerror();
+        snprintf(error_buffer, error_buffer_size, "%s",
+                 error != NULL ? error : "dlopen failed without diagnostic");
+        return false;
+    }
+
+    dlerror();
+    java_vm->JNI_CreateJavaVM = (JNI_CreateJavaVM_t)dlsym(
+            java_vm->handle, "JNI_CreateJavaVM");
+    const char* error = dlerror();
+    if(error != NULL || java_vm->JNI_CreateJavaVM == NULL) {
+        snprintf(error_buffer, error_buffer_size, "%s",
+                 error != NULL ? error : "JNI_CreateJavaVM symbol is missing");
+        dlclose(java_vm->handle);
+        java_vm->handle = NULL;
+        java_vm->JNI_CreateJavaVM = NULL;
+        return false;
+    }
+    return true;
 }
 
 typedef struct {
@@ -101,25 +117,52 @@ void vm_hinter_free(vm_hinter_t* hinter, bool hasJavaAgents) {
     }
 }
 
-static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring* vmpath, heap_str_array* vmargs, bool hasJavaAgents) {
-    char* fail_msg;
-#define FAIL(msg) {fail_msg = msg; goto fail;}
+static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring* vmpath,
+                              heap_str_array* vmargs, bool hasJavaAgents) {
+    char fail_msg[512] = "Unspecified JVM initialization failure";
+    JavaVMOption* javaVmOptions = NULL;
 
-    const char* jvm_path = (*env)->GetStringUTFChars(env, vmpath, NULL);
-    if(!loadJavaVM(java_vm, jvm_path)) {
-        throwException(env, STAGE_LOAD_RUNTIME, JNI_ERR, dlerror());
+    memset(java_vm, 0, sizeof(*java_vm));
+    if(vmargs == NULL) {
+        throwException(env, STAGE_CREATE_RUNTIME, JNI_ERR, "JVM argument transfer returned NULL");
         return false;
     }
 
-    jint userArgsCount = vmargs->length;
-    jint javaVmArgsCount = userArgsCount + 2; // for exit and abort hooks
-    JavaVMOption javaVmOptions[javaVmArgsCount];
+    const char* jvm_path = (*env)->GetStringUTFChars(env, *vmpath, NULL);
+    if(jvm_path == NULL) {
+        hstr_free(vmargs);
+        return false; // Preserve the pending JNI exception.
+    }
+
+    const bool loaded = loadJavaVM(java_vm, jvm_path, fail_msg, sizeof(fail_msg));
+    (*env)->ReleaseStringUTFChars(env, *vmpath, jvm_path);
+    if(!loaded) {
+        hstr_free(vmargs);
+        throwException(env, STAGE_LOAD_RUNTIME, JNI_ERR, fail_msg);
+        return false;
+    }
+
+    if(vmargs->length < 0 || vmargs->length > INT_MAX - 2) {
+        snprintf(fail_msg, sizeof(fail_msg), "Invalid JVM argument count: %d", vmargs->length);
+        goto fail;
+    }
+
+    const jint userArgsCount = vmargs->length;
+    const jint javaVmArgsCount = userArgsCount + 2; // for exit and abort hooks
+    javaVmOptions = calloc((size_t)javaVmArgsCount, sizeof(*javaVmOptions));
+    if(javaVmOptions == NULL) {
+        snprintf(fail_msg, sizeof(fail_msg), "Unable to allocate JVM option table");
+        goto fail;
+    }
 
     for(jint i = 0; i < userArgsCount; i++) {
         const char* arg = vmargs->strings[i];
-        LOGI("VM arg: %s",arg);
-        if(arg == NULL) FAIL("Unexpected NULL argument")
-        javaVmOptions[i].optionString = arg;
+        if(arg == NULL) {
+            snprintf(fail_msg, sizeof(fail_msg), "JVM argument %d is NULL", i);
+            goto fail;
+        }
+        LOGI("VM arg: %s", arg);
+        javaVmOptions[i].optionString = (char*)arg;
     }
 
     javaVmOptions[userArgsCount].optionString = "exit";
@@ -128,53 +171,96 @@ static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring* vmpath, h
     javaVmOptions[userArgsCount + 1].extraInfo = vm_abort;
 
     JavaVMInitArgs initArgs;
+    memset(&initArgs, 0, sizeof(initArgs));
     initArgs.nOptions = javaVmArgsCount;
     initArgs.options = javaVmOptions;
     initArgs.ignoreUnrecognized = JNI_TRUE;
     initArgs.version = JNI_VERSION_1_6;
 
-    vm_hinter_t vh;
+    vm_hinter_t vh = {0};
     vm_hinter_setup(&vh, hasJavaAgents);
-    jint result = java_vm->JNI_CreateJavaVM(&java_vm->vm, &java_vm->vm_env, &initArgs);
+    const jint result = java_vm->JNI_CreateJavaVM(
+            &java_vm->vm, &java_vm->vm_env, &initArgs);
     vm_hinter_free(&vh, hasJavaAgents);
 
+    free(javaVmOptions);
     hstr_free(vmargs);
-
     if(result < 0) {
-        dlclose(java_vm->handle);
+        if(java_vm->handle != NULL) {
+            dlclose(java_vm->handle);
+            java_vm->handle = NULL;
+        }
+        java_vm->JNI_CreateJavaVM = NULL;
+        java_vm->vm = NULL;
+        java_vm->vm_env = NULL;
         throwException(env, STAGE_CREATE_RUNTIME, result, NULL);
         return false;
     }
     return true;
 
     fail:
+    free(javaVmOptions);
     hstr_free(vmargs);
-    dlclose(java_vm->handle);
+    if(java_vm->handle != NULL) {
+        dlclose(java_vm->handle);
+        java_vm->handle = NULL;
+    }
+    java_vm->JNI_CreateJavaVM = NULL;
     throwException(env, STAGE_CREATE_RUNTIME, JNI_ERR, fail_msg);
     return false;
-#undef FAIL
 }
 
 static bool executeMain(JNIEnv* vm_env, const char* mainClass, jobjectArray vm_appArgs) {
-#define EXCEPTION_CHECK if((*vm_env)->ExceptionCheck(vm_env)) {(*vm_env)->ExceptionDescribe(vm_env); return false;}
-    size_t classNameLen = strlen(mainClass) + 1;
-    char mainClassSlashed[classNameLen];
+    if(mainClass == NULL || vm_appArgs == NULL) return false;
+
+    const size_t classNameLen = strlen(mainClass) + 1;
+    char* mainClassSlashed = malloc(classNameLen);
+    if(mainClassSlashed == NULL) return false;
     for(size_t i = 0; i < classNameLen; i++) {
-        char nameChar = mainClass[i];
-        if(nameChar == '.') nameChar = '/';
-        mainClassSlashed[i] = nameChar;
+        const char nameChar = mainClass[i];
+        mainClassSlashed[i] = nameChar == '.' ? '/' : nameChar;
     }
-    jclass mainClassObj = (*vm_env)->FindClass(vm_env, mainClassSlashed); EXCEPTION_CHECK
-    jmethodID mainMethod = (*vm_env)->GetStaticMethodID(vm_env, mainClassObj, "main", "([Ljava/lang/String;)V"); EXCEPTION_CHECK
-    (*vm_env)->CallStaticVoidMethod(vm_env, mainClassObj, mainMethod, vm_appArgs); EXCEPTION_CHECK
-    return true;
-#undef EXCEPTION_CHECK
+
+    jclass mainClassObj = (*vm_env)->FindClass(vm_env, mainClassSlashed);
+    free(mainClassSlashed);
+    if(mainClassObj == NULL || (*vm_env)->ExceptionCheck(vm_env)) return false;
+
+    jmethodID mainMethod = (*vm_env)->GetStaticMethodID(
+            vm_env, mainClassObj, "main", "([Ljava/lang/String;)V");
+    if(mainMethod == NULL || (*vm_env)->ExceptionCheck(vm_env)) {
+        (*vm_env)->DeleteLocalRef(vm_env, mainClassObj);
+        return false;
+    }
+
+    (*vm_env)->CallStaticVoidMethod(vm_env, mainClassObj, mainMethod, vm_appArgs);
+    const bool success = !(*vm_env)->ExceptionCheck(vm_env);
+    if(!success) (*vm_env)->ExceptionDescribe(vm_env);
+    (*vm_env)->DeleteLocalRef(vm_env, mainClassObj);
+    return success;
 }
 
-static void unloadJavaVM(java_vm_t* java_vm) {
-    JavaVM *vm = java_vm->vm;
-    (*vm)->DestroyJavaVM(vm);
+/*
+ * Destroy the embedded VM exactly once. If the VM refuses to shut down, retain
+ * its shared-library handle: unloading code still used by a live VM is unsafe.
+ */
+static jint unloadJavaVM(java_vm_t* java_vm) {
+    if(java_vm == NULL || java_vm->handle == NULL) return JNI_ERR;
+
+    jint result = JNI_OK;
+    if(java_vm->vm != NULL) {
+        result = (*java_vm->vm)->DestroyJavaVM(java_vm->vm);
+        if(result != JNI_OK) {
+            LOGE("DestroyJavaVM failed (%d); retaining JVM library handle", result);
+            return result;
+        }
+        java_vm->vm = NULL;
+        java_vm->vm_env = NULL;
+    }
+
     dlclose(java_vm->handle);
+    java_vm->handle = NULL;
+    java_vm->JNI_CreateJavaVM = NULL;
+    return JNI_OK;
 }
 
 static void prepareSignalHandlers() {
@@ -196,41 +282,72 @@ extern bool installClassLoaderHooks(JNIEnv *env, JNIEnv* vm_env);
 
 JNIEXPORT jboolean JNICALL
 Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass clazz, jstring vmpath, jlong vmArgsL, jstring mainClass, jlong appArgsL, jboolean hasJavaAgents) {
-    heap_str_array* vmArgs = (heap_str_array*) vmArgsL;
-    heap_str_array* appArgs = (heap_str_array*) appArgsL;
-    java_vm_t java_vm;
+    heap_str_array* vmArgs = (heap_str_array*)vmArgsL;
+    heap_str_array* appArgs = (heap_str_array*)appArgsL;
+    java_vm_t java_vm = {0};
+
+    if(appArgs == NULL) {
+        throwException(env, STAGE_RUN_MAIN, JNI_ERR, "Application argument transfer returned NULL");
+        if(vmArgs != NULL) hstr_free(vmArgs);
+        return JNI_FALSE;
+    }
+
     setup_abort_wait();
     prepareSignalHandlers();
-    if(!initializeJavaVM(&java_vm, env, vmpath, vmArgs, hasJavaAgents)) {
+    if(!initializeJavaVM(&java_vm, env, &vmpath, vmArgs, hasJavaAgents)) {
         hstr_free(appArgs);
         return JNI_FALSE;
     }
+
     JNIEnv *vm_env = java_vm.vm_env;
     if(!installClassLoaderHooks(env, vm_env)) {
         hstr_free(appArgs);
+        unloadJavaVM(&java_vm);
         return JNI_FALSE;
     }
 
     hookExec(vm_env);
 
     jobjectArray vm_appArgs = hstr_to_jni(vm_env, appArgs, true);
+    if(vm_appArgs == NULL || (*vm_env)->ExceptionCheck(vm_env)) {
+        unloadJavaVM(&java_vm);
+        throwException(env, STAGE_RUN_MAIN, JNI_ERR, "Failed to convert application arguments");
+        return JNI_FALSE;
+    }
 
     const char* mainClassNameBuf = (*env)->GetStringUTFChars(env, mainClass, NULL);
-    size_t mainClassLen = strlen(mainClassNameBuf) + 1;
-    char mainClassName[mainClassLen + 1];
-    strncpy(mainClassName, mainClassNameBuf, mainClassLen + 1);
-    (*env)->ReleaseStringUTFChars(env, mainClass, mainClassNameBuf);
-
-    bool main_result = executeMain(vm_env, mainClassName, vm_appArgs);
-    (*java_vm.vm)->DetachCurrentThread(java_vm.vm);
-    (*java_vm.vm)->DestroyJavaVM(java_vm.vm);
-    unloadJavaVM(&java_vm);
-    if(!main_result) {
-        throwException(env, STAGE_RUN_MAIN, JNI_ERR, "Failed to start the main class. Check latestlog.txt");
-        return JNI_FALSE;
-    }else {
-        return JNI_TRUE;
+    if(mainClassNameBuf == NULL) {
+        unloadJavaVM(&java_vm);
+        return JNI_FALSE; // Preserve the pending JNI exception.
     }
+    const size_t mainClassLen = strlen(mainClassNameBuf) + 1;
+    char* mainClassName = malloc(mainClassLen);
+    if(mainClassName != NULL) memcpy(mainClassName, mainClassNameBuf, mainClassLen);
+    (*env)->ReleaseStringUTFChars(env, mainClass, mainClassNameBuf);
+    if(mainClassName == NULL) {
+        unloadJavaVM(&java_vm);
+        throwException(env, STAGE_RUN_MAIN, JNI_ERR, "Unable to allocate main class name");
+        return JNI_FALSE;
+    }
+
+    const bool main_result = executeMain(vm_env, mainClassName, vm_appArgs);
+    free(mainClassName);
+    (*vm_env)->DeleteLocalRef(vm_env, vm_appArgs);
+
+    // DestroyJavaVM must be called while this thread is still attached.
+    const jint destroy_result = unloadJavaVM(&java_vm);
+    if(destroy_result != JNI_OK) {
+        throwException(env, STAGE_RUN_MAIN, destroy_result,
+                       "Failed to destroy the embedded Java VM");
+        return JNI_FALSE;
+    }
+
+    if(!main_result) {
+        throwException(env, STAGE_RUN_MAIN, JNI_ERR,
+                       "Failed to start the main class. Check latestlog.txt");
+        return JNI_FALSE;
+    }
+    return JNI_TRUE;
     // If the main method exits
 }
 
