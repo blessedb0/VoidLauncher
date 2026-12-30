@@ -10,8 +10,6 @@
 
 #include "utils.h"
 
-typedef void (*android_update_LD_LIBRARY_PATH_t)(const char*);
-
 static inline void hstr_free_part(heap_str_array* arr, jint start, jint end) {
     if(arr == NULL) return;
     for(jint f = start; f < end; f++) {
@@ -118,28 +116,25 @@ void hstr_free(heap_str_array* arr) {
     if(arr != NULL) hstr_free_part(arr, 0, arr->length);
 }
 
-JNIEXPORT void JNICALL Java_git_artdeell_mojo_utils_JREUtils_setLdLibraryPath(JNIEnv *env, jclass clazz, jstring ldLibraryPath) {
-	// jclass exception_cls = (*env)->FindClass(env, "java/lang/UnsatisfiedLinkError");
-	
-	android_update_LD_LIBRARY_PATH_t android_update_LD_LIBRARY_PATH;
-	
-	void *libdl_handle = dlopen("libdl.so", RTLD_LAZY);
-	void *updateLdLibPath = dlsym(libdl_handle, "android_update_LD_LIBRARY_PATH");
-	if (updateLdLibPath == NULL) {
-		updateLdLibPath = dlsym(libdl_handle, "__loader_android_update_LD_LIBRARY_PATH");
-		if (updateLdLibPath == NULL) {
-			char *dl_error_c = dlerror();
-			LOGE("Error getting symbol android_update_LD_LIBRARY_PATH: %s", dl_error_c);
-			// (*env)->ThrowNew(env, exception_cls, dl_error_c);
-		}
-	}
+JNIEXPORT void JNICALL
+Java_git_artdeell_mojo_utils_JREUtils_setLdLibraryPath(
+        JNIEnv *env, jclass clazz, jstring ldLibraryPath) {
+    (void) clazz;
+    if(env == NULL) return;
 
-    LOGI("updateLdLibPath: %p", updateLdLibPath);
-	
-	android_update_LD_LIBRARY_PATH = (android_update_LD_LIBRARY_PATH_t) updateLdLibPath;
-	const char* ldLibPathUtf = (*env)->GetStringUTFChars(env, ldLibraryPath, 0);
-	android_update_LD_LIBRARY_PATH(ldLibPathUtf);
-	(*env)->ReleaseStringUTFChars(env, ldLibraryPath, ldLibPathUtf);
+    // Compatibility adapter only: the linker-path implementation is owned by VOID.
+    jclass bridge = (*env)->FindClass(env, "git/artdeell/voidruntime/VoidRuntimeBridge");
+    if(bridge == NULL || (*env)->ExceptionCheck(env)) return;
+
+    jmethodID update_method = (*env)->GetStaticMethodID(
+            env, bridge, "updateLdLibraryPath", "(Ljava/lang/String;)V");
+    if(update_method == NULL || (*env)->ExceptionCheck(env)) {
+        (*env)->DeleteLocalRef(env, bridge);
+        return;
+    }
+
+    (*env)->CallStaticVoidMethod(env, bridge, update_method, ldLibraryPath);
+    (*env)->DeleteLocalRef(env, bridge);
 }
 
 
