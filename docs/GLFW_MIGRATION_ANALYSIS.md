@@ -61,3 +61,12 @@ Preferred route:
 ## Current status
 
 This is source-history analysis only. No GLFW source or submodule pin was changed in this analysis. The stock upstream migration is not ready to merge because it would discard required Android behavior.
+
+
+## VOID isolated EGL/GLES client separation — 2026-12-30
+
+The earlier provider migration exposed an incomplete contract: isolated EGL could be loaded by VOID while the GLES client handle remained unprepared, leaving GLFW's client lookup to fall back to MojoExec with an unset legacy path. The runtime now has `void_runtime_loader_open_isolated_client()`, which reuses the exact isolated namespace created for the EGL provider. `void_runtime_prepare_isolated_gles_client()` retains the client there and returns caller-owned references; the Java bridge invokes it after `prepareIsolatedEgl()`.
+
+The active `VoidGLESRenderSpec` and `VoidMesaRenderSpec` now prepare both provider and client. LWJGL's `libGLMojo.so` request resolves through `void_runtime_acquire_gles_client_handle()`, while GLFW's EGL provider handle remains separate. The MojoExec path remains a fallback only when VOID setup fails. Its EGL acquisition now rejects a null/empty path instead of allowing `dlopen(NULL)` to return the main executable.
+
+Native host tests cover the isolated-client fail-closed behavior; Android CI must still prove the integrated APK build, and physical-device tests must validate System ANGLE, LTW, GL4ES and Mesa surface/context lifecycle. This is not yet grounds to remove the fallback or replace the GLFW submodule.
