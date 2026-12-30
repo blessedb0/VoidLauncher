@@ -16,11 +16,14 @@ public final class VoidCrashReportText {
 
     public static String summarize(Throwable throwable) {
         if (throwable == null) return "Unknown launcher error.";
+        String prefix = throwable.getClass().getName();
         String message = throwable.getMessage();
-        String summary = throwable.getClass().getName()
-                + (message == null || message.trim().isEmpty() ? "" : ": " + message);
-        if (summary.length() <= MAX_SUMMARY_CHARS) return summary;
-        return summary.substring(0, MAX_SUMMARY_CHARS) + "…";
+        if (message == null || message.trim().isEmpty()) return prefix;
+        String separator = ": ";
+        int available = MAX_SUMMARY_CHARS - prefix.length() - separator.length();
+        if (available <= 0) return prefix.substring(0, Math.min(prefix.length(), MAX_SUMMARY_CHARS)) + "…";
+        if (message.length() <= available) return prefix + separator + message;
+        return prefix + separator + message.substring(0, available) + "…";
     }
 
     public static String read(File file, String fallback) {
