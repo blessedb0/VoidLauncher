@@ -148,7 +148,13 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
 
         @Override
         public boolean compatibleDevice(Context context) {
-            return hasMesa() && GpuUtils.getGlInfo().isAdreno();
+            /*
+             * The VOID-controlled official Mesa 26.3.2 package is built with
+             * Gallium Zink plus Turnip/KGSL, not Gallium Freedreno/KGSL.
+             * Do not advertise this direct renderer until a compatible,
+             * separately audited Gallium build is packaged.
+             */
+            return false;
         }
 
         @Override
