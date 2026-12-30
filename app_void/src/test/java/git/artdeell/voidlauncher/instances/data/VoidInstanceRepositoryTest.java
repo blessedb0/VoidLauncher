@@ -60,7 +60,7 @@ public class VoidInstanceRepositoryTest {
 
         assertEquals(instance.getStorageRoot().getName(), preferences.getString("currentInstance", null));
         assertTrue(VoidInstanceRepository.metadataLocation(instance.getStorageRoot()).isFile());
-        DisplayInstance display = repository.loadDisplay().list.get(0);
+        VoidDisplayInstance display = repository.loadDisplay().list.get(0);
         assertEquals("Existing", display.name);
     }
 
