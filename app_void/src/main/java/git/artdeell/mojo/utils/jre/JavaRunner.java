@@ -151,46 +151,7 @@ public class JavaRunner {
     }
 
     private static boolean preprocessUserArgs(List<String> args) {
-        ListIterator<String> iterator = args.listIterator();
-        boolean hasJavaAgent = false;
-        while(iterator.hasNext()) {
-            String arg = iterator.next();
-            switch (arg) {
-                case "-p":
-                    arg = "--module-path";
-                case "--add-reads":
-                case "--add-exports":
-                case "--add-opens":
-                case "--add-modules":
-                case "--limit-modules":
-                case "--module-path":
-                case "--patch-module":
-                case "--upgrade-module-path":
-                    iterator.remove();
-                    String argValue = iterator.next();
-                    iterator.remove();
-                    iterator.add(arg+"="+argValue);
-                    break;
-                case "-d32":
-                case "-d64":
-                case "-Xint":
-                case "-XX:+UseTransparentHugePages":
-                case "-XX:+UseLargePagesInMetaspace":
-                case "-XX:+UseLargePages":
-                    iterator.remove();
-                    break;
-                case "-cp":
-                    // remove classpath and the next argument (which is either garbage or pointless classpath definition)
-                    iterator.remove();
-                    iterator.next();
-                    iterator.remove();
-                    break;
-                default:
-                    if(arg.startsWith("-Xms") || arg.startsWith("-Xmx") || arg.startsWith("-XX:ActiveProcessorCount")) iterator.remove();
-                    if(!hasJavaAgent && arg.startsWith("-javaagent:")) hasJavaAgent = true;
-            }
-        }
-        return hasJavaAgent;
+        return git.artdeell.voidlauncher.runtime.VoidJavaArgumentPreprocessor.preprocess(args);
     }
 
     private static void addx86SignalWorkaround(List<String> args) {
