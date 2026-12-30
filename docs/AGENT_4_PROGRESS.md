@@ -984,3 +984,18 @@ Sources: `auth/VoidAuthUtils.java`, `auth/impl/CommonLoginUtils.java`, `auth/imp
 Persist the PKCE state/verifier as fragment arguments or saved instance state and restore them with the WebView session; remove pending verifier entries on cancellation/completion. Replace prefix matching with strict parsed-URI validation for each provider's documented redirect. Add a cryptographically random state and PKCE challenge to the Microsoft flow where its provider protocol supports it, and validate state before exchanging the authorization code. Test process recreation, forged-prefix URLs, wrong scheme/host/path, state mismatch and duplicate callbacks.
 
 Sources: `ui/auth/ElyByLoginFragment.java`, `ui/auth/WebViewCompletionFragment.java`, `ui/auth/OAuthFragment.java`, and `ui/auth/MicrosoftLoginFragment.java`. This is a source-review finding; Agent 4 did not run OAuth provider integration tests.
+
+
+## Checkpoint 42 — account skin fetch uses unbounded network and bitmap decoding
+
+### Finding: profile skin refresh has no timeout, response cap, or decoded-image dimension cap
+
+`Account.updateSkinFace()` constructs a `URL` from the account provider's `skinUrl`, calls `IOUtils.toByteArray(new URL(skinFaceUrl))`, then passes the complete byte array to `BitmapFactory.decodeByteArray()` and renders a 100-pixel face. There is no connect/read timeout, no encoded response byte limit, and no bounds-only image decode before allocating the full source bitmap. A slow endpoint can hold an authentication worker indefinitely; an oversized or highly compressed image can consume substantial heap or trigger OOM before the 100-pixel face is rendered.
+
+The Ely.by skin endpoint in `AuthType` is also configured as plain HTTP (`http://skinsystem.ely.by/...`), so the image response is not protected against in-transit modification. The request includes the public username, not the bearer token, but integrity and availability are still at risk.
+
+### Recommended correction for Agent 2
+
+Use HTTPS-only provider URLs where supported, explicit connect/read timeouts, a strict encoded-byte ceiling, and a bounds-only decode followed by dimension/pixel validation before full decode. Reject oversized or malformed images, scale to the required face dimensions, and recycle all intermediate bitmaps in `finally`. Add tests for timeout, oversized response, huge-dimension compressed image, malformed image and HTTP downgrade rejection.
+
+Sources: `auth/accounts/Account.java` (`updateSkinFace()`) and `auth/AuthType.java` (provider skin URL templates). Agent 4 did not modify the Agent 2-owned account skin pipeline or run network/image stress tests.
