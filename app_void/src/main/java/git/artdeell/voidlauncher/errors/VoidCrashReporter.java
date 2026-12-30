@@ -7,8 +7,8 @@ import android.util.Log;
 
 import androidx.core.app.ActivityCompat;
 
-import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.VoidBuildInfo;
+import git.artdeell.voidlauncher.VoidAppInfo;
 import git.artdeell.voidlauncher.io.VoidFiles;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
@@ -38,7 +38,7 @@ public final class VoidCrashReporter {
         try {
             VoidFiles.ensureParentDirectory(crashFile);
             try (PrintStream output = new PrintStream(crashFile)) {
-                output.append(context.getString(R.string.app_short_name)).append(" crash report\n");
+                output.append(VoidAppInfo.APP_NAME).append(" crash report\n");
                 SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US);
                 output.append(" - Time: ").append(dateFormat.format(new Date())).append("\n");
                 output.append(" - Device: ").append(Build.PRODUCT).append(" ").append(Build.MODEL).append("\n");
