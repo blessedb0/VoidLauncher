@@ -24,6 +24,7 @@ import git.artdeell.voidlauncher.net.download.VoidDownloadSource;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.io.VoidFiles;
+import git.artdeell.voidlauncher.io.VoidFileIO;
 import git.artdeell.voidlauncher.json.VoidJson;
 import git.artdeell.voidlauncher.util.VoidText;
 import git.artdeell.voidlauncher.version.VoidMinecraftMetadata;
@@ -196,7 +197,7 @@ public class MoJsonDownloader extends VoidDownloader {
         checkedCreateParentDirectory(mTargetJarFile);
 
         Log.i("NewMCDownloader", "Copying " + mSourceJarFile.getName() + " to " + mTargetJarFile.getAbsolutePath());
-        org.apache.commons.io.FileUtils.copyFile(mSourceJarFile, mTargetJarFile, false);
+        VoidFileIO.copy(mSourceJarFile, mTargetJarFile);
     }
 
     private void prepareLibraryDownloads(int downloadLibCount) throws PresentableException {
