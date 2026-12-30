@@ -999,3 +999,23 @@ The Ely.by skin endpoint in `AuthType` is also configured as plain HTTP (`http:/
 Use HTTPS-only provider URLs where supported, explicit connect/read timeouts, a strict encoded-byte ceiling, and a bounds-only decode followed by dimension/pixel validation before full decode. Reject oversized or malformed images, scale to the required face dimensions, and recycle all intermediate bitmaps in `finally`. Add tests for timeout, oversized response, huge-dimension compressed image, malformed image and HTTP downgrade rejection.
 
 Sources: `auth/accounts/Account.java` (`updateSkinFace()`) and `auth/AuthType.java` (provider skin URL templates). Agent 4 did not modify the Agent 2-owned account skin pipeline or run network/image stress tests.
+
+
+## Checkpoint 43 — authentication connections are not consistently disconnected on all paths
+
+### Finding: several authentication HTTP paths leak or retain connections
+
+The authentication clients disconnect connections only on selected success paths:
+
+- `MicrosoftBackgroundLogin.fetchOwnedItems()` checks the HTTP response and intentionally ignores the response body, but never calls `disconnect()` on success or failure.
+- `ElyByBackgroundLogin.acquireAccountData()` disconnects in the successful-response `finally`, but the non-2xx path throws before entering that `finally` block.
+- `CommonLoginUtils.exchangeAuthCode()` disconnects in the success-path `finally`, but the non-2xx path throws without a guaranteed disconnect; failures while writing/reading can also bypass cleanup.
+- Several Microsoft token/profile methods call `disconnect()` after successful parsing, but exceptions during response reading/parsing and error paths do not consistently use a `finally` cleanup.
+
+Repeated login/refresh attempts can therefore retain sockets and response streams until garbage collection, worsening the unbounded-timeout/thread-starvation risk in Checkpoint 40.
+
+### Recommended correction for Agent 2
+
+Wrap every `HttpURLConnection` in a single `try/finally` that always closes the relevant success/error stream and calls `disconnect()`. Avoid duplicating `getResponseCode()` calls; capture it once. Ensure error-body reading is bounded and does not skip cleanup if parsing throws. Add local-server tests for success, non-2xx, truncated body, malformed JSON and interrupted reads, verifying that every connection is closed.
+
+Sources: `auth/impl/MicrosoftBackgroundLogin.java` (`fetchOwnedItems()` and token/profile methods), `auth/impl/ElyByBackgroundLogin.java` (`acquireAccountData()`), and `auth/impl/CommonLoginUtils.java` (`exchangeAuthCode()`). Agent 4 did not modify authentication transport code or run connection-leak tests.
