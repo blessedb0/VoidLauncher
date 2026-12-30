@@ -1,50 +1,59 @@
 package git.artdeell.voidlauncher.ui.base;
 
-import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.utils.LocaleUtils;
-
-import android.content.*;
+import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
-import android.os.*;
+import android.os.Bundle;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.*;
-import git.artdeell.mojo.utils.*;
+import androidx.appcompat.app.AppCompatActivity;
+
+import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.MissingStorageActivity;
+import git.artdeell.voidlauncher.locale.VoidLocaleManager;
+import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 
 import static git.artdeell.voidlauncher.preferences.VoidLauncherPreferences.PREF_IGNORE_NOTCH;
 
-import git.artdeell.mojo.utils.LocaleUtils;
-
+/** VOID-owned base Activity lifecycle and platform integration. */
 public abstract class VoidBaseActivity extends AppCompatActivity {
 
     @Override
     protected void attachBaseContext(Context newBase) {
-        super.attachBaseContext(LocaleUtils.setLocale(newBase));
+        super.attachBaseContext(VoidLocaleManager.setLocale(newBase));
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        LocaleUtils.setLocale(this);
+        VoidLocaleManager.setLocale(this);
         Tools.setInsetsMode(this, setFullscreen(), shouldIgnoreNotch());
         Tools.getDisplayMetrics(this);
     }
 
     /** @return Whether the activity should be set as a fullscreen one */
-    public boolean setFullscreen(){
+    public boolean setFullscreen() {
         return true;
     }
 
-
     @Override
-    public void startActivity(Intent i) {
-        super.startActivity(i);
+    public void startActivity(Intent intent) {
+        super.startActivity(intent);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        Tools.checkStorageInteractive(this);
+        ensureStorageAvailable();
+    }
+
+    private boolean ensureStorageAvailable() {
+        if (VoidStoragePaths.getGameStorageRoot(this) == null) {
+            startActivity(new Intent(this, MissingStorageActivity.class));
+            finish();
+            return false;
+        }
+        return true;
     }
 
     @Override
@@ -68,13 +77,13 @@ public abstract class VoidBaseActivity extends AppCompatActivity {
 
     private void onMultiWindowModeChangedInner() {
         boolean wantsFullscreen = setFullscreen();
-        if(wantsFullscreen) {
+        if (wantsFullscreen) {
             Tools.setInsetsMode(this, true, shouldIgnoreNotch());
         }
     }
 
     /** @return Whether or not the notch should be ignored */
-    protected boolean shouldIgnoreNotch(){
+    protected boolean shouldIgnoreNotch() {
         return PREF_IGNORE_NOTCH;
     }
 }
