@@ -12,9 +12,12 @@ import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceSetter;
 
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -29,6 +32,7 @@ import java.util.UUID;
 public final class VoidInstanceRepository {
     private static final String METADATA_FILE = "mojo_instance.json";
     private static final String SELECTED_INSTANCE_KEY = "currentInstance";
+    private static final int MAX_INSTANCE_METADATA_CHARS = 4 * 1024 * 1024;
 
     private final File instancesDirectory;
     private final File sharedDataDirectory;
@@ -79,14 +83,19 @@ public final class VoidInstanceRepository {
     }
 
     public synchronized void setSelectedInstance(DisplayInstance instance) {
-        if (instance == null || instance.getStorageRoot() == null) {
-            throw new IllegalArgumentException("Instance must have a storage directory");
+        if (instance == null || !isOwnedInstanceDirectory(instance.getStorageRoot())
+                || !instance.getStorageRoot().isDirectory()) {
+            throw new IllegalArgumentException("Instance must belong to this repository");
         }
         preferences.edit().putString(SELECTED_INSTANCE_KEY, instance.getStorageRoot().getName()).apply();
     }
 
     public synchronized void removeInstance(Instance instance) throws IOException {
-        if (instance == null || instance.getStorageRoot() == null) return;
+        if (instance == null || !isOwnedInstanceDirectory(instance.getStorageRoot())) return;
+        String directoryName = instance.getStorageRoot().getName();
+        if (directoryName.equals(preferences.getString(SELECTED_INSTANCE_KEY, ""))) {
+            preferences.edit().remove(SELECTED_INSTANCE_KEY).apply();
+        }
         org.apache.commons.io.FileUtils.deleteDirectory(instance.getStorageRoot());
     }
 
@@ -118,7 +127,13 @@ public final class VoidInstanceRepository {
         if (target.exists()) target = findNewInstanceRoot(normalized);
 
         File original = instance.getStorageRoot();
+        if (!isOwnedInstanceDirectory(original)) {
+            throw new IllegalArgumentException("Instance is outside the repository directory");
+        }
         String originalName = original.getName();
+        if (!isOwnedInstanceDirectory(target) && target.exists()) {
+            throw new IllegalArgumentException("Instance target is outside the repository directory");
+        }
         if (!original.renameTo(target)) {
             throw new IllegalStateException("Failed to rename instance directory");
         }
@@ -132,11 +147,29 @@ public final class VoidInstanceRepository {
         if (instance == null || instance.getStorageRoot() == null) {
             throw new IllegalStateException("Instance is not attached to persistent storage");
         }
-        File metadata = metadataLocation(instance.getStorageRoot());
+        File root = instance.getStorageRoot();
+        if (!isOwnedInstanceDirectory(root) || !root.isDirectory()) {
+            throw new IOException("Instance directory is outside the repository");
+        }
+        File metadata = metadataLocation(root);
         ensureDirectory(metadata.getParentFile());
-        try (FileWriter writer = new FileWriter(metadata)) {
-            gson.toJson(instance, writer);
-            writer.flush();
+        File temporary = File.createTempFile(".void-instance-", ".tmp", root);
+        boolean published = false;
+        try {
+            try (FileOutputStream output = new FileOutputStream(temporary);
+                 OutputStreamWriter writer = new OutputStreamWriter(output, StandardCharsets.UTF_8)) {
+                gson.toJson(instance, writer);
+                writer.flush();
+                output.getFD().sync();
+            }
+            if (!temporary.renameTo(metadata)) {
+                throw new IOException("Unable to atomically publish instance metadata");
+            }
+            published = true;
+        } finally {
+            if (!published && temporary.exists() && !temporary.delete()) {
+                Log.w("VoidInstanceRepository", "Unable to remove temporary instance metadata");
+            }
         }
     }
 
@@ -169,8 +202,11 @@ public final class VoidInstanceRepository {
     }
 
     private <T extends DisplayInstance> T read(File root, Class<T> type) {
-        if (root == null) return null;
-        try (FileReader reader = new FileReader(metadataLocation(root))) {
+        if (!isOwnedInstanceDirectory(root)) return null;
+        File metadata = metadataLocation(root);
+        if (!metadata.isFile() || metadata.length() > MAX_INSTANCE_METADATA_CHARS) return null;
+        try (InputStreamReader reader = new InputStreamReader(
+                new FileInputStream(metadata), StandardCharsets.UTF_8)) {
             T instance = gson.fromJson(reader, type);
             if (instance == null) return null;
             instance.attachStorageRoot(root);
@@ -185,23 +221,43 @@ public final class VoidInstanceRepository {
     private File selectedInstanceLocation() {
         String directoryName = preferences.getString(SELECTED_INSTANCE_KEY, "");
         File root = new File(instancesDirectory, directoryName == null ? "" : directoryName);
-        if (!root.exists()) Log.e("VoidInstanceRepository", "Selected instance directory does not exist");
-        return metadataLocation(root).isFile() ? root : null;
+        if (!isOwnedInstanceDirectory(root) || !root.isDirectory()) {
+            Log.w("VoidInstanceRepository", "Selected instance is outside the repository directory");
+            return null;
+        }
+        if (!metadataLocation(root).isFile()) {
+            Log.e("VoidInstanceRepository", "Selected instance metadata does not exist");
+            return null;
+        }
+        return root;
+    }
+
+    private boolean isOwnedInstanceDirectory(File directory) {
+        if (directory == null) return false;
+        try {
+            File parent = directory.getCanonicalFile().getParentFile();
+            return parent != null && parent.equals(instancesDirectory.getCanonicalFile());
+        } catch (IOException exception) {
+            Log.w("VoidInstanceRepository", "Unable to validate instance directory", exception);
+            return false;
+        }
     }
 
     private boolean isValidInstanceDirectory(File directory) {
-        if (!directory.canRead() || !directory.canWrite() || !directory.isDirectory()) return false;
+        if (!isOwnedInstanceDirectory(directory)
+                || !directory.canRead() || !directory.canWrite() || !directory.isDirectory()) return false;
         File metadata = metadataLocation(directory);
         return metadata.isFile() && metadata.canRead();
     }
 
     private File findNewInstanceRoot(String prefix) {
         File root;
+        String safePrefix = prefix == null ? null : escapeFileName(prefix);
         do {
             String directoryName = UUID.randomUUID().toString();
-            if (prefix != null) directoryName = prefix + "-" + directoryName;
+            if (safePrefix != null && !safePrefix.isEmpty()) directoryName = safePrefix + "-" + directoryName;
             root = new File(instancesDirectory, directoryName);
-        } while (root.exists() && root.isDirectory());
+        } while (root.exists() || !isOwnedInstanceDirectory(root));
         return root;
     }
 
@@ -213,7 +269,11 @@ public final class VoidInstanceRepository {
     }
 
     private static String escapeFileName(String name) {
-        return name.trim().replaceAll("[\\\\/:*?\"<>| \\t\\n!]", "_");
+        String normalized = name.trim().replaceAll("[\\\\/:*?\"<>| \\t\\n!]", "_");
+        if (normalized.isEmpty() || ".".equals(normalized) || "..".equals(normalized)) {
+            return "Instance";
+        }
+        return normalized.length() > 80 ? normalized.substring(0, 80) : normalized;
     }
 
     public static final class DisplaySnapshot {
