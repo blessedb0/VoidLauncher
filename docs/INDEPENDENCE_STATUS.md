@@ -427,3 +427,10 @@ This does not replace the inherited JNI JVM bootstrap. `JavaRunner` still owns t
 The active JVM-argument parser is now `VoidJavaArgumentParser` in the VOID runtime package. The old `JREUtils.parseJavaArguments` entry point delegates to it as a deprecated adapter. The new implementation preserves the launcher's existing argument-family handling and adds correct single-occurrence removal so repeated identical options survive parsing. Unit coverage has been added; CI is still pending.
 
 This is a focused Java runtime migration. `JREUtils` remains responsible for environment setup and native methods, and `JavaRunner` still owns the JNI JVM bootstrap contract.
+
+
+## Instance model implementation moved into VOID namespace (2026-12-30)
+
+`VoidDisplayInstance` and `VoidInstance` now contain the active instance model implementation: persisted fields, storage attachment, sanitization, icon handling, launch-argument selection and repository-backed writes. The former Mojo-package `DisplayInstance` and `Instance` classes are deprecated adapters, preserving the old type hierarchy and Gson metadata field names for existing installations. `VoidInstanceIconProvider` now consumes VOID model types directly.
+
+The migration is deliberately compatibility-preserving rather than a package-wide rename. The VOID model still uses the legacy display adapter in its inheritance chain and still reads path/preference values through `Tools` and `LauncherPreferences`. CI/device validation is pending, so the migration is not yet considered fully validated.
