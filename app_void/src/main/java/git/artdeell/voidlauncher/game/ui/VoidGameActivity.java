@@ -53,7 +53,7 @@ import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.KeycodeUtils;
-import git.artdeell.mojo.Logger;
+import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.mojo.Tools;
 
 import git.artdeell.mojo.input.ControlButtonMenuListener;
@@ -251,7 +251,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             File latestLogFile = new File(VoidRuntimePaths.getGameHome(this), "latestlog.txt");
             if(!latestLogFile.exists() && !latestLogFile.createNewFile())
                 throw new IOException("Failed to create a new log file");
-            Logger.begin(latestLogFile.getAbsolutePath());
+            VoidLogger.begin(latestLogFile.getAbsolutePath());
 
             Intent activityIntent = getIntent();
             Bundle extras = Objects.requireNonNull(activityIntent.getExtras());
@@ -428,7 +428,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     }
 
     private void runCraft(String versionId, File[] classpath) throws Throwable {
-        Logger.appendToLog("--------- Starting game with Launcher Debug!");
+        VoidLogger.append("--------- Starting game with Launcher Debug!");
         VoidLauncherDiagnostics.printLauncherInfo(versionId, instance.getLaunchArgs(), mVoidGameRenderer.getCurrentRenderer(), this);
         VoidRuntimeEnvironment.redirectAndPrintJreLog();
         VoidGameRunner.launchGame(this, account, instance, versionId, classpath, mVoidGameRenderer);
