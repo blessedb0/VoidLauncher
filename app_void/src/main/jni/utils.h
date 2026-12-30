@@ -5,7 +5,7 @@
 
 typedef struct {
     jint length;
-    const char* strings[0];
+    const char* strings[];
 } heap_str_array;
 
 heap_str_array* hstr_from_jni(JNIEnv *env, jobjectArray jstringArray);
