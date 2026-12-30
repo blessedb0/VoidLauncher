@@ -1107,3 +1107,24 @@ Sources: `VoidApplication.java` (`onCreate()`), `VoidAssetManager.java` (`unpack
 Handle the `IOException` explicitly in `VoidGameActivity.onCreate()`: report a controlled launch-preparation failure, finish the Activity and avoid continuing into Minecraft option/platform initialization with an incomplete game directory. Add or retain a compile-time Android build gate so this cannot regress.
 
 Sources: `app_void/src/main/java/git/artdeell/voidlauncher/game/ui/VoidGameActivity.java` (`onCreate()`, `extractDefaultSettings` call) and `app_void/src/main/java/git/artdeell/voidlauncher/assets/VoidAssetManager.java` (checked exception declaration). Agent 4 did not modify the protected game Activity or asset manager and did not run the Android compiler.
+
+
+## Checkpoint 50 — Minecraft metadata paths are not constrained to their intended storage roots
+
+### Finding: custom version metadata can construct download destinations with traversal segments
+
+The active `VoidMinecraftDownloader` builds filesystem destinations directly from several metadata-controlled strings without canonical containment checks:
+
+- `createGameJsonPath(versionId)` and `createGameJarPath(versionId)` concatenate `versionId` into both directory and filename components.
+- `submitArtifact()` uses `LibraryArtifact.path` when present, otherwise `MavenName.toPath()`, as a child of the libraries directory. Neither value is validated as a safe relative path.
+- `scheduleAssetDownloads()` uses `asset.getKey()` directly under the virtual/resource directory for non-hashed assets; in hashed mode it constructs a path from `assetInfo.hash` without first enforcing the expected 40-character hexadecimal SHA-1 format.
+- `scheduleLoggingAssetDownloadIfNeeded()` uses `loggingFileProperties.id` directly beneath the game directory and in the internal security directory.
+- `checkedCreateParentDirectory()` simply calls `mkdirs()` on the supplied parent; it does not verify that the canonical destination remains inside the intended root.
+
+These values originate in Minecraft version JSON and asset metadata. Official Mojang metadata is expected to be well-formed, but custom version JSON and modpack-provided metadata can be supplied by third parties. A malicious custom metadata document can therefore use `../` or absolute paths to make the downloader create or replace files outside `versions/`, `libraries/`, `assets/` or the intended logging directory, while still writing within the app's filesystem permissions. For library artifacts, the attacker can also control the download URL and checksum in the same metadata document.
+
+### Required correction for Agent 2
+
+Validate every metadata path before constructing a `File`: reject absolute paths, `..` segments, backslashes, NUL/control characters and empty/dot segments; normalize separators; then resolve the canonical destination and require it to remain a strict child of the canonical intended root. Validate version IDs against a narrow safe identifier grammar, asset hashes as exactly 40 hexadecimal characters, and artifact/logging IDs as safe relative paths. Apply the same checks to Maven coordinate fields before `toPath()`. Add adversarial tests for traversal, absolute paths, mixed separators, symlinked parents, malformed hashes and legitimate nested Maven/resource paths. Do not rely on post-download SHA-1 checks as a path-safety control.
+
+Sources: `minecraft/download/VoidMinecraftDownloader.java` (`createGameJsonPath`, `createGameJarPath`, `submitArtifact`, `scheduleAssetDownloads`, `scheduleLoggingAssetDownloadIfNeeded`, `checkedCreateParentDirectory`), `VoidMinecraftMetadata.java` (`normalizeVersionId`), and `VoidMavenCoordinate`/legacy `MavenName` path generation. Agent 4 did not modify the Agent 2-owned downloader or run adversarial metadata tests.
