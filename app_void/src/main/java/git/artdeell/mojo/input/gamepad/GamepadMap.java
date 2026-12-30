@@ -59,7 +59,8 @@ public class GamepadMap {
     }
 
     private static boolean hasKeycodes(GamepadEmulatedButton button) {
-        return button != null && button.keycodes != null;
+        return button != null && button.keycodes != null
+                && button.keycodes.length > 0 && button.keycodes.length <= 4;
     }
 
     /** Returns false for partially deserialized maps that cannot safely process input. */
