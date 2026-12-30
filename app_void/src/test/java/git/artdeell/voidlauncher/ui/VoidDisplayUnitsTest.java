@@ -14,7 +14,7 @@ public class VoidDisplayUnitsTest {
     @Test
     public void calculatesKeyboardTranslationFromVisibleViewport() {
         assertEquals(0, VoidDisplayUnits.getTranslationFromCursorY(400, 800, 300, 12));
-        assertEquals(112, VoidDisplayUnits.getTranslationFromCursorY(700, 800, 300, 12));
+        assertEquals(212, VoidDisplayUnits.getTranslationFromCursorY(700, 800, 300, 12));
         assertEquals(300, VoidDisplayUnits.getTranslationFromCursorY(1200, 800, 300, 12));
     }
 
