@@ -1064,3 +1064,18 @@ The account directory is created under the app data root (`getFilesDir().getPare
 Define a deliberate credential backup policy. Prefer encrypting access/refresh tokens with a non-exportable Android Keystore key and/or explicitly excluding the account-token directory from cloud backup and device transfer through platform-appropriate backup rules. If accounts are intentionally backed up, document the threat model and verify encryption/restore behavior across supported Android versions. Add a backup-rule test or manifest/resource assertion so future changes cannot silently broaden credential backup.
 
 Sources: `auth/accounts/Account.java`, `auth/accounts/VoidAccountRepository.java`, `app_void/src/main/AndroidManifest.xml`, and the current resource tree (no backup-rule XML found). Agent 4 did not alter account serialization or backup configuration.
+
+
+## Checkpoint 47 — primary Android bootstrap still runs through Mojo package and asset manager
+
+### Finding: the manifest's MAIN/LAUNCHER Activity is a legacy Mojo class
+
+The manifest declares `.TestStorageActivity` as the exported MAIN/LAUNCHER Activity. The class is `git.artdeell.mojo.TestStorageActivity` and its startup flow imports and invokes legacy `Tools`, `LauncherPreferences`, `AsyncAssetManager.unpackComponents()` and `AsyncAssetManager.unpackSingleFiles()`, then explicitly starts `git.artdeell.mojo.LauncherActivity`. The VOID-owned `VoidLauncherActivity` is not the manifest entry point and is not reached by this bootstrap because the legacy component target is undeclared (Checkpoint 45).
+
+This means the active Android startup chain is still rooted in the Mojo namespace and legacy asset/preferences orchestration. It is not enough that the destination screen and several repositories have VOID-owned classes; the entry-point lifecycle and initialization path also need to be migrated.
+
+### Recommended correction for Agent 2
+
+Make a VOID-owned bootstrap Activity the declared MAIN/LAUNCHER component. Move the storage gate, preferences initialization and asset unpack orchestration to VOID-owned classes, then launch the declared `VoidLauncherActivity` directly. Preserve the existing storage/data compatibility behavior and ensure asset unpack is awaited or exposes a completion callback before the launcher reads runtime/components. Remove the legacy `TestStorageActivity`/`LauncherActivity` entry chain only after the new bootstrap is tested on API 28 and API 29+.
+
+Sources: `app_void/src/main/AndroidManifest.xml`, `git/artdeell/mojo/TestStorageActivity.java`, `git/artdeell/mojo/Tools.java`, and `git/artdeell/mojo/tasks/AsyncAssetManager.java`. Agent 4 did not modify the protected manifest or bootstrap implementation and did not perform an install/upgrade device test.
