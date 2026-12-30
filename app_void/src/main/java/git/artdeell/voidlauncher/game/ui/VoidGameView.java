@@ -145,6 +145,9 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
             }
         }
         Platform.setCursorImplementor(CURSOR_PROXY);
+        boolean grabbing = Platform.isGrabbing();
+        if (mCursorView != null) mCursorView.onGrabState(grabbing);
+        onGrabState(grabbing);
     }
 
     @Override
