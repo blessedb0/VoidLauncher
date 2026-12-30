@@ -1347,3 +1347,18 @@ The active `ApiHandler.getRaw()` and `postRaw()` create `HttpURLConnection` inst
 Replace this helper with a bounded shared HTTP client: explicit connect/read timeouts, a strict response-size limit before JSON parsing, `try/finally` stream closure and `disconnect()`, and structured logging of endpoint/status/error code only. Avoid logging full API response bodies in release/debug logs unless explicitly redacted and opt-in. Add local-server tests for connect/read timeout, oversized response, malformed JSON and non-2xx error-body cleanup.
 
 Source: `mojo/modding/modpacks/api/ApiHandler.java` (`getRaw()`, `postRaw()`, `getFullUrl()`). Agent 4 did not modify the protected store API client or run HTTP fault-injection tests.
+
+
+## Checkpoint 66 — modpack import ignores client/server and optional-file metadata
+
+### Finding: the active modpack download loops install every listed file without applying its environment/required flags
+
+`ModrinthApi.ModrinthDownloader.startDownloads()` iterates every `ModrinthIndexFile` and schedules its first download URL. The `ModrinthIndexFile` model includes `env.client` and `env.server` (`required`, `optional`, `unsupported`), but the downloader never checks the client environment. A client launcher can therefore download files explicitly marked `client: "unsupported"`, including server-only mods that can break the client instance.
+
+`CurseforgeApi.CurseDownloader.start()` similarly schedules every `CurseManifest.CurseFile` without checking its `required` field. Optional CurseForge files are therefore installed unconditionally, with no user choice or skip policy.
+
+### Recommended correction for Agent 2 / store owner
+
+For Modrinth, apply the client environment policy before scheduling downloads: skip `client: "unsupported"`, include `required`, and expose a deliberate optional-file choice for `optional` entries (or document a safe default). For CurseForge, honor `required=false` through an explicit optional-file policy rather than treating every file as mandatory. Add fixtures containing required, optional and unsupported client/server entries and assert the resulting file set for client installation.
+
+Sources: `mojo/modding/modpacks/api/ModrinthApi.java` (`ModrinthDownloader.startDownloads()`), `mojo/modding/modpacks/models/ModrinthIndex.java` (`ModrinthIndexFile.env`), `mojo/modding/modpacks/api/CurseforgeApi.java` (`CurseDownloader.start()`), and `mojo/modding/modpacks/models/CurseManifest.java` (`CurseFile.required`). Agent 4 did not modify the protected modpack providers or run Modrinth/CurseForge fixture tests.
