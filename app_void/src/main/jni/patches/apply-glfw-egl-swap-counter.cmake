@@ -71,7 +71,7 @@ else()
                 const double void_fps_value =
                     (double) void_fps_frames * 1000000000.0 /
                     (double) void_fps_elapsed_ns;
-                fprintf(stderr, "[VOID FPS] %.1f EGL swaps/s\\n", void_fps_value);
+                fprintf(stderr, "[VOID FPS] %.1f EGL swaps/s\n", void_fps_value);
                 void_fps_frames = 0;
                 void_fps_window_start = void_fps_now;
             }
