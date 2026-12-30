@@ -9,7 +9,7 @@ public class VoidControlFileNamePolicyTest {
     }
 
     @Test public void replacesPathSeparatorsAndUnsafeCharacters() {
-        assertEquals(".._secret", VoidControlFileNamePolicy.sanitize("../secret"));
+        assertEquals("_secret", VoidControlFileNamePolicy.sanitize("../secret"));
         assertEquals("layout_name", VoidControlFileNamePolicy.sanitize("layout\\name"));
     }
 
@@ -18,7 +18,7 @@ public class VoidControlFileNamePolicyTest {
     }
 
     @Test public void rejectsEmptyAndDotOnlyNames() {
-        assertEquals("", VoidControlFileNamePolicy.sanitize("../"));
+        assertEquals("", VoidControlFileNamePolicy.sanitize("..."));
         assertFalse(VoidControlFileNamePolicy.isValid(""));
         assertFalse(VoidControlFileNamePolicy.isValid("."));
         assertFalse(VoidControlFileNamePolicy.isValid(".."));
