@@ -1159,3 +1159,18 @@ On Android the most common library rules are Linux/architecture-based, so this m
 Define the exact OS-version value exposed to Minecraft metadata evaluation on Android (for example, the runtime's `os.version` property) and implement regex matching with bounded pattern length and safe failure handling. If a version rule cannot be evaluated on the current platform, do not silently treat it as a normal non-match while allowing it to suppress other matching rules. Add tests for matching/non-matching regexes, invalid patterns, null versions and Android Linux metadata fixtures.
 
 Source: `minecraft/VoidMinecraftRule.java` (`OSDescriptor.matches()`); active adapter path is `mojo/value/MoJsonRule.java` → `VoidMinecraftRule.ruleSetCheck()` → `VoidMinecraftDownloader.prepareLibraryDownloads()`. Agent 4 did not modify the Agent 2-owned rule evaluator and did not run dependency-resolution tests.
+
+
+## Checkpoint 53 — malformed Minecraft metadata can escape the downloader as a fatal process crash
+
+### Finding: unexpected runtime exceptions are deliberately rethrown from the async download worker
+
+`VoidMinecraftDownloader.start()` catches `JsonParseException` and reports it through `listener.onDownloadFailed()`, but its next catch is `RuntimeException`, which is immediately rethrown with the comment that fatal errors should be logged to Google Play. The task runs on `VoidApplication.sExecutorService`; an uncaught exception reaches the application's default uncaught-exception handler, which launches the fatal-error Activity and kills the process.
+
+The active metadata pipeline contains multiple operations that can throw unchecked exceptions on malformed or hostile metadata: `VoidLibraryCompatibilityPolicy.preprocess()` parses Maven version components with `Integer.parseInt`, `scheduleAssetDownloads()` calls `assetInfo.hash.substring(0, 2)` without validating null/length/hex format, and `VoidHttpDownloader` assumes an HTTP(S) connection type. These are input-validation failures and should be surfaced as a recoverable version/download error, not escalated to process death.
+
+### Recommended correction for Agent 2
+
+Validate all metadata fields before use and convert expected malformed-input/runtime validation failures into a typed `VoidPresentableException` or `IOException` reported through `listener.onDownloadFailed()`. Keep truly invariant-breaking programming errors observable in tests/telemetry, but do not kill the launcher for untrusted metadata input. Add malformed fixture tests for short/null asset hashes, non-numeric Maven versions, unsupported URL schemes and invalid coordinate/path fields; assert the listener receives a failure and the app process remains alive.
+
+Source: `minecraft/download/VoidMinecraftDownloader.java` (`start()`, `scheduleAssetDownloads()`, `scheduleDownload()`) and `minecraft/VoidLibraryCompatibilityPolicy.java`. Agent 4 did not modify the Agent 2-owned download worker or run malformed-metadata tests.
