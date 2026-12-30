@@ -43,7 +43,7 @@ import git.artdeell.mojo.downloader.TaskMetadata;
 
 
 
-import git.artdeell.mojo.utils.PresentableException;
+import git.artdeell.voidlauncher.errors.VoidPresentableException;
 import git.artdeell.mojo.utils.jre.RuntimeSelectionException;
 import git.artdeell.mojo.utils.maven.MavenName;
 import git.artdeell.mojo.value.DependentLibrary;
@@ -128,7 +128,7 @@ public class MoJsonDownloader extends VoidDownloader {
      * @param versionName The version ID (necessary)
      */
     private void downloadGame(AssetManager assetManager, JVersionList.Version verInfo, String versionName)
-            throws PresentableException, RuntimeSelectionException, MirrorTamperedException, InterruptedException {
+            throws VoidPresentableException, RuntimeSelectionException, MirrorTamperedException, InterruptedException {
         // Put up a dummy progress line, for the activity to start the service and do all the other necessary
         // work to keep the launcher alive. We will replace this line when we will start downloading stuff.
         VoidProgressManager.submitProgress(ProgressLayout.DOWNLOAD_GAME, 0, R.string.newdl_starting);
@@ -141,7 +141,7 @@ public class MoJsonDownloader extends VoidDownloader {
         try {
             mSubstitutionMap = sSubstitutionMapFuture.get();
         } catch (Exception e) {
-            throw new PresentableException(e, R.string.mjdl_submap_error_title, R.string.mjdl_submap_error_subtitle);
+            throw new VoidPresentableException(e, R.string.mjdl_submap_error_title, R.string.mjdl_submap_error_subtitle);
         }
 
         try {
@@ -159,21 +159,21 @@ public class MoJsonDownloader extends VoidDownloader {
             runDownloads(mScheduledDownloadTasks);
 
         } catch (VoidVerificationException e) {
-            throw new PresentableException(e, R.string.mjdl_download_error_title, R.string.mjdl_download_error_subtitle_2);
+            throw new VoidPresentableException(e, R.string.mjdl_download_error_title, R.string.mjdl_download_error_subtitle_2);
         } catch (IOException e) {
-            throw new PresentableException(e, R.string.mjdl_download_error_title, R.string.mjdl_download_error_subtitle);
+            throw new VoidPresentableException(e, R.string.mjdl_download_error_title, R.string.mjdl_download_error_subtitle);
         }
 
         try {
             ensureJarFileCopy();
         } catch (IOException e) {
-            throw new PresentableException(e, R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_3);
+            throw new VoidPresentableException(e, R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_3);
         }
 
         try {
             extractNatives(versionName);
         } catch (Exception e) {
-            throw new PresentableException(e, R.string.mjdl_native_error_title, R.string.mjdl_native_error_subtitle_2);
+            throw new VoidPresentableException(e, R.string.mjdl_native_error_title, R.string.mjdl_native_error_subtitle_2);
         }
     }
 
@@ -190,7 +190,7 @@ public class MoJsonDownloader extends VoidDownloader {
      * needed.
      * @throws IOException if the copy fails
      */
-    private void ensureJarFileCopy() throws IOException, PresentableException {
+    private void ensureJarFileCopy() throws IOException, VoidPresentableException {
         if (mSourceJarFile == null) return;
         if (mSourceJarFile.equals(mTargetJarFile)) return;
         if (mTargetJarFile.exists()) return;
@@ -200,7 +200,7 @@ public class MoJsonDownloader extends VoidDownloader {
         VoidFileIO.copy(mSourceJarFile, mTargetJarFile);
     }
 
-    private void prepareLibraryDownloads(int downloadLibCount) throws PresentableException {
+    private void prepareLibraryDownloads(int downloadLibCount) throws VoidPresentableException {
         HashSet<MavenName> processedLibraries = new HashSet<>(downloadLibCount);
 
         for(DependentLibrary dependentLibrary : mAllLibraries) {
@@ -261,7 +261,7 @@ public class MoJsonDownloader extends VoidDownloader {
         }
     }
 
-    private File downloadGameJson(JVersionList.Version verInfo) throws IOException, PresentableException, MirrorTamperedException {
+    private File downloadGameJson(JVersionList.Version verInfo) throws IOException, VoidPresentableException, MirrorTamperedException {
         File targetFile = createGameJsonPath(verInfo.id);
         if(verInfo.sha1 == null && targetFile.canRead() && targetFile.isFile())
             return targetFile;
@@ -279,7 +279,7 @@ public class MoJsonDownloader extends VoidDownloader {
         return targetFile;
     }
 
-    private JAssets downloadAssetsIndex(JVersionList.Version verInfo) throws IOException, PresentableException {
+    private JAssets downloadAssetsIndex(JVersionList.Version verInfo) throws IOException, VoidPresentableException {
         JVersionList.AssetIndex assetIndex = verInfo.assetIndex;
         if(assetIndex == null || verInfo.assets == null) return null;
         File targetFile = new File(VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).assetsDirectory, "indexes"+ File.separator + verInfo.assets + ".json");
@@ -307,7 +307,7 @@ public class MoJsonDownloader extends VoidDownloader {
      * @throws IOException if the download of any of the metadata files fails
      */
     private void downloadAndProcessMetadata(AssetManager assetManager, JVersionList.Version verInfo, String versionName)
-            throws PresentableException, MirrorTamperedException, RuntimeSelectionException, IOException {
+            throws VoidPresentableException, MirrorTamperedException, RuntimeSelectionException, IOException {
         File versionJsonFile;
         if(verInfo != null) versionJsonFile = downloadGameJson(verInfo);
         else versionJsonFile = createGameJsonPath(versionName);
@@ -319,7 +319,7 @@ public class MoJsonDownloader extends VoidDownloader {
             if (assetManager != null)
                 VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded(assetManager, verInfo);
         }catch (IOException e) {
-            throw new PresentableException(R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_2);
+            throw new VoidPresentableException(R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_2);
         }
 
         JAssets assets = downloadAssetsIndex(verInfo);
@@ -346,12 +346,12 @@ public class MoJsonDownloader extends VoidDownloader {
     }
 
     private void scheduleDownload(File targetFile, int downloadClass, String url, String sha1,
-                                  long size) throws PresentableException {
+                                  long size) throws VoidPresentableException {
         scheduleDownload(targetFile, true, downloadClass, url, sha1, size);
     }
 
     private void scheduleDownload(File targetFile, boolean createSubdir, int downloadClass, String url, String sha1,
-                                  long size) throws PresentableException {
+                                  long size) throws VoidPresentableException {
         if(createSubdir) checkedCreateParentDirectory(targetFile);
 
         if(!VoidText.isValidString(sha1)) sha1 = null;
@@ -373,7 +373,7 @@ public class MoJsonDownloader extends VoidDownloader {
      * @param name the library to get the name from.
      * @throws IOException in case if download scheduling fails.
      */
-    private void scheduleAarDownload(String baseRepository, MavenName name) throws PresentableException {
+    private void scheduleAarDownload(String baseRepository, MavenName name) throws VoidPresentableException {
         String path = name.toPath(null, ".aar");
         String downloadUrl = baseRepository + path;
         File targetPath = new File(VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).librariesDirectory, path);
@@ -381,7 +381,7 @@ public class MoJsonDownloader extends VoidDownloader {
         scheduleDownload(targetPath, VoidDownloadSource.DOWNLOAD_CLASS_LIBRARIES, downloadUrl, null, -1);
     }
 
-    private void submitBareLibrary(String path, String baseUrl) throws PresentableException {
+    private void submitBareLibrary(String path, String baseUrl) throws VoidPresentableException {
         File artifactPath = new File(VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).librariesDirectory, path);
         if(!mClassPath.add(artifactPath)) {
             Log.w("MoJsonDownloader", "Repeated classpath entry "+ path +" skipped");
@@ -393,7 +393,7 @@ public class MoJsonDownloader extends VoidDownloader {
         );
     }
 
-    private File submitArtifact(LibraryArtifact artifact, String subPath) throws PresentableException {
+    private File submitArtifact(LibraryArtifact artifact, String subPath) throws VoidPresentableException {
         File artifactPath = new File(VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).librariesDirectory, subPath);
         if(!mClassPath.add(artifactPath)) {
             Log.w("MoJsonDownloader", "Repeated classpath entry " + artifact.path +" skipped");
@@ -411,12 +411,12 @@ public class MoJsonDownloader extends VoidDownloader {
         return name.provider.equals("com.mojang") && name.module.equals("text2speech");
     }
 
-    private void processNatives(DependentLibrary library) throws PresentableException {
+    private void processNatives(DependentLibrary library) throws VoidPresentableException {
         String libraryClassifier = library.natives.get(mNativeName);
         if(libraryClassifier == null) {
             boolean canIgnore = canIgnoreNatives(library.name);
             if(!canIgnore)
-                throw new PresentableException(R.string.mjdl_native_error_title, R.string.mjdl_native_error_subtitle_1, library.name.toString(), mNativeName);
+                throw new VoidPresentableException(R.string.mjdl_native_error_title, R.string.mjdl_native_error_subtitle_1, library.name.toString(), mNativeName);
             return;
         }
 
@@ -433,7 +433,7 @@ public class MoJsonDownloader extends VoidDownloader {
         }
     }
 
-    private void processLibraryWithDownloads(DependentLibrary library) throws PresentableException {
+    private void processLibraryWithDownloads(DependentLibrary library) throws VoidPresentableException {
         DependentLibrary.LibraryDownloads downloads = library.downloads;
         if(downloads.artifact != null) {
 
@@ -445,7 +445,7 @@ public class MoJsonDownloader extends VoidDownloader {
         if(library.natives != null && downloads.classifiers != null) processNatives(library);
     }
 
-    private void processRawLibrary(DependentLibrary library) throws PresentableException {
+    private void processRawLibrary(DependentLibrary library) throws VoidPresentableException {
         String path = library.name.toPath();
         String baseUrl = library.url;
         if(baseUrl != null) baseUrl = baseUrl.replace("http://","https://");
@@ -453,7 +453,7 @@ public class MoJsonDownloader extends VoidDownloader {
         submitBareLibrary(path, baseUrl);
     }
 
-    private void preCreateAssetDirs(File basePath) throws PresentableException {
+    private void preCreateAssetDirs(File basePath) throws VoidPresentableException {
         char[] chars = new char[] {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
         for (char a : chars) {
             for (char b : chars) {
@@ -469,7 +469,7 @@ public class MoJsonDownloader extends VoidDownloader {
         else return new File(VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).assetsDirectory, "objects/");
     }
 
-    private void scheduleAssetDownloads(JAssets assets, String indexName) throws PresentableException {
+    private void scheduleAssetDownloads(JAssets assets, String indexName) throws VoidPresentableException {
         if(assets.objects == null) return;
         Set<Map.Entry<String, JAssetInfo>> assetObjects = assets.objects.entrySet();
         growDownloadList(assetObjects.size());
@@ -504,7 +504,7 @@ public class MoJsonDownloader extends VoidDownloader {
         hashedAssets.clear();
     }
 
-    private void scheduleLoggingAssetDownloadIfNeeded(JVersionList.LoggingConfig loggingConfig) throws PresentableException {
+    private void scheduleLoggingAssetDownloadIfNeeded(JVersionList.LoggingConfig loggingConfig) throws VoidPresentableException {
         if(loggingConfig.client == null || loggingConfig.client.file == null) return;
         JVersionList.FileProperties loggingFileProperties = loggingConfig.client.file;
         File internalLoggingConfig = new File(new File(VoidRuntimePaths.getDataDirectory(VoidApplication.getInstance()), "security"),
@@ -519,7 +519,7 @@ public class MoJsonDownloader extends VoidDownloader {
         );
     }
 
-    private void scheduleGameJarDownload(ClientInfo clientInfo, String versionName) throws PresentableException {
+    private void scheduleGameJarDownload(ClientInfo clientInfo, String versionName) throws VoidPresentableException {
         File clientJar = createGameJarPath(versionName);
         growDownloadList(1);
         scheduleDownload(clientJar,
@@ -532,35 +532,35 @@ public class MoJsonDownloader extends VoidDownloader {
         mSourceJarFile = clientJar;
     }
 
-    private static <T> T checkedParseJson(File file, Class<T> targetClass) throws PresentableException {
+    private static <T> T checkedParseJson(File file, Class<T> targetClass) throws VoidPresentableException {
         try {
             T rv = VoidJson.readFromFile(file, targetClass);
             if(rv == null)
-                throw new PresentableException(R.string.mjdl_json_error_title, R.string.mjdl_json_error_subtitle_3);
+                throw new VoidPresentableException(R.string.mjdl_json_error_title, R.string.mjdl_json_error_subtitle_3);
             return rv;
         } catch (IOException e) {
-            throw new PresentableException(R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_4);
+            throw new VoidPresentableException(R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_4);
         } catch (JsonParseException e) {
-            throw new PresentableException(R.string.mjdl_json_error_title, R.string.mjdl_json_error_subtitle_3);
+            throw new VoidPresentableException(R.string.mjdl_json_error_title, R.string.mjdl_json_error_subtitle_3);
         }
     }
 
-    private static void checkedCreateDirectoryBasic(File targetFile) throws PresentableException {
+    private static void checkedCreateDirectoryBasic(File targetFile) throws VoidPresentableException {
         if(!targetFile.isDirectory() && !targetFile.mkdirs())
-            throw new PresentableException(R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_1, targetFile.getAbsolutePath());
+            throw new VoidPresentableException(R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_1, targetFile.getAbsolutePath());
     }
 
-    private static void checkedCreateParentDirectory(File targetFile) throws PresentableException {
+    private static void checkedCreateParentDirectory(File targetFile) throws VoidPresentableException {
         File parent = targetFile.getParentFile();
         if(parent != null) checkedCreateDirectoryBasic(parent);
     }
 
-    private void genericSyntaxException(String info) throws PresentableException {
-        throw new PresentableException(R.string.mjdl_json_error_title, R.string.mjdl_json_error_subtitle_2, info);
+    private void genericSyntaxException(String info) throws VoidPresentableException {
+        throw new VoidPresentableException(R.string.mjdl_json_error_title, R.string.mjdl_json_error_subtitle_2, info);
     }
 
-    private void metadataAccessException() throws PresentableException {
-        throw new PresentableException(R.string.mjdl_json_error_title, R.string.mjdl_json_error_subtitle_1);
+    private void metadataAccessException() throws VoidPresentableException {
+        throw new VoidPresentableException(R.string.mjdl_json_error_title, R.string.mjdl_json_error_subtitle_1);
     }
 
     private static MavenName toVanillaName(MavenName name){
