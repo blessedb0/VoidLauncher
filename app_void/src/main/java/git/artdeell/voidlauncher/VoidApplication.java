@@ -19,6 +19,7 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.accounts.VoidAccountRepository;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 
 import git.artdeell.mojo.FatalErrorActivity;
 import git.artdeell.mojo.BuildConfig;
