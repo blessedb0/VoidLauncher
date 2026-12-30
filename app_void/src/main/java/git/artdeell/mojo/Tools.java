@@ -96,7 +96,7 @@ public final class Tools {
     public static String DIR_DATA; //Initialized later to get context
     public static File DIR_CACHE;
     public static String MULTIRT_HOME;
-    public static int DEVICE_ARCHITECTURE;
+    public static int DEVICE_ARCHITECTURE = git.artdeell.voidlauncher.VoidArchitecture.getDeviceArchitecture();
 
     // New since 3.3.1
     public static String DIR_ACCOUNT_NEW;
