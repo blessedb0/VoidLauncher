@@ -75,3 +75,14 @@
 - Activity destruction now removes progress observers/listeners before calling the superclass and tolerates partial initialization where the progress view or service keeper was never created.
 - No storage paths, permissions, account/instance formats, UI resources or game-launch contracts were changed.
 - Static source review only; Android build, lifecycle instrumentation and device recreation remain unverified.
+
+
+## 2026-12-30 — VOID-owned Android storage entry point
+
+- Added `VoidStoragePermissionActivity` in the VOID storage UI package and moved the launcher MAIN/LAUNCHER manifest intent filter from legacy `TestStorageActivity` to this implementation.
+- The VOID entry point owns Android 6–9 legacy storage permission requests, retry dialog state, recreation-safe permission-result registration, storage-root validation, preference initialization, component extraction and navigation to `VoidLauncherActivity`.
+- Replaced the old `Tools.checkStorageRoot`, `LauncherPreferences.loadPreferences`, `AsyncAssetManager` and `LauncherActivity` call path with `VoidStoragePaths`, `VoidLauncherPreferences`, `VoidAssetManager` and `VoidLauncherActivity`.
+- Retained `git.artdeell.mojo.TestStorageActivity` as a compatibility subclass and kept its exported explicit component registered without the launcher intent filter.
+- Added `VoidMissingStorageActivity` as the VOID-owned storage-unavailable screen; `VoidBaseActivity` now opens it directly. The old `MissingStorageActivity` remains a compatibility subclass and stays registered for existing explicit callers.
+- Preserved the legacy permission range (API 23–28), permission names, component extraction calls, storage-root policy, and existing resource layout. The new permission gate also persists in-flight/result-dialog state through Activity recreation.
+- Static review only; integrated build, permission-flow instrumentation on API 21/23/28/29+, and physical-device tests have not yet been run.
