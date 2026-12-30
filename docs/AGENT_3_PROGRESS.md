@@ -53,3 +53,10 @@
 - Added JVM tests for stable-pointer deltas, pointer-count rebasing, pointer replacement and cancellation.
 - The gesture recognizers, scroll/tap semantics and underlying native mouse dispatch remain inherited; this is a focused input-state migration, not a full touch-stack replacement.
 - CI and Android touch-device regression are pending.
+
+## 2026-12-30 — GUI touch cancellation and pointer transitions
+
+- Added an explicit reset operation to the existing tap detector and invoke it when the GUI touch stream receives `ACTION_CANCEL`, preventing a partial tap from leaking into the next gesture.
+- GUI mouse-drag tracking now uses the same tracked pointer index as the pointer tracker and an explicit move-start flag rather than a coordinate sentinel.
+- Multi-finger scrolling now releases an emulated left mouse button before scrolling, preventing a prior one-finger drag from remaining pressed during a two-finger scroll.
+- CI and Android touch-device validation remain pending.
