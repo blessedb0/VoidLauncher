@@ -1913,3 +1913,12 @@ Sources: `app_void/build.gradle` (`fileTree` dependency), current `app_void/libs
 This is an isolated diagnostics-layer change; it does not alter JVM arguments passed to Minecraft. It closes this one persistent-log disclosure path only. The separate raw argument logging in `VoidGameRunner` and native `initializeJavaVM()` remains open under Checkpoint 39 and requires the launch/runtime owners to remove or redact those values as well.
 
 Commits: `35413b6a857f5f6bae5516c997cd003abb3c9c25` (redaction) and `7b8211d7646802f51d669da3c340adfc5e1503e0` (tests). The JUnit tests were added but have not yet been executed by Agent 4; do not mark this checkpoint validated until CI reports a passing test run.
+
+
+## Checkpoint 109 — diagnostics no longer aborts launch when renderer metadata is unavailable
+
+### Change made by Agent 4
+
+`VoidLauncherDiagnostics.printLauncherInfo()` now formats a null renderer as `unavailable` instead of dereferencing it and throwing before the game launch begins. Added a pure formatter and a JUnit regression test for the null-renderer case. This is a defensive diagnostics-only change; it does not change renderer selection or Minecraft graphics settings.
+
+Commits: `3910edce060cd292a0a14b3658f9d5ac5af526ea` (null-safe renderer formatting) and `3b8974025e251be0c235e227b0c94a0e8515a831` (test). The tests have not yet been executed by Agent 4; CI status must be checked before marking the change validated.
