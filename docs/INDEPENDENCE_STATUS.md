@@ -453,3 +453,10 @@ Historic `mojo.path.game` and `mojo.path.account` JVM property keys remain for e
 ## JVM environment path construction moved to VOID (2026-12-30)
 
 `VoidRuntimeEnvironment` now owns the ordered JVM native-library search path and immutable environment map. `JavaRunner` retains only the Android `Os.setenv` calls and the existing `JREUtils.setLdLibraryPath` native bridge. Pure runtime helper sources were separately compiled with Java 8 source/target compatibility and exercised with a local smoke harness; this is not a full Android build. GitHub Actions remains queued/pending and device-level runtime validation is still outstanding.
+
+
+## Text, file I/O and storage resolution ownership (2026-12-30)
+
+`VoidText` now owns common text helpers, and `VoidFileIO` owns UTF-8 text and byte-stream operations. Legacy `Tools` APIs delegate to these VOID implementations; the VOID instance model and adapter no longer import `Tools` for string validation. `VoidApplication` resolves account/cache paths directly and uses `VoidStoragePaths` as the primary game-root resolver, retaining the old configured path only as a compatibility fallback when storage is unavailable.
+
+The broader `Tools` class remains a large compatibility hub and still owns UI, storage bootstrap, error reporting, download and miscellaneous utility entry points. These focused migrations do not represent complete removal of the legacy namespace. CI is queued and device validation remains outstanding.
