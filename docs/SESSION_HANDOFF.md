@@ -482,3 +482,15 @@ Next:
 - Próximas tarefas técnicas: (1) mapear e migrar os callers restantes de JNI e C ABI do MojoExec; (2) provar o carregamento isolado EGL e custom Vulkan do VOID em Android físico antes de retirar fallbacks; (3) extrair as mudanças Android do GLFW fork como patches VOID reproduzíveis sobre uma base upstream apropriada; (4) eliminar os artefatos de runtime e LTW hospedados pela MojoLauncher mediante pipelines com origem, licenças, hashes e compatibilidade; (5) planejar a migração coordenada de namespace/application ID sem quebrar atualizações e dados; (6) iniciar benchmark repetível no mesmo dispositivo/cena/renderer, medindo frame-time, 1% lows, temperatura e estabilidade, sem mudar qualidade visual por padrão.
 - Não publicar release 1.4.5 nem remover fallbacks/dependências até os gates de compatibilidade e autorização aplicáveis serem cumpridos.
 - Teste físico do Minecraft, renderizadores, áudio, input, retomada de superfície e benchmark comparativo: pendentes.
+
+
+## Renderer bootstrap continuation — 2026-12-30
+
+- Migrated active Mesa/Zink/Legacy Zink selection to `VoidMesaRenderSpec`; legacy `MesaRenderSpec` now delegates to VOID. Zink uses the new VOID Vulkan preload API.
+- Fixed the isolated EGL/GLES split: added `void_runtime_loader_open_isolated_client`, `void_runtime_prepare_isolated_gles_client`, JNI/Java bridge and workflow export validation. The client DSO now loads in the same isolated namespace as its EGL provider. GLFW retains a process-owned client handle plus per-caller references; LWJGL `libGLMojo.so` resolves through the GLES client API.
+- The MojoExec EGL fallback now rejects null/empty `native_egl_path`, avoiding accidental `dlopen(NULL)` of the main executable.
+- Native provider host suite run `52781900899` passed, including the isolated-client fail-closed test and MojoExec patch application. Java unit test run `52782384099` passed.
+- Integrated Android run `52782384027` and Mesa candidate run `52782384114` for commit `94ad8731` were still building. Wait for their final result before treating the batch as integrated.
+- The prior run at commit `2c7ec0f8` failed only because `prepareLegacyMesaEgl` was private and inaccessible to the static nested external Mesa spec; changed it to a protected final instance helper in `94ad8731`. The next CI run is the validation for that correction.
+- LTW source audit found public LGPL-3.0 source at `MojoLauncher/LTW@ec0e899247bf79e93159c9e63e01cad2a54449d4`, with a Gradle/CMake build recipe. The active workflow still downloads a mutable latest-successful AAR; source-build migration is the next supply-chain task. Do not claim LTW has migrated yet.
+- No release was published. Do not publish 1.4.5 without the user's explicit confirmation and physical-device validation.
