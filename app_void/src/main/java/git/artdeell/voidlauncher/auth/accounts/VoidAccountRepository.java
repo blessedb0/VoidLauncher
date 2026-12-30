@@ -13,10 +13,13 @@ import com.google.gson.JsonParser;
 import git.artdeell.voidlauncher.auth.AuthType;
 
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.BufferedReader;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -31,6 +34,7 @@ import java.util.UUID;
 public final class VoidAccountRepository {
     private static final String SELECTED_ACCOUNT_KEY = "selected_account_file";
     private static final String EMPTY_PROFILE_ID = "00000000-0000-0000-0000-000000000000";
+    private static final int MAX_ACCOUNT_JSON_CHARS = 1024 * 1024;
 
     private final File accountsDirectory;
     private final File cacheDirectory;
@@ -70,7 +74,8 @@ public final class VoidAccountRepository {
         String selectedName = preferences.getString(SELECTED_ACCOUNT_KEY, "");
         if (selectedName == null || selectedName.isEmpty()) return null;
         File selectedFile = new File(accountsDirectory, selectedName);
-        return selectedFile.isFile() ? readAccount(selectedFile) : null;
+        return isOwnedAccountFile(selectedFile) && selectedFile.isFile()
+                ? readAccount(selectedFile) : null;
     }
 
     public synchronized Account create(Setter setter) throws IOException {
@@ -90,14 +95,16 @@ public final class VoidAccountRepository {
     }
 
     public synchronized void setCurrent(Account account) {
-        if (account == null || account.mSaveLocation == null) {
-            throw new IllegalArgumentException("Account must belong to persistent storage");
+        if (account == null || account.mSaveLocation == null
+                || !isOwnedAccountFile(account.mSaveLocation) || !account.mSaveLocation.isFile()) {
+            throw new IllegalArgumentException("Account must belong to this repository");
         }
         preferences.edit().putString(SELECTED_ACCOUNT_KEY, account.mSaveLocation.getName()).apply();
     }
 
     public synchronized void delete(Account account) {
-        if (account == null || account.mSaveLocation == null) return;
+        if (account == null || account.mSaveLocation == null
+                || !isOwnedAccountFile(account.mSaveLocation)) return;
         String fileName = account.mSaveLocation.getName();
         if (fileName.equals(preferences.getString(SELECTED_ACCOUNT_KEY, ""))) {
             preferences.edit().remove(SELECTED_ACCOUNT_KEY).apply();
@@ -112,24 +119,52 @@ public final class VoidAccountRepository {
             throw new IllegalStateException("Not supposed to save ephemeral account");
         }
         ensureDirectory();
-        File parent = account.mSaveLocation.getParentFile();
-        if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
-            throw new IOException("Unable to create account directory: " + parent);
+        if (!isOwnedAccountFile(account.mSaveLocation)) {
+            throw new IOException("Account file is outside the repository directory");
         }
-        try (FileWriter writer = new FileWriter(account.mSaveLocation)) {
-            gson.toJson(account, writer);
-            writer.flush();
+
+        File temporary = File.createTempFile(".void-account-", ".tmp", accountsDirectory);
+        boolean published = false;
+        try {
+            try (FileOutputStream output = new FileOutputStream(temporary);
+                 OutputStreamWriter writer = new OutputStreamWriter(output, StandardCharsets.UTF_8)) {
+                gson.toJson(account, writer);
+                writer.flush();
+                output.getFD().sync();
+            }
+            // Both files are in the same directory, so Android's filesystem rename
+            // publishes the complete JSON atomically instead of truncating a live file.
+            if (!temporary.renameTo(account.mSaveLocation)) {
+                throw new IOException("Unable to atomically publish account data");
+            }
+            published = true;
+        } finally {
+            if (!published && temporary.exists() && !temporary.delete()) {
+                Log.w("VoidAccountRepository", "Unable to remove temporary account file");
+            }
         }
     }
 
     synchronized Account reload(Account account) {
-        if (account == null || account.mSaveLocation == null) return null;
+        if (account == null || account.mSaveLocation == null
+                || !isOwnedAccountFile(account.mSaveLocation)) return null;
         return readAccount(account.mSaveLocation);
     }
 
     File skinFaceFile(Account account) {
         return new File(cacheDirectory,
                 "skin-face-" + account.profileId + "-" + account.authType.name() + ".webp");
+    }
+
+    private boolean isOwnedAccountFile(File file) {
+        if (file == null) return false;
+        try {
+            File parent = file.getCanonicalFile().getParentFile();
+            return parent != null && parent.equals(accountsDirectory.getCanonicalFile());
+        } catch (IOException exception) {
+            Log.w("VoidAccountRepository", "Unable to validate account storage path", exception);
+            return false;
+        }
     }
 
     private void ensureDirectory() throws IOException {
@@ -141,11 +176,16 @@ public final class VoidAccountRepository {
     }
 
     private Account readAccount(File source) {
-        try (BufferedReader reader = new BufferedReader(new FileReader(source))) {
+        if (!isOwnedAccountFile(source)) return null;
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new FileInputStream(source), StandardCharsets.UTF_8))) {
             StringBuilder jsonText = new StringBuilder();
             char[] buffer = new char[4096];
             int count;
             while ((count = reader.read(buffer)) != -1) {
+                if (jsonText.length() > MAX_ACCOUNT_JSON_CHARS - count) {
+                    throw new IOException("Account JSON exceeds the size limit");
+                }
                 jsonText.append(buffer, 0, count);
             }
 
