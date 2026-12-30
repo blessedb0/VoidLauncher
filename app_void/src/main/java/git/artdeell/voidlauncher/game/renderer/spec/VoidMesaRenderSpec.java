@@ -11,6 +11,7 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.plugins.LibraryPlugin;
+import git.artdeell.mojoexec.MojoExec;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
 
@@ -60,34 +61,53 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
         return Renderers.MESA_RENDERER;
     }
 
+    private boolean prepareLegacyMesaEgl(String path, boolean isolatedNamespace) {
+        boolean prepared = MojoExec.prepareEgl(path, isolatedNamespace, false, 3);
+        if (!prepared)
+            return false;
+        if (!VoidRuntimeBridge.configureEglLibrary(path, isolatedNamespace)) {
+            Log.e(TAG, "Legacy Mesa loaded but VOID EGL dispatch could not be configured");
+            return false;
+        }
+        return true;
+    }
+
     /**
-     * Production Mesa retains its isolated namespace. The candidate build can
-     * exercise the app-namespace path without changing production defaults.
+     * Production Mesa retains its isolated namespace. EGL and the GLES client
+     * are acquired from the same namespace so GLFW never receives an unrelated
+     * or uninitialized client handle.
      */
     @Override
     public boolean setupRenderer() {
         final boolean isolatedNamespace = !BuildConfig.VOID_MESA_CANDIDATE;
+        File rendererLibrary = new File(Tools.NATIVE_LIB_DIR, library());
+        String rendererPath = rendererLibrary.getAbsolutePath();
+        if (!rendererLibrary.isFile()) {
+            Log.e(TAG, "Mesa EGL library is missing: " + rendererPath);
+            return false;
+        }
         if (!VoidRuntimeBridge.configureEglLibrary(library(), isolatedNamespace)) {
             Log.e(TAG, "Could not configure Mesa EGL provider");
             return false;
         }
 
         if (isolatedNamespace) {
-            boolean prepared = VoidRuntimeBridge.prepareIsolatedEgl();
-            if (!prepared)
-                Log.e(TAG, "VOID isolated Mesa EGL provider could not be initialized");
-            return prepared;
+            if (!VoidRuntimeBridge.prepareIsolatedEgl()) {
+                Log.w(TAG, "VOID isolated Mesa EGL unavailable; trying compatibility backend");
+                return prepareLegacyMesaEgl(library(), true);
+            }
+            if (!VoidRuntimeBridge.prepareIsolatedGlesClient(rendererPath)) {
+                Log.w(TAG, "VOID isolated Mesa GLES client unavailable; trying compatibility backend");
+                return prepareLegacyMesaEgl(library(), true);
+            }
+            return true;
         }
 
-        File rendererLibrary = new File(Tools.NATIVE_LIB_DIR, library());
-        if (!rendererLibrary.isFile()) {
-            Log.e(TAG, "Mesa EGL library is missing: " + rendererLibrary.getAbsolutePath());
-            return false;
+        if (!VoidRuntimeBridge.prepareGlesClient(rendererPath)) {
+            Log.w(TAG, "VOID app-namespace Mesa client unavailable; trying compatibility backend");
+            return prepareLegacyMesaEgl(library(), false);
         }
-        boolean prepared = VoidRuntimeBridge.prepareGlesClient(rendererLibrary.getAbsolutePath());
-        if (!prepared)
-            Log.e(TAG, "VOID could not load Mesa EGL from the app namespace");
-        return prepared;
+        return true;
     }
 
     public static class ZinkRenderSpec extends VoidMesaRenderSpec {
@@ -227,10 +247,15 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
                 Log.e(TAG, "Could not configure external Mesa EGL provider: " + path);
                 return false;
             }
-            boolean prepared = VoidRuntimeBridge.prepareIsolatedEgl();
-            if (!prepared)
-                Log.e(TAG, "Could not load external Mesa EGL provider: " + path);
-            return prepared;
+            if (!VoidRuntimeBridge.prepareIsolatedEgl()) {
+                Log.w(TAG, "VOID isolated external Mesa EGL unavailable; trying compatibility backend");
+                return prepareLegacyMesaEgl(path, true);
+            }
+            if (!VoidRuntimeBridge.prepareIsolatedGlesClient(path)) {
+                Log.w(TAG, "VOID isolated external Mesa GLES client unavailable; trying compatibility backend");
+                return prepareLegacyMesaEgl(path, true);
+            }
+            return true;
         }
     }
 
