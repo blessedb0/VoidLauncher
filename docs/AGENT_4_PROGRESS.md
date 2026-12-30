@@ -696,3 +696,23 @@ This can materially underestimate the largest contiguous virtual-address interva
 Finalize the scan by considering `addressingLimit - previousEnd` after the last mapping, ideally through an explicit `finish()` method or a final callback. Add deterministic tests where the trailing interval is larger than every interior gap, where a mapping reaches the limit, and where no valid map lines are parsed. Keep arithmetic bounded and verify the address limit for each ABI.
 
 Sources: `VoidMemoryHoleFinder.java` (`process()` / `getLargestHole()`) and `VoidProcessMapsParser.java` (`run()`). Existing parser tests should be extended to exercise finalization. Agent 4 did not modify the Agent 2-owned memory estimator and did not run JVM tests.
+
+
+## Checkpoint 24 — game surface initialization persistently rewrites Minecraft display options
+
+### Finding: every game-view start writes display settings into the user's options file
+
+`VoidGameView.realStart()` unconditionally calls:
+
+- `MCOptionUtils.set("fullscreen", "off")`;
+- `MCOptionUtils.set("overrideWidth", String.valueOf(windowWidth))`;
+- `MCOptionUtils.set("overrideHeight", String.valueOf(windowHeight))`;
+- `MCOptionUtils.save()`.
+
+This persists the launcher's current surface dimensions and forces fullscreen off into the Minecraft options store every time the game view starts. It is a separate persistent graphics/display configuration mutation from the render-distance rewrite recorded in Checkpoint 10. The current VOID requirement is to preserve user-selected Minecraft graphics settings; the display integration should not silently overwrite the user's options file as a side effect of starting the game.
+
+### Recommended correction for Agent 2 / game integration owner
+
+Use a runtime-only display/window override at the GLFW/LTW boundary if the renderer requires windowed dimensions, without writing those values to `options.txt`. If Minecraft itself must see temporary values during initialization, snapshot the original options and restore them reliably after launch/shutdown, including crash and process-death paths. Add a regression test that compares the user's display options before and after launch preparation and verifies they remain unchanged.
+
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/game/ui/VoidGameView.java`, `realStart()` lines 383–393. This is an existing inherited game-view behavior; Agent 4 did not alter the protected game/input implementation. No on-device launch or options-file diff was run.
