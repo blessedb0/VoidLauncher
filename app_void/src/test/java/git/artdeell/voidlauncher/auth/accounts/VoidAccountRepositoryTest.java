@@ -95,7 +95,7 @@ public class VoidAccountRepositoryTest {
         assertEquals(true, accounts.mkdirs());
         File interruptedWrite = new File(accounts, ".void-account-interrupted.tmp");
         try (FileOutputStream output = new FileOutputStream(interruptedWrite)) {
-            output.write("{\\"username\\":\\"Incomplete\\"}".getBytes(StandardCharsets.UTF_8));
+            output.write("{\"username\":\"Incomplete\"}".getBytes(StandardCharsets.UTF_8));
         }
         File oversized = new File(accounts, "oversized-profile");
         byte[] chunk = new byte[8192];
@@ -132,7 +132,7 @@ public class VoidAccountRepositoryTest {
         File accounts = new File(root, "accounts");
         File outside = new File(root, "outside-account");
         try (FileOutputStream output = new FileOutputStream(outside)) {
-            output.write("{\\"username\\":\\"Outside\\"}".getBytes(StandardCharsets.UTF_8));
+            output.write("{\"username\":\"Outside\"}".getBytes(StandardCharsets.UTF_8));
         }
         VoidAccountRepository repository = new VoidAccountRepository(
                 accounts, new File(root, "cache"), new TestSharedPreferences());
