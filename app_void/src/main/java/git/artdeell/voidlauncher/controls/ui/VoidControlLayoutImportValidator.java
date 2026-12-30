@@ -17,7 +17,7 @@ import java.util.zip.ZipInputStream;
 final class VoidControlLayoutImportValidator {
     static final long MAX_COMPRESSED_BYTES = 25L * 1024L * 1024L;
     private static final long MAX_EXPANDED_BYTES = 25L * 1024L * 1024L;
-    private static final long MAX_LAYOUT_JSON_BYTES = 4L * 1024L * 1024L;
+    private static final long MAX_LAYOUT_JSON_BYTES = 16L * 1024L * 1024L;
     private static final long MAX_ENTRY_BYTES = 16L * 1024L * 1024L;
     private static final int MAX_ENTRIES = 128;
 
@@ -74,8 +74,10 @@ final class VoidControlLayoutImportValidator {
 
                 String name = entry.getName();
                 if (name == null || name.isEmpty() || name.startsWith("/")
-                        || name.indexOf('\\') >= 0 || name.contains("../")
-                        || name.equals("..") || !names.add(name)) {
+                        || name.indexOf('\\') >= 0 || name.equals(".")
+                        || name.equals("..") || name.contains("../")
+                        || name.endsWith("/..") || name.startsWith("./")
+                        || !names.add(name)) {
                     throw new IOException("Control layout contains an unsafe or duplicate entry");
                 }
 

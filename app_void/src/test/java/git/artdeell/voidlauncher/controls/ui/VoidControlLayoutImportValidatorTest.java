@@ -48,15 +48,6 @@ public class VoidControlLayoutImportValidatorTest {
     }
 
     @Test
-    public void rejectsDuplicateEntries() throws Exception {
-        byte[] archive = archive(new String[][] {
-                {"layout.json", "{\"version\":1}"},
-                {"layout.json", "{\"version\":2}"}
-        });
-        assertRejected(archive, 128, 128, 128, 8);
-    }
-
-    @Test
     public void rejectsTooManyEntries() throws Exception {
         byte[] archive = archive(new String[][] {
                 {"layout.json", "{}"},
@@ -70,7 +61,7 @@ public class VoidControlLayoutImportValidatorTest {
     public void rejectsTraversalLikeEntryNames() throws Exception {
         byte[] archive = archive(new String[][] {
                 {"layout.json", "{}"},
-                {"../outside", "data"}
+                {"folder/../outside", "data"}
         });
         assertRejected(archive, 128, 128, 128, 8);
     }

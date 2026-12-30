@@ -494,3 +494,14 @@ Next:
 - The prior run at commit `2c7ec0f8` failed only because `prepareLegacyMesaEgl` was private and inaccessible to the static nested external Mesa spec; changed it to a protected final instance helper in `94ad8731`. The next CI run is the validation for that correction.
 - LTW source audit found public LGPL-3.0 source at `MojoLauncher/LTW@ec0e899247bf79e93159c9e63e01cad2a54449d4`, with a Gradle/CMake build recipe. The active workflow still downloads a mutable latest-successful AAR; source-build migration is the next supply-chain task. Do not claim LTW has migrated yet.
 - No release was published. Do not publish 1.4.5 without the user's explicit confirmation and physical-device validation.
+
+
+## Agent 03 — Controls import hardening (2026-12-30)
+
+- Branch at start: `void-launcher`; source parent: `197f440b610776987a521941b04c9949f4506fae`.
+- Added `VoidControlLayoutImportValidator` to preflight ZIP-based control layouts before the existing `LayoutBitmaps` parser decodes them.
+- The validator enforces a 25 MiB compressed source limit, a 25 MiB aggregate expanded-data limit, a 16 MiB per-entry limit, a 16 MiB `layout.json` limit, a 128-entry ceiling, required non-empty `layout.json`, and rejection of duplicate/unsafe entry names.
+- `VoidImportControlActivity` now runs the archive preflight before parsing. The final destination is reserved with `createNewFile()` before same-directory rename, preventing concurrent import activities from racing through an `exists()` check and replacing an existing layout.
+- Added JVM tests for bounded archives, expanded-size limits, oversized JSON entries, missing layout metadata, excessive entry count and traversal-like names.
+- Validation status at commit time: GitHub Actions Java unit tests, Android integration candidate and Android build were queued; no test is claimed as passed. Device import/export and large-image decode memory behavior remain unverified.
+- Follow-up audit: inspect export/share flow, lifecycle cancellation under slow content providers, image dimension limits for compressed bitmap entries, and the remaining inherited `git.artdeell.mojo.input` editor/model classes. Do not migrate those shared classes without a caller/JNI/resource audit.
