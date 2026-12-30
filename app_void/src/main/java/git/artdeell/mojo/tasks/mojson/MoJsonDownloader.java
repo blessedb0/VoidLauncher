@@ -20,6 +20,7 @@ import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.voidlauncher.minecraft.VoidLibraryCompatibilityPolicy;
 import git.artdeell.voidlauncher.minecraft.VoidNativeLibraryExtractor;
+import git.artdeell.voidlauncher.errors.VoidMirrorTamperedException;
 import git.artdeell.voidlauncher.minecraft.VoidRepositories;
 import git.artdeell.voidlauncher.net.download.VoidDownloadSource;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
@@ -38,7 +39,6 @@ import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.downloader.TaskMetadata;
 
-import git.artdeell.mojo.tasks.mojson.mirrors.MirrorTamperedException;
 
 
 
@@ -273,7 +273,7 @@ public class MoJsonDownloader extends VoidDownloader {
                 VoidDownloadSource.downloadFileMirrored(VoidDownloadSource.DOWNLOAD_CLASS_METADATA, verInfo.url, targetFile);
             });
         }catch (VoidVerificationException e) {
-            if(VoidDownloadSource.isMirrored()) throw new MirrorTamperedException();
+            if(VoidDownloadSource.isMirrored()) throw new VoidMirrorTamperedException();
             else throw e;
         }
         return targetFile;
