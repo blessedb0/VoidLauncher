@@ -305,3 +305,14 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - The guard change is CI-only and does not modify Android implementation ownership.
 - Branch HEAD at this checkpoint: `6d63ec42cd0ee933e25be9d6a9a6edad4274cd39`.
 - Latest Android run snapshot: `52861822970` queued @ `6d63ec42cd0e`; `52861765507` completed/cancelled @ `768fd9dce79b`; `52861573429` completed/cancelled @ `de22a4958fde`; `52857711403` completed/cancelled @ `936225332456`; `52857679145` completed/cancelled @ `eb3a587d6732`; `52857417150` completed/cancelled @ `c107f5c0d8c5`.
+
+
+## Checkpoint 12 — Java test workflow queue control
+
+- Added a branch-scoped GitHub Actions concurrency group to `.github/workflows/void-java-tests.yml`, with cancellation of superseded runs.
+- The Java unit-test workflow previously had no concurrency control while running on frequent Java-source pushes, allowing stale queued test runs to accumulate. New pushes to this workflow now retain only the newest run for the branch.
+- Existing queued runs created before this concurrency policy are not assumed to be cancelled retroactively.
+- The Android, Mesa integration and native provider workflows already define their own concurrency groups.
+- Verified the Java workflow source now contains the concurrency group. No test result is claimed.
+- Branch HEAD before this documentation update: `31ecd33fa7c638e3c71c480b150544846f00c461`.
+- Recent Actions runs: `52861950110` VOID Java Unit Tests: queued; `52861822970` Void Laucher • Android: queued; `52861765507` Void Laucher • Android: completed/cancelled; `52861573429` Void Laucher • Android: completed/cancelled; `52857711403` Void Laucher • Android: completed/cancelled; `52857679145` Void Laucher • Android: completed/cancelled; `52857417150` Void Laucher • Android: completed/cancelled; `52857335982` Void Laucher • Android: completed/cancelled.
