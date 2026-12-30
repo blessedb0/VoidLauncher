@@ -1,0 +1,52 @@
+package git.artdeell.voidlauncher.runtime;
+
+import org.junit.Test;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Iterator;
+import java.util.Map;
+
+import static org.junit.Assert.assertEquals;
+
+public class VoidRuntimeEnvironmentTest {
+    @Test
+    public void buildsLibrarySearchPathInRequiredOrder() throws Exception {
+        File root = temporaryDirectory("void-library-path");
+        File vm = new File(root, "lib/arm64/server/libjvm.so");
+        File nativeLibraries = new File(root, "native");
+
+        String path = VoidRuntimeEnvironment.buildLibraryPath(
+                vm, nativeLibraries, Arrays.asList("/extra/one", "", null, "/extra/two"));
+
+        String expected = new File(root, "lib/arm64").getAbsolutePath()
+                + ":" + nativeLibraries.getAbsolutePath()
+                + ":" + new File(root, "lib/arm64/server").getAbsolutePath()
+                + ":" + new File(root, "lib/arm64/jli").getAbsolutePath()
+                + ":/extra/one:/extra/two";
+        assertEquals(expected, path);
+    }
+
+    @Test
+    public void buildsImmutableJvmEnvironmentInStableOrder() throws Exception {
+        File root = temporaryDirectory("void-env");
+        Map<String, String> environment = VoidRuntimeEnvironment.buildImmutableEnvironment(
+                new File(root, "runtime"), new File(root, "home"), new File(root, "tmp"));
+
+        Iterator<String> keys = environment.keySet().iterator();
+        assertEquals("JAVA_HOME", keys.next());
+        assertEquals("HOME", keys.next());
+        assertEquals("TMPDIR", keys.next());
+        assertEquals(3, environment.size());
+        assertEquals(new File(root, "runtime").getAbsolutePath(), environment.get("JAVA_HOME"));
+    }
+
+    private static File temporaryDirectory(String prefix) throws IOException {
+        File directory = File.createTempFile(prefix, ".tmp");
+        if (!directory.delete() || !directory.mkdir()) {
+            throw new IOException("Unable to create temporary directory");
+        }
+        return directory;
+    }
+}
