@@ -155,6 +155,9 @@ public final class VoidInstanceRepository {
         if (!isOwnedMetadataFile(root, metadata)) {
             throw new IOException("Instance metadata file is outside its instance directory");
         }
+        if (metadata.isDirectory()) {
+            throw new IOException("Instance metadata destination is a directory");
+        }
         ensureDirectory(metadata.getParentFile());
         File temporary = File.createTempFile(".void-instance-", ".tmp", root);
         boolean published = false;
