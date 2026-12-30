@@ -9,7 +9,6 @@ import com.google.gson.JsonParseException;
 
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.mojo.instances.Instance;
-import git.artdeell.mojo.instances.InstanceSetter;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -107,7 +106,7 @@ public final class VoidInstanceRepository {
         }, null);
     }
 
-    public synchronized Instance createInstance(InstanceSetter setter, String namePrefix) throws IOException {
+    public synchronized Instance createInstance(VoidInstanceSetter setter, String namePrefix) throws IOException {
         if (setter == null) throw new IllegalArgumentException("setter == null");
         ensureDirectory(instancesDirectory);
         File root = findNewInstanceRoot(namePrefix);
