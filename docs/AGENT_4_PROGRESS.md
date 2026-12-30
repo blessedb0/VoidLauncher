@@ -1489,3 +1489,18 @@ This affects modded version metadata that adds JVM arguments or introduces moder
 Implement a schema-aware merge for both `arguments.jvm` and `arguments.game`, preserving the parent's ordered arguments and applying child overrides according to the version metadata contract. Handle the case where either side is null, and preserve rule-object entries rather than treating only string arguments as mergeable. Add fixtures for parent-only, child-only, both-present, legacy `minecraftArguments`, and Forge/NeoForge child JVM flags; assert exact final argument order after inheritance and substitution.
 
 Sources: `mojo/Tools.java` (`getVersionInfo()`, `insertSafety()`), and `game/launch/VoidGameRunner.java` (`launchGame()`, `getMoJsonJvmArgs()`, `getMoJsonClientArgs()`). Agent 4 did not modify the protected version metadata merger or run inherited-version argument fixtures.
+
+
+## Checkpoint 77 — inherited version merge drops child `javaVersion` overrides
+
+### Finding: runtime selection can use the parent's Java requirement instead of the selected modded version's requirement
+
+`Tools.getVersionInfo()` merges a child version into its parent by copying a fixed list of fields with `insertSafety()`. That list includes `assetIndex`, `assets`, `id`, `mainClass`, `minecraftArguments`, `releaseTime`, `time`, `type`, `environment` and `disableRendererChecks`, but omits `javaVersion`. The resulting merged `JVersionList.Version` is then passed to `VoidGameRunner.launchGame()`, which derives `requiredJavaVersion` from `versionInfo.javaVersion.majorVersion` and calls `pickRuntime()`.
+
+If a child Forge/NeoForge/custom version declares a Java major requirement different from its parent, the child value is discarded and runtime selection uses the parent requirement (or the default Java 8 when the parent has no value). The launcher can therefore select a runtime too old for the selected child version or unnecessarily select a newer one.
+
+### Required correction for Agent 2
+
+Include `javaVersion` in the version inheritance merge with explicit child-over-parent precedence, and define behavior when the child omits or supplies an invalid Java requirement. Add fixtures where a child changes Java major version relative to its parent and assert `VoidGameRunner` selects a compatible runtime. Include Java 8/17/21 inheritance cases.
+
+Sources: `mojo/Tools.java` (`getVersionInfo()`, `insertSafety()`), and `game/launch/VoidGameRunner.java` (`launchGame()`, `pickRuntime()`). Agent 4 did not modify the protected metadata merger or runtime-selection path and did not run inherited Java-version tests.
