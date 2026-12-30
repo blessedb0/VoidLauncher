@@ -789,3 +789,18 @@ Sources: `VoidRuntimeUpdateCoordinator.java` (`updateRuntimeIfNeeded()` / `neare
 Parse user `-D` arguments into the exact property key up to the first `=` and compare equality with the default key. Preserve user ordering and the existing override contract. Add regression cases for `-Djava.home.extra=...`, `-Duser.home2=...`, exact overrides, and arguments without an equals sign. The builder currently mutates the caller's list by design and its test asserts object identity, so changing that behavior should be a separate compatibility decision rather than bundled into this fix.
 
 Sources: `VoidJavaArgumentBuilder.java`, default-property override loop; `VoidJavaArgumentBuilderTest.java` currently covers exact overrides but not prefix collisions. Agent 4 did not modify the Agent 2-owned JVM argument builder and did not execute JVM tests.
+
+
+## Checkpoint 30 — crash reporter can claim a report was saved when persistence failed
+
+### Finding: the UI success flag represents permission availability, not an actual successful write
+
+`VoidCrashReporter.save()` computes `storageAllowed` from Android permission and whether a game storage root exists, then attempts to write `latestcrash.txt`. Any write failure is caught and logged, but the returned `CrashReport` still carries the original `storageAllowed` value. `VoidFatalErrorActivity` uses that flag to display `Crash stack trace saved to <path>.` Thus a read-only/full/unavailable directory can cause the reporter to log a save failure while the UI still claims the report was saved.
+
+There is a second failure-detection gap: `PrintStream` suppresses underlying I/O exceptions and records an error flag, but the current code never calls `checkError()` after writing. Some partial-write failures can therefore go undetected even by the surrounding `catch`.
+
+### Recommended correction for Agent 2
+
+Track `savedSuccessfully` separately from permission availability. After closing/flushing the stream, check `PrintStream.checkError()` and treat a failed write as unsuccessful. Return the actual persistence result (and path only when appropriate) to `VoidFatalErrorActivity`; distinguish private app-storage fallback from external game-storage permission. Add tests for successful save, directory creation failure, open failure, and write failure.
+
+Sources: `errors/VoidCrashReporter.java` (`save()`) and `ui/VoidFatalErrorActivity.java` (`onCreate()`). Agent 4 did not modify the Agent 2-owned crash reporting path and did not simulate storage failures on Android.
