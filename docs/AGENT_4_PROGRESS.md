@@ -730,7 +730,7 @@ The transport layer's atomic rename protects against interrupted/truncated trans
 
 Keep the downloaded file staged until both HTTP completeness and task-level size/hash checks pass. Expose a download-to-temporary-file API or a verifier callback that runs before `publishTemporaryFile()`. Only atomically replace the destination after all checks pass; remove the temporary artifact on every failure. Add tests that seed a known-good destination, serve a complete but wrong-hash response, exhaust retries, and prove the old destination remains unchanged and no temporary files remain.
 
-Sources: `VoidDownloader.downloadTask()` and `VoidHttpDownloader.downloadFileMonitoredInternal()` / `publishTemporaryFile()`. No dedicated `VoidDownloader` unit test currently exists under the network test package. Agent 4 did not modify the Agent 2-owned download pipeline and did not execute JVM tests.
+The same verify-after-write pattern exists in `VoidFileIntegrity.ensureSha1()`, which is used by `VoidMinecraftDownloader.downloadGameJson()` and `downloadAssetsIndex()`: the supplied download action writes directly to the final metadata path, and a subsequent hash mismatch throws without restoring/removing the bad file. Sources: `VoidDownloader.downloadTask()`, `VoidHttpDownloader.downloadFileMonitoredInternal()` / `publishTemporaryFile()`, `VoidFileIntegrity.ensureSha1()`, and the two metadata call sites in `VoidMinecraftDownloader`. No dedicated `VoidDownloader` unit test currently exists under the network test package. Agent 4 did not modify the Agent 2-owned download pipeline and did not execute JVM tests.
 
 
 ## Checkpoint 26 — emulator smoke test does not assert the expected launcher Activity
