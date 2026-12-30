@@ -122,6 +122,16 @@ public class VoidInstanceRepositoryTest {
         assertEquals(null, preferences.getString("currentInstance", null));
     }
 
+    @Test
+    public void selectedInstancePreferenceCannotEscapeInstancesDirectory() throws Exception {
+        File gameHome = temporaryDirectory("void-instance-selection-boundary");
+        TestSharedPreferences preferences = new TestSharedPreferences();
+        preferences.edit().putString("currentInstance", "../outside").commit();
+        VoidInstanceRepository repository = new VoidInstanceRepository(gameHome, preferences);
+
+        assertEquals(null, repository.loadSelectedInstance());
+    }
+
     private static File temporaryDirectory(String prefix) throws Exception {
         File directory = File.createTempFile(prefix, ".tmp");
         if (!directory.delete() || !directory.mkdir()) {
