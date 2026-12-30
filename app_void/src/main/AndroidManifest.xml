@@ -130,7 +130,7 @@
             </intent-filter>
         </provider>
 
-        <service android:name=".services.ProgressService"
+        <service android:name="git.artdeell.voidlauncher.progress.VoidProgressService"
             android:foregroundServiceType="dataSync"/>
         <service android:name=".services.GameService" android:process=":game"
             android:foregroundServiceType="specialUse">
