@@ -243,3 +243,23 @@ Commits:
 - `a2974fd436944115ee485b1652dcf8f46f993fbc`, `a9af04be7e5d2d1c87c8e8b920c4c77065e88c48` — legacy API delegation and import cleanup.
 
 Validation: the latest Java unit workflow was queued and the Android/Mesa integration workflows were pending in the last observed Actions state. No test pass or device-level measurement is claimed. The old compatibility adapters and broader Mojo package migration remain open.
+
+
+## VOID runtime selection and VM discovery migration — 2026-12-30
+
+- Added `VoidJavaVmLocator` as the VOID-owned implementation for locating `libjvm.so` across generic, architecture-specific, server/client and legacy x86 directory layouts.
+- `VoidRuntimeManager` now uses the VOID locator directly and no longer imports the inherited `JavaRunner` class for VM discovery.
+- The old `JavaRunner.findVmPath` remains as a deprecated compatibility adapter; its duplicate lookup implementation was removed. JNI startup methods and the native runtime bridge were intentionally left unchanged because their symbols are coupled to the native runtime integration.
+- Moved profile-specific runtime selection into `VoidRuntimeManager.resolveSelectedRuntime`; the old `Tools.getSelectedRuntime` method now delegates to it. Missing/blank profile overrides, unavailable runtime roots and runtimes without valid release metadata fall back to the configured default.
+- Added tests for generic/server preference, client and x86 aliases, missing VM paths, valid profile overrides and fallback behavior.
+
+Commits:
+- `4fd29d09bbe85aca1870e8bc6797d471f8f0d479` — JavaRunner uses VoidArchitecture.
+- `a6e8882757f2facbc2bedf20776690bbebd5ad71` — VOID Java VM locator.
+- `f1ca91fd8204c5f64252ee2f964c026f788dcf30` — legacy JavaRunner lookup adapter.
+- `cbc4035d2f2474323daaf29f1f065ce800e3550e` — runtime manager no longer depends on JavaRunner for VM discovery.
+- `56672df9b9dc68912a96f7563c5a50aede7cff5f` — VM locator tests.
+- `68a60917af3a32de65953bf9e9136c781fa91b48`, `2b04ba875ecdb4a7f8f67a4013e24869dd1e7ed4` — VOID-owned runtime selection and legacy delegation.
+- `8e8ef39fbe2e2eff82873d42e2478265871ae72b`, `fc3eedd29a36e7941b40df4bb92996ab577151f7`, `6b6ebd14fb8f10872d43ffee79f7b813d1136e24` — runtime selection and null-root tests/guard.
+
+The Java unit workflow remained queued in the last observed Actions state; no CI pass or runtime-on-device validation is claimed. The JNI launcher class and its native symbol contract remain inherited integration work.
