@@ -588,3 +588,8 @@ Next:
 - Import verification now parses and converts the full control-layout document using `VoidControlLayoutConverter` before publication, rather than checking only two JSON keys.
 - Supported v1 files without a `version` key and v2 files are accepted through their conversion paths; malformed/unsupported layouts are rejected.
 - CI and physical import/export validation are pending.
+
+## Agent 03 — gamepad mapping array bounds (2026-12-30)
+
+- `GamepadMap.isUsable()` now requires 1–4 keycodes per mapping. Empty arrays do not function; arrays larger than four exceed the editor's spinner count and could crash binding.
+- Malformed persisted maps therefore fall back to defaults. Added JVM tests for empty/oversized arrays.
