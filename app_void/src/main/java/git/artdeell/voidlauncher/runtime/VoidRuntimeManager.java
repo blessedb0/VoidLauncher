@@ -63,7 +63,9 @@ public final class VoidRuntimeManager {
     /** Resolves a profile override only when its runtime has valid release metadata. */
     public static String resolveSelectedRuntime(File runtimeRoot, String profileRuntime,
                                                 String defaultRuntime) {
-        if (profileRuntime == null || profileRuntime.trim().isEmpty()) return defaultRuntime;
+        if (runtimeRoot == null || profileRuntime == null || profileRuntime.trim().isEmpty()) {
+            return defaultRuntime;
+        }
         VoidRuntimeDescriptor descriptor = forceReread(runtimeRoot, profileRuntime);
         return descriptor != null && descriptor.versionString != null
                 ? profileRuntime : defaultRuntime;
