@@ -99,9 +99,14 @@ public class VoidApplication extends Application {
 
 	private void installFatalErrorHandler() {
 		Thread.setDefaultUncaughtExceptionHandler((thread, th) -> {
-			boolean storagePermAllowed = (Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29 ||
-					ActivityCompat.checkSelfPermission(VoidApplication.this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) && Tools.checkStorageRoot(VoidApplication.this);
-			File crashFile = new File(storagePermAllowed ? Tools.DIR_GAME_HOME : Tools.DIR_DATA, "latestcrash.txt");
+            File gameHome = VoidStoragePaths.getGameStorageRoot(VoidApplication.this);
+            boolean storagePermAllowed = (Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29 ||
+                    ActivityCompat.checkSelfPermission(VoidApplication.this,
+                            android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
+                    && gameHome != null;
+            File crashRoot = storagePermAllowed
+                    ? gameHome : VoidRuntimePaths.getDataDirectory(VoidApplication.this);
+            File crashFile = new File(crashRoot, "latestcrash.txt");
 			try {
 				// Write to file, since some devices may not able to show error
 				FileUtils.ensureParentDirectory(crashFile);
