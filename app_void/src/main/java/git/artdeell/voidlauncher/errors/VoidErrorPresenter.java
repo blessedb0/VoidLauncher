@@ -2,6 +2,7 @@ package git.artdeell.voidlauncher.errors;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.Intent;
 import android.content.ClipboardManager;
 import android.content.Context;
 
@@ -11,6 +12,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutorTask;
 import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
+import git.artdeell.voidlauncher.ui.VoidRemoteErrorActivity;
 import git.artdeell.voidlauncher.util.VoidErrorFormatter;
 
 /** VOID-owned foreground dialog/background notification error presentation. */
@@ -55,11 +57,14 @@ public final class VoidErrorPresenter {
 
         @Override
         public void executeWithApplication(Context context) {
+            Intent intent = new Intent(context, VoidRemoteErrorActivity.class);
+            intent.putExtra("void.remote.error", throwable);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             VoidNotificationManager.sendBasicNotification(
                     context,
                     R.string.notif_error_occured,
                     R.string.notif_error_occured_desc,
-                    null,
+                    intent,
                     VoidNotificationManager.PENDINGINTENT_CODE_SHOW_ERROR,
                     VoidNotificationManager.NOTIFICATION_ID_SHOW_ERROR
             );
