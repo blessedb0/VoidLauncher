@@ -1,7 +1,7 @@
 package git.artdeell.voidlauncher.instances.ui;
 
-import git.artdeell.mojo.instances.DisplayInstance;
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.instances.model.VoidDisplayInstance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -39,7 +39,7 @@ public final class VoidInstanceIconProvider {
      * @param instance the instance
      * @return an icon drawable
      */
-    public static @NonNull Drawable fetchIcon(Resources resources, @NonNull DisplayInstance instance) {
+    public static @NonNull Drawable fetchIcon(Resources resources, @NonNull VoidDisplayInstance instance) {
         int identityHashCode = System.identityHashCode(instance);
 
         Drawable cachedIcon = sIconCache.get(identityHashCode);
@@ -56,7 +56,7 @@ public final class VoidInstanceIconProvider {
      * instance icon file (or re-fetched from the static cache)
      * @param key the instance
      */
-    public static void dropIcon(@NonNull Instance key) {
+    public static void dropIcon(@NonNull VoidInstance key) {
         sIconCache.remove(System.identityHashCode(key));
     }
 
