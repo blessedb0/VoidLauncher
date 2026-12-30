@@ -353,3 +353,18 @@ CI is still queued; no Android build or device validation is claimed.
 Commits: `4f2b8b64fbe98e7d35e2ac0d774c89e00b2d124e` (VOID display utilities), `b7d67e41f590e5b2c08314c38dce9db1c01c2db0` (Tools adapters), `d3a34e8b63ec1d098aef3d0a08c0cc1d9f68a9ad` (tests), `d6a53356c58641f73f6515a649b82e44a40c1a33`, `c618f48308e373a9abf7d4d0f010f5dc5644ef01` (preferences migration).
 
 Validation remains pending on GitHub Actions; no Android build is claimed.
+
+
+## Runtime paths and remaining Tools utility extraction — 2026-12-30
+
+- Added `VoidRuntimePaths` as the canonical resolver for game home, `.minecraft`, versions/libraries/assets/crash/control paths, runtime root, account directory, app data/cache and native-library directory. Its `GameLayout` derives every legacy game subpath from one root.
+- `Tools.initEarlyConstants` and `Tools.initStorageConstants` are now deprecated adapters that populate the legacy static fields from `VoidRuntimePaths`; the path policy and derived-layout implementation live in VOID.
+- `JavaRunner` no longer imports or references `Tools` path globals. Runtime home, Cacio files, account/game paths, cache, resolver config, native libraries and list cleanup now come from `VoidRuntimePaths` / `VoidCollections`.
+- `VoidLauncherPreferences` resolves the runtime root through `VoidRuntimePaths` and no longer reads `Tools.MULTIRT_HOME`. Runtime descriptors are loaded once during default selection instead of scanning the same directory twice.
+- Added `VoidAssetFiles` for asset extraction through `VoidFileIO`, `VoidErrorFormatter` for exception formatting, and `VoidCollections` for safe list clearing. Legacy `Tools` entry points delegate to these VOID helpers.
+- `JavaRunner` and `VoidInstance` now consume `VoidLauncherPreferences` directly instead of the legacy `LauncherPreferences` class.
+- Added tests for the derived storage layout, collection cleanup and exception formatting.
+
+Commits: `3287368e3a8257c8bb839258415a212928439cf8` (asset helper), `3c98963cb361d9aed7fd6327c08f0792c6ce8cf7`, `077c86ff3c6c4e60db6d85d4445d62dab4291e1c` (Tools asset adapter/cleanup), `1113b63b9c9ec7d6f5219456f1c7a0491e45ff79`, `5d3f250fdf7bdaef15aa7679a4e92215805fe360`, `fd4e543941e2b4ab69121af0820491a422329b82`, `f49816e1f5936e02a86849d34dd51c0cc92bfb86` (VOID exception formatting), `a77cfe1c56f99ee4f03cda19d090f95ce98b8e2c`, `8bbff7ab77e984756446bd2dd4eb1d71d6d6f2cf` (runtime paths and collections), `129839b7e0d24635922e2ac56423f9cdc9f28674`, `dfa7b0322eef4c5961188278dc47124118ee92f3` (JavaRunner path migration), `414490e87b9f1d88595c7646c90ef786620fe4d1`, `757a7934fb1e2bcd0845099c4a459105fa82435e` (preferences runtime paths), `17392c7026ee2c06a6d0077a88a42971fe55f6d4`, `df6f678c55af7d6d0e26ee70202f15d02c9cadb1` (collection adapter/test), `6cd3549aa17b9c1a5fd707e0e601ee7fe66d9d98`, `26e1a912e0b4ae9fd0ea3a7d5b3c99ce6bf5ffd5`, `e19d9eaa88031a1dc4981dac91ff91bd55654564` (game layout and legacy bootstrap adapter), `a84b068a192d964383ecf17de94fa0e22252aa1e`, `8b429aa923793e3b588595d70d65dcca1d38fd8d` (VOID preference consumers).
+
+CI remains queued/pending. The JNI startup methods, native environment bridge and old Logger/JREUtils dependencies remain integration boundaries.
