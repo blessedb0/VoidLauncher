@@ -663,3 +663,21 @@ This contradicts the unit-test contract expressed by `appliesHighestPrecedenceMa
 Evaluate the match first and update both `result` and `precedenceLevel` only for a matching rule. Add a regression test with a non-matching high-precedence rule followed by a matching lower-precedence rule, plus the reverse order and equal-precedence cases. Keep the intended first-vs-last tie policy explicit and tested.
 
 Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidMinecraftRule.java`, `ruleSetCheck()`; existing tests in `VoidMinecraftRuleTest.java` do not cover the non-match precedence leak. Agent 4 did not modify the Agent 2-owned metadata rule evaluator and did not execute JVM tests.
+
+
+## Checkpoint 22 — native library ZIP extraction has no expansion limits
+
+### Finding: selected archive entries are streamed to disk without per-entry or total output bounds
+
+`VoidNativeLibraryExtractor.extract()` iterates every ZIP entry and streams selected entries through `VoidFileIO.write()` into the native-library destination. The loop does not enforce a maximum entry count, maximum expanded bytes per entry, maximum total expanded bytes, or an archive-level size policy. It also does not stop when a single entry exceeds a plausible native-library size.
+
+The extractor is used for both bundled AAR native libraries and Maven/MOJAR native archives (`extractFromAar` / `extractMoJson`). Bundled assets are controlled by the build, but dependency archives may be obtained from remote repositories. A malformed or hostile archive can therefore consume excessive app-private storage during extraction even though ZIP paths are flattened to basenames and do not directly escape the destination directory.
+
+### Recommended correction for Agent 2
+
+- Add explicit, documented limits for selected entry count, per-entry expanded bytes and aggregate expanded bytes; choose limits from the actual supported native dependency set rather than arbitrary tiny caps.
+- Count bytes while streaming and abort before writing beyond a cap. Do not rely only on `ZipEntry.getSize()`, which can be unknown until the entry is read.
+- Detect duplicate output basenames and reject ambiguous collisions unless the current collision policy explicitly identifies which archive wins.
+- Add tests for oversized single entries, aggregate expansion, excessive entry counts, unknown-size/data-descriptor entries and duplicate basenames, while retaining legitimate multi-ABI AAR behavior.
+
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidNativeLibraryExtractor.java`, `extract()` / `processEntry()`. The current tree has no `VoidNativeLibraryExtractorTest.java`. Agent 4 did not modify the Agent 2-owned extractor and did not run an Android/JVM test suite.
