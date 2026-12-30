@@ -479,3 +479,10 @@ The remaining `Tools` compatibility surface still includes storage checks/UI boo
 The runtime launch path no longer reads `Tools` storage globals. `VoidRuntimePaths` is the source for game, account, runtime, cache, resolver and native-library paths, and its `GameLayout` owns all derived Minecraft subdirectories. `Tools.initEarlyConstants` / `initStorageConstants` are now deprecated adapters that publish those VOID-resolved values into legacy static fields for callers not yet migrated. `VoidLauncherPreferences` and `VoidApplication` use VOID path resolution for their own storage decisions; the redundant early Tools initialization call was removed.
 
 Remaining compatibility work includes the static `Tools` fields used by legacy UI/installer code, the `Tools.initStorageConstants` bridge, `Tools.DEVICE_ARCHITECTURE`, and Mojo resource/activity dependencies. CI/device validation remains pending.
+
+
+## Additional utility and identity implementation ownership (2026-12-30)
+
+`VoidAppInfo` owns the app name and project homepage; the old `Tools` constants delegate to it and no longer point to Mojo. `VoidMimeTypeResolver`, `VoidReferences` and `VoidDeviceCapabilities` own MIME detection, weak-reference access and gyro capability checks, with compatibility delegates retained in `Tools`. `VoidApplication` no longer uses the legacy storage check, redundant early-storage initialization or `fullyExit` helper for its own lifecycle.
+
+`Tools` remains a large legacy UI/platform compatibility class, and `VoidApplication` still assigns `Tools.DEVICE_ARCHITECTURE` for remaining consumers. Package/namespace migration and JNI/native bridge ownership are still open. CI and device validation remain pending.
