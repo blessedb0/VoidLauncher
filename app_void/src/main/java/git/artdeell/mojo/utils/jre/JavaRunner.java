@@ -46,7 +46,7 @@ public class JavaRunner {
                 LauncherPreferences.PREF_RAM_ALLOCATION,
                 git.artdeell.voidlauncher.storage.VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()),
                 git.artdeell.voidlauncher.storage.VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance()),
-                new File(Tools.DIR_GAME_HOME),
+                git.artdeell.voidlauncher.storage.VoidRuntimePaths.getGameHome(VoidApplication.getInstance()),
                 git.artdeell.voidlauncher.storage.VoidRuntimePaths.getGameDirectory(VoidApplication.getInstance()),
                 git.artdeell.voidlauncher.storage.VoidRuntimePaths.getAccountDirectory(VoidApplication.getInstance()),
                 Build.VERSION.RELEASE,
@@ -63,7 +63,7 @@ public class JavaRunner {
 
     private static void relocateLdLibPath(File vmPath, List<String> extraDirs) {
         String ldLibPath = git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.buildLibraryPath(
-                vmPath, new File(NATIVE_LIB_DIR), extraDirs);
+                vmPath, git.artdeell.voidlauncher.storage.VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance()), extraDirs);
         try {
             Os.setenv("LD_LIBRARY_PATH", ldLibPath, true);
         } catch (ErrnoException exception) {
@@ -75,7 +75,7 @@ public class JavaRunner {
     private static void setImmutableEnvVars(File jreHome) {
         java.util.Map<String, String> environment =
                 git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.buildImmutableEnvironment(
-                        jreHome, new File(Tools.DIR_GAME_HOME), Tools.DIR_CACHE);
+                        jreHome, git.artdeell.voidlauncher.storage.VoidRuntimePaths.getGameHome(VoidApplication.getInstance()), git.artdeell.voidlauncher.storage.VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()));
         try {
             for (java.util.Map.Entry<String, String> entry : environment.entrySet()) {
                 Os.setenv(entry.getKey(), entry.getValue(), true);
