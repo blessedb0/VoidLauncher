@@ -69,7 +69,7 @@ public final class VoidIconCacheJanitor {
         List<File> writableFiles = new ArrayList<>(files.length);
         long totalSize = 0L;
         for (File file : files) {
-            if (!file.isFile() || !file.canRead()) continue;
+            if (!file.isFile()) continue;
             totalSize += file.length();
             if (file.canWrite()) writableFiles.add(file);
         }
