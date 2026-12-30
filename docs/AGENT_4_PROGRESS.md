@@ -153,3 +153,36 @@ The Android workflow comment says integrated builds are reserved for native/buil
 ### Next exact action
 
 Continue polling the three HEAD runs; once active/completed, fetch job steps and full logs for any failure. In parallel, map the VOID game-view/platform callback lifecycle and report the concrete legacy contract boundaries to the Agent 3/Agent 2 work queues without modifying their protected code.
+
+
+## Checkpoint 3 — native JNI declaration and CI coverage audit
+
+### Java-to-native declaration coverage
+
+A source-level cross-check compared all ten native methods declared by `VoidRuntimeBridge` with the 17 C translation units under `app_void/src/main/jni/voidruntime/`. Every declared JNI symbol has a matching implementation:
+
+- `setBigCoreAffinityEnabled` → `void_runtime_affinity.c`
+- `configureEglLibrary`, `prepareIsolatedEgl`, `prepareGlesClient`, `prepareIsolatedGlesClient` → `void_runtime_gles_client_jni.c`
+- `setDisplayParams` → `void_runtime_display_jni.c`
+- `setNativeLibraryDir` → `void_runtime_paths_jni.c`
+- `configureCustomVulkanDriver`, `setQglConfigPath`, `preloadVulkan` → `void_runtime_vulkan_config_jni.c`
+
+The CMake `voidruntime` shared-library target includes the matching JNI translation units and links `log`, `dl` and `android`. It also links the provider/loader components and is explicitly asserted to remain a `SHARED_LIBRARY`. This is positive static wiring evidence only; it does not prove the library was packaged in the current APK or that JNI calls succeed at runtime.
+
+### Native test coverage and integration boundary
+
+`.github/workflows/void-native-provider-tests.yml` compiles/runs host tests and validates GLFW, SDL and MojoExec patches against pinned source. Its latest run state was not established in this checkpoint; the current recent-runs listing did not include a run for the workflow in its first 30 results. Query the dedicated workflow history separately before treating it as passing.
+
+The native workflow tests are host-side adapter/provider checks. They do not replace Android NDK build, ELF inspection of the final APK, device EGL/GLES/Vulkan initialization, or Minecraft launch validation.
+
+### Input test gap
+
+The recursive source tree contains tests for pointer motion, scroll, tap sequence and timed gestures, plus controls model/storage/import/gamepad repository tests. No test file named for `VoidInputBridge`, `VoidInputModifiers` or `VoidKeycodeMapper` was found in the current tree. This is a coverage gap to coordinate with Agent 3; it is not evidence of a failure. Suggested pure-JVM coverage: modifier bit composition and transitions, key-index round trips/unknown fallback, and a fake dispatch seam for key/mouse/scroll event ordering. Do not add tests by changing Agent 3's protected code without coordinating the owner.
+
+### CI recheck
+
+At the latest poll, Java run `52843170874`, Mesa integration run `52843170872` and Android run `52843170864` were still queued/pending. No logs or completed steps were available. Previous rapid-commit attempts were cancelled by workflow concurrency and must not be counted as failures or passes.
+
+### No source changes
+
+This checkpoint only inspected source and workflow definitions. No native, JNI, controls, Gradle or workflow files were changed.
