@@ -1283,7 +1283,7 @@ Sources: `runtime/VoidRuntimeManager.java` (`readFromDirectory()`, `getRuntimeHo
 
 `VoidProgressManager.waitUntilDone()` first checks `getTaskCount()`. If the count is nonzero, it creates a listener and calls `addTaskCountListener(listener)`. A task can finish between those two operations. In that case, `addTaskCountListener()` runs the listener immediately with the current count of zero; the listener executes the callback and returns `true` to indicate it should be removed. However, `addTaskCountListener()` ignores that return value and unconditionally adds the listener to `TASK_COUNT_LISTENERS` afterward.
 
-The callback can then run a second time on the next transition to zero, or the listener can remain registered indefinitely if no later task completes. `waitUntilDone()` is used by the download-to-game-launch handoff (`VoidContextAwareDoneListener`) and account/progress flows, so a duplicate callback can schedule the same continuation twice.
+The callback can then run a second time on the next transition to zero, or the listener can remain registered indefinitely if no later task completes. `waitUntilDone()` is used by the download-to-game-launch handoff (`VoidContextAwareDoneListener`) and account/progress flows, so a duplicate callback can schedule the same continuation twice. `VoidContextAwareDoneListener` has no one-shot/idempotency guard around `executeWithActivity()` / `executeWithApplication()`, so the duplicate can attempt to launch the same game Activity or post the same completion notification more than once.
 
 ### Required correction for Agent 2
 
