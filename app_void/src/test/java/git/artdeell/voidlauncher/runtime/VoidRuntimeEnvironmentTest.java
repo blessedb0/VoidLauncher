@@ -48,6 +48,8 @@ public class VoidRuntimeEnvironmentTest {
                 VoidRuntimeEnvironment.formatEnvironmentEntryForLog("ACCESS_TOKEN", "secret-value"));
         assertEquals("api_key=[REDACTED]",
                 VoidRuntimeEnvironment.formatEnvironmentEntryForLog("api_key", "secret-value"));
+        assertEquals("apiKey=[REDACTED]",
+                VoidRuntimeEnvironment.formatEnvironmentEntryForLog("apiKey", "secret-value"));
         assertEquals("OAuth_Client_Secret=[REDACTED]",
                 VoidRuntimeEnvironment.formatEnvironmentEntryForLog("OAuth_Client_Secret", "secret-value"));
     }
