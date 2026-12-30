@@ -82,16 +82,14 @@ public final class VoidInstanceRepository {
     }
 
     public synchronized void setSelectedInstance(DisplayInstance instance) {
-        if (instance == null || !isOwnedInstanceDirectory(instance.getStorageRoot())
-                || !instance.getStorageRoot().isDirectory()) {
+        if (instance == null || !isValidInstanceDirectory(instance.getStorageRoot())) {
             throw new IllegalArgumentException("Instance must belong to this repository");
         }
         preferences.edit().putString(SELECTED_INSTANCE_KEY, instance.getStorageRoot().getName()).apply();
     }
 
     public synchronized void removeInstance(Instance instance) throws IOException {
-        if (instance == null || !isOwnedInstanceDirectory(instance.getStorageRoot())
-                || !instance.getStorageRoot().isDirectory()) return;
+        if (instance == null || !isValidInstanceDirectory(instance.getStorageRoot())) return;
         String directoryName = instance.getStorageRoot().getName();
         org.apache.commons.io.FileUtils.deleteDirectory(instance.getStorageRoot());
         if (directoryName.equals(preferences.getString(SELECTED_INSTANCE_KEY, ""))) {
@@ -127,8 +125,8 @@ public final class VoidInstanceRepository {
         if (target.exists()) target = findNewInstanceRoot(normalized);
 
         File original = instance.getStorageRoot();
-        if (!isOwnedInstanceDirectory(original)) {
-            throw new IllegalArgumentException("Instance is outside the repository directory");
+        if (!isValidInstanceDirectory(original)) {
+            throw new IllegalArgumentException("Instance is not a valid repository instance");
         }
         String originalName = original.getName();
         if (!isOwnedInstanceDirectory(target)) {
