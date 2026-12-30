@@ -108,6 +108,11 @@ public class TapDetector {
     /**
      * Reset the double tap values.
      */
+   /** Clears a partially completed tap sequence after cancellation or view teardown. */
+   public void reset() {
+       resetTapDetectionState();
+   }
+
    private void resetTapDetectionState(){
        mCurrentTapNumber = 0;
        mLastEventTime = 0;
