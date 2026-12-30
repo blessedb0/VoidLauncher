@@ -152,7 +152,9 @@ public final class VoidAssetManager {
 
         String componentSource = "components/" + component;
         String[] files = assets.list(componentSource);
-        if (files == null) files = new String[0];
+        if (files == null) {
+            throw new IOException("Unable to list bundled component assets: " + component);
+        }
         for (String fileName : files) {
             if ("version".equals(fileName)) continue;
             String sourcePath = componentSource + "/" + fileName;
