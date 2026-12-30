@@ -20,15 +20,15 @@ import git.artdeell.voidlauncher.auth.accounts.VoidAccountRepository;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
+import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 
 import git.artdeell.mojo.FatalErrorActivity;
 import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
+import git.artdeell.voidlauncher.locale.VoidLocaleManager;
 import git.artdeell.voidlauncher.assets.VoidAssetManager;
 import git.artdeell.voidlauncher.io.VoidFiles;
-import git.artdeell.mojo.utils.LocaleUtils;
 
 import java.io.File;
 import java.io.PrintStream;
@@ -141,7 +141,7 @@ public class VoidApplication extends Application {
         if (VoidLauncherPreferences.DEFAULT_PREF == null) {
             VoidLauncherPreferences.DEFAULT_PREF = PreferenceManager.getDefaultSharedPreferences(this);
         }
-		ContextExecutor.setApplication(this);
+		VoidContextExecutor.setApplication(this);
 		// Disable fatal errors on gplay. This is necessary so that google can collect crash report data and send it to me
 		// (where i can find the cause and fix it)
         //noinspection ConstantValue
@@ -177,17 +177,17 @@ public class VoidApplication extends Application {
 	public void onTerminate() {
 		super.onTerminate();
         if (sInstance == this) sInstance = null;
-		ContextExecutor.clearApplication();
+		VoidContextExecutor.clearApplication();
 	}
 
 	@Override
     protected void attachBaseContext(Context base) {
-        super.attachBaseContext(LocaleUtils.setLocale(base));
+        super.attachBaseContext(VoidLocaleManager.setLocale(base));
     }
 
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        LocaleUtils.setLocale(this);
+        VoidLocaleManager.setLocale(this);
     }
 }
