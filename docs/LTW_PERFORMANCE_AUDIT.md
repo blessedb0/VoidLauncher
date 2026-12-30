@@ -48,3 +48,8 @@ These paths should be profiled with Minecraft workloads that exercise texture st
 - VOID-controlled source build: not yet implemented.
 - Physical-device benchmark and frame-time comparison: not performed.
 - No LTW runtime flags or rendering behavior were changed in this audit.
+
+
+## Upstream compatibility warning
+
+The pinned upstream README explicitly says LTW is intended for MojoLauncher usage and may not behave well in other environments. VOID's current source build therefore preserves an existing compatibility dependency; it is not evidence that the library is launcher-agnostic. Keep the current renderer integration and fallbacks until Agent 1 completes integrated and physical-device tests for the supported EGL/GLES paths. No LTW runtime flags, swap trampoline, buffer behavior or renderer selection defaults were changed by the source-build migration.
