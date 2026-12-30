@@ -1695,3 +1695,16 @@ Sources: `jre_launcher/jre_launcher.c` (`initializeJavaVM()`, `nativeLoadJVM()`,
 Check the return value and abort launch with a typed, user-visible error if `chdir()` fails. Prefer validating the canonical game directory before changing it and log the failing path without exposing unrelated user data. Add tests for valid directory, missing directory, non-directory path and permission failure.
 
 Sources: `game/launch/VoidGameRunner.java` (`launchGame()`) and `jni/utils.c` (`Java_git_artdeell_mojo_utils_JREUtils_chdir()`). Agent 4 did not modify the protected launch path or run working-directory failure tests.
+
+
+## Checkpoint 91 — game surface startup persists fullscreen and resolution overrides into `options.txt`
+
+### Finding: `VoidGameView.realStart()` rewrites display preferences on every surface start
+
+When the render surface becomes available, `VoidGameView.realStart()` unconditionally calls `MCOptionUtils.set("fullscreen", "off")`, writes `overrideWidth` and `overrideHeight` from the current view dimensions, and immediately calls `MCOptionUtils.save()`. These are persistent changes to the user's Minecraft options, not just in-memory surface configuration. A user who had fullscreen enabled or custom window dimensions has those settings overwritten each time the game surface starts. This conflicts with the project requirement to preserve Minecraft settings and keep launcher-side performance/compatibility changes from rewriting user configuration.
+
+### Recommended correction for Agent 3
+
+Keep the embedded surface's runtime dimensions in the VOID surface/render bridge and avoid persisting launcher-required fullscreen/resolution overrides into the user's `options.txt`. If Minecraft requires temporary option values, snapshot the original values and restore them after launch/exit, or use a session-only configuration path. Add before/after `options.txt` tests proving fullscreen, overrideWidth and overrideHeight are unchanged across normal launch, surface recreation and Activity restart.
+
+Source: `game/ui/VoidGameView.java`, `realStart()` and `refreshSize()`. Agent 4 did not modify Agent 3's protected game-view implementation or run options persistence tests.
