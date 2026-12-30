@@ -56,7 +56,7 @@ diff --git a/include/mojoexec.h b/include/mojoexec.h
 diff --git a/mojoexec.c b/mojoexec.c
 --- a/mojoexec.c
 +++ b/mojoexec.c
-@@ -1,64 +1,85 @@
+@@ -1,64 +1,87 @@
 -//
 -// Created by maks on 30.06.2026.
 -//
@@ -198,6 +198,9 @@ diff --git a/mojoexec.c b/mojoexec.c
 +
 +void* mojoexec_acq_egl_handle() {
 +    int flags = RTLD_LOCAL | RTLD_NOW;
++    /* dlopen(NULL) returns the main executable, not an EGL implementation. */
++    if (native_egl_path == NULL || native_egl_path[0] == '\0')
++        return NULL;
 +    if(egl_use_bypass) {
 +        struct android_namespace_t* ns = get_primary_namespace();
 +        if(ns == NULL) return NULL;
