@@ -1042,7 +1042,7 @@ Sources: `instances/install/VoidInstanceInstaller.java` (`isTrustedInstaller()` 
 
 `VoidInstanceInstaller.executeWithApplication()` creates the success notification with `new Intent(context, LauncherActivity.class)`, importing `git.artdeell.mojo.LauncherActivity`. The current `app_void/src/main/AndroidManifest.xml` declares `git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity` as the launcher Activity, but does not declare the legacy `git.artdeell.mojo.LauncherActivity` class. Tapping the install-completion notification can therefore fail to resolve its explicit component instead of returning the user to the VOID home screen.
 
-This is an additional live reference to the old Activity identity and is separate from the startup bootstrap path recorded by Agent 5.
+The same undeclared component is also used by the launcher bootstrap: `git.artdeell.mojo.TestStorageActivity.exit()` constructs `new Intent(this, LauncherActivity.class)` after storage checks and asset unpacking. Because `TestStorageActivity` is the manifest's exported MAIN/LAUNCHER Activity, this is the primary app startup path, not just a notification edge case. The manifest declares `VoidLauncherActivity` but no `LauncherActivity` or activity-alias for the legacy class.
 
 ### Required correction for Agent 2
 
