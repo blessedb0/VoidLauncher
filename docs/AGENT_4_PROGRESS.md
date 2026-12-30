@@ -112,3 +112,44 @@ No application source, Gradle file, native source, workflow, submodule pointer, 
 ## Checkpoint continuation rule
 
 This checkpoint is not a completion report. At the next session, verify the live branch and HEAD before relying on any recorded state, then continue at the exact next actions above. Preserve all concurrent agent work.
+
+
+## Checkpoint 2 — deeper input/runtime contract and build identity review
+
+### Confirmed input ownership boundary
+
+The source-level call graph confirms that the new VOID input bridge is currently a compatibility adapter over the inherited game platform, not an independent platform implementation:
+
+- `VoidInputBridge.sendKeyPress` calls `VoidRuntimeBridge.sendKeyEvent`.
+- `VoidRuntimeBridge.sendKeyEvent`, `sendMouseButtonEvent` and `sendScrollEvent` dispatch to `git.artdeell.mojo.game.platform.Platform.PLATFORM`.
+- Cursor access in `VoidRuntimeBridge` reads/writes `Platform.cursorX/cursorY`.
+- `VoidTouchEventProcessor` still imports `Platform` and `LauncherPreferences`, updates legacy cursor state and calls `Platform.sendCursorPosition()`.
+- `VoidGameView` is VOID-namespaced but still imports/uses legacy `CallbackBridge`, `Tools`, `ControlLayout`, `Gamepad`, `Platform`, `LauncherPreferences`, `MCOptionUtils`, `R` and legacy static callbacks. It also uses legacy platform grab/cursor interfaces.
+
+This is a concrete integration/independence boundary, not a confirmed runtime defect. It is within Agent 3's controls/game-input ownership and overlaps Agent 2's Android/application migration. No protected source was changed. The responsible agents should agree on a staged contract migration: VOID-owned platform input interface, explicit cursor state/dispatch, gamepad contract, preference access and lifecycle ownership, with source-compatible adapters retained until all callers and device behavior are validated.
+
+### Game view lifecycle items for test coverage
+
+The inspected `VoidGameView` currently cancels the active touch processor and detaches pointer capture in `onDetachedFromWindow`, while a static grab listener and cursor proxy are registered through the legacy Platform. Integration tests should verify attach/detach/re-attach, active-view replacement, cursor callback routing, pointer capture teardown, processor switching, and platform shutdown ordering. These are test requirements, not asserted failures.
+
+### Signing-key classification
+
+- `app_void/debug.keystore` is tracked, and `.gitignore` excludes new `*.keystore` / `*.jks` files.
+- The app Gradle configuration explicitly calls it `customDebug`, uses the conventional Android debug alias/password, and documents that it preserves in-place update compatibility with published 1.3.x debug APKs.
+- The debug build type uses this config and adds the `.debug` application ID suffix. The release build type does not explicitly select this custom debug signing config.
+- This is therefore an intentional debug update-compatibility artifact, not evidence of a production release signing key. Do not delete/rotate it as cleanup. Keep the workflow path filter and compatibility contract coordinated with Agent 2.
+
+### Android workflow trigger finding — refined
+
+The Android workflow comment says integrated builds are reserved for native/build/resource batches and Java-only changes are covered by JVM tests, but the push path list includes broad `app_void/src/main/java/**`. Java-only changes therefore also enqueue integrated Android builds. The latest Agent 3 commits caused Android/Mesa/Java workflow runs; the HEAD runs were still queued/pending at the last poll. Recommend Agent 2 narrow the Android path filter to the actual integration-sensitive Java files/packages or dispatch manually for Java-only batches, while retaining all JNI/native, manifest, renderer, resource and build inputs. No workflow was changed.
+
+### Current branch and validation recheck
+
+- Agent 4 documentation commit: `07de90c00a9974c13c4ad8b4221079fdcb5a100a`.
+- Latest source under test remains commit `660f1fe1f5f93b0edd5c8ec6a54f6b74ff6791e4`; Agent 4's documentation-only commit is outside the Android/Java/Mesa workflow path filters.
+- Run `52843170874` (Java), `52843170872` (Mesa candidate) and `52843170864` (Android) were still queued/pending at the last poll. No step logs were available because jobs had not started.
+- No local tests/build/device validation was performed.
+
+### Next exact action
+
+Continue polling the three HEAD runs; once active/completed, fetch job steps and full logs for any failure. In parallel, map the VOID game-view/platform callback lifecycle and report the concrete legacy contract boundaries to the Agent 3/Agent 2 work queues without modifying their protected code.
