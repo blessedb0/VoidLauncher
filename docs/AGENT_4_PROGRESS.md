@@ -1401,3 +1401,16 @@ Sources: `mojo/modding/modpacks/imagecache/ModIconCache.java` (bounded queue and
 Validate the full Modrinth/CurseForge manifest schema before creating or mutating an instance. Convert malformed external metadata into a typed `IOException`/install error. Make the install transaction rollback on all expected failures, while preserving fatal VM errors; ensure the instance directory and any sidecar metadata are removed/restored if the install did not commit. Add malformed-manifest tests for missing files, null entries, missing download arrays/hashes and invalid dependency objects, asserting no partial instance remains.
 
 Sources: `mojo/modding/modpacks/api/ModpackInstaller.java` (`installModpack()`), `ModrinthApi.installMrpack()` / `ModrinthDownloader.startDownloads()`, and `CurseforgeApi.verifyManifest()` / `CurseDownloader.start()`. Agent 4 did not modify the protected modpack installation pipeline or run malformed-manifest rollback tests.
+
+
+## Checkpoint 71 — modpack cache can reuse a different archive when the API omits a hash
+
+### Finding: cache identity is based on display title/version, and a null checksum treats any existing file as valid
+
+`ModpackInstaller.downloadModpack()` builds its cache filename from the escaped lowercased display title plus the selected display version name. It appends `versionHash` only when the hash is non-null. It then calls `VoidFileIntegrity.ensureSha1(modpackFile, versionHash, ...)`. When `versionHash == null`, `ensureSha1()` accepts any existing file at that path without validating its content. Two distinct projects/versions with the same display title and version label can therefore collide, and a stale `.cf` archive from an earlier install can be reused for the new selection without a download or integrity check.
+
+### Recommended correction for Agent 2 / store owner
+
+Key modpack cache files by stable provider identity and version identity (provider + project ID + file/version ID), not display text. If no trusted checksum is available, use a unique cache path per download and do not treat a pre-existing file as verified; at minimum validate archive structure and require a fresh download. Add tests for two projects sharing title/version labels, null checksum, stale cache contents and same project with changed file URL.
+
+Sources: `mojo/modding/modpacks/api/ModpackInstaller.java` (`downloadModpack()`) and `net/VoidFileIntegrity.java` (`ensureSha1()` null-checksum behavior). Agent 4 did not modify the protected modpack cache/download path or run cache-collision tests.
