@@ -587,3 +587,24 @@ Consequently, even though VOID's patches redirect several EGL/Vulkan/affinity ca
 - Keep a temporary compatibility target only if a remaining consumer is explicitly identified and covered by a removal test.
 
 Evidence: pinned GLFW `src/CMakeLists.txt` at commit `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`, Android block around lines 184–187; root `app_void/src/main/jni/CMakeLists.txt` lines 362–363. No submodule source, CMake file or dependency graph was modified by Agent 4.
+
+
+## Checkpoint 18 — unsafe mmap failure handling in retained MojoExec fallback
+
+### Finding: MAP_FAILED is checked as if it were NULL
+
+The pinned MojoExec compatibility source `driver_helper/nsbypass.c` implements `patch_elf_soname()` as:
+
+- `mmap(...)` into `target`;
+- `if (!target) return false;`;
+- immediately `read()` into `target` and parse the ELF image.
+
+POSIX `mmap()` signals failure with `MAP_FAILED` (a pointer equal to `(void *) -1`), not `NULL`. The current check therefore does not detect mapping failure. If this fallback's mapping fails, the next `read()` attempts to write to an invalid address and can crash the process.
+
+### Why this remains reachable
+
+The VOID patch in `vulkan_loader.c` first attempts `void_runtime_android_namespace_dlopen_unique()`, but explicitly falls back to `linker_ns_dlopen_unique()` when the VOID unique-loader provider fails. That legacy fallback reaches `patch_elf_soname()` in the retained MojoExec submodule.
+
+**Severity:** high reliability/memory-safety defect in the custom Vulkan compatibility fallback. The minimal correction is to compare against `MAP_FAILED`, but the preferred long-term correction is to remove this duplicated legacy ELF patcher from the active path and use the already-owned, bounds-checked VOID SONAME patch implementation after Android ABI/device validation.
+
+Sources: pinned MojoExec `driver_helper/nsbypass.c` at `9ec4b836e93900135bad823eaac16ebc81cf6b98`, lines 75–78; current root patch `patches/mojoexec-void-runtime-bridge.patch`, `load_vulkan_driver()` fallback branch. Agent 4 did not modify the submodule or fallback path. No fault-injection/device reproduction was performed.
