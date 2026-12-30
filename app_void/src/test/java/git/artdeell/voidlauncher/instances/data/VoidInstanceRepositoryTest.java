@@ -175,6 +175,24 @@ public class VoidInstanceRepositoryTest {
         assertEquals("1.21.1", created.versionId);
     }
 
+    @Test
+    public void exposesVoidOwnedRepositoryModelApi() throws Exception {
+        File gameHome = temporaryDirectory("void-instance-model-api");
+        TestSharedPreferences preferences = new TestSharedPreferences();
+        VoidInstanceRepository repository = new VoidInstanceRepository(gameHome, preferences);
+
+        VoidInstance created = repository.createInstanceModel(value -> {
+            value.name = "Native VOID model";
+            value.versionId = "1.21.1";
+        }, "void-model");
+        repository.setSelectedInstance(created);
+
+        VoidInstance selected = repository.loadSelectedInstanceModel();
+        assertNotNull(selected);
+        assertEquals("Native VOID model", selected.name);
+        assertEquals(1, repository.loadAllInstanceModels().size());
+    }
+
     private static File temporaryDirectory(String prefix) throws Exception {
         File directory = File.createTempFile(prefix, ".tmp");
         if (!directory.delete() || !directory.mkdir()) {
