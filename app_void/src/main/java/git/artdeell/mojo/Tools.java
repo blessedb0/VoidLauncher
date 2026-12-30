@@ -723,25 +723,25 @@ public final class Tools {
         }
     }
 
-    /** Swap the main fragment with another */
-    public static void swapFragment(FragmentActivity fragmentActivity , Class<? extends Fragment> fragmentClass,
+    /** @deprecated Use VOID-owned fragment navigation. */
+    @Deprecated
+    public static void swapFragment(FragmentActivity fragmentActivity,
+                                    Class<? extends Fragment> fragmentClass,
                                     @Nullable String fragmentTag, @Nullable Bundle bundle) {
-        // When people tab out, it might happen
-        //TODO handle custom animations
-        fragmentActivity.getSupportFragmentManager().beginTransaction()
-                .setReorderingAllowed(true)
-                .addToBackStack(fragmentClass.getName())
-                .replace(R.id.container_fragment, fragmentClass, bundle, fragmentTag).commit();
+        git.artdeell.voidlauncher.navigation.VoidNavigation.swapFragment(
+                fragmentActivity, fragmentClass, fragmentTag, bundle);
     }
 
+    /** @deprecated Use VOID-owned fragment navigation. */
+    @Deprecated
     public static void backToMainMenu(FragmentActivity fragmentActivity) {
-        fragmentActivity.getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-
+        git.artdeell.voidlauncher.navigation.VoidNavigation.backToMainMenu(fragmentActivity);
     }
 
-    /** Remove the current fragment */
-    public static void removeCurrentFragment(FragmentActivity fragmentActivity){
-        fragmentActivity.getSupportFragmentManager().popBackStack();
+    /** @deprecated Use VOID-owned fragment navigation. */
+    @Deprecated
+    public static void removeCurrentFragment(FragmentActivity fragmentActivity) {
+        git.artdeell.voidlauncher.navigation.VoidNavigation.removeCurrentFragment(fragmentActivity);
     }
 
     /** Launch the mod installer activity. The Uri must be from our own content provider or
