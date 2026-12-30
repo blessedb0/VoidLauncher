@@ -1459,3 +1459,18 @@ This means the new builder's behavior and Cacio classpath handling are not part 
 Either wire `VoidJavaArgumentBuilder` and `VoidCacioArguments` into the production launch path with parity tests against current behavior, or remove/defer the unused candidate until it is integrated. The integrated builder must preserve required option ordering, user argument quoting, renderer/native paths, Java 8/17 Cacio behavior and all Minecraft token substitutions. Add an end-to-end argument snapshot test sourced from the active `VoidGameRunner` path, not only isolated builder tests.
 
 Sources: `runtime/VoidJavaArgumentBuilder.java`, `runtime/VoidCacioArguments.java`, `game/launch/VoidGameRunner.java` (`launchGame()`), and `mojo/utils/JREUtils.java`. Agent 4 did not modify the protected launch builder or run end-to-end Java argument tests.
+
+
+## Checkpoint 75 — active game launch silently drops rule-based JVM and game arguments
+
+### Finding: Minecraft version JSON argument objects are ignored
+
+`VoidGameRunner.getMoJsonJvmArgs()` and `getMoJsonClientArgs()` iterate the version metadata argument arrays but only append entries whose runtime type is `String`. Object entries (the Mojang schema form containing `rules` and `value`) are silently ignored; both methods still contain explicit TODO comments for the missing object handling. Modern Minecraft/loader metadata uses these rule-based entries for OS-specific JVM and game arguments. The active launcher therefore omits any argument represented by an object, even when its rules match Android/Linux, and it does not use the VOID-owned rule evaluator for argument resolution.
+
+For legacy metadata, `getMoJsonClientArgs()` also falls back to `splitAndFilterEmpty(minecraftArguments)`, which splits only on literal spaces and does not honor quoted values or escaped whitespace. A custom/legacy argument string containing quoted paths or values with spaces can be tokenized incorrectly.
+
+### Required correction for Agent 2
+
+Use one shared, ordered argument resolver for both JVM and game argument arrays. Evaluate each object entry's rule list using the correct Mojang rule semantics, append its `value` only when allowed, and substitute variables after preserving token boundaries. Replace the legacy literal-space split with a quote/escape-aware tokenizer. Add fixtures from representative 1.12, 1.16, 1.20 and 1.21 metadata, including Linux/Android-relevant object rules, non-matching OS rules, multiple values and quoted paths. Assert exact ordered argument arrays and verify that `--accessToken`/other secret values are redacted from diagnostics.
+
+Source: `game/launch/VoidGameRunner.java` (`getMoJsonJvmArgs()`, `getMoJsonClientArgs()`, `splitAndFilterEmpty()`). Agent 4 did not modify the protected launch argument builder or run version-fixture launch tests.
