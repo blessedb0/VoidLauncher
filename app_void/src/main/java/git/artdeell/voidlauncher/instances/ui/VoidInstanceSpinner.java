@@ -26,7 +26,7 @@ import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceEditorFragment;
 import git.artdeell.voidlauncher.instances.ui.VoidProfileTypeSelectFragment;
-import git.artdeell.mojo.instances.DisplayInstance;
+import git.artdeell.voidlauncher.instances.model.VoidDisplayInstance;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceAdapter;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceAdapterExtra;
@@ -71,7 +71,7 @@ public class VoidInstanceSpinner extends ExtendedTextView {
     /** Set the selection AND saves it as a shared preference */
     public void setProfileSelection(int position){
         setSelection(position);
-        mInstanceRepository.setSelectedInstance((DisplayInstance) mProfileAdapter.getItem(position));
+        mInstanceRepository.setSelectedInstance((VoidDisplayInstance) mProfileAdapter.getItem(position));
     }
 
     public void setSelection(int position){
@@ -154,7 +154,7 @@ public class VoidInstanceSpinner extends ExtendedTextView {
         mListView.setAdapter(mProfileAdapter);
         mListView.setOnItemClickListener((parent, view, position, id) -> {
             Object item = mProfileAdapter.getItem(position);
-            if(item instanceof DisplayInstance) {
+            if(item instanceof VoidDisplayInstance) {
                 hidePopup(true);
                 setProfileSelection(position);
             }else if(item instanceof VoidInstanceAdapterExtra) {
