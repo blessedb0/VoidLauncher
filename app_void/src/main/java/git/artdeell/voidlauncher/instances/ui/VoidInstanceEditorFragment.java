@@ -128,7 +128,7 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         });
 
         VoidInstance selectedInstance = ((VoidApplication) requireContext().getApplicationContext())
-                .getInstanceRepository().loadSelectedInstance();
+                .getInstanceRepository().loadSelectedInstanceModel();
         Context context = view.getContext();
         if (selectedInstance == null) {
             Toast.makeText(context, R.string.no_instance, Toast.LENGTH_LONG).show();
