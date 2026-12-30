@@ -22,7 +22,6 @@ import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
 import git.artdeell.voidlauncher.runtime.VoidJavaArgumentParser;
 import git.artdeell.voidlauncher.io.VoidFileIO;
 import git.artdeell.mojo.utils.GpuUtils;
-import git.artdeell.mojo.utils.JREUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -200,7 +199,7 @@ public class VoidLauncherPreferences {
     /// Powerful devices will have some energy saving tweaks enabled by default
     private static boolean isDevicePowerful(Context context) {
         if (SDK_INT < Build.VERSION_CODES.Q) return false;
-        if (Tools.getTotalDeviceMemory(context) <= 4096) return false;
+        if (VoidDeviceMemory.getTotalMemoryMegabytes(context) <= 4096) return false;
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
         if (Math.min(metrics.widthPixels, metrics.heightPixels) < 1080) return false;
         if (Runtime.getRuntime().availableProcessors() <= 4) return false;
