@@ -872,3 +872,18 @@ The Android workflow's release step sets `RELEASE_TAG="void-build-383-1"`, runs 
 Use a unique, immutable tag per validated release and refuse to publish if the tag already exists at a different commit. If a release must be corrected, create a new patch/build tag and clearly supersede the prior release rather than rewriting its history. Keep the existing explicit publish gate and ensure no workflow path publishes without user authorization.
 
 Source: `.github/workflows/android.yml`, `Replace the existing 1.4.0 release after validation`. Agent 4 did not invoke the release workflow, create a tag, modify a Release, or change the CI file.
+
+
+## Checkpoint 35 — candidate release-sequence transaction can install before durable anti-rollback state
+
+### Finding: a failed sequence write can leave a newer runtime installed with the old sequence recorded
+
+The candidate `VoidRuntimeReleaseSequenceStore.commitIfUnchanged()` invokes `work.verifyAndStageAllArtifacts()` first and only then calls `writeAtomically(runtimeKey, next)`. The `StagedInstall` contract and policy comments allow the callback to finish installation as well as verification/staging. If the runtime activation succeeds but the subsequent sequence-file write fails (for example, storage becomes full or the rename fails), the method throws while the durable sequence remains at `expected` even though the device may now be running the newer candidate runtime.
+
+A later feed response with any sequence greater than the stale stored value—including one older than the runtime just installed—can pass `prepare()` and permit rollback. The in-memory tests verify that the sequence remains unchanged on persistence failure, but do not assert that the runtime installation is also rolled back or that a pending transaction can be recovered.
+
+### Recommended correction for Agent 2
+
+Make runtime activation and anti-rollback state one recoverable transaction. Options include keeping the old runtime backup until sequence persistence succeeds and restoring it if persistence fails, or introducing a durable pending-install journal that is reconciled on startup before any new candidate is accepted. Add a fault-injection test where artifact verification/staging and activation succeed but sequence persistence fails; assert that either the old runtime is restored or the new sequence is durably recoverable, and that no lower candidate can be accepted afterward.
+
+Sources: `VoidRuntimeReleaseSequencePolicy.java` (`commit()` contract), `VoidRuntimeReleaseSequenceStore.java` (`commitIfUnchanged()` / `writeAtomically()`), and `VoidRuntimeReleaseSequencePolicyTest.java` (`failedDurableWriteDoesNotAdvanceInMemoryState`). This is a latent defect in the candidate anti-rollback implementation, which is not yet integrated into the active updater (see Checkpoint 27). Agent 4 did not modify the sequence store or runtime installation transaction.
