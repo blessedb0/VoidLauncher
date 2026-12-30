@@ -102,3 +102,9 @@
 - This validates the actual schema and supported conversion path before publishing a file, and correctly allows supported v1 layouts that omit the `version` property plus v2 layouts.
 - Unsupported versions and malformed model structures are rejected before they enter the user's controls directory.
 - CI and device import/export regression remain pending.
+
+## 2026-12-30 — gamepad mapping array bounds
+
+- Tightened `GamepadMap.isUsable()` to require each mapping array to contain 1–4 keycodes. Empty arrays are non-functional, while arrays larger than four exceed the editor's four-spinner contract and could crash RecyclerView binding.
+- Invalid persisted maps now fall back to the complete defaults through `VoidGamepadMapRepository`.
+- Added JVM coverage for empty and oversized mapping arrays.
