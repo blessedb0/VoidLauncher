@@ -74,7 +74,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
     private VoidProgressServiceKeeper mProgressServiceKeeper;
     private NotificationManager mNotificationManager;
     private boolean mFragmentCallbacksRegistered;
-    private static ActivityResultLauncher<String> mRequestPermissionLauncher;
+    private ActivityResultLauncher<String> mRequestPermissionLauncher;
 
     /* Allows to switch from one button "type" to another */
     private final FragmentManager.FragmentLifecycleCallbacks mFragmentCallbackListener = new FragmentManager.FragmentLifecycleCallbacks() {
