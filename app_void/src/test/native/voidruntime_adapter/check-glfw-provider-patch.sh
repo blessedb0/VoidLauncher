@@ -7,6 +7,14 @@ PATCHES="$ROOT/app_void/src/main/jni/patches"
 
 git -C "$ROOT" submodule update --init glfw
 
+echo "Applying VOID EGL swap instrumentation (twice to verify idempotency)"
+cmake -P "$PATCHES/apply-glfw-egl-swap-counter.cmake"
+git -C "$GLFW" diff --check
+grep -q "VOID_NATIVE_FPS_COUNTER" "$GLFW/src/egl_context.c"
+grep -q "VOID_NATIVE_FPS_SUCCESS_GATE" "$GLFW/src/egl_context.c"
+cmake -P "$PATCHES/apply-glfw-egl-swap-counter.cmake"
+git -C "$GLFW" diff --check
+
 if [ -n "$(git -C "$GLFW" status --porcelain)" ]; then
     echo "GLFW submodule is not clean before patch validation" >&2
     exit 1
