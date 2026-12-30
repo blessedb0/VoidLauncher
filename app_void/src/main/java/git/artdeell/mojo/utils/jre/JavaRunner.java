@@ -8,7 +8,6 @@ import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
 
-import androidx.annotation.NonNull;
 
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.mojo.Logger;
@@ -28,61 +27,13 @@ import java.util.TimeZone;
 public class JavaRunner {
 
     private static boolean getCacioJavaArgs(List<String> javaArgList, boolean isJava8) {
-        // Caciocavallo config AWT-enabled version
-        javaArgList.add("-Djava.awt.headless=false");
-        javaArgList.add("-Dcacio.managed.screensize=" + AWTView.AWT_CANVAS_WIDTH + "x" + AWTView.AWT_CANVAS_HEIGHT);
-        javaArgList.add("-Dcacio.font.fontmanager=sun.awt.X11FontManager");
-        javaArgList.add("-Dcacio.font.fontscaler=sun.font.FreetypeFontScaler");
-        javaArgList.add("-Dswing.defaultlaf=javax.swing.plaf.metal.MetalLookAndFeel");
-        if (isJava8) {
-            javaArgList.add("-Dawt.toolkit=net.java.openjdk.cacio.ctc.CTCToolkit");
-            javaArgList.add("-Djava.awt.graphicsenv=net.java.openjdk.cacio.ctc.CTCGraphicsEnvironment");
-            StringBuilder cacioClasspath = createCacioClasspath();
-            javaArgList.add(cacioClasspath.toString());
-            return false;
-        } else {
-            File caciocavallo17AgentDir = new File(Tools.DIR_GAME_HOME, "caciocavallo17");
-            File[] cacioJars = caciocavallo17AgentDir.listFiles((file, s) ->s.endsWith(".jar"));
-            if(cacioJars == null || cacioJars.length < 1) {
-                return false;
-            }
-            javaArgList.add("-javaagent:"+cacioJars[0].getAbsolutePath());
-            javaArgList.add("-Dawt.toolkit=com.github.caciocavallosilano.cacio.ctc.CTCToolkit");
-            javaArgList.add("-Djava.awt.graphicsenv=com.github.caciocavallosilano.cacio.ctc.CTCGraphicsEnvironment");
-
-            javaArgList.add("--add-exports=java.desktop/java.awt=ALL-UNNAMED");
-            javaArgList.add("--add-exports=java.desktop/java.awt.peer=ALL-UNNAMED");
-            javaArgList.add("--add-exports=java.desktop/sun.awt.image=ALL-UNNAMED");
-            javaArgList.add("--add-exports=java.desktop/sun.java2d=ALL-UNNAMED");
-            javaArgList.add("--add-exports=java.desktop/java.awt.dnd.peer=ALL-UNNAMED");
-            javaArgList.add("--add-exports=java.desktop/sun.awt=ALL-UNNAMED");
-            javaArgList.add("--add-exports=java.desktop/sun.awt.event=ALL-UNNAMED");
-            javaArgList.add("--add-exports=java.desktop/sun.awt.datatransfer=ALL-UNNAMED");
-            javaArgList.add("--add-exports=java.desktop/sun.font=ALL-UNNAMED");
-            javaArgList.add("--add-exports=java.base/sun.security.action=ALL-UNNAMED");
-            javaArgList.add("--add-opens=java.base/java.util=ALL-UNNAMED");
-            javaArgList.add("--add-opens=java.desktop/java.awt=ALL-UNNAMED");
-            javaArgList.add("--add-opens=java.desktop/sun.font=ALL-UNNAMED");
-            javaArgList.add("--add-opens=java.desktop/sun.java2d=ALL-UNNAMED");
-            javaArgList.add("--add-opens=java.base/java.lang.reflect=ALL-UNNAMED");
-            return true;
-        }
-    }
-
-    @NonNull
-    private static StringBuilder createCacioClasspath() {
-        StringBuilder cacioClasspath = new StringBuilder();
-        cacioClasspath.append("-Xbootclasspath/p");
-        File cacioDir = new File(Tools.DIR_GAME_HOME, "caciocavallo");
-        File[] cacioFiles = cacioDir.listFiles();
-        if (cacioFiles != null) {
-            for (File file : cacioFiles) {
-                if (file.getName().endsWith(".jar")) {
-                    cacioClasspath.append(":").append(file.getAbsolutePath());
-                }
-            }
-        }
-        return cacioClasspath;
+        return git.artdeell.voidlauncher.runtime.VoidCacioArguments.append(
+                javaArgList,
+                isJava8,
+                new File(Tools.DIR_GAME_HOME),
+                AWTView.AWT_CANVAS_WIDTH,
+                AWTView.AWT_CANVAS_HEIGHT
+        );
     }
 
     /**
