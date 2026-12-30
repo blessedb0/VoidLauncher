@@ -290,3 +290,41 @@ This clears the Android device's shared logcat buffers before the VOID-specific 
 - No CI run was triggered by this documentation-only checkpoint.
 - Android build, logcat behavior on device, JVM CI and Minecraft launch remain unvalidated by Agent 4.
 - Mission remains IN PROGRESS; this finding is handed to Agent 2 for implementation and validation.
+
+
+## Checkpoint 7 — JVM argument parser correctness review
+
+### Confirmed ordering defect
+
+Source reviewed:
+- `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidJavaArgumentParser.java`
+- `app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidJavaArgumentParserTest.java`
+
+The parser iterates the separator *types* in a fixed array order (`-XX`, `--`, `-D`, `-X`, `-javaagent`, etc.) and extracts all arguments of one type before moving to the next. It therefore does not preserve the order in which the user entered JVM arguments.
+
+Concrete source-level reproduction:
+- Input: `-Xmx2048M -Dfoo=bar --add-opens=java.base/java.util=ALL-UNNAMED -javaagent:/tmp/agent.jar`
+- The parser's extraction passes emit the `--add-opens` option, then `-Dfoo=bar`, then `-Xmx2048M`, then the agent option, rather than preserving the original sequence.
+
+Argument order can be semantically significant for repeated JVM options and agents; silently reordering user input is therefore a correctness risk. Existing tests assert only membership and count, so they do not detect this behavior.
+
+### Confirmed whitespace loss
+
+The parser applies `arguments.trim().replace(" ", "")` before tokenization. This removes every ordinary space, including spaces inside a user-supplied property value or quoted argument, rather than only separating tokens. For example, a property value such as `-Ddisplay.name="My World"` is changed before parsing and cannot be preserved as entered.
+
+### Recommended correction for Agent 2
+
+Replace the separator-family extraction passes with a single left-to-right tokenizer that:
+- preserves original argument order;
+- treats whitespace as a separator only outside quoted regions;
+- supports escaped quotes/backslashes or explicitly rejects unsupported quoting without silently rewriting values;
+- retains repeated options and comma-separated option values;
+- has exact-sequence tests, including mixed `-X`, `-D`, `--`, `-XX`, and `-javaagent` arguments, plus quoted values containing spaces.
+
+The parser is part of Agent 2's protected runtime implementation. Agent 4 did not change it. This is a static source finding; no JVM unit test or Android build was run in this session.
+
+### Mission state
+
+- Runtime diagnostics global-log clearing and JVM argument ordering/whitespace defects are now recorded for Agent 2 in this QA log.
+- No source code, Gradle, workflow, native, signing, or version files were modified by Agent 4.
+- Mission remains IN PROGRESS; neither issue is considered fixed until the owning implementation and tests are updated and validated.
