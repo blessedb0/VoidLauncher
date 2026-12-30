@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Check explicit Java Activity intents against the merged app manifest.
+
+This is a static integration guard: it does not replace Android's manifest merger
+or runtime navigation tests. It catches stale Activity.class targets before APK
+assembly, including compatibility classes that exist in source but are not
+registered in the manifest.
+"""
+from __future__ import annotations
+
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+JAVA_ROOT = ROOT / "app_void/src/main/java"
+MANIFEST = ROOT / "app_void/src/main/AndroidManifest.xml"
+GRADLE = ROOT / "app_void/build.gradle"
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+
+INTENT_CLASS = re.compile(
+    r"new\\s+Intent\\s*\\([^;]*?,\\s*"
+    r"((?:[A-Za-z_$][\\w$]*\\.)*[A-Za-z_$][\\w$]*)\\s*\\.class\\s*\\)",
+    re.DOTALL,
+)
+PACKAGE = re.compile(r"^\\s*package\\s+([\\w.]+)\\s*;", re.MULTILINE)
+IMPORT = re.compile(r"^\\s*import\\s+([\\w.]+)\\s*;", re.MULTILINE)
+NAMESPACE = re.compile(r"namespace\\s*=\\s*['\"]([^'\"]+)['\"]")
+
+
+def main() -> int:
+    if not JAVA_ROOT.is_dir() or not MANIFEST.is_file() or not GRADLE.is_file():
+        print("Activity reference check: required Android source files are missing", file=sys.stderr)
+        return 2
+
+    gradle_text = GRADLE.read_text(encoding="utf-8")
+    namespace_match = NAMESPACE.search(gradle_text)
+    if not namespace_match:
+        print("Activity reference check: could not resolve Android namespace", file=sys.stderr)
+        return 2
+    namespace = namespace_match.group(1)
+
+    root = ET.parse(MANIFEST).getroot()
+    declared: set[str] = set()
+    for element in root.findall("./application/activity") + root.findall("./application/activity-alias"):
+        name = element.get(ANDROID + "name")
+        if not name:
+            continue
+        if name.startswith("."):
+            name = namespace + name
+        elif "." not in name:
+            name = namespace + "." + name
+        declared.add(name)
+
+    source_classes: set[str] = set()
+    sources: list[tuple[Path, str, str, dict[str, str]]] = []
+    for path in JAVA_ROOT.rglob("*.java"):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        package_match = PACKAGE.search(text)
+        package = package_match.group(1) if package_match else ""
+        imports = {item.rsplit(".", 1)[-1]: item for item in IMPORT.findall(text)}
+        for class_name in re.findall(r"\\b(?:class|interface|enum|record)\\s+([A-Za-z_$][\\w$]*)", text):
+            source_classes.add(f"{package}.{class_name}" if package else class_name)
+        sources.append((path, text, package, imports))
+
+    failures: list[str] = []
+    references = 0
+    for path, text, package, imports in sources:
+        for match in INTENT_CLASS.finditer(text):
+            token = match.group(1)
+            if "." in token:
+                target = token
+            elif token in imports:
+                target = imports[token]
+            else:
+                target = f"{package}.{token}" if package else token
+            references += 1
+            if target not in source_classes:
+                failures.append(f"{path.relative_to(ROOT)}: {token} resolves to missing source class {target}")
+            if target not in declared:
+                failures.append(f"{path.relative_to(ROOT)}: explicit Intent target {target} is not declared in AndroidManifest.xml")
+
+    if failures:
+        print("Explicit Activity intent validation failed:")
+        for failure in failures:
+            print(f" - {failure}")
+        return 1
+
+    print(f"Validated {references} explicit Intent class targets against {len(declared)} manifest Activities.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
