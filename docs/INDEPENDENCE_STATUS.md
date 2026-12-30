@@ -434,3 +434,10 @@ This is a focused Java runtime migration. `JREUtils` remains responsible for env
 `VoidDisplayInstance` and `VoidInstance` now contain the active instance model implementation: persisted fields, storage attachment, sanitization, icon handling, launch-argument selection and repository-backed writes. The former Mojo-package `DisplayInstance` and `Instance` classes are deprecated adapters, preserving the old type hierarchy and Gson metadata field names for existing installations. `VoidInstanceIconProvider` now consumes VOID model types directly.
 
 The migration is deliberately compatibility-preserving rather than a package-wide rename. The VOID model still uses the legacy display adapter in its inheritance chain and still reads path/preference values through `Tools` and `LauncherPreferences`. CI/device validation is pending, so the migration is not yet considered fully validated.
+
+
+## VOID-native instance repository and UI contracts (2026-12-30)
+
+The VOID instance repository now offers VOID-native model APIs and returns `VoidDisplayInstance` for display discovery. Core VOID UI and installer consumers have been migrated to `VoidInstance` / `VoidDisplayInstance`. The deprecated `git.artdeell.mojo.instances.Instance`, `DisplayInstance`, `InstanceSetter` and `Instances` APIs remain as compatibility adapters; the static facade converts display models explicitly to preserve its public type. Persistence filenames, JSON field names and preference keys remain unchanged.
+
+Remaining legacy coupling is explicit: the VOID model temporarily extends the legacy display adapter, the repository deserializes persisted full instances through the legacy `Instance` adapter, and a subset of install workflows still calls inherited `Tools`, `R` and mod-installer utilities. This is an incremental ownership migration, not zero-inheritance completion. GitHub Actions remains queued/pending and device validation is outstanding.
