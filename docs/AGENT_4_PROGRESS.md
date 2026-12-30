@@ -1562,3 +1562,16 @@ A malformed or malicious profile ID containing enough `../` segments can therefo
 Do not use raw provider identifiers as path components. Validate profile IDs against the exact provider UUID/ID grammar, and derive cache filenames from a safe digest or encoded identifier. Resolve the final skin file canonically and require it to remain a strict child of the canonical cache directory before reading or writing. Add tests for `../`, repeated traversal segments, absolute paths, backslashes, NUL/control characters, long IDs and valid UUIDs.
 
 Sources: `auth/accounts/VoidAccountRepository.java` (`skinFaceFile()`, `normalize()`), and `auth/accounts/Account.java` (`updateSkinFace()`, `getSkinFace()`). Agent 4 did not modify the protected account repository or run malicious-profile-ID tests.
+
+
+## Checkpoint 82 — full Minecraft classpath is serialized through a cross-process Activity Intent
+
+### Finding: large modpacks can exceed Android's Binder transaction budget at game handoff
+
+`VoidContextAwareDoneListener.createGameStartIntent()` places the entire `File[] classpath` into an Intent extra with `putExtra(INTENT_LAUNCH_CLASSPATH, classpath)`. The manifest runs `VoidGameActivity` in the separate `:game` process, while the downloader/launcher runs in `:launcher`. Starting the Activity therefore serializes the full classpath across Binder. A large modpack with many library/native paths can produce a large Intent payload and hit Android's Binder transaction-size limit, causing `TransactionTooLargeException` or a failed Activity launch even though all downloads completed successfully. The same Intent is also stored in the game-start notification PendingIntent.
+
+### Recommended correction for Agent 2
+
+Persist the resolved classpath to a bounded, versioned manifest in app-private shared storage (or use a content provider/file descriptor) and pass only a small opaque launch-session ID to `VoidGameActivity`. Validate the manifest's paths and generation before use, and delete it after launch/timeout. Add integration tests with synthetic classpaths at realistic and worst-case modpack sizes, including notification-based handoff after the launcher process has died.
+
+Sources: `ui/launcher/VoidContextAwareDoneListener.java` (`createGameStartIntent()` / `executeWithActivity()` / `executeWithApplication()`) and `AndroidManifest.xml` (`VoidGameActivity` process `:game`). Agent 4 did not modify the protected launcher handoff or run large-classpath Binder tests.
