@@ -1575,3 +1575,18 @@ Sources: `auth/accounts/VoidAccountRepository.java` (`skinFaceFile()`, `normaliz
 Persist the resolved classpath to a bounded, versioned manifest in app-private shared storage (or use a content provider/file descriptor) and pass only a small opaque launch-session ID to `VoidGameActivity`. Validate the manifest's paths and generation before use, and delete it after launch/timeout. Add integration tests with synthetic classpaths at realistic and worst-case modpack sizes, including notification-based handoff after the launcher process has died.
 
 Sources: `ui/launcher/VoidContextAwareDoneListener.java` (`createGameStartIntent()` / `executeWithActivity()` / `executeWithApplication()`) and `AndroidManifest.xml` (`VoidGameActivity` process `:game`). Agent 4 did not modify the protected launcher handoff or run large-classpath Binder tests.
+
+
+## Checkpoint 83 — game handoff does not bind the downloaded classpath to the instance that was selected
+
+### Finding: `VoidGameActivity` reloads the global selected instance instead of receiving the source instance identity
+
+`VoidLauncherActivity` starts `VoidMinecraftDownloader` for the currently selected `Instance`, but constructs `VoidContextAwareDoneListener` with only the normalized version ID. `VoidContextAwareDoneListener.createGameStartIntent()` passes the version ID and downloaded `File[] classpath`, but does not pass the instance directory/identity or a launch-session ID. In the separate `:game` process, `VoidGameActivity.onCreate()` independently calls `VoidInstanceRepository.loadSelectedInstanceModel()` and uses whichever instance is selected at that later time.
+
+If the selected instance changes while a download is running (for example through multi-window, an activity recreation or another launcher entry point), the game Activity can load a different instance from the one whose version/libraries produced the classpath. This can launch the wrong game directory with an incompatible classpath or write runtime state into the wrong instance.
+
+### Required correction for Agent 2
+
+Create an immutable launch-session descriptor at download start containing the canonical instance ID/directory, version ID, runtime selection and resolved classpath manifest. Pass only its opaque session ID to the game process, then load and validate that exact instance rather than consulting the mutable global selected-instance preference. Reject stale/missing sessions and verify that every classpath path belongs to the expected libraries/natives roots. Add tests that switch selected instances during download and launch, including process recreation and notification-based handoff.
+
+Sources: `ui/launcher/VoidLauncherActivity.java` (selected-instance download setup), `ui/launcher/VoidContextAwareDoneListener.java` (`createGameStartIntent()`), and `game/ui/VoidGameActivity.java` (`loadSelectedInstanceModel()`). Agent 4 did not modify the protected launch handoff or run concurrent instance-switch tests.
