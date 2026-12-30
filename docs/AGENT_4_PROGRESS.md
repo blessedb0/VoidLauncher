@@ -1902,3 +1902,14 @@ This makes it difficult to establish whether the artifacts contain modified upst
 Inventory each binary by extracting its manifest and `META-INF` notices, identify the exact upstream project/revision and license, record SHA-256 and redistribution obligations, and include required notices in the APK. Replace the broad `fileTree` dependency with explicit per-artifact dependencies or a generated allowlist so an unreviewed binary cannot silently enter the build. Do not remove any existing artifact until its runtime use and replacement are verified.
 
 Sources: `app_void/build.gradle` (`fileTree` dependency), current `app_void/libs` directory contents, and `docs/THIRD_PARTY_PROVENANCE.md`. Agent 4 did not modify dependency declarations or remove third-party binaries.
+
+
+## Checkpoint 108 — VOID launcher diagnostics now redact custom JVM argument values
+
+### Change made by Agent 4
+
+`diagnostics/VoidLauncherDiagnostics.printLauncherInfo()` no longer writes the raw custom Java argument string to the persistent launcher log. It now emits `none` for null/blank input and `[redacted]` for any non-empty argument string. Added `VoidLauncherDiagnosticsTest` coverage for null, whitespace-only and secret-bearing non-empty arguments.
+
+This is an isolated diagnostics-layer change; it does not alter JVM arguments passed to Minecraft. It closes this one persistent-log disclosure path only. The separate raw argument logging in `VoidGameRunner` and native `initializeJavaVM()` remains open under Checkpoint 39 and requires the launch/runtime owners to remove or redact those values as well.
+
+Commits: `35413b6a857f5f6bae5516c997cd003abb3c9c25` (redaction) and `7b8211d7646802f51d669da3c340adfc5e1503e0` (tests). The JUnit tests were added but have not yet been executed by Agent 4; do not mark this checkpoint validated until CI reports a passing test run.
