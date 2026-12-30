@@ -1049,3 +1049,18 @@ This is an additional live reference to the old Activity identity and is separat
 Retarget the notification PendingIntent to the declared `VoidLauncherActivity` and add a test/manifest check that every explicit Activity component referenced by notification and navigation intents is declared. Search all `new Intent(..., LauncherActivity.class)` call sites before removing the compatibility class.
 
 Sources: `instances/install/VoidInstanceInstaller.java` (`executeWithApplication()`) and `app_void/src/main/AndroidManifest.xml`. Agent 4 did not modify the installer or manifest and did not tap the notification on a device.
+
+
+## Checkpoint 46 — authentication tokens are stored as plaintext account JSON while Android backup is enabled
+
+### Finding: account persistence and backup policy do not define a credential-protection boundary
+
+`Account` serializes `accessToken` and `refreshToken` as ordinary public fields, and `VoidAccountRepository` persists the Gson account object as a JSON file. The manifest sets `android:allowBackup="true"`. No `backup_rules.xml` or `data_extraction_rules.xml` file is present in the current repository tree, and the manifest does not reference explicit backup exclusions.
+
+The account directory is created under the app data root (`getFilesDir().getParentFile()/void_accounts`), rather than the repository's ordinary `files/` subdirectory. The exact inclusion of this custom root directory depends on Android's backup implementation and OS version, so this review does not claim that the current JSON files are definitely copied by every backup provider. However, the project has no explicit policy documenting or enforcing whether bearer/refresh tokens may be included in cloud backup or device-to-device transfer.
+
+### Recommended correction for Agent 2
+
+Define a deliberate credential backup policy. Prefer encrypting access/refresh tokens with a non-exportable Android Keystore key and/or explicitly excluding the account-token directory from cloud backup and device transfer through platform-appropriate backup rules. If accounts are intentionally backed up, document the threat model and verify encryption/restore behavior across supported Android versions. Add a backup-rule test or manifest/resource assertion so future changes cannot silently broaden credential backup.
+
+Sources: `auth/accounts/Account.java`, `auth/accounts/VoidAccountRepository.java`, `app_void/src/main/AndroidManifest.xml`, and the current resource tree (no backup-rule XML found). Agent 4 did not alter account serialization or backup configuration.
