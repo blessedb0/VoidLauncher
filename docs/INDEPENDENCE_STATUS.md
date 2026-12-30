@@ -465,3 +465,10 @@ The broader `Tools` class remains a large compatibility hub and still owns UI, s
 ## Display and preference utility ownership (2026-12-30)
 
 `VoidDisplayUnits` now owns density conversion and even-pixel resolution scaling, with the old `Tools` methods retained as adapters. `VoidLauncherPreferences` now consumes VOID-owned architecture, device-memory, JVM argument parsing and file-I/O helpers directly rather than calling the legacy `Architecture`, `Tools` memory/file methods or `JREUtils` argument parser. Preference loading still uses `Tools.initStorageConstants` and legacy resource/constants, so the preferences/storage bootstrap is not yet independent.
+
+
+## Runtime path and launcher utility ownership expanded (2026-12-30)
+
+`VoidRuntimePaths` now owns game-home and derived `.minecraft` paths, runtime/account/cache/data paths, resolver configuration and native-library location. `Tools.initEarlyConstants` / `initStorageConstants` only populate legacy static fields from this VOID-owned resolver. `JavaRunner` no longer reads `Tools` path globals and now uses `VoidRuntimePaths` and `VoidCollections`; `VoidLauncherPreferences` resolves runtime storage directly. Asset extraction, exception formatting and collection cleanup also have VOID-owned implementations with legacy `Tools` delegates.
+
+The remaining `Tools` compatibility surface still includes storage checks/UI bootstrap, notifications, display access, file navigation, miscellaneous platform helpers and references to legacy Android resources. `JavaRunner` still depends on `JREUtils` for native library path setup and on the Mojo `Logger` native bridge. No 100% independence claim is made; GitHub CI/device validation remains outstanding.
