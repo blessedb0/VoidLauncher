@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""Check explicit Java Activity intents against the app manifest.
-
-This static guard complements (but does not replace) manifest merging and
-runtime navigation tests. It catches stale Activity.class targets before APK
-assembly, including compatibility classes that exist in source but are not
-registered in the manifest.
-"""
+"""Check explicit Java Activity intents against the app manifest."""
 from __future__ import annotations
 
 import re
@@ -26,7 +20,7 @@ INTENT_CLASS = re.compile(
 )
 PACKAGE = re.compile(r"^\s*package\s+([\w.]+)\s*;", re.MULTILINE)
 IMPORT = re.compile(r"^\s*import\s+([\w.]+)\s*;", re.MULTILINE)
-NAMESPACE = re.compile(r"namespace\s*=\s*['\"]([^'\"]+)['\"]")
+NAMESPACE = re.compile(r"namespace\s*(?:=\s*)?['\"]([^'\"]+)['\"]")
 
 
 def main() -> int:
