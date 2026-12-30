@@ -1174,3 +1174,18 @@ The active metadata pipeline contains multiple operations that can throw uncheck
 Validate all metadata fields before use and convert expected malformed-input/runtime validation failures into a typed `VoidPresentableException` or `IOException` reported through `listener.onDownloadFailed()`. Keep truly invariant-breaking programming errors observable in tests/telemetry, but do not kill the launcher for untrusted metadata input. Add malformed fixture tests for short/null asset hashes, non-numeric Maven versions, unsupported URL schemes and invalid coordinate/path fields; assert the listener receives a failure and the app process remains alive.
 
 Source: `minecraft/download/VoidMinecraftDownloader.java` (`start()`, `scheduleAssetDownloads()`, `scheduleDownload()`) and `minecraft/VoidLibraryCompatibilityPolicy.java`. Agent 4 did not modify the Agent 2-owned download worker or run malformed-metadata tests.
+
+
+## Checkpoint 54 — active downloader calls a method missing from `VoidDownloadSource`
+
+### Finding: `VoidMinecraftDownloader` references a nonexistent static method
+
+The active `VoidMinecraftDownloader.downloadGameJson()` and `downloadAssetsIndex()` paths call `VoidDownloadSource.downloadFileMirrored(...)`. The current `VoidDownloadSource` class is `final` and defines only `isMirrored()`, `getMirrorMapping()` and its private URL parsing helper; it has no `downloadFileMirrored()` method and no superclass from which that static method could be inherited. The method is also not declared in the fetched class source.
+
+This is a deterministic Java compile-time `cannot find symbol` error for the active Minecraft metadata download path, independent of runtime behavior.
+
+### Required correction for Agent 2
+
+Either implement `downloadFileMirrored()` as the intended VOID transport facade (mapping the URL, downloading through `VoidHttpDownloader`, and preserving the mirror-integrity/error contract) or update both call sites to the actual existing VOID download API. Add a compile test and unit tests for default/mirror URL mapping, HTTPS downgrade rejection, hash mismatch classification and destination preservation.
+
+Sources: `minecraft/download/VoidMinecraftDownloader.java` (`downloadGameJson()` / `downloadAssetsIndex()`) and `net/download/VoidDownloadSource.java` (complete current class). Agent 4 did not modify the Agent 2-owned downloader/source policy and did not run Java compilation.
