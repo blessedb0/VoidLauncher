@@ -992,7 +992,7 @@ Sources: `ui/auth/ElyByLoginFragment.java`, `ui/auth/WebViewCompletionFragment.j
 
 `Account.updateSkinFace()` constructs a `URL` from the account provider's `skinUrl`, calls `IOUtils.toByteArray(new URL(skinFaceUrl))`, then passes the complete byte array to `BitmapFactory.decodeByteArray()` and renders a 100-pixel face. There is no connect/read timeout, no encoded response byte limit, and no bounds-only image decode before allocating the full source bitmap. A slow endpoint can hold an authentication worker indefinitely; an oversized or highly compressed image can consume substantial heap or trigger OOM before the 100-pixel face is rendered.
 
-The Ely.by skin endpoint in `AuthType` is also configured as plain HTTP (`http://skinsystem.ely.by/...`), so the image response is not protected against in-transit modification. The request includes the public username, not the bearer token, but integrity and availability are still at risk.
+The Ely.by skin endpoint in `AuthType` is also configured as plain HTTP (`http://skinsystem.ely.by/...`), so the image response is not protected against in-transit modification. The request includes the public username, not the bearer token, but integrity and availability are still at risk. The provider login setters call `Account.updateSkinFace()` from inside `VoidAccountRepository.create()`, which is a synchronized method; this holds the repository monitor across the unbounded network request and can block `load()`, `getCurrent()`, `setCurrent()` and other account operations until the skin endpoint responds.
 
 ### Recommended correction for Agent 2
 
