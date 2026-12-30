@@ -60,7 +60,7 @@ public final class VoidAccountRepository {
         ArrayList<Account> result = new ArrayList<>(files.length);
         int selectedIndex = 0;
         for (File file : files) {
-            if (!file.isFile()) continue;
+            if (!file.isFile() || file.getName().startsWith(".void-account-")) continue;
             Account account = readAccount(file);
             if (account == null) continue;
             result.add(account);
