@@ -11,7 +11,8 @@ import static org.junit.Assert.assertTrue;
 public class VoidFilesTest {
     @Test
     public void preservesLegacyPathNameAndExtensionSemantics() {
-        assertEquals("/file.jar", VoidFiles.getFileName("/path/file.jar"));
+        assertEquals("file.jar", VoidFiles.getFileName("/path/file.jar"));
+        assertEquals("file.jar", VoidFiles.getFileName("https://example.invalid/path/file.jar?download=1"));
         assertEquals("file", VoidFiles.removeExtension("file.jar"));
         assertEquals("file", VoidFiles.removeExtension("file"));
     }
