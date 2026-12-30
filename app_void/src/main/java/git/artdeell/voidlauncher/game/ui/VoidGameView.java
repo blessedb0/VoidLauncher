@@ -35,7 +35,8 @@ import git.artdeell.voidlauncher.game.input.VoidInGameEventProcessor;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.ControlLayout;
 import git.artdeell.mojo.input.gamepad.Gamepad;
-import git.artdeell.mojo.input.mouse.AndroidPointerCapture;
+import git.artdeell.mojo.game.platform.cursor.PlatformCursorImplementor;
+import java.lang.ref.WeakReference;
 import git.artdeell.mojo.game.platform.input.PlatformGrabListener;
 import git.artdeell.mojo.game.platform.Platform;
 
@@ -54,6 +55,44 @@ import static git.artdeell.mojo.game.platform.Platform.PLATFORM;
  * Class dealing with showing minecraft surface and taking inputs to dispatch them to minecraft
  */
 public class VoidGameView extends FrameLayout implements PlatformGrabListener, VoidSurfaceProvider.SurfaceCallback {
+    private static final Object PLATFORM_VIEW_LOCK = new Object();
+    private static WeakReference<VoidGameView> sActiveGameView = new WeakReference<>(null);
+    private static WeakReference<VoidGameCursorView> sActiveCursorView = new WeakReference<>(null);
+    private static boolean sGrabListenerRegistered;
+
+    private static final PlatformGrabListener GRAB_LISTENER = isGrabbing -> {
+        VoidGameView activeView;
+        synchronized (PLATFORM_VIEW_LOCK) {
+            activeView = sActiveGameView.get();
+        }
+        if (activeView != null && activeView.isAttachedToWindow()) {
+            activeView.onGrabState(isGrabbing);
+        }
+    };
+
+    private static final PlatformCursorImplementor CURSOR_PROXY = new PlatformCursorImplementor() {
+        private VoidGameCursorView getActiveCursor() {
+            synchronized (PLATFORM_VIEW_LOCK) {
+                return sActiveCursorView.get();
+            }
+        }
+
+        @Override public void onGrabState(boolean isGrabbing) {
+            VoidGameCursorView cursor = getActiveCursor();
+            if (cursor != null) cursor.onGrabState(isGrabbing);
+        }
+
+        @Override public void onCursorPosition() {
+            VoidGameCursorView cursor = getActiveCursor();
+            if (cursor != null) cursor.onCursorPosition();
+        }
+
+        @Override public void onCursorChanged() {
+            VoidGameCursorView cursor = getActiveCursor();
+            if (cursor != null) cursor.onCursorChanged();
+        }
+    };
+
 
     /* Sensitivity, adjusted according to screen size */
     private final double mSensitivityFactor = (1.4 * (1080f/ Tools.getDisplayMetrics((Activity) getContext()).heightPixels));
@@ -70,7 +109,7 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
     private final VoidInGameEventProcessor mIngameProcessor = new VoidInGameEventProcessor(this, mSensitivityFactor);
     private final VoidInGUIEventProcessor mInGUIProcessor = new VoidInGUIEventProcessor(this);
     private VoidTouchEventProcessor mCurrentTouchProcessor = mInGUIProcessor;
-    private AndroidPointerCapture mPointerCapture;
+    private VoidAndroidPointerCapture mPointerCapture;
     private boolean mLastGrabState = false;
     double cursorRatioX = 0;
     double cursorRatioY = 0;
@@ -91,7 +130,35 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
         super(context, attributeSet);
         setFocusable(true);
         setFocusableInTouchMode(true);
-        Platform.addGrabListener(this);
+
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        synchronized (PLATFORM_VIEW_LOCK) {
+            sActiveGameView = new WeakReference<>(this);
+            if (mCursorView != null) sActiveCursorView = new WeakReference<>(mCursorView);
+            if (!sGrabListenerRegistered) {
+                Platform.addGrabListener(GRAB_LISTENER);
+                sGrabListenerRegistered = true;
+            }
+        }
+        Platform.setCursorImplementor(CURSOR_PROXY);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        mCurrentTouchProcessor.prepareForSwitching();
+        if (mPointerCapture != null) {
+            mPointerCapture.detach();
+            mPointerCapture = null;
+        }
+        synchronized (PLATFORM_VIEW_LOCK) {
+            if (sActiveGameView.get() == this) sActiveGameView = new WeakReference<>(null);
+            if (sActiveCursorView.get() == mCursorView) sActiveCursorView = new WeakReference<>(null);
+        }
+        super.onDetachedFromWindow();
     }
 
     // This is required to actually get the CursorView object
@@ -99,13 +166,16 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
     public void onFinishInflate(){
         super.onFinishInflate();
         mCursorView = findViewById(R.id.main_cursorview);
-        Platform.setCursorImplementor(mCursorView);
+        synchronized (PLATFORM_VIEW_LOCK) {
+            sActiveCursorView = new WeakReference<>(mCursorView);
+        }
+        Platform.setCursorImplementor(CURSOR_PROXY);
     }
 
     @RequiresApi(api = Build.VERSION_CODES.O)
     private void setUpPointerCapture() {
         if(mPointerCapture != null) mPointerCapture.detach();
-        mPointerCapture = new AndroidPointerCapture(mCursorView, this);
+        mPointerCapture = new VoidAndroidPointerCapture(mCursorView, this);
     }
 
     /** Initialize the view and all its settings
