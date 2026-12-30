@@ -381,3 +381,16 @@ CI remains queued/pending. The JNI startup methods, native environment bridge an
 Commits: `74a4664b974dbefd854f0d5d99d567ccf2482d5e` (application storage lifecycle), `00a6f93994305ef9b872b04d03b36f34ab716efc`, `e285444e51752b787d5bd95c569fde0e58bee82c` (crash report storage), `eb674d8496eca7c8b98dd49d3ddf586b317aee6b`, `c415c23e3323db348c4173852086eaef6bf0c380` (preference control path), alongside the runtime path/bootstrap commits listed above.
 
 GitHub Actions is still queued/pending. The Android app build and runtime/device behavior remain unverified.
+
+
+## Additional Mojo utility and identity cleanup — 2026-12-30
+
+- Added `VoidAppInfo` as the source of the application name and public homepage. The legacy `Tools.APP_NAME` and `Tools.URL_HOME` values now delegate to VOID; the homepage points to the official VoidLauncher repository rather than the Mojo site.
+- Added `VoidMimeTypeResolver` for file-content/name MIME detection; `Tools.getMimeType` is now a compatibility delegate.
+- Added `VoidReferences` and `VoidDeviceCapabilities`; the legacy weak-reference and gyroscope helpers now delegate to VOID implementations. The gyroscope resolver safely handles missing context/services.
+- `VoidApplication` now performs its storage check through `VoidStoragePaths`, uses `VoidRuntimePaths` for crash-report fallback, removes redundant `Tools.initEarlyConstants`, and kills the process directly rather than calling `Tools.fullyExit`. The legacy architecture field is still assigned for callers not yet migrated.
+- Added tests for MIME fallback and weak-reference access.
+
+Commits: `3754694ea42b44102dc39bb626c00ed079481a17`, `d0c3b22bc3e67dfaf4ca891eb774c3029c21df6c` (VOID identity), `f635e6a1361b006b3fd4a000729a55fabcf492fb`, `7c8c824ec67f862fa5aece86df1d66f883c1e827`, `b279c06b61a6f38cb236728e1d718f0175d0b408`, `82c3135fb5709f3b688a6268a3af7b41e56d5df4` (MIME), `29264a235bf640e2878964c51164546aa87abb4b`, `0eeb50da78006583932cb4a9edb52c6b3265b6af`, `0cf7e52b03fe6dbd0ada804fb850c403b03fd53b`, `b41d1165dd2dbd17ff43c608b316aaeea51977f2`, `5615c7a1a0205307a6fa8949cf6de29ea06f7110`, `08841f273bd616cc876af201c34ccf93fc758e44` (references/device capability), `74a4664b974dbefd854f0d5d99d567ccf2482d5e`, `00a6f93994305ef9b872b04d03b36f34ab716efc`, `e285444e51752b787d5bd95c569fde0e58bee82c` (application storage lifecycle).
+
+GitHub Actions remains queued/pending. No Android build or physical-device validation is claimed.
