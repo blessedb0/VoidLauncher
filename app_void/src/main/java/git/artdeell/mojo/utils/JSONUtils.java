@@ -1,46 +1,37 @@
 package git.artdeell.mojo.utils;
 
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.json.VoidJson;
 
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
-public class JSONUtils {
-    public static List<String> insertJSONValueList(List<String> args, Map<String, String> keyValueMap) {
-        for (int i = 0; i < args.size(); i++) {
-            args.set(i, insertSingleJSONValue(args.get(i), keyValueMap));
-        }
-        return args;
+/** @deprecated Use the VOID-owned JSON utility. */
+@Deprecated
+public final class JSONUtils {
+    private JSONUtils() {
     }
-    
+
+    public static List<String> insertJSONValueList(List<String> args,
+                                                    Map<String, String> keyValueMap) {
+        return VoidJson.insertJSONValueList(args, keyValueMap);
+    }
+
     public static String insertSingleJSONValue(String value, Map<String, String> keyValueMap) {
-        String valueInserted = value;
-        for (Map.Entry<String, String> keyValue : keyValueMap.entrySet()) {
-            valueInserted = valueInserted.replace("${" + keyValue.getKey() + "}", keyValue.getValue() == null ? "" : keyValue.getValue());
-        }
-        return valueInserted;
+        return VoidJson.insertSingleJSONValue(value, keyValueMap);
     }
 
     public static <T> T readFromStream(InputStream file, Class<T> clazs) throws IOException {
-        try(InputStreamReader streamReader = new InputStreamReader(file)) {
-            return Tools.GLOBAL_GSON.fromJson(streamReader, clazs);
-        }
+        return VoidJson.readFromStream(file, clazs);
     }
 
     public static void writeToFile(File file, Object target) throws IOException {
-        try(FileWriter fileWriter = new FileWriter(file)) {
-            Tools.GLOBAL_GSON.toJson(target, fileWriter);
-        }
+        VoidJson.writeToFile(file, target);
     }
 
     public static <T> T readFromFile(File file, Class<T> clazs) throws IOException {
-        try(FileReader fileReader = new FileReader(file)) {
-            return Tools.GLOBAL_GSON.fromJson(fileReader, clazs);
-        }
+        return VoidJson.readFromFile(file, clazs);
     }
 }
