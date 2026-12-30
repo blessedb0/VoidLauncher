@@ -2,6 +2,7 @@ package git.artdeell.voidlauncher.instances.data;
 
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.mojo.instances.Instance;
+import git.artdeell.mojo.instances.InstanceSetter;
 import git.artdeell.voidlauncher.testing.TestSharedPreferences;
 import git.artdeell.voidlauncher.instances.model.VoidDisplayInstance;
 import git.artdeell.voidlauncher.instances.model.VoidInstance;
@@ -157,6 +158,21 @@ public class VoidInstanceRepositoryTest {
 
         assertTrue(instance instanceof VoidInstance);
         assertTrue(display instanceof VoidDisplayInstance);
+    }
+
+    @Test
+    public void legacyInstanceSetterBridgesIntoVoidModelContract() throws Exception {
+        File gameHome = temporaryDirectory("void-legacy-instance-setter");
+        VoidInstanceRepository repository = new VoidInstanceRepository(
+                gameHome, new TestSharedPreferences());
+        InstanceSetter legacySetter = instance -> {
+            instance.name = "Legacy adapter";
+            instance.versionId = "1.21.1";
+        };
+
+        Instance created = repository.createInstance(legacySetter, "legacy");
+        assertEquals("Legacy adapter", created.name);
+        assertEquals("1.21.1", created.versionId);
     }
 
     private static File temporaryDirectory(String prefix) throws Exception {
