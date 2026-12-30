@@ -19,6 +19,7 @@ import git.artdeell.voidlauncher.runtime.VoidRuntimeUpdateCoordinator;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.voidlauncher.minecraft.VoidLibraryCompatibilityPolicy;
+import git.artdeell.voidlauncher.minecraft.VoidNativeLibraryExtractor;
 import git.artdeell.voidlauncher.minecraft.VoidRepositories;
 import git.artdeell.voidlauncher.net.download.VoidDownloadSource;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
@@ -39,7 +40,6 @@ import git.artdeell.mojo.downloader.TaskMetadata;
 
 import git.artdeell.mojo.tasks.mojson.mirrors.MirrorTamperedException;
 
-import git.artdeell.mojo.tasks.NativesExtractor;
 
 
 
@@ -250,7 +250,7 @@ public class MoJsonDownloader extends VoidDownloader {
 
         File targetDirectory = new File(VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()), "natives/"+versionName);
         VoidFiles.ensureDirectory(targetDirectory);
-        NativesExtractor nativesExtractor = new NativesExtractor(targetDirectory);
+        VoidNativeLibraryExtractor nativesExtractor = new VoidNativeLibraryExtractor(VoidApplication.getInstance(), targetDirectory);
         int extractedCount = 0;
         for(NativeLibraryExtractable extractable : mDeclaredNatives) {
             if(extractable.extractInfo == null) nativesExtractor.extractFromAar(extractable.path);
