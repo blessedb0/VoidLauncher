@@ -804,3 +804,23 @@ There is a second failure-detection gap: `PrintStream` suppresses underlying I/O
 Track `savedSuccessfully` separately from permission availability. After closing/flushing the stream, check `PrintStream.checkError()` and treat a failed write as unsuccessful. Return the actual persistence result (and path only when appropriate) to `VoidFatalErrorActivity`; distinguish private app-storage fallback from external game-storage permission. Add tests for successful save, directory creation failure, open failure, and write failure.
 
 Sources: `errors/VoidCrashReporter.java` (`save()`) and `ui/VoidFatalErrorActivity.java` (`onCreate()`). Agent 4 did not modify the Agent 2-owned crash reporting path and did not simulate storage failures on Android.
+
+
+## Checkpoint 31 — legacy launch preflight rewrites multiple Minecraft options on every launch
+
+### Finding: `GameOptionsUtils.fixOptions()` persists visual and gameplay-adjacent settings
+
+`VoidGameRunner.launchGame()` calls `GameOptionsUtils.fixOptions(isLtw)` after renderer setup. The helper loads Minecraft options, applies several mutations, and saves the options file:
+
+- On ARM devices with the Mali-related condition, `fixDeathCloud()` reduces `cloudRange` to `64` when the current value is above `64`, changing visible cloud rendering distance.
+- `disableFullscreen()` forces fullscreen off for stored `true`/`1` values.
+- `enableSmoothLighting()` forces ambient occlusion from `0`/`false` to `1`/`true`.
+- `disableNarrator()` changes the narrator setting, which is not a graphics option but is still a user preference.
+
+This is a broader persistent settings mutation than the individual render-distance and display-size findings in Checkpoints 10 and 24. In particular, reducing cloud range changes visual quality, while forcing smooth lighting on overrides a user's explicit option. The project requirement is to avoid launcher-side changes to Minecraft graphics configuration; performance compatibility should not silently rewrite the user's options file.
+
+### Recommended correction for Agent 2
+
+Move compatibility workarounds to renderer/runtime behavior where possible. If a workaround truly requires a Minecraft option override, make it explicit and opt-in, preserve the original value, and restore it without losing changes made by the user while the game is running. Do not automatically lower cloud distance or force ambient occlusion. Add before/after `options.txt` regression tests for Mali/LTW and non-LTW launch paths, including interrupted/crashed sessions.
+
+Sources: `app_void/src/main/java/git/artdeell/voidlauncher/game/launch/VoidGameRunner.java` (`GameOptionsUtils.fixOptions(isLtw)`) and `app_void/src/main/java/git/artdeell/mojo/utils/GameOptionsUtils.java` (`fixDeathCloud`, `disableFullscreen`, `enableSmoothLighting`, `fixOptions`). Agent 4 did not modify the protected launch/settings path and did not perform an on-device options-file comparison.
