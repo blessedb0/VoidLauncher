@@ -552,3 +552,20 @@ This leaves a successfully created JVM and its loaded runtime library alive afte
 **Recommended correction for Agent 2:** route every post-`JNI_CreateJavaVM` failure through a single cleanup path that destroys the VM exactly once and closes the runtime handle exactly once. Add failure-injection coverage for class-loader hook installation and assert cleanup/handle closure.
 
 Source: `app_void/src/main/jni/jre_launcher/jre_launcher.c`, lines 209–212. Agent 4 did not modify this Agent 2-owned runtime code. No Android runtime test was performed.
+
+
+## Checkpoint 16 — native library-path hook can call a null function pointer
+
+### Finding: symbol-resolution failure is logged but execution continues
+
+Source: `app_void/src/main/jni/utils.c`, `Java_git_artdeell_mojo_utils_JREUtils_setLdLibraryPath()`, lines 85–100.
+
+The function attempts to resolve `android_update_LD_LIBRARY_PATH`, then `__loader_android_update_LD_LIBRARY_PATH`. If both lookups fail, it logs an error but continues, casts the still-null symbol pointer to `android_update_LD_LIBRARY_PATH_t`, and invokes it at line 100. That path dereferences a null function pointer and can crash the launcher instead of reporting a controlled runtime initialization failure.
+
+The code also does not validate the result of `dlopen("libdl.so", ...)` or `GetStringUTFChars()` before using the returned values.
+
+**Severity:** high runtime reliability defect on Android versions/builds where neither private symbol is exported or lookup fails.
+
+**Recommended correction for Agent 2:** return immediately or throw a Java-side initialization exception if the library or both symbols are unavailable; check the UTF string acquisition before calling the function; release JNI strings and the DSO handle on every successful path. Prefer a supported public API where possible rather than depending on private linker symbols. Add an injectable symbol-resolver test for both-symbols-missing and library-open-failure paths.
+
+No source was changed by Agent 4. This remains an Agent 2-owned native runtime handoff and has not been reproduced on a device.
