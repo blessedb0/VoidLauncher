@@ -290,3 +290,18 @@ Moved the persisted/display instance model behavior into `git.artdeell.voidlaunc
 Commits: `4e3f215b4bdeef17a10001675afcc3dd4c3f2c15` (VOID display model), `b34203e9e8b55c76875754cb11b13ed5d2193092` (VOID instance model), `217f610a46161f256733a5c7b13d0c552fa8f2ed` and `bce1df60f2cd70957c70a22085817453a5bc24ab` (legacy adapters), `e4fcc179c71696df300e75dec15382ebcf27e0e6` (adapter test), `59dac6d8027a4ef953c547d46838f46cbed2f16b` (VOID icon-provider API).
 
 The VOID model still temporarily extends the legacy display adapter to preserve Java source/binary call compatibility while all existing UI callers use `Instance`/`DisplayInstance`. `VoidInstance` also still depends on legacy `Tools` and `LauncherPreferences` for path/preferences. CI remains pending; no build or device test is claimed.
+
+
+## VOID-native instance repository API and UI migration — 2026-12-30
+
+The instance repository now exposes VOID model types for its active API while preserving legacy entry points:
+
+- Added `createInstanceModel`, `createDefaultInstanceModel`, `loadSelectedInstanceModel` and `loadAllInstanceModels`; the old `Instance`-returning methods remain deprecated adapters.
+- Repository mutations (`write`, selection, rename and removal) now accept `VoidInstance` / `VoidDisplayInstance` types.
+- Display discovery now deserializes directly into `VoidDisplayInstance`; `DisplaySnapshot.list` exposes VOID model types. The old `Instances.loadDisplay()` facade explicitly constructs compatibility `DisplayInstance` adapters so its public list type remains intact.
+- Migrated the VOID instance editor, profile creation, delete dialog, content manager, installer, spinner and adapter to consume VOID model APIs/types instead of Mojo model classes.
+- Added tests for the new repository model API and legacy setter/model adapters.
+
+Commits: `3c5436b8f5f7991ce73ed22ba0ebecf7ac5a70c1` (mutation API types), `6bfbaa4d8c994844d95bb187359a9024344eed38` (installer), `366487d5688e572ade981edcd33c691d3edac36a` (adapter), `385ffb957a20eff36726b5bbfe13b7ccf29348fe` (spinner), `5cbf4602bbf66699887a1c662cc10f394244d677` (editor), `68534b830086319df02b7de8dfd31e9401e166a1` (content manager), `0c4e8e2e3c80312993c004f21d9e1ee686cf29c9` (delete dialog), `2091d7df0df9dd04fcc2344b575bd19d31f31dfe` (profile creation), `37ea110846092b3d3ca40e793990db2fbd580fa1` (VOID repository model APIs), `2e73e63bc6170d4984afc087c3d1cda14112533f`, `7f2426105f988ad9844bbd07d2de1ee66b9cf521`, `14c04f7c971b91c199fa514c8c8f02be04dd26b7` (VOID callers), `57958711de0a241c64dcac758a7c3596be6b7e1d` (API test), `947bd3b18652707014ffb1a88ae739a7ba4f480b` (make VOID APIs canonical), `5dc61751ab1a7685151070390a41dd053e63cb86` (VOID-native display snapshot), `3fe3c1a496fdd2860a404d642787d935d8b60938` (legacy display facade adapter), `b804e568aedde3670a7140c09495b901f90d33ac` (snapshot test), `96486b1715c0fd5606fbc0a4e39d1ce4de890fbd`, `a6b04072b8747968a041dffe0b9df1630581109f`, `fce31efac58afd5f2c33a22374e2298a986c18da` (VOID setter contract and compatibility bridge).
+
+CI is still queued/pending in GitHub Actions; no pass is claimed. The new model currently uses the legacy `DisplayInstance` compatibility type as an intermediate superclass to preserve the existing type hierarchy; removing that bridge requires migrating the remaining public callers.
