@@ -9,7 +9,7 @@ import android.os.Bundle;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import git.artdeell.mojo.LauncherActivity;
+import git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.util.VoidErrorFormatter;
 
@@ -39,7 +39,7 @@ public class VoidFatalErrorActivity extends AppCompatActivity {
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> finish())
                 .setNegativeButton(R.string.global_restart,
                         (dialog, which) -> startActivity(new Intent(
-                                VoidFatalErrorActivity.this, LauncherActivity.class)))
+                                VoidFatalErrorActivity.this, VoidLauncherActivity.class)))
                 .setNeutralButton(android.R.string.copy, (dialog, which) -> {
                     ClipboardManager manager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                     if (manager != null) {
