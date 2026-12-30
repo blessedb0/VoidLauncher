@@ -662,7 +662,7 @@ This contradicts the unit-test contract expressed by `appliesHighestPrecedenceMa
 
 Evaluate the match first and update both `result` and `precedenceLevel` only for a matching rule. Add a regression test with a non-matching high-precedence rule followed by a matching lower-precedence rule, plus the reverse order and equal-precedence cases. Keep the intended first-vs-last tie policy explicit and tested.
 
-Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidMinecraftRule.java`, `ruleSetCheck()`; existing tests in `VoidMinecraftRuleTest.java` do not cover the non-match precedence leak. A repository-wide reference search found no current production call sites for this evaluator, so treat it as a latent logic defect until integration is confirmed. Agent 4 did not modify the Agent 2-owned evaluator and did not execute JVM tests.
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidMinecraftRule.java`, `ruleSetCheck()`; existing tests in `VoidMinecraftRuleTest.java` do not cover the non-match precedence leak. The active `VoidMinecraftDownloader.prepareLibraryDownloads()` path calls the legacy `MoJsonRule.ruleSetCheck()`, and that compatibility facade converts each entry to `VoidMinecraftRule` before calling this evaluator. The precedence leak is therefore reachable during actual Minecraft dependency resolution. Agent 4 did not modify the Agent 2-owned evaluator and did not execute JVM tests.
 
 
 ## Checkpoint 22 — native library ZIP extraction has no expansion limits
