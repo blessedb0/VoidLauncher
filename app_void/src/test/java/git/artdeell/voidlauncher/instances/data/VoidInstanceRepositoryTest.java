@@ -3,6 +3,8 @@ package git.artdeell.voidlauncher.instances.data;
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.voidlauncher.testing.TestSharedPreferences;
+import git.artdeell.voidlauncher.instances.model.VoidDisplayInstance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 
 import org.junit.Test;
 
@@ -146,6 +148,15 @@ public class VoidInstanceRepositoryTest {
         Instance created = repository.createInstance(setter, "void");
         assertEquals("1.21.1", created.versionId);
         assertEquals("VOID contract", created.name);
+    }
+
+    @Test
+    public void legacyModelClassesDelegateToVoidOwnedImplementations() {
+        Instance instance = new Instance();
+        DisplayInstance display = new DisplayInstance();
+
+        assertTrue(instance instanceof VoidInstance);
+        assertTrue(display instanceof VoidDisplayInstance);
     }
 
     private static File temporaryDirectory(String prefix) throws Exception {
