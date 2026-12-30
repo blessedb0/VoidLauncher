@@ -1,13 +1,6 @@
 package git.artdeell.mojo;
 
-import androidx.appcompat.app.AppCompatActivity;
-
-import android.os.Bundle;
-
-public class MissingStorageActivity extends AppCompatActivity {
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.storage_test_no_sdcard);
-    }
+/** @deprecated Use the VOID-owned storage availability screen. */
+@Deprecated
+public class MissingStorageActivity extends git.artdeell.voidlauncher.storage.ui.VoidMissingStorageActivity {
 }
