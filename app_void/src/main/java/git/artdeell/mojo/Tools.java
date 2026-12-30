@@ -806,23 +806,10 @@ public final class Tools {
      * @param file The file to determine the type of
      * @return the type, or the default value *slash* if cannot be determined
      */
+    /** @deprecated Use the VOID-owned MIME type resolver. */
+    @Deprecated
     public static String getMimeType(File file) {
-        if(file.isDirectory()) return DocumentsContract.Document.MIME_TYPE_DIR;
-        String mimeType = null;
-        try (FileInputStream fileInputStream = new FileInputStream(file)){
-            // Theoretically we don't even need the buffer since we don't care about the
-            // contents of the file after the guess, but mark-supported streams
-            // are a requirement of URLConnection.guessContentTypeFromStream()
-            try(BufferedInputStream bufferedInputStream = new BufferedInputStream(fileInputStream)) {
-                mimeType = URLConnection.guessContentTypeFromStream(bufferedInputStream);
-            }
-        }catch (IOException e) {
-            Log.w("FileMimeType", "Failed to determine MIME type by stream", e);
-        }
-        if(mimeType != null) return mimeType;
-        mimeType = URLConnection.guessContentTypeFromName(file.getName());
-        if(mimeType != null) return mimeType;
-        return "*/*";
+        return git.artdeell.voidlauncher.io.VoidMimeTypeResolver.getMimeType(file);
     }
 
     /**
