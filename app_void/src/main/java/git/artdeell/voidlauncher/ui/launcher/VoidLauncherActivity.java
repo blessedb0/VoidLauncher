@@ -46,7 +46,7 @@ import git.artdeell.voidlauncher.auth.AuthType;
 import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 
-import git.artdeell.mojo.utils.lifecycle.ContextAwareDoneListener;
+import git.artdeell.voidlauncher.ui.launcher.VoidContextAwareDoneListener;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 import git.artdeell.voidlauncher.concurrent.VoidMainThread;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
@@ -138,7 +138,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
                 this.getAssets(),
                 mcVersion,
                 normalizedVersionId,
-                new ContextAwareDoneListener(this, normalizedVersionId)
+                new VoidContextAwareDoneListener(this, normalizedVersionId)
         );
         return;
     
