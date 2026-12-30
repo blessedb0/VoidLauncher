@@ -4,7 +4,6 @@ import static android.os.Build.VERSION.SDK_INT;
 import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
 
 import android.app.Activity;
-import android.app.ActivityManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
@@ -62,6 +61,7 @@ import git.artdeell.mojo.utils.maven.MavenName;
 import git.artdeell.mojo.utils.maven.MavenNameAdapter;
 import git.artdeell.voidlauncher.memory.VoidMemoryHoleFinder;
 import git.artdeell.voidlauncher.memory.VoidProcessMapsParser;
+import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.mojo.prefs.LauncherPreferences;
@@ -703,34 +703,15 @@ public final class Tools {
     }
 
     public static int getTotalDeviceMemory(Context ctx){
-        ActivityManager actManager = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
-        ActivityManager.MemoryInfo memInfo = new ActivityManager.MemoryInfo();
-        actManager.getMemoryInfo(memInfo);
-        return (int) (memInfo.totalMem / 1048576L);
+        return VoidDeviceMemory.getTotalMemoryMegabytes(ctx);
     }
 
     public static int getFreeDeviceMemory(Context ctx){
-        ActivityManager actManager = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
-        ActivityManager.MemoryInfo memInfo = new ActivityManager.MemoryInfo();
-        actManager.getMemoryInfo(memInfo);
-        return (int) (memInfo.availMem / 1048576L);
-    }
-
-    private static int internalGetMaxContinuousAddressSpaceSize() throws Exception{
-        VoidMemoryHoleFinder memoryHoleFinder = new VoidMemoryHoleFinder();
-        new VoidProcessMapsParser(memoryHoleFinder).run();
-        long largestHole = memoryHoleFinder.getLargestHole();
-        if(largestHole == -1) return -1;
-        else return (int)(largestHole / 1048576L);
+        return VoidDeviceMemory.getAvailableMemoryMegabytes(ctx);
     }
 
     public static int getMaxContinuousAddressSpaceSize() {
-        try {
-            return internalGetMaxContinuousAddressSpaceSize();
-        }catch (Exception e){
-            Log.w("Tools", "Failed to find the largest uninterrupted address space");
-            return -1;
-        }
+        return VoidDeviceMemory.getLargestContiguousAddressSpaceMegabytes();
     }
 
     public static int getDisplayFriendlyRes(int displaySideRes, float scaling){
