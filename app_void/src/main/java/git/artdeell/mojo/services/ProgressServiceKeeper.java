@@ -2,17 +2,12 @@ package git.artdeell.mojo.services;
 
 import android.content.Context;
 
-import git.artdeell.voidlauncher.progress.VoidTaskCountListener;
+import git.artdeell.voidlauncher.progress.VoidProgressServiceKeeper;
 
-public class ProgressServiceKeeper implements VoidTaskCountListener {
-    private final Context context;
-    public ProgressServiceKeeper(Context ctx) {
-        this.context = ctx;
-    }
-
-    @Override
-    public boolean onUpdateTaskCount(int taskCount) {
-        if(taskCount > 0) ProgressService.startService(context);
-        return false;
+/** @deprecated Use the VOID-owned progress service keeper. */
+@Deprecated
+public class ProgressServiceKeeper extends VoidProgressServiceKeeper {
+    public ProgressServiceKeeper(Context context) {
+        super(context);
     }
 }
