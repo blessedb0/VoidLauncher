@@ -69,3 +69,12 @@
 - Added JVM tests for scroll accumulation/reset/non-finite values and tap pairing/cancellation/expiry.
 - Legacy click/right-click/hold gesture handlers and native mouse dispatch remain in use by the in-game processor and are next migration targets.
 - CI and device validation remain pending.
+
+## 2026-12-30 — VOID-owned long-press click gestures
+
+- Added `VoidTimedGesture` with an injectable scheduler so delayed gesture lifecycle can be tested without Android Handler timing.
+- Added `VoidDistanceGesture`, `VoidLeftClickGesture` and `VoidRightClickGesture` with VOID-owned travel accumulation, long-press validation and mouse-button release behavior.
+- Migrated `VoidInGameEventProcessor` off Mojo's left/right click gesture classes and `VoidInGUIEventProcessor` off the legacy left-click distance helper.
+- Added JVM tests for submit-once behavior, timer cancellation, successful trigger retention and failed-trigger cleanup.
+- Native mouse dispatch and launcher preference timing remain shared integration boundaries. The old gesture classes remain for any other un-migrated callers.
+- CI and physical touch-device validation are pending.
