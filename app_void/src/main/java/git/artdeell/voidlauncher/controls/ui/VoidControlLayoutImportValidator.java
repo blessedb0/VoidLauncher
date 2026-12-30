@@ -14,7 +14,7 @@ import java.util.zip.ZipInputStream;
  * Bounds the expanded contents of imported control-layout archives before
  * LayoutBitmaps decodes their JSON and bitmap entries.
  */
-final class VoidControlLayoutImportValidator {
+public final class VoidControlLayoutImportValidator {
     static final long MAX_COMPRESSED_BYTES = 25L * 1024L * 1024L;
     private static final long MAX_EXPANDED_BYTES = 25L * 1024L * 1024L;
     private static final long MAX_LAYOUT_JSON_BYTES = 16L * 1024L * 1024L;
@@ -23,7 +23,7 @@ final class VoidControlLayoutImportValidator {
 
     private VoidControlLayoutImportValidator() { }
 
-    static void validate(File file) throws IOException {
+    public static void validate(File file) throws IOException {
         if (file == null || !file.isFile() || file.length() <= 0L
                 || file.length() > MAX_COMPRESSED_BYTES) {
             throw new IOException("Invalid control layout file size");
