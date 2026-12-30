@@ -63,3 +63,15 @@
 - The fatal dialog's restart action explicitly targets `VoidLauncherActivity`, which remains in the default `:launcher` process.
 - This is a manifest/Application shared-boundary change. Agent 2's current branch changes were re-read before editing; the implementation does not modify storage paths, repositories, runtime extraction, renderer or signing configuration.
 - Validation remains pending: no Android build, process-level instrumentation, emulator or physical-device launch has yet been confirmed for this commit.
+
+
+## 2026-12-30 — Activity recreation and context ownership hardening
+
+- `VoidProgressServiceKeeper` now stores the application context rather than the Activity context, preventing the process-wide progress-listener registry from extending an Activity's lifetime.
+- `VoidContextExecutor` now supports conditional Activity unregistration. A delayed pause/destroy callback from an older Activity cannot clear a newer Activity's registration.
+- Both context-executor fallback paths use compare-before-clear semantics.
+- `VoidLauncherActivity.onResume()` now stops its post-resume work if the base Activity has already initiated a finish because game storage is unavailable.
+- `VoidLauncherActivity.onPause()` and `onDestroy()` clear only their own context registration.
+- Activity destruction now removes progress observers/listeners before calling the superclass and tolerates partial initialization where the progress view or service keeper was never created.
+- No storage paths, permissions, account/instance formats, UI resources or game-launch contracts were changed.
+- Static source review only; Android build, lifecycle instrumentation and device recreation remain unverified.
