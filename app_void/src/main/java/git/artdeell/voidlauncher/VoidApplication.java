@@ -18,6 +18,7 @@ import androidx.core.app.ActivityCompat;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.accounts.VoidAccountRepository;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
+import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 
 import git.artdeell.mojo.FatalErrorActivity;
 import git.artdeell.mojo.BuildConfig;
@@ -61,9 +62,12 @@ public class VoidApplication extends Application {
                     preferences = PreferenceManager.getDefaultSharedPreferences(this);
                     VoidLauncherPreferences.DEFAULT_PREF = preferences;
                 }
-                File gameHome = Tools.DIR_GAME_HOME != null
-                        ? new File(Tools.DIR_GAME_HOME)
-                        : new File(getFilesDir(), "game");
+                File gameHome = VoidStoragePaths.getGameStorageRoot(this);
+                if (gameHome == null && Tools.DIR_GAME_HOME != null) {
+                    // Compatibility fallback while legacy storage is temporarily unavailable.
+                    gameHome = new File(Tools.DIR_GAME_HOME);
+                }
+                if (gameHome == null) gameHome = new File(getFilesDir(), "game");
                 repository = new VoidInstanceRepository(gameHome, preferences);
                 mInstanceRepository = repository;
             }
