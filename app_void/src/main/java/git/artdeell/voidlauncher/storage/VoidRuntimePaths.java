@@ -17,8 +17,57 @@ public final class VoidRuntimePaths {
     }
 
     public static File getGameDirectory(Context context) {
-        return new File(getGameHome(context), ".minecraft");
+        return resolveGameLayout(context).gameDirectory;
     }
+
+    public static GameLayout resolveGameLayout(Context context) {
+        return resolveGameLayout(getGameHome(context));
+    }
+
+    public static GameLayout resolveGameLayout(File gameHome) {
+        if (gameHome == null) throw new IllegalArgumentException("gameHome == null");
+        File gameDirectory = new File(gameHome, ".minecraft");
+        return new GameLayout(
+                gameHome,
+                gameDirectory,
+                new File(gameDirectory, "versions"),
+                new File(gameDirectory, "libraries"),
+                new File(gameDirectory, "crash-reports"),
+                new File(gameDirectory, "assets"),
+                new File(gameDirectory, "resources"),
+                new File(gameHome, "controlmap"),
+                new File(new File(gameHome, "controlmap"), "default.json")
+        );
+    }
+
+    public static final class GameLayout {
+        public final File gameHome;
+        public final File gameDirectory;
+        public final File versionsDirectory;
+        public final File librariesDirectory;
+        public final File crashReportsDirectory;
+        public final File assetsDirectory;
+        public final File obsoleteResourcesDirectory;
+        public final File controlMapsDirectory;
+        public final File defaultControlLayout;
+
+        private GameLayout(File gameHome, File gameDirectory, File versionsDirectory,
+                           File librariesDirectory, File crashReportsDirectory,
+                           File assetsDirectory, File obsoleteResourcesDirectory,
+                           File controlMapsDirectory, File defaultControlLayout) {
+            this.gameHome = gameHome;
+            this.gameDirectory = gameDirectory;
+            this.versionsDirectory = versionsDirectory;
+            this.librariesDirectory = librariesDirectory;
+            this.crashReportsDirectory = crashReportsDirectory;
+            this.assetsDirectory = assetsDirectory;
+            this.obsoleteResourcesDirectory = obsoleteResourcesDirectory;
+            this.controlMapsDirectory = controlMapsDirectory;
+            this.defaultControlLayout = defaultControlLayout;
+        }
+    }
+
+
 
     public static File getAccountDirectory(Context context) {
         return new File(getDataDirectory(context), "accounts");
