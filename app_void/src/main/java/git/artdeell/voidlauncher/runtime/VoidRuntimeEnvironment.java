@@ -101,6 +101,26 @@ public final class VoidRuntimeEnvironment {
         thread.start();
     }
 
+    static String formatEnvironmentEntryForLog(String key, String value) {
+        String safeKey = key == null ? "<null>" : key;
+        String normalizedKey = safeKey.toLowerCase(java.util.Locale.ROOT);
+        boolean sensitive = normalizedKey.contains("token")
+                || normalizedKey.contains("secret")
+                || normalizedKey.contains("password")
+                || normalizedKey.contains("passwd")
+                || normalizedKey.contains("authorization")
+                || normalizedKey.contains("credential")
+                || normalizedKey.contains("api_key")
+                || normalizedKey.contains("api-key")
+                || normalizedKey.contains("access_key")
+                || normalizedKey.contains("access-key")
+                || normalizedKey.contains("private_key")
+                || normalizedKey.contains("private-key")
+                || normalizedKey.contains("session")
+                || normalizedKey.contains("cookie");
+        return safeKey + "=" + (sensitive ? "[REDACTED]" : String.valueOf(value));
+    }
+
     private static void overrideEnvironmentVariables(Context context,
                                                        Map<String, String> environment)
             throws IOException {
@@ -143,7 +163,8 @@ public final class VoidRuntimeEnvironment {
         }
         overrideEnvironmentVariables(context, environment);
         for (Map.Entry<String, String> entry : environment.entrySet()) {
-            VoidLogger.append("Added custom env: " + entry.getKey() + "=" + entry.getValue() + "\\n");
+            VoidLogger.append("Added custom env: "
+                    + formatEnvironmentEntryForLog(entry.getKey(), entry.getValue()) + "\\n");
             try {
                 Os.setenv(entry.getKey(), entry.getValue(), true);
             } catch (NullPointerException exception) {
