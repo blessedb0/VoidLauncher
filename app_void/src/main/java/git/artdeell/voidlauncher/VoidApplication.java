@@ -22,7 +22,7 @@ import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 
-import git.artdeell.mojo.FatalErrorActivity;
+import git.artdeell.voidlauncher.ui.VoidFatalErrorActivity;
 import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
@@ -130,7 +130,7 @@ public class VoidApplication extends Application {
 				Log.e(CRASH_REPORT_TAG, " - The crash stack trace was:", th);
 			}
 
-			FatalErrorActivity.showError(VoidApplication.this, crashFile.getAbsolutePath(), storagePermAllowed, th);
+			VoidFatalErrorActivity.showError(VoidApplication.this, crashFile.getAbsolutePath(), storagePermAllowed, th);
 			android.os.Process.killProcess(android.os.Process.myPid());
 		});
 	}
@@ -166,7 +166,7 @@ public class VoidApplication extends Application {
 			}
 			VoidAssetManager.unpackRuntime(getAssets());
 		} catch (Throwable throwable) {
-			Intent ferrorIntent = new Intent(this, FatalErrorActivity.class);
+			Intent ferrorIntent = new Intent(this, VoidFatalErrorActivity.class);
 			ferrorIntent.putExtra("throwable", throwable);
 			ferrorIntent.setFlags(FLAG_ACTIVITY_NEW_TASK);
 			startActivity(ferrorIntent);
