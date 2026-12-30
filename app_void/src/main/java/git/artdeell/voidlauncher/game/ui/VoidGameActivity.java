@@ -52,7 +52,7 @@ import git.artdeell.mojo.CallbackBridge;
 import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
 import git.artdeell.mojo.utils.GpuUtils;
-import git.artdeell.mojo.utils.KeycodeUtils;
+import git.artdeell.voidlauncher.input.VoidKeycodeMapper;
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.mojo.Tools;
 
@@ -439,7 +439,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     private void dialogSendCustomKey() {
         AlertDialog.Builder dialog = new AlertDialog.Builder(this);
         dialog.setTitle(R.string.control_customkey);
-        dialog.setItems(KeycodeUtils.generateKeyName(), (dInterface, position) -> KeycodeUtils.execKeyIndex(position));
+        dialog.setItems(VoidKeycodeMapper.generateKeyNames(), (dInterface, position) -> VoidKeycodeMapper.executeKeyIndex(position));
         dialog.show();
     }
 
