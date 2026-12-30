@@ -1,41 +1,32 @@
 package git.artdeell.mojo.utils;
 
-import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 
-import androidx.core.app.NotificationCompat;
+import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
 
-import git.artdeell.mojo.R;
+/** @deprecated Use the VOID-owned notification manager. */
+@Deprecated
+public final class NotificationUtils {
+    public static final int NOTIFICATION_ID_PROGRESS_SERVICE = VoidNotificationManager.NOTIFICATION_ID_PROGRESS_SERVICE;
+    public static final int NOTIFICATION_ID_GAME_SERVICE = VoidNotificationManager.NOTIFICATION_ID_GAME_SERVICE;
+    public static final int NOTIFICATION_ID_DOWNLOAD_LISTENER = VoidNotificationManager.NOTIFICATION_ID_DOWNLOAD_LISTENER;
+    public static final int NOTIFICATION_ID_SHOW_ERROR = VoidNotificationManager.NOTIFICATION_ID_SHOW_ERROR;
+    public static final int NOTIFICATION_ID_GAME_START = VoidNotificationManager.NOTIFICATION_ID_GAME_START;
 
-public class NotificationUtils {
+    public static final int PENDINGINTENT_CODE_KILL_PROGRESS_SERVICE = VoidNotificationManager.PENDINGINTENT_CODE_KILL_PROGRESS_SERVICE;
+    public static final int PENDINGINTENT_CODE_KILL_GAME_SERVICE = VoidNotificationManager.PENDINGINTENT_CODE_KILL_GAME_SERVICE;
+    public static final int PENDINGINTENT_CODE_DOWNLOAD_SERVICE = VoidNotificationManager.PENDINGINTENT_CODE_DOWNLOAD_SERVICE;
+    public static final int PENDINGINTENT_CODE_SHOW_ERROR = VoidNotificationManager.PENDINGINTENT_CODE_SHOW_ERROR;
+    public static final int PENDINGINTENT_CODE_GAME_START = VoidNotificationManager.PENDINGINTENT_CODE_GAME_START;
 
-    public static final int NOTIFICATION_ID_PROGRESS_SERVICE = 1;
-    public static final int NOTIFICATION_ID_GAME_SERVICE = 2;
-    public static final int NOTIFICATION_ID_DOWNLOAD_LISTENER = 3;
-    public static final int NOTIFICATION_ID_SHOW_ERROR = 4;
-    public static final int NOTIFICATION_ID_GAME_START = 5;
-    public static final int PENDINGINTENT_CODE_KILL_PROGRESS_SERVICE = 1;
-    public static final int PENDINGINTENT_CODE_KILL_GAME_SERVICE = 2;
-    public static final int PENDINGINTENT_CODE_DOWNLOAD_SERVICE = 3;
-    public static final int PENDINGINTENT_CODE_SHOW_ERROR = 4;
-    public static final int PENDINGINTENT_CODE_GAME_START = 5;
+    private NotificationUtils() {
+    }
 
-    public static void sendBasicNotification(Context context, int contentTitle, int contentText, Intent actionIntent,
-                                             int pendingIntentCode, int notificationId) {
-
-        PendingIntent pendingIntent = PendingIntent.getActivity(context, pendingIntentCode, actionIntent,
-                Build.VERSION.SDK_INT >=23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-
-        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(context, context.getString(R.string.notif_channel_id));
-        if(contentTitle != -1) notificationBuilder.setContentTitle(context.getString(contentTitle));
-        if(contentText != -1) notificationBuilder.setContentText(context.getString(contentText));
-        if(actionIntent != null) notificationBuilder.setContentIntent(pendingIntent);
-        notificationBuilder.setSmallIcon(R.drawable.void_notif_icon);
-
-        notificationManager.notify(notificationId, notificationBuilder.build());
+    public static void sendBasicNotification(Context context, int contentTitle, int contentText,
+                                             Intent actionIntent, int pendingIntentCode,
+                                             int notificationId) {
+        VoidNotificationManager.sendBasicNotification(
+                context, contentTitle, contentText, actionIntent, pendingIntentCode, notificationId);
     }
 }
