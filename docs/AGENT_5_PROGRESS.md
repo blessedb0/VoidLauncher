@@ -204,3 +204,24 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - Android/JVM runtime reproduction: blocked; no emulator or ADB.
 - Fixes: none applied by Agent 5 because these are protected Agent 2 files.
 - These are not counted as reproduced runtime failures and must remain open until owner fixes plus regression tests exist.
+
+
+## Checkpoint 3 — emulator launch coverage added
+
+- Updated the existing Android 15 emulator step in `.github/workflows/android.yml` to go beyond PackageManager install/upgrade validation.
+- The emulator job now clears Logcat, invokes the launcher package through Android's launcher intent, waits for startup, captures ActivityManager state, asserts the launcher process `git.artdeell.mjlaunch.debug:launcher` exists, captures process-filtered Logcat and a screenshot, and fails on key startup exceptions (`FATAL EXCEPTION`, `UnsatisfiedLinkError`, `NoClassDefFoundError`, `ActivityNotFoundException`).
+- Added an always-run artifact upload for emulator launch evidence. This does not publish a Release or alter the app version.
+- CI changes are on `void-launcher`. The first run for commit `c29d9166107b0aaf5db0f33c4647f1f6eaa71117` was cancelled when the follow-up CI correction commit arrived; cancellation is not a test result. The follow-up commit is `0543f6a49e35654aa3514aac698ff8ccc790020b`; its workflow run has not yet appeared in the Actions API snapshot.
+
+## Additional source-level launch-path issue for Agent 2
+
+- Manifest declares `git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity`, but launcher entry `TestStorageActivity` explicitly starts `git.artdeell.mojo.LauncherActivity`.
+- `git.artdeell.mojo.LauncherActivity` is a compatibility subclass of `VoidLauncherActivity`, but no declaration for that class or an activity-alias appears in the fetched `app_void/src/main/AndroidManifest.xml`.
+- This appears to make the storage bootstrap fail with `ActivityNotFoundException` on the normal launcher path. The new emulator launch assertion is designed to catch this. Agent 2 owns the manifest/Android architecture; Agent 5 did not modify the protected manifest or activity code.
+- Confirmation still requires the Android build and emulator run. The source discrepancy is not being represented as an observed crash.
+
+## Current CI validation
+
+- Agent 5 launch-evidence harness committed in the required branch.
+- Build and emulator run for the latest commit: not yet available in the Actions API at checkpoint time.
+- The run for the immediately preceding CI harness commit was cancelled by the next push due to workflow concurrency policy; no build result is inferred from it.
