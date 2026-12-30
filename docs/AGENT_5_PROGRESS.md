@@ -276,3 +276,11 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - Confirmed that the bootstrap and installer completion notification still reference the compatibility `git.artdeell.mojo.LauncherActivity`, while the manifest registers `git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity` and does not register the compatibility Activity.
 - Confirmed the other explicit Activity targets in the reviewed files (`MissingStorageActivity`, `AWTActivity`, `VoidFatalErrorActivity`, `VoidCustomControlsActivity`, and `VoidLauncherActivity`) have corresponding manifest registrations.
 - This is a targeted source cross-check, not execution of the complete checker across all 474 Java files and not a runtime reproduction. Agent 2 retains ownership of the manifest/navigation correction.
+
+
+## Checkpoint 9 — Mesa candidate dependency provenance recheck
+
+- Re-queried the pinned Mesa candidate workflow run `52063206568`.
+- GitHub reports the upstream Mesa candidate workflow completed with conclusion `success`; all four ABI build jobs and the final AAR assembly/inspection job completed successfully.
+- The `void-mesa-upstream-26.3.2-candidate` artifact exists, is not expired, and is scheduled to expire on 2027-01-26.
+- This confirms the Android workflow's referenced candidate artifact is present and its producing workflow passed. It does not independently reproduce the artifact SHA-256 check or prove runtime rendering on a device; the Android workflow still performs its own checksum verification.
