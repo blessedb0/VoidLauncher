@@ -61,6 +61,67 @@ public class VoidInstanceRepositoryTest {
         assertEquals("Existing", display.name);
     }
 
+    @Test
+    public void instanceNamesCannotEscapeTheRepositoryDirectory() throws Exception {
+        File gameHome = temporaryDirectory("void-instance-path");
+        VoidInstanceRepository repository = new VoidInstanceRepository(
+                gameHome, new TestSharedPreferences());
+        Instance instance = repository.createInstance(value -> value.versionId = "1.20.1", "..");
+        File instances = new File(gameHome, "instances");
+        assertEquals(instances.getCanonicalFile(), instance.getStorageRoot().getCanonicalFile().getParentFile());
+
+        repository.renameInstanceDirectory(instance, "..");
+        assertEquals(instances.getCanonicalFile(), instance.getStorageRoot().getCanonicalFile().getParentFile());
+    }
+
+    @Test
+    public void metadataReplacementKeepsExistingInstanceReadable() throws Exception {
+        File gameHome = temporaryDirectory("void-instance-atomic");
+        VoidInstanceRepository repository = new VoidInstanceRepository(
+                gameHome, new TestSharedPreferences());
+        Instance instance = repository.createDefaultInstance();
+        instance.name = "Atomic update";
+        instance.write();
+
+        Instance reloaded = repository.loadSelectedInstance();
+        assertNotNull(reloaded);
+        assertEquals("Atomic update", reloaded.name);
+        File[] files = instance.getStorageRoot().listFiles();
+        assertNotNull(files);
+        for (File file : files) {
+            assertTrue(!file.getName().startsWith(".void-instance-"));
+        }
+    }
+
+    @Test
+    public void ignoresOversizedInstanceMetadata() throws Exception {
+        File gameHome = temporaryDirectory("void-instance-large");
+        VoidInstanceRepository repository = new VoidInstanceRepository(
+                gameHome, new TestSharedPreferences());
+        Instance instance = repository.createDefaultInstance();
+        File metadata = VoidInstanceRepository.metadataLocation(instance.getStorageRoot());
+        byte[] chunk = new byte[8192];
+        java.util.Arrays.fill(chunk, (byte) ' ');
+        try (java.io.FileOutputStream output = new java.io.FileOutputStream(metadata)) {
+            for (int i = 0; i < 513; i++) output.write(chunk);
+        }
+        assertEquals(0, repository.loadAllInstances().size());
+    }
+
+    @Test
+    public void deletingSelectedInstanceClearsLegacySelectionKey() throws Exception {
+        File gameHome = temporaryDirectory("void-instance-delete");
+        TestSharedPreferences preferences = new TestSharedPreferences();
+        VoidInstanceRepository repository = new VoidInstanceRepository(gameHome, preferences);
+        Instance instance = repository.createDefaultInstance();
+        repository.setSelectedInstance(instance);
+
+        repository.removeInstance(instance);
+
+        assertTrue(!instance.getStorageRoot().exists());
+        assertEquals(null, preferences.getString("currentInstance", null));
+    }
+
     private static File temporaryDirectory(String prefix) throws Exception {
         File directory = File.createTempFile(prefix, ".tmp");
         if (!directory.delete() || !directory.mkdir()) {
