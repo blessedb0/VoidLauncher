@@ -45,5 +45,7 @@ public class VoidCrashReportTextTest {
         assertEquals("java.lang.IllegalStateException: broken",
                 VoidCrashReportText.summarize(new IllegalStateException("broken")));
         assertEquals("Unknown launcher error.", VoidCrashReportText.summarize(null));
+        String longMessage = new String(new char[10000]).replace('\\0', 'x');
+        assertTrue(VoidCrashReportText.summarize(new IllegalStateException(longMessage)).length() <= 1025);
     }
 }
