@@ -316,3 +316,14 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - Verified the Java workflow source now contains the concurrency group. No test result is claimed.
 - Branch HEAD before this documentation update: `31ecd33fa7c638e3c71c480b150544846f00c461`.
 - Recent Actions runs: `52861950110` VOID Java Unit Tests: queued; `52861822970` Void Laucher • Android: queued; `52861765507` Void Laucher • Android: completed/cancelled; `52861573429` Void Laucher • Android: completed/cancelled; `52857711403` Void Laucher • Android: completed/cancelled; `52857679145` Void Laucher • Android: completed/cancelled; `52857417150` Void Laucher • Android: completed/cancelled; `52857335982` Void Laucher • Android: completed/cancelled.
+
+
+## Checkpoint 13 — preserve runtime evidence when static component audit finds a defect
+
+- Moved the explicit VOID component/Intent audit from the start of the Android job to immediately after the Android 15 emulator smoke test.
+- This ordering lets the APK build and emulator test execute first, so an existing component-registration defect can produce real ActivityManager/Logcat/screenshot evidence instead of stopping the job before runtime.
+- The emulator evidence upload remains guarded by `if: always()` and runs after the static audit, so evidence is retained even if the audit fails.
+- Release publication remains gated on full job success; a failed runtime or static check prevents the release step.
+- Re-read the workflow and verified the order: emulator test, static component audit, always-run evidence upload.
+- Branch HEAD before this documentation update: `ee65a2495267630adb5e36c348633012e0a7e0cc`.
+- Latest Android run snapshot: `52862043203` pending; `52861950110` queued; `52861822970` completed/cancelled; `52861765507` completed/cancelled; `52861573429` completed/cancelled.
