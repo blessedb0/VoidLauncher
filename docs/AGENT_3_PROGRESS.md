@@ -26,3 +26,12 @@
 - Drawer button collections can now be restored when an imported Gson layout explicitly contains `null`; the persisted JSON field names and existing layout schema remain unchanged.
 - Added JVM tests for null layout handling, collection normalization and null-entry removal.
 - No full Gradle test result or device regression is claimed yet. Older layout samples and normal touch/gamepad behavior still require CI and device validation.
+
+## 2026-12-30 — gamepad map integrity and mapper lifecycle
+
+- Added `GamepadMap.isUsable()` to detect incomplete deserialized mappings; the store now replaces malformed game/menu maps with defaults rather than passing null nested buttons into input handling.
+- `GamepadMap.resetPressedState()` now resets directional emulation buttons as well as physical buttons and tolerates null members during cleanup.
+- `Gamepad.removeSelf()` now releases active directional/button states and clears mouse-axis state before stopping its frame callback.
+- `VoidGamepadMapperFragment` releases the Gamepad on view destruction, cancels delayed exit callbacks, and recreates the mapper when input switches to a different Android InputDevice ID. Null device references are rejected safely.
+- Added JVM tests for complete default maps and rejection of incomplete maps.
+- CI and physical-controller validation remain pending.
