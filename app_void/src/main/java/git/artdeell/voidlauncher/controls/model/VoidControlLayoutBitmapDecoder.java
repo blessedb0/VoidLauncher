@@ -17,14 +17,16 @@ public final class VoidControlLayoutBitmapDecoder {
 
     public static Bitmap decode(InputStream input) throws IOException {
         byte[] encoded = readBounded(input, MAX_COMPRESSED_BITMAP_BYTES);
-        if (encoded.length == 0) throw new IOException("Empty control-layout bitmap");
+        if (encoded.length == 0) return null;
 
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(encoded, 0, encoded.length, bounds);
         long pixels = (long) bounds.outWidth * (long) bounds.outHeight;
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0
-                || bounds.outWidth > MAX_BITMAP_DIMENSION
+        // Preserve the legacy archive behavior for harmless non-image entries
+        // (for example metadata files), which BitmapFactory previously returned as null.
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        if (bounds.outWidth > MAX_BITMAP_DIMENSION
                 || bounds.outHeight > MAX_BITMAP_DIMENSION
                 || pixels <= 0L || pixels > MAX_BITMAP_PIXELS) {
             throw new IOException("Control-layout bitmap dimensions exceed safe limits");
@@ -32,7 +34,6 @@ public final class VoidControlLayoutBitmapDecoder {
 
         try {
             Bitmap bitmap = BitmapFactory.decodeByteArray(encoded, 0, encoded.length);
-            if (bitmap == null) throw new IOException("Unsupported control-layout bitmap data");
             return bitmap;
         } catch (OutOfMemoryError error) {
             throw new IOException("Insufficient memory to decode control-layout bitmap", error);
