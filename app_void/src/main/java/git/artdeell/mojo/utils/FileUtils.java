@@ -14,7 +14,9 @@ public final class FileUtils {
     }
 
     public static String getFileName(String pathOrUrl) {
-        return git.artdeell.voidlauncher.io.VoidFiles.getFileName(pathOrUrl);
+        int lastSlashIndex = pathOrUrl.lastIndexOf('/');
+        if (lastSlashIndex == -1) return pathOrUrl;
+        return pathOrUrl.substring(lastSlashIndex);
     }
 
     public static String removeExtension(String pathOrUrl) {
