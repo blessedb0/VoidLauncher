@@ -5,6 +5,11 @@ package git.artdeell.voidruntime;
  * The existing launcher preference still controls the affinity behavior.
  */
 public final class VoidRuntimeBridge {
+    /** Compatibility bridge until the input JNI callback is registered under VOID. */
+    public static void sendKeyPress(int androidKeyCode) {
+        git.artdeell.mojo.CallbackBridge.sendKeyPress(androidKeyCode);
+    }
+
     static {
         System.loadLibrary("voidruntime");
     }
