@@ -58,7 +58,7 @@ import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceHost;
 import git.artdeell.voidlauncher.progress.VoidTaskCountListener;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
 import git.artdeell.voidlauncher.ui.VoidNavigationController;
-import git.artdeell.mojo.services.ProgressServiceKeeper;
+import git.artdeell.voidlauncher.progress.VoidProgressServiceKeeper;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.mojo.tasks.AsyncVersionList;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
@@ -223,7 +223,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
 
         mNotificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         VoidProgressManager.addTaskCountListener(mDoubleLaunchPreventionListener);
-        VoidProgressManager.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
+        VoidProgressManager.addTaskCountListener((mProgressServiceKeeper = new VoidProgressServiceKeeper(this)));
 
         mSettingsButton.setOnClickListener(mSettingButtonListener);
         bindVoidNavigation();
