@@ -1,0 +1,49 @@
+package git.artdeell.voidlauncher.errors;
+
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+public class VoidCrashReportTextTest {
+    @Rule
+    public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
+    @Test
+    public void readsUtf8Report() throws Exception {
+        File report = temporaryFolder.newFile("latestcrash.txt");
+        Files.write(report.toPath(), "falha de inicialização".getBytes(StandardCharsets.UTF_8));
+        assertEquals("falha de inicialização", VoidCrashReportText.read(report, "fallback"));
+    }
+
+    @Test
+    public void boundsLargeReport() throws Exception {
+        File report = temporaryFolder.newFile("large.txt");
+        byte[] content = new byte[VoidCrashReportText.MAX_REPORT_CHARS + 64];
+        Arrays.fill(content, (byte) 'x');
+        Files.write(report.toPath(), content);
+        String loaded = VoidCrashReportText.read(report, "fallback");
+        assertTrue(loaded.length() <= VoidCrashReportText.MAX_REPORT_CHARS + 32);
+        assertTrue(loaded.endsWith("[Crash report truncated]"));
+    }
+
+    @Test
+    public void usesFallbackWhenReportIsMissing() {
+        String fallback = "java.lang.IllegalStateException: unavailable";
+        assertEquals(fallback, VoidCrashReportText.read(new File("missing-crash-report"), fallback));
+    }
+
+    @Test
+    public void summarizesThrowableWithoutSerializingIt() {
+        assertEquals("java.lang.IllegalStateException: broken",
+                VoidCrashReportText.summarize(new IllegalStateException("broken")));
+        assertEquals("Unknown launcher error.", VoidCrashReportText.summarize(null));
+    }
+}
