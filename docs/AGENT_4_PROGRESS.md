@@ -1734,3 +1734,16 @@ The current `VoidGameActivity.onCreate()` calls `VoidAssetManager.extractDefault
 Handle the extraction failure at the Activity boundary: catch `IOException`, report a recoverable initialization error, and stop game startup rather than continuing with missing settings. Add a compile check and a test for unwritable/missing game-directory extraction.
 
 Sources: `game/ui/VoidGameActivity.java` (`onCreate()`, direct call) and `assets/VoidAssetManager.java` (`extractDefaultSettings()` signature). Agent 4 did not modify the protected Activity/bootstrap path or run Android compilation.
+
+
+## Checkpoint 95 — `unpack200` subprocess can block indefinitely on an unread output pipe
+
+### Finding: runtime installation waits forever without draining or timing out the pack converter process
+
+`VoidRuntimeManager.unpack200()` starts the `unpack200` helper with `redirectErrorStream(true)`, then calls `waitFor()` without consuming the merged stdout/stderr stream and without a timeout. If the helper emits enough output to fill the OS pipe, it blocks waiting for the parent to read while the parent blocks in `waitFor()`. A stuck or malformed `.pack` input can also keep the installer waiting indefinitely. This prevents runtime installation from reaching its transaction cleanup/progress completion path.
+
+### Required correction for Agent 2
+
+Drain the process output asynchronously (or redirect it to a bounded temporary log file), enforce a finite timeout, and destroy/forcibly destroy the process on timeout or interruption. Check the exit code and preserve a bounded diagnostic excerpt without dumping untrusted output to Logcat. Add tests with a helper that writes beyond pipe capacity, sleeps indefinitely, exits nonzero and processes a valid `.pack` fixture.
+
+Source: `runtime/VoidRuntimeManager.java`, `unpack200()` (`ProcessBuilder`, `redirectErrorStream(true)`, `waitFor()`). Agent 4 did not modify the protected runtime installer or run subprocess timeout tests.
