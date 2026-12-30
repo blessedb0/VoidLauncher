@@ -776,3 +776,16 @@ The runtime descriptor already carries the `OS_ARCH` value, and the launcher has
 Normalize `OS_ARCH` values (`aarch64`/`arm64`, `arm`/`arm32`, `amd64`/`x86_64`, `x86`) and require a match with the process ABI before accepting a selected runtime or ranking installed candidates. If no compatible runtime exists, select/download a compatible internal runtime or show a clear runtime-selection error. Add tests with same-version and higher-version wrong-architecture runtimes to prove they are skipped.
 
 Sources: `VoidRuntimeUpdateCoordinator.java` (`updateRuntimeIfNeeded()` / `nearestInstalledRuntime()`), `VoidRuntimeManager.java` (`getNearestJreName()` / `resolveSelectedRuntime()`), `VoidRuntimeDescriptor.java`, and `VoidArchitecture.java`. Agent 4 did not modify runtime selection code and did not run device/Java-runtime tests.
+
+
+## Checkpoint 29 — JVM default-property override matching is prefix-based
+
+### Finding: unrelated user properties can suppress required launcher defaults
+
+`VoidJavaArgumentBuilder.build()` derives a default property's key with `argument.substring(0, equals)` and treats any user argument whose text `startsWith(propertyPrefix)` as an override. This is not an exact property-key comparison. For example, a user argument such as `-Djava.home.extra=/custom` starts with the default key `-Djava.home` and suppresses the required `-Djava.home=/runtime` property even though it defines a different property. The same issue applies to other defaults with prefix-related names.
+
+### Recommended correction for Agent 2
+
+Parse user `-D` arguments into the exact property key up to the first `=` and compare equality with the default key. Preserve user ordering and the existing override contract. Add regression cases for `-Djava.home.extra=...`, `-Duser.home2=...`, exact overrides, and arguments without an equals sign. The builder currently mutates the caller's list by design and its test asserts object identity, so changing that behavior should be a separate compatibility decision rather than bundled into this fix.
+
+Sources: `VoidJavaArgumentBuilder.java`, default-property override loop; `VoidJavaArgumentBuilderTest.java` currently covers exact overrides but not prefix collisions. Agent 4 did not modify the Agent 2-owned JVM argument builder and did not execute JVM tests.
