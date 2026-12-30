@@ -13,13 +13,13 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 
 /** Per-instance manager for user-installed mods, resource packs and shader packs. */
 public final class VoidInstanceContentManager {
     private VoidInstanceContentManager() {}
 
-    public static void show(Context context, Instance instance) {
+    public static void show(Context context, VoidInstance instance) {
         CharSequence[] categories = {
                 iconLabel(context, git.artdeell.mojo.R.drawable.void_content_mod, "Mods"),
                 iconLabel(context, git.artdeell.mojo.R.drawable.void_content_texture, "Texturas"),
@@ -46,7 +46,7 @@ public final class VoidInstanceContentManager {
         return text;
     }
 
-    private static File categoryDirectory(Instance instance, int category) {
+    private static File categoryDirectory(VoidInstance instance, int category) {
         File game = instance.getGameDirectory();
         String folder = category == 0 ? "mods" : category == 1 ? "resourcepacks" : "shaderpacks";
         return new File(game, folder);
@@ -59,7 +59,7 @@ public final class VoidInstanceContentManager {
         return name.endsWith(".zip");
     }
 
-    private static void showCategory(Context context, Instance instance, int category) {
+    private static void showCategory(Context context, VoidInstance instance, int category) {
         File dir = categoryDirectory(instance, category);
         if (!dir.exists() && !dir.mkdirs()) {
             Toast.makeText(context, "Não foi possível acessar a pasta.", Toast.LENGTH_LONG).show();
@@ -359,7 +359,7 @@ public final class VoidInstanceContentManager {
         }
     }
 
-    private static void toggleSelected(Context context, Instance instance, List<File> files, boolean[] checked) {
+    private static void toggleSelected(Context context, VoidInstance instance, List<File> files, boolean[] checked) {
         int changed = 0;
         for (int i = 0; i < files.size(); i++) {
             if (!checked[i] || !files.get(i).isFile()) continue;
@@ -377,7 +377,7 @@ public final class VoidInstanceContentManager {
         showCategory(context, instance, 0);
     }
 
-    private static void confirmRemoval(Context context, Instance instance, List<File> files, boolean[] checked, int category) {
+    private static void confirmRemoval(Context context, VoidInstance instance, List<File> files, boolean[] checked, int category) {
         List<File> selected = new ArrayList<>();
         for (int i = 0; i < files.size(); i++) if (checked[i]) selected.add(files.get(i));
         if (selected.isEmpty()) {
