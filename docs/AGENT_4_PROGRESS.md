@@ -681,3 +681,18 @@ The extractor is used for both bundled AAR native libraries and Maven/MOJAR nati
 - Add tests for oversized single entries, aggregate expansion, excessive entry counts, unknown-size/data-descriptor entries and duplicate basenames, while retaining legitimate multi-ABI AAR behavior.
 
 Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidNativeLibraryExtractor.java`, `extract()` / `processEntry()`. The current tree has no `VoidNativeLibraryExtractorTest.java`. Agent 4 did not modify the Agent 2-owned extractor and did not run an Android/JVM test suite.
+
+
+## Checkpoint 23 — address-space scanner omits the final free interval
+
+### Finding: the trailing unmapped region is never included in the largest-hole result
+
+`VoidMemoryHoleFinder.process()` measures the gap before each mapping and updates `previousEnd` to the end of that mapping. `getLargestHole()` returns only the maximum gap encountered before a mapping. If `/proc/self/maps` ends before the configured `addressingLimit`—the normal case—the free interval from the last mapping's end to `addressingLimit` is never measured.
+
+This can materially underestimate the largest contiguous virtual-address interval, especially in a 32-bit process where high-address space placement matters to native allocations. It can also report `-1` when the process has no parsed mappings, rather than the entire address interval being free (though that state is not expected for a running Android process).
+
+### Recommended correction for Agent 2
+
+Finalize the scan by considering `addressingLimit - previousEnd` after the last mapping, ideally through an explicit `finish()` method or a final callback. Add deterministic tests where the trailing interval is larger than every interior gap, where a mapping reaches the limit, and where no valid map lines are parsed. Keep arithmetic bounded and verify the address limit for each ABI.
+
+Sources: `VoidMemoryHoleFinder.java` (`process()` / `getLargestHole()`) and `VoidProcessMapsParser.java` (`run()`). Existing parser tests should be extended to exercise finalization. Agent 4 did not modify the Agent 2-owned memory estimator and did not run JVM tests.
