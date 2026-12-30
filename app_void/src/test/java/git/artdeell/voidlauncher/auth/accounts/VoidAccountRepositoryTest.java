@@ -88,6 +88,63 @@ public class VoidAccountRepositoryTest {
         assertFalse(preferences.contains("selected_account_file"));
     }
 
+    @Test
+    public void rejectsOversizedAccountJsonWithoutParsingIt() throws Exception {
+        File root = temporaryDirectory("void-large-account");
+        File accounts = new File(root, "accounts");
+        assertEquals(true, accounts.mkdirs());
+        File oversized = new File(accounts, "oversized-profile");
+        byte[] chunk = new byte[8192];
+        java.util.Arrays.fill(chunk, (byte) ' ');
+        try (FileOutputStream output = new FileOutputStream(oversized)) {
+            for (int i = 0; i < 129; i++) output.write(chunk);
+        }
+
+        VoidAccountRepository repository = new VoidAccountRepository(
+                accounts, new File(root, "cache"), new TestSharedPreferences());
+        assertEquals(0, repository.load().accounts.size());
+    }
+
+    @Test
+    public void atomicallyReplacesAccountJsonWithoutLeavingTemporaryFiles() throws Exception {
+        File root = temporaryDirectory("void-atomic-account");
+        File accounts = new File(root, "accounts");
+        VoidAccountRepository repository = new VoidAccountRepository(
+                accounts, new File(root, "cache"), new TestSharedPreferences());
+        Account account = repository.create(value -> value.username = "Before");
+        account.username = "After";
+        account.save();
+
+        assertEquals("After", repository.load().accounts.get(0).username);
+        File[] files = accounts.listFiles();
+        assertNotNull(files);
+        assertEquals(1, files.length);
+        assertFalse(files[0].getName().startsWith(".void-account-"));
+    }
+
+    @Test
+    public void refusesAccountFilesOutsideItsStorageDirectory() throws Exception {
+        File root = temporaryDirectory("void-account-boundary");
+        File accounts = new File(root, "accounts");
+        File outside = new File(root, "outside-account");
+        try (FileOutputStream output = new FileOutputStream(outside)) {
+            output.write("{\\"username\\":\\"Outside\\"}".getBytes(StandardCharsets.UTF_8));
+        }
+        VoidAccountRepository repository = new VoidAccountRepository(
+                accounts, new File(root, "cache"), new TestSharedPreferences());
+        Account foreign = new Account();
+        foreign.mSaveLocation = outside;
+
+        try {
+            repository.setCurrent(foreign);
+            throw new AssertionError("Expected foreign account rejection");
+        } catch (IllegalArgumentException expected) {
+            // Expected: an account from another storage root cannot become selected.
+        }
+        repository.delete(foreign);
+        assertEquals(true, outside.isFile());
+    }
+
     private static File temporaryDirectory(String prefix) throws Exception {
         File directory = File.createTempFile(prefix, ".tmp");
         if (!directory.delete() || !directory.mkdir()) {
