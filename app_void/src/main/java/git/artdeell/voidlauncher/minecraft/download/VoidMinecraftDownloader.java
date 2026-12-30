@@ -384,7 +384,7 @@ public class VoidMinecraftDownloader extends VoidDownloader {
     private void submitBareLibrary(String path, String baseUrl) throws VoidPresentableException {
         File artifactPath = new File(VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).librariesDirectory, path);
         if(!mClassPath.add(artifactPath)) {
-            Log.w("MoJsonDownloader", "Repeated classpath entry "+ path +" skipped");
+            Log.w("VoidMinecraftDownloader", "Repeated classpath entry "+ path +" skipped");
             return;
         }
         scheduleDownload(artifactPath,
@@ -396,7 +396,7 @@ public class VoidMinecraftDownloader extends VoidDownloader {
     private File submitArtifact(LibraryArtifact artifact, String subPath) throws VoidPresentableException {
         File artifactPath = new File(VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).librariesDirectory, subPath);
         if(!mClassPath.add(artifactPath)) {
-            Log.w("MoJsonDownloader", "Repeated classpath entry " + artifact.path +" skipped");
+            Log.w("VoidMinecraftDownloader", "Repeated classpath entry " + artifact.path +" skipped");
             return null;
         }
         scheduleDownload(artifactPath,
