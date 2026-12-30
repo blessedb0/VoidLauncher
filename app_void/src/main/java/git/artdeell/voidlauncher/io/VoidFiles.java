@@ -12,11 +12,16 @@ public final class VoidFiles {
         return new File(filePath).exists();
     }
 
-    /** Preserves the legacy path suffix behavior for compatibility. */
+    /** Returns a clean basename for filesystem paths and URL-like strings. */
     public static String getFileName(String pathOrUrl) {
-        int lastSlashIndex = pathOrUrl.lastIndexOf('/');
-        if (lastSlashIndex == -1) return pathOrUrl;
-        return pathOrUrl.substring(lastSlashIndex);
+        int queryIndex = pathOrUrl.indexOf('?');
+        int fragmentIndex = pathOrUrl.indexOf('#');
+        int end = pathOrUrl.length();
+        if (queryIndex >= 0) end = Math.min(end, queryIndex);
+        if (fragmentIndex >= 0) end = Math.min(end, fragmentIndex);
+        String path = pathOrUrl.substring(0, end);
+        int separator = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\\\'));
+        return path.substring(separator + 1);
     }
 
     public static String removeExtension(String pathOrUrl) {
