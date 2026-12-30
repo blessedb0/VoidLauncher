@@ -75,7 +75,7 @@ import java.util.Objects;
 
 @SuppressWarnings("IOStreamConstructor")
 public final class Tools {
-    public static final String MAVEN_CENTRAL = "https://maven-central-eu.storage-download.googleapis.com/maven2/";
+    public static final String MAVEN_CENTRAL = git.artdeell.voidlauncher.minecraft.VoidRepositories.MAVEN_CENTRAL;
     public  static final float BYTE_TO_MB = 1024 * 1024;
     public static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     public static String APP_NAME = git.artdeell.voidlauncher.VoidAppInfo.APP_NAME;
@@ -474,37 +474,10 @@ public final class Tools {
         }
     }
 
+    /** @deprecated Use VOID-owned library compatibility policy. */
+    @Deprecated
     public static void preProcessLibrary(DependentLibrary libItem) {
-        MavenName libName = libItem.name;
-        String[] version = libName.version.split("\\.");
-        if (libName.module.equals("jna") && libName.provider.equals("net.java.dev.jna")) {
-            // Special handling for LabyMod 1.8.9, Forge 1.12.2(?) and oshi
-            // we have libjnidispatch 5.13.0 in jniLibs directory
-            if (Integer.parseInt(version[0]) >= 5 && Integer.parseInt(version[1]) >= 13)
-                return;
-            Log.d(APP_NAME, "Library " + libItem.name + " has been changed to version 5.13.0");
-            createLibraryInfo(libItem);
-            libItem.name = new MavenName(libName.provider, libName.module, "5.13.0");
-            libItem.downloads.artifact.path = "net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar";
-            libItem.downloads.artifact.sha1 = "1200e7ebeedbe0d10062093f32925a912020e747";
-            libItem.downloads.artifact.url = MAVEN_CENTRAL+"net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar";
-            libItem.downloads.artifact.size = 1879325;
-            libItem.replaced = true;
-        } else if (libName.module.equals("oshi-core") && libName.provider.equals("com.github.oshi")) {
-            //if (Integer.parseInt(version[0]) >= 6 && Integer.parseInt(version[1]) >= 3) return;
-            // FIXME: ensure compatibility
-
-            if (Integer.parseInt(version[0]) != 6 || Integer.parseInt(version[1]) != 2)
-                return;
-            Log.d(APP_NAME, "Library " + libItem.name + " has been changed to version 6.3.0");
-            createLibraryInfo(libItem);
-            libItem.name = new MavenName(libName.provider, libName.module, "6.3.0");
-            libItem.downloads.artifact.path = "com/github/oshi/oshi-core/6.3.0/oshi-core-6.3.0.jar";
-            libItem.downloads.artifact.sha1 = "9e98cf55be371cafdb9c70c35d04ec2a8c2b42ac";
-            libItem.downloads.artifact.url = MAVEN_CENTRAL+"com/github/oshi/oshi-core/6.3.0/oshi-core-6.3.0.jar";
-            libItem.downloads.artifact.size = 957945;
-            libItem.replaced = true;
-        }
+        git.artdeell.voidlauncher.minecraft.VoidLibraryCompatibilityPolicy.preprocess(libItem);
     }
 
     /** @deprecated Use VOID-owned file IO. */
