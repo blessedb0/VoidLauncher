@@ -157,12 +157,14 @@ public final class Tools {
      * be initialized here.
      * @param ctx the context for initialization.
      */
+    /** @deprecated VOID runtime paths own storage resolution. */
+    @Deprecated
     public static void initEarlyConstants(Context ctx) {
-        DIR_CACHE = ctx.getCacheDir();
-        DIR_DATA = ctx.getFilesDir().getParent();
-        MULTIRT_HOME = DIR_DATA + "/runtimes";
-        DIR_ACCOUNT_NEW = DIR_DATA + "/accounts";
-        NATIVE_LIB_DIR = ctx.getApplicationInfo().nativeLibraryDir;
+        DIR_CACHE = git.artdeell.voidlauncher.storage.VoidRuntimePaths.getCacheDirectory(ctx);
+        DIR_DATA = git.artdeell.voidlauncher.storage.VoidRuntimePaths.getDataDirectory(ctx).getAbsolutePath();
+        MULTIRT_HOME = git.artdeell.voidlauncher.storage.VoidRuntimePaths.getRuntimeRoot(ctx).getAbsolutePath();
+        DIR_ACCOUNT_NEW = git.artdeell.voidlauncher.storage.VoidRuntimePaths.getAccountDirectory(ctx).getAbsolutePath();
+        NATIVE_LIB_DIR = git.artdeell.voidlauncher.storage.VoidRuntimePaths.getNativeLibraryDirectory(ctx).getAbsolutePath();
     }
 
     /**
@@ -170,19 +172,21 @@ public final class Tools {
      * Any value (in)directly dependent on DIR_GAME_HOME should be set only here.
      * You ABSOLUTELY MUST check for storage presence using checkStorageRoot() before calling this.
      */
-    public static void initStorageConstants(Context ctx){
+    /** @deprecated VOID runtime paths own storage resolution. */
+    @Deprecated
+    public static void initStorageConstants(Context ctx) {
         initEarlyConstants(ctx);
-        File appStorageRoot = getAppStorageRoot(ctx);
-        if(appStorageRoot == null) throw new RuntimeException("Whoops! You have to put the SD into your phone.");
-        DIR_GAME_HOME = appStorageRoot.getAbsolutePath();
-        DIR_GAME_NEW = DIR_GAME_HOME + "/.minecraft";
-        DIR_HOME_VERSION = DIR_GAME_NEW + "/versions";
-        DIR_HOME_LIBRARY = DIR_GAME_NEW + "/libraries";
-        DIR_HOME_CRASH = DIR_GAME_NEW + "/crash-reports";
-        ASSETS_PATH = DIR_GAME_NEW + "/assets";
-        OBSOLETE_RESOURCES_PATH = DIR_GAME_NEW + "/resources";
-        CTRLMAP_PATH = DIR_GAME_HOME + "/controlmap";
-        CTRLDEF_FILE = DIR_GAME_HOME + "/controlmap/default.json";
+        git.artdeell.voidlauncher.storage.VoidRuntimePaths.GameLayout layout =
+                git.artdeell.voidlauncher.storage.VoidRuntimePaths.resolveGameLayout(ctx);
+        DIR_GAME_HOME = layout.gameHome.getAbsolutePath();
+        DIR_GAME_NEW = layout.gameDirectory.getAbsolutePath();
+        DIR_HOME_VERSION = layout.versionsDirectory.getAbsolutePath();
+        DIR_HOME_LIBRARY = layout.librariesDirectory.getAbsolutePath();
+        DIR_HOME_CRASH = layout.crashReportsDirectory.getAbsolutePath();
+        ASSETS_PATH = layout.assetsDirectory.getAbsolutePath();
+        OBSOLETE_RESOURCES_PATH = layout.obsoleteResourcesDirectory.getAbsolutePath();
+        CTRLMAP_PATH = layout.controlMapsDirectory.getAbsolutePath();
+        CTRLDEF_FILE = layout.defaultControlLayout.getAbsolutePath();
     }
 
     public static void buildNotificationChannel(Context context){
