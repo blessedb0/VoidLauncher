@@ -61,7 +61,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".LauncherActivity"
+            android:name="git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity"
             android:label="@string/app_short_name"
             android:screenOrientation="sensorLandscape"
             android:windowSoftInputMode="adjustResize"/>
