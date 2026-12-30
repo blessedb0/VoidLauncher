@@ -379,3 +379,30 @@ Source: `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnv
 ### Mission state
 
 The runtime audit now has three concrete owner handoffs: global logcat buffer clearing, JVM argument order/whitespace corruption, and environment-value disclosure. All are source-review findings; no Android device test or Gradle task was run. Mission remains IN PROGRESS.
+
+
+## Checkpoint 10 — game launch policy and renderer environment logging
+
+### Finding A: launch path rewrites the user's Minecraft render-distance option
+
+In `VoidGameRunner.checkRenderDistance()` / `launchGame()`, when the Adreno/LTW compatibility condition is met and the parsed render distance exceeds 7, the launcher displays a warning and then writes `renderDistance=7` through `MCOptionUtils.set()` and `MCOptionUtils.save()`.
+
+This is a persistent edit to the user's Minecraft graphics configuration. The VOID project requirement is to preserve the user's Minecraft graphics settings and not trade visual quality for launcher-side optimization. Even though the current path is conditional and follows a warning dialog, it changes the saved game option rather than merely informing the user.
+
+**Recommended correction for Agent 2:** remove the automatic `MCOptionUtils.set/save` mutation. Keep a compatibility warning that explains the driver limitation and let the user decide in Minecraft; if a temporary session-only override is technically necessary, it must not overwrite `options.txt` and must be explicitly opt-in. Add a regression test proving launch preflight does not persistently alter render distance.
+
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/game/launch/VoidGameRunner.java`, `checkRenderDistance()` and the `isLtw && checkRenderDistance(...)` branch. No change was made because this is in Agent 2's protected launch path.
+
+### Finding B: renderer environment values are logged verbatim
+
+A second environment logging path exists in `VoidGameRenderer.setupEnvironment()`: each `Map.Entry` is logged as `key=value` before `Os.setenv()`. This is separate from the custom environment logging finding in Checkpoint 9. Renderer variables may include user-specific filesystem paths or other values that should not be copied wholesale into diagnostics.
+
+**Recommended correction for Agent 1 (renderer owner):** log the variable name only, or use a strict allowlist of safe non-sensitive values; never dump arbitrary environment values. Add a test that a sentinel value is absent from the emitted diagnostic message.
+
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/VoidGameRenderer.java`, `setupEnvironment()`. Agent 4 did not modify the protected renderer implementation.
+
+### Validation boundary
+
+Both are source-review findings. No game launch, renderer initialization, Android build, JVM test, or device validation was run by Agent 4. They remain open owner handoffs; neither is considered fixed.
+
+Mission remains IN PROGRESS.
