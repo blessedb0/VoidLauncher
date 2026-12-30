@@ -709,10 +709,11 @@ public final class Tools {
         return VoidDeviceMemory.getLargestContiguousAddressSpaceMegabytes();
     }
 
-    public static int getDisplayFriendlyRes(int displaySideRes, float scaling){
-        displaySideRes = (int)(displaySideRes * scaling);
-        if(displaySideRes % 2 != 0) displaySideRes --;
-        return displaySideRes;
+    /** @deprecated Use VOID-owned display unit utilities. */
+    @Deprecated
+    public static int getDisplayFriendlyRes(int displaySideRes, float scaling) {
+        return git.artdeell.voidlauncher.ui.VoidDisplayUnits.getDisplayFriendlyResolution(
+                displaySideRes, scaling);
     }
 
     public static String getFileName(Context ctx, Uri uri) {
