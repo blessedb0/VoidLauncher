@@ -1,0 +1,50 @@
+package git.artdeell.voidlauncher.errors;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+
+/** Bounded crash-report text access; never sends an exception graph through Binder. */
+public final class VoidCrashReportText {
+    public static final int MAX_REPORT_CHARS = 256 * 1024;
+    private static final int MAX_SUMMARY_CHARS = 1024;
+
+    private VoidCrashReportText() {
+    }
+
+    public static String summarize(Throwable throwable) {
+        if (throwable == null) return "Unknown launcher error.";
+        String message = throwable.getMessage();
+        String summary = throwable.getClass().getName()
+                + (message == null || message.trim().isEmpty() ? "" : ": " + message);
+        if (summary.length() <= MAX_SUMMARY_CHARS) return summary;
+        return summary.substring(0, MAX_SUMMARY_CHARS) + "…";
+    }
+
+    public static String read(File file, String fallback) {
+        if (file == null || !file.isFile() || !file.canRead()) return safeFallback(fallback);
+        StringBuilder result = new StringBuilder();
+        char[] buffer = new char[4096];
+        try (InputStreamReader reader = new InputStreamReader(
+                new FileInputStream(file), StandardCharsets.UTF_8)) {
+            int count;
+            while (result.length() < MAX_REPORT_CHARS
+                    && (count = reader.read(buffer, 0,
+                    Math.min(buffer.length, MAX_REPORT_CHARS - result.length()))) != -1) {
+                result.append(buffer, 0, count);
+            }
+            if (result.length() == MAX_REPORT_CHARS) result.append("\n[Crash report truncated]");
+            return result.length() == 0 ? safeFallback(fallback) : result.toString();
+        } catch (IOException exception) {
+            return safeFallback(fallback);
+        }
+    }
+
+    private static String safeFallback(String fallback) {
+        if (fallback == null || fallback.trim().isEmpty()) return "Crash report is unavailable.";
+        if (fallback.length() <= MAX_SUMMARY_CHARS) return fallback;
+        return fallback.substring(0, MAX_SUMMARY_CHARS) + "…";
+    }
+}
