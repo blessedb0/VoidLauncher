@@ -81,3 +81,29 @@ No application source, build configuration, submodule pointer, workflow, runtime
 ## Completion policy
 
 Do not assign a percentage or declare independence based on cosmetic renames, source builds alone, or unit-test success. Every remaining Mojo-specific dependency must be removed or explicitly justified with evidence, license, technical constraints, alternatives investigated, and validation status. The mission remains open.
+
+
+## LTW supply-chain migration batch — 2026-12-30
+
+Implemented on `void-launcher`:
+
+- Removed the mutable `MojoLauncher/LTW` Actions-artifact download from `.github/workflows/android.yml`.
+- The workflow now checks out the exact source commit `ec0e899247bf79e93159c9e63e01cad2a54449d4`, installs its declared Android NDK `28.2.13676358`, applies the tracked source patch, and runs `:ltw:assembleRelease`.
+- The source patch changes only LTW's exposed `GL_VENDOR` string; it is stored in `app_void/src/main/jni/patches/ltw-void-branding.patch` rather than modifying an opaque downloaded AAR.
+- Added the upstream LGPL-3.0 license text and an LTW source/modification notice under `app_void/src/main/assets/licenses/`.
+- Updated the external dependency, third-party provenance and LTW performance/source audits. The docs explicitly preserve the distinction: LTW remains third-party LGPL source hosted by MojoLauncher and is not a VOID-authored implementation.
+- Preserved existing renderer flags and runtime behavior; no LTW hot-path or renderer code was changed.
+
+Commits:
+- `881c8d649e25feb59614ae490feab88194a356c8` — pinned source build in Android CI.
+- `2ff4ae21771ef2e223f316880a3875ccb98262ec` — corrected tracked source patch.
+- `5879efa2e988fdceda4cb6d6565f5d3b5693412e` — LGPL-3.0 license text.
+- `214740bfeeac4055706589e2a7b82294bfc239d1`, `cbc48ca2a5f1fe45caeac9657e86eb01c60a3d34`, `20c7ef85a4279556140295f48fcf9ea0d275340b`, `4033d8d7ff9a56344f480c1cb31f3f9be125de38` — dependency/provenance/performance audit updates.
+- `e328a1c7638b505cf41a8b5cb765aec5565c9e21` — packaged source and modification notice.
+
+Validation:
+- Workflow run `52817765648` was created by the workflow change and was still queued at the last poll.
+- No successful source build, APK build, emulator install, physical-device LTW launch or Minecraft regression is claimed yet.
+- LTW's upstream README warns that the library is intended for MojoLauncher usage and may not behave well elsewhere; the fallback and renderer integration must remain until Agent 1 validates the relevant device paths.
+
+Next gate: inspect run `52817765648` through completion. If it fails, fix only the LTW build integration after confirming the current branch head and preserving concurrent changes. If it passes, verify the packaged AAR and APK contents, then retain device-level LTW validation as an explicit blocker.
