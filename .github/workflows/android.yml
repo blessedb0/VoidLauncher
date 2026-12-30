@@ -32,6 +32,10 @@ on:
       - "app_void/src/main/res/**"
       - "app_void/debug.keystore"
       - "app_void/src/main/jni/CMakeLists.txt"
+      - "app_void/src/main/jni/jre_launcher/**"
+      - "app_void/src/main/jni/jvm_hooks/**"
+      - "app_void/src/main/jni/utils.c"
+      - "app_void/src/main/jni/utils.h"
       - "app_void/src/main/jni/patches/**"
       - "app_void/src/main/jni/voidruntime/**"
   workflow_dispatch:
