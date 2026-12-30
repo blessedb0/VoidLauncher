@@ -284,3 +284,13 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - GitHub reports the upstream Mesa candidate workflow completed with conclusion `success`; all four ABI build jobs and the final AAR assembly/inspection job completed successfully.
 - The `void-mesa-upstream-26.3.2-candidate` artifact exists, is not expired, and is scheduled to expire on 2027-01-26.
 - This confirms the Android workflow's referenced candidate artifact is present and its producing workflow passed. It does not independently reproduce the artifact SHA-256 check or prove runtime rendering on a device; the Android workflow still performs its own checksum verification.
+
+
+## Checkpoint 10 — corrected emulator-test placement in Android workflow
+
+- Final workflow review found the failure-evidence command had been inserted into the preceding APK-validation step, before the Android emulator action had booted. That placement would call ADB too early and fail the integrated job.
+- Removed the misplaced ADB/install/launch command from APK validation. That step now only downloads and inspects the previous release APK, compares package IDs and version codes, and validates native payloads.
+- Moved the diagnostic install/launch command into the Android 15 emulator runner script, where ADB is available. It collects full Logcat, PID-filtered Logcat, ActivityManager state, process ID and screenshot before evaluating startup assertions.
+- Re-read the resulting workflow from GitHub and confirmed the ADB script is nested under the emulator-runner action and the prior-release checks remain in the normal build job.
+- This fixes a CI orchestration defect introduced during Agent 5's earlier diagnostic enhancement. It does not establish a successful run; run `52861573429` is queued for commit `de22a4958fdeaf7f891024c1d468106ef5ab95f1`.
+- Current branch HEAD before this documentation update: `8e9d11cb61df57851f3296dcb37078685d358aa5`.
