@@ -74,9 +74,6 @@ public class VoidImportControlActivity extends Activity {
         if (!mHasIntentChanged) return;
 
         mIsFileVerified = false;
-        synchronized (this) {
-            discardPendingImport();
-        }
         getUriData();
         if (mUriData == null) {
             finishAndRemoveTask();
@@ -87,6 +84,7 @@ public class VoidImportControlActivity extends Activity {
         final long generation;
         synchronized (this) {
             generation = ++mImportGeneration;
+            discardPendingImport();
         }
         mEditText.setText(trimFileName(Tools.getFileName(this, sourceUri)));
         mHasIntentChanged = false;
