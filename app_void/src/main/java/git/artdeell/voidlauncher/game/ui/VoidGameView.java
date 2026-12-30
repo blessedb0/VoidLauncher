@@ -3,6 +3,7 @@ package git.artdeell.voidlauncher.game.ui;
 import static git.artdeell.mojo.CallbackBridge.windowRate;
 import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
 import git.artdeell.voidlauncher.game.input.VoidTouchEventProcessor;
+import git.artdeell.voidlauncher.game.input.VoidAndroidPointerCapture;
 import git.artdeell.voidlauncher.game.input.VoidInGUIEventProcessor;
 import git.artdeell.voidlauncher.game.input.VoidInGameEventProcessor;
 import git.artdeell.voidlauncher.game.ui.VoidGameCursorView;
