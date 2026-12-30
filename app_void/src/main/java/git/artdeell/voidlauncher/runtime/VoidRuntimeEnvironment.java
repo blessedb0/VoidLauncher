@@ -103,19 +103,18 @@ public final class VoidRuntimeEnvironment {
 
     static String formatEnvironmentEntryForLog(String key, String value) {
         String safeKey = key == null ? "<null>" : key;
-        String normalizedKey = safeKey.toLowerCase(java.util.Locale.ROOT);
+        String normalizedKey = safeKey.toLowerCase(java.util.Locale.ROOT)
+                .replace("_", "").replace("-", "");
         boolean sensitive = normalizedKey.contains("token")
                 || normalizedKey.contains("secret")
                 || normalizedKey.contains("password")
                 || normalizedKey.contains("passwd")
                 || normalizedKey.contains("authorization")
                 || normalizedKey.contains("credential")
-                || normalizedKey.contains("api_key")
-                || normalizedKey.contains("api-key")
-                || normalizedKey.contains("access_key")
-                || normalizedKey.contains("access-key")
-                || normalizedKey.contains("private_key")
-                || normalizedKey.contains("private-key")
+                || normalizedKey.contains("apikey")
+                || normalizedKey.contains("accesskey")
+                || normalizedKey.contains("privatekey")
+                || normalizedKey.contains("bearer")
                 || normalizedKey.contains("session")
                 || normalizedKey.contains("cookie");
         return safeKey + "=" + (sensitive ? "[REDACTED]" : String.valueOf(value));
