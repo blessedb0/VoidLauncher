@@ -1217,3 +1217,18 @@ If the process dies after `destination.renameTo(backup)` but before `staging.ren
 Add a deterministic recovery/journal protocol before exposing the runtime directory to readers. On startup, under the same interprocess install lock, reconcile staging and backup directories: if the destination is missing and exactly one valid backup exists, restore it; if destination validates and a backup remains, clean the stale backup; delete abandoned staging directories only after confirming they are not active. Prefer a small durable transaction marker that records intended destination and phase. Add fault-injection tests that simulate process death at each rename boundary and verify the next process restores a valid runtime without data loss.
 
 Source: `runtime/VoidRuntimeManager.java` (`installTransaction()`, `createTemporaryDirectory()`, `createTemporaryPath()`, and `getRuntimes()` filtering). Agent 4 did not modify the Agent 2-owned runtime installer or perform process-kill recovery tests.
+
+
+## Checkpoint 57 — control-layout replacement can orphan the previous layout on process death
+
+### Finding: save rollback exists only in `finally`, not across process termination
+
+`VoidControlLayoutFileStore.saveAtomically()` writes a temporary file, renames the current target to a `.void-control-backup-*.tmp` file, then renames the temporary file into the target path. Its `finally` block restores the backup if the publish fails while the process is still alive. If Android kills the process or the device loses power after the old target has been renamed but before the new target is published, the `finally` block never runs and the requested layout filename remains missing. There is no startup recovery routine in this store that scans and restores orphaned `.void-control-backup-*.tmp` files.
+
+This can make a previously valid user control layout disappear after an interrupted save, despite the method being described as transactional.
+
+### Recommended correction for Agent 3
+
+Add a recoverable journal or deterministic backup naming scheme keyed to the target layout. On load/startup, reconcile target/temp/backup states under a per-layout file lock: restore a valid backup when the target is absent, discard stale backups only when a valid target exists, and remove abandoned temporary files. Add process-kill fault-injection tests at each rename boundary and verify the prior layout remains loadable.
+
+Source: `controls/ui/VoidControlLayoutFileStore.java` (`saveAtomically()`). Agent 4 did not modify Agent 3's protected controls persistence implementation and did not run process-death persistence tests.
