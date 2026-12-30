@@ -13,8 +13,13 @@ import git.artdeell.voidlauncher.io.VoidFiles;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 
+import android.util.AtomicFile;
+
+import java.io.BufferedWriter;
 import java.io.File;
-import java.io.PrintStream;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -37,7 +42,13 @@ public final class VoidCrashReporter {
 
         try {
             VoidFiles.ensureParentDirectory(crashFile);
-            try (PrintStream output = new PrintStream(crashFile)) {
+            AtomicFile atomicFile = new AtomicFile(crashFile);
+            FileOutputStream stream = null;
+            boolean committed = false;
+            try {
+                stream = atomicFile.startWrite();
+                BufferedWriter output = new BufferedWriter(
+                        new OutputStreamWriter(stream, StandardCharsets.UTF_8));
                 output.append(VoidAppInfo.APP_NAME).append(" crash report\n");
                 SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US);
                 output.append(" - Time: ").append(dateFormat.format(new Date())).append("\n");
@@ -47,6 +58,14 @@ public final class VoidCrashReporter {
                 output.append(" - Build type: ").append(VoidBuildInfo.BUILD_TYPE).append("\n");
                 output.append(" - Crash stack trace:\n");
                 output.append(Log.getStackTraceString(throwable));
+                output.flush();
+                stream.getFD().sync();
+                atomicFile.finishWrite(stream);
+                committed = true;
+            } finally {
+                if (!committed && stream != null) {
+                    atomicFile.failWrite(stream);
+                }
             }
         } catch (Throwable saveFailure) {
             Log.e(TAG, "Exception while saving crash stack trace", saveFailure);
