@@ -60,6 +60,15 @@ public final class VoidRuntimeManager {
         return runtimes;
     }
 
+    /** Resolves a profile override only when its runtime has valid release metadata. */
+    public static String resolveSelectedRuntime(File runtimeRoot, String profileRuntime,
+                                                String defaultRuntime) {
+        if (profileRuntime == null || profileRuntime.trim().isEmpty()) return defaultRuntime;
+        VoidRuntimeDescriptor descriptor = forceReread(runtimeRoot, profileRuntime);
+        return descriptor != null && descriptor.versionString != null
+                ? profileRuntime : defaultRuntime;
+    }
+
     public static String getExactJreName(File runtimeRoot, int majorVersion) {
         for (VoidRuntimeDescriptor runtime : getRuntimes(runtimeRoot)) {
             if (runtime.javaVersion == majorVersion) return runtime.name;
