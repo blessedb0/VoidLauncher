@@ -74,7 +74,7 @@ public final class VoidVersionCatalogDownloader {
         return parsed;
     }
 
-    private static JVersionList parseManifest(String json) throws ManifestParseException {
+    static JVersionList parseManifest(String json) throws ManifestParseException {
         try {
             JVersionList manifest = VoidJson.GSON.fromJson(json, JVersionList.class);
             if (manifest == null || manifest.versions == null || manifest.latest == null) {
