@@ -1534,3 +1534,16 @@ This is separate from the missing JVM argument merge in Checkpoint 76: even for 
 Implement argument merging as token-aware key/value operations that understand both valueless flags and options with values, preserve rule-object entries, replace parent values when the child overrides a key, and never index beyond the array. Add fixtures for duplicate valued options, duplicate valueless flags at the end, repeated options, child-only options, and rule-object options. Assert exact final argument arrays.
 
 Source: `mojo/Tools.java`, `getVersionInfo()` game argument merge loop (`arguments.game`). Agent 4 did not modify the protected metadata merger or run override-merge tests.
+
+
+## Checkpoint 80 — authentication endpoint ping failure silently converts the selected account to offline identity
+
+### Finding: a temporary auth-service/network failure changes the account used for launch
+
+At the start of `VoidGameRunner.launchGame()`, the selected `Account` is passed to `performAuthPing()`. If the account type has an `injectorUrl` and `DownloadUtils.pingInjectorUrl()` returns false, `launchGame()` replaces the account object with `account.toLocal()` and continues launching. This changes the effective Minecraft identity to an offline/local profile (including its offline UUID/token semantics) rather than preserving the authenticated account. A transient network outage, DNS issue, endpoint maintenance window or false-negative ping can therefore launch the wrong player identity and make local-world inventory/player data appear missing under the new UUID. The toast warns that the auth service did not respond, but the identity switch is still automatic.
+
+### Recommended correction for Agent 2
+
+Do not silently mutate the selected account during launch preflight. Treat the ping as a diagnostic, not proof that the authentication provider is unavailable. If authentication is required and the endpoint cannot be reached, stop launch with a retry/cancel choice; if offline fallback is supported, require explicit user confirmation and clearly label the resulting offline identity before launching. Add tests for transient ping failure, HTTP timeout, provider outage, explicit offline choice and preservation of the selected account object/preferences.
+
+Sources: `game/launch/VoidGameRunner.java` (`launchGame()`, `performAuthPing()`) and `auth/accounts/Account.java` (`toLocal()`). Agent 4 did not modify the protected launch/auth path or run account-identity fallback tests.
