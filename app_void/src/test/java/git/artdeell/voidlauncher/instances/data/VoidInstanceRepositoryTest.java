@@ -133,6 +133,21 @@ public class VoidInstanceRepositoryTest {
         assertEquals(null, repository.loadSelectedInstance());
     }
 
+    @Test
+    public void usesVoidOwnedInstanceCreationContract() throws Exception {
+        File gameHome = temporaryDirectory("void-instance-contract-owner");
+        VoidInstanceRepository repository = new VoidInstanceRepository(
+                gameHome, new TestSharedPreferences());
+        VoidInstanceSetter setter = instance -> {
+            instance.versionId = "1.21.1";
+            instance.name = "VOID contract";
+        };
+
+        Instance created = repository.createInstance(setter, "void");
+        assertEquals("1.21.1", created.versionId);
+        assertEquals("VOID contract", created.name);
+    }
+
     private static File temporaryDirectory(String prefix) throws Exception {
         File directory = File.createTempFile(prefix, ".tmp");
         if (!directory.delete() || !directory.mkdir()) {
