@@ -7,8 +7,7 @@ package git.artdeell.voidruntime;
 public final class VoidRuntimeBridge {
     /** VOID input dispatch through the active game platform. */
     public static void sendKeyPress(int androidKeyCode) {
-        sendKeyEvent(androidKeyCode, true, 0);
-        sendKeyEvent(androidKeyCode, false, 0);
+        git.artdeell.voidlauncher.input.VoidInputBridge.sendKeyPress(androidKeyCode);
     }
 
     public static void sendKeyEvent(int keyCode, boolean pressed, int modifiers) {
