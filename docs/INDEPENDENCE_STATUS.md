@@ -411,3 +411,12 @@ The VOID Java application layer now owns additional active implementations that 
 - Process-map parsing, largest-address-gap analysis and Android memory measurements are implemented under `git.artdeell.voidlauncher.memory`. The old Mojo-package classes remain compatibility adapters, while `Tools` delegates its active measurements to the VOID implementation.
 
 These are bounded implementation migrations, not completion of the Android Java package migration. `Tools` remains a large inherited compatibility hub; the account and instance model types still include legacy package ownership; MojoExec/GLFW and runtime distribution dependencies remain. GitHub Actions for this batch had not completed in the last observed state, and no physical-device behavior is claimed validated. Independence remains incomplete; no percentage increase is assigned before CI and broader call-site verification.
+
+
+## Runtime Java VM discovery and profile selection moved to VOID (2026-12-30)
+
+The active runtime-management path no longer imports the legacy `JavaRunner` class for VM-library discovery. `VoidJavaVmLocator` now owns the server/client, generic/architecture-specific and legacy x86 alias resolution. The former `JavaRunner.findVmPath` API remains only as a deprecated delegating adapter.
+
+Profile runtime override validation is now owned by `VoidRuntimeManager.resolveSelectedRuntime`; the legacy `Tools.getSelectedRuntime` method delegates to it. Invalid/missing overrides and a missing runtime root resolve to the configured default rather than dereferencing invalid metadata.
+
+This does not replace the inherited JNI JVM bootstrap. `JavaRunner` still owns the existing JNI entry points and depends on legacy startup utilities; moving that class requires a coordinated native symbol/caller migration. The runtime distribution feeds, signing trust roots and Java 8 package source are also unchanged. CI was queued and device runtime validation remains outstanding.
