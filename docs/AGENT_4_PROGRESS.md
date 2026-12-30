@@ -1446,19 +1446,19 @@ Split the Java compatibility facade from its native-loading responsibilities. Mo
 Sources: `game/launch/VoidGameRunner.java` (`launchGame()`), `mojo/utils/JREUtils.java` (static library initializer and facade methods), root `app_void/src/main/jni/CMakeLists.txt`, and the GLFW target output configuration. Agent 4 did not modify the protected launch/JNI/GLFW implementation and did not build or inspect the final APK ELF set.
 
 
-## Checkpoint 74 — VOID JVM argument builder and Cacio integration are not wired into game launch
+## Checkpoint 74 — VOID JVM argument builder is wired through a Mojo-namespaced JavaRunner facade
 
-### Finding: candidate VOID argument classes have no active production call site
+### Finding: the builder/Cacio implementation is active, but the production launch boundary remains legacy
 
-`VoidJavaArgumentBuilder` and `VoidCacioArguments` exist in the VOID runtime package and have related unit tests, but repository source search found no production call sites for either class. The active `VoidGameRunner.launchGame()` still assembles JVM arguments manually, uses `JREUtils.parseJavaArguments()` only for the user's custom argument string, and then calls the legacy `JavaRunner.startJvm()` path. It does not use the VOID argument builder or the VOID Cacio argument integration.
+The active `VoidGameRunner.launchGame()` calls `git.artdeell.mojo.utils.jre.JavaRunner.startJvm()`. That class now delegates its JVM argument construction to `VoidJavaArgumentBuilder.build()` and its Java 8/17 Cacio setup to `VoidCacioArguments.append()`. Therefore these VOID-owned classes are on the production path; the earlier source-search conclusion that they were unused was incorrect and is superseded by this checkpoint.
 
-This means the new builder's behavior and Cacio classpath handling are not part of the actual Minecraft launch path; changes/tests in those classes can pass while the real launch continues using the legacy argument assembly and `libGLMojo.so` contract.
+The remaining integration concern is that the only production entry point is still the Mojo-namespaced `JavaRunner`, which also owns the native JNI declarations `nativeTransferArguments()` and `nativeLoadJVM()` and calls the legacy `JREUtils` bridge for `LD_LIBRARY_PATH`. The actual Java argument builder is VOID-owned, but the JVM startup/JNI orchestration has not yet migrated to a VOID-owned bridge. The active game launch also still requests `libGLMojo.so` (Checkpoint 73).
 
 ### Recommended correction for Agent 2
 
-Either wire `VoidJavaArgumentBuilder` and `VoidCacioArguments` into the production launch path with parity tests against current behavior, or remove/defer the unused candidate until it is integrated. The integrated builder must preserve required option ordering, user argument quoting, renderer/native paths, Java 8/17 Cacio behavior and all Minecraft token substitutions. Add an end-to-end argument snapshot test sourced from the active `VoidGameRunner` path, not only isolated builder tests.
+Preserve the now-active VOID builder/Cacio implementation and migrate the `JavaRunner` orchestration/native entry point into a VOID-owned runtime bridge in a coordinated Java/JNI batch. Keep compatibility shims only while existing JNI exports require them. Add end-to-end tests through `VoidGameRunner` that verify the builder and Cacio outputs reach `nativeLoadJVM()` unchanged, including Java 8/17 layouts, custom argument quoting, property overrides and renderer/native paths.
 
-Sources: `runtime/VoidJavaArgumentBuilder.java`, `runtime/VoidCacioArguments.java`, `game/launch/VoidGameRunner.java` (`launchGame()`), and `mojo/utils/JREUtils.java`. Agent 4 did not modify the protected launch builder or run end-to-end Java argument tests.
+Sources: `runtime/VoidJavaArgumentBuilder.java`, `runtime/VoidCacioArguments.java`, `mojo/utils/jre/JavaRunner.java` (`getJavaArgs()`, `getCacioJavaArgs()`, `startJvm()`), and `game/launch/VoidGameRunner.java`. Agent 4 did not modify the protected JVM launch/JNI bridge or run end-to-end argument tests.
 
 
 ## Checkpoint 75 — active game launch silently drops rule-based JVM and game arguments
