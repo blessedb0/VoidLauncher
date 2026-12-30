@@ -103,10 +103,13 @@ public class VoidApplication extends Application {
             String currentProcess = null;
             if (manager != null) {
                 int pid = android.os.Process.myPid();
-                for (ActivityManager.RunningAppProcessInfo process : manager.getRunningAppProcesses()) {
-                    if (process.pid == pid) {
-                        currentProcess = process.processName;
-                        break;
+                java.util.List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
+                if (processes != null) {
+                    for (ActivityManager.RunningAppProcessInfo process : processes) {
+                        if (process.pid == pid) {
+                            currentProcess = process.processName;
+                            break;
+                        }
                     }
                 }
             }
