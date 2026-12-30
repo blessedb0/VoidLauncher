@@ -59,6 +59,8 @@ public class VoidRuntimeEnvironmentTest {
         assertEquals("JAVA_HOME=/data/user/0/example/files/runtime",
                 VoidRuntimeEnvironment.formatEnvironmentEntryForLog(
                         "JAVA_HOME", "/data/user/0/example/files/runtime"));
+        assertEquals("CUSTOM_PATH=[REDACTED]",
+                VoidRuntimeEnvironment.formatEnvironmentEntryForLog("CUSTOM_PATH", "/private/custom"));
     }
 
     private static File temporaryDirectory(String prefix) throws IOException {
