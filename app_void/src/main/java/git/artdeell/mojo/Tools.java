@@ -60,8 +60,8 @@ import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
 import git.artdeell.mojo.utils.HashUtils;
 import git.artdeell.mojo.utils.maven.MavenName;
 import git.artdeell.mojo.utils.maven.MavenNameAdapter;
-import git.artdeell.mojo.utils.memory.MemoryHoleFinder;
-import git.artdeell.mojo.utils.memory.SelfMapsParser;
+import git.artdeell.voidlauncher.memory.VoidMemoryHoleFinder;
+import git.artdeell.voidlauncher.memory.VoidProcessMapsParser;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.mojo.prefs.LauncherPreferences;
@@ -717,8 +717,8 @@ public final class Tools {
     }
 
     private static int internalGetMaxContinuousAddressSpaceSize() throws Exception{
-        MemoryHoleFinder memoryHoleFinder = new MemoryHoleFinder();
-        new SelfMapsParser(memoryHoleFinder).run();
+        VoidMemoryHoleFinder memoryHoleFinder = new VoidMemoryHoleFinder();
+        new VoidProcessMapsParser(memoryHoleFinder).run();
         long largestHole = memoryHoleFinder.getLargestHole();
         if(largestHole == -1) return -1;
         else return (int)(largestHole / 1048576L);
