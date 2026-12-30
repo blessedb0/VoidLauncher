@@ -167,3 +167,23 @@ Validation:
 - Source and tests were reviewed against the current branch files.
 - Java unit workflow was triggered by these commits; its result must be checked before treating the changes as CI-validated.
 - No APK, emulator or physical-device test is claimed in this batch.
+
+
+## Instance persistence and path-boundary hardening — 2026-12-30
+
+Continued the VOID-owned Java persistence migration in `VoidInstanceRepository`, retaining the legacy metadata filename/schema, instance folder layout and `currentInstance` preference contract.
+
+Changes:
+- Instance metadata is now read as UTF-8 with a 4 MiB upper bound and written through a same-directory temporary file, flushed and synced before atomic rename publication.
+- Canonical-path checks constrain instance directories and metadata files to their expected parent directories. Selection, writes, enumeration, rename and deletion reject escaped or symlinked paths.
+- Instance name prefixes are sanitized before UUID-based directory creation; exact `.` and `..` names are normalized to a safe label and prefixes are length-bounded.
+- Removing the selected instance now clears the legacy selection preference after successful deletion.
+- Added tests for path traversal in create/rename/selection, atomic metadata replacement, oversized metadata and selected-instance cleanup.
+
+Commits:
+- `0d80838b21fe417663903da3d27926502f1b94bf` — isolate metadata and instance paths.
+- `25f95eb9d71724f4c289041670cd1b741f1c4477` — path and metadata regression tests.
+- `64e0ba8399a877f2fdb5664b9fa67a4f86e665e5` — constrain metadata/deletion paths.
+- `3e77cd1fda5f812a93df2a2d3c3635214cf4df54` — selected-instance traversal test.
+
+Validation remains pending on GitHub Actions. No runtime or device behavior is claimed as tested.
