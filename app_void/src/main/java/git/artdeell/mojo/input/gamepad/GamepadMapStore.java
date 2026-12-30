@@ -22,12 +22,12 @@ public class GamepadMapStore {
         return mapStore;
     }
 
-    private static void loadIfNecessary() {
-        if(sMapStore == null) return;
+    private static synchronized void loadIfNecessary() {
+        if (sMapStore != null) return;
         load();
     }
 
-    public static void load() {
+    public static synchronized void load() {
         GamepadMapStore mapStore = null;
         if(STORE_FILE.exists() && STORE_FILE.canRead()) {
             try {
@@ -37,23 +37,28 @@ public class GamepadMapStore {
                 Log.w("GamepadMapStore", "Map store failed to load!", e);
             }
         }
-        if(mapStore == null) mapStore = createDefault();
+        if (mapStore == null) {
+            mapStore = createDefault();
+        } else {
+            if (mapStore.mInGameMap == null) mapStore.mInGameMap = GamepadMap.getDefaultGameMap();
+            if (mapStore.mInMenuMap == null) mapStore.mInMenuMap = GamepadMap.getDefaultMenuMap();
+        }
         sMapStore = mapStore;
     }
 
-    public static void save() throws IOException {
+    public static synchronized void save() throws IOException {
         if(sMapStore == null) throw new RuntimeException("Must load map store first!");
         FileUtils.ensureParentDirectory(STORE_FILE);
         String jsonData = Tools.GLOBAL_GSON.toJson(sMapStore);
         Tools.write(STORE_FILE, jsonData);
     }
 
-    public static GamepadMap getGameMap() {
+    public static synchronized GamepadMap getGameMap() {
         loadIfNecessary();
         return sMapStore.mInGameMap;
     }
 
-    public static GamepadMap getMenuMap() {
+    public static synchronized GamepadMap getMenuMap() {
         loadIfNecessary();
         return sMapStore.mInMenuMap;
     }

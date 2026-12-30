@@ -162,7 +162,14 @@ public class VoidImportControlActivity extends Activity {
             return;
         }
 
-        File targetFile = new File(Tools.CTRLMAP_PATH, fileName + ".json");
+        final File targetFile;
+        try {
+            targetFile = new VoidControlLayoutFileStore(new File(Tools.CTRLMAP_PATH))
+                    .resolveLayoutFile(fileName);
+        } catch (IOException e) {
+            Toast.makeText(this, getText(R.string.import_control_invalid_name), Toast.LENGTH_SHORT).show();
+            return;
+        }
         boolean reservedTarget = false;
         try {
             // Reserve the destination atomically so two import activities cannot

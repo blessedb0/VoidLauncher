@@ -28,6 +28,7 @@ import com.kdt.pickafile.FileSelectedListener;
 import git.artdeell.mojo.game.GameView;
 
 import git.artdeell.mojo.R;
+import git.artdeell.voidlauncher.controls.ui.VoidControlLayoutFileStore;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.buttons.ControlButton;
 import git.artdeell.mojo.input.buttons.ControlDrawer;
@@ -496,10 +497,10 @@ public class ControlLayout extends FrameLayout {
 		mLayoutFileName = path;
 	}
 
-	public String saveToDirectory(String name) throws Exception{
-		String jsonPath = Tools.CTRLMAP_PATH + "/" + name + ".json";
-		saveLayout(jsonPath);
-		return jsonPath;
+	public String saveToDirectory(String name) throws Exception {
+		File target = new VoidControlLayoutFileStore(new File(Tools.CTRLMAP_PATH))
+				.saveAtomically(name, temporaryFile -> mLayout.save(temporaryFile.getAbsolutePath()));
+		return target.getAbsolutePath();
 	}
 
 	class OnClickExitListener implements View.OnClickListener {

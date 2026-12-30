@@ -9,3 +9,12 @@
 - Added JVM coverage for accepted archives, expanded-size overflow, oversized JSON, missing layout metadata, excessive entries and traversal-like names.
 - No build or test is claimed as passed. The CI runs for this commit were queued at the time of the update.
 - Remaining audit targets: bitmap decoded-dimension limits, slow-provider cancellation and lifecycle behavior, export/share flow, legacy editor/data model ownership, old-layout compatibility and device regression.
+
+## 2026-12-30 — transactional VOID layout storage and gamepad lazy initialization
+
+- Added `VoidControlLayoutFileStore` as the canonical path and persistence boundary for control layouts. It normalizes requested names, rejects invalid names and canonical paths escaping the controls directory, and rejects non-file destinations.
+- Editor saves write to a sibling temporary file, synchronize it, preserve an existing layout through a backup rename, and publish only after the writer completes.
+- Import publication resolves the target through the same VOID-owned file-store boundary before its exclusive destination reservation.
+- Added JVM tests for path containment, empty-name rejection, successful overwrite and preservation after a simulated writer failure.
+- Corrected the inverted lazy initialization guard in inherited `GamepadMapStore`; first access previously returned while the singleton was null and could dereference it. Load/save/access are synchronized, and missing top-level game/menu maps fall back to defaults.
+- CI and device validation are pending. No controller hardware regression is claimed.

@@ -513,3 +513,11 @@ Next:
 - The imported temporary file is flushed and synchronized before validation/publication.
 - Fixed the editor export action to launch only the chooser (it previously launched the raw share intent and then launched the chooser, potentially opening two share flows). Added `ClipData` so URI read grants propagate consistently to chooser targets.
 - CI for the previous bounded-archive batch remained queued at the last check. This batch is not yet validated by CI or on-device testing.
+
+## Agent 03 — transactional control layout storage and gamepad map initialization (2026-12-30)
+
+- Added `VoidControlLayoutFileStore` for canonical path containment and transactional editor saves. Saves are written to a sibling temporary file and synchronized before publication; an existing layout is preserved through a backup rename.
+- Routed editor save and import target resolution through the VOID file-store boundary.
+- Added JVM tests for path containment, invalid names, successful replacement and writer-failure preservation.
+- Fixed the inverted `GamepadMapStore.loadIfNecessary()` guard and synchronized load/save/access. Missing top-level game/menu maps now receive defaults.
+- CI and device validation are pending. No gamepad hardware regression is claimed.
