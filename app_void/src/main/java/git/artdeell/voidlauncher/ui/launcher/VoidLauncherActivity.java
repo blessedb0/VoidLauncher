@@ -216,7 +216,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         mRequestPermissionLauncher = this.registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
                 isAllowed -> {
-                    if(!isAllowed) Tools.runOnUiThread(() -> Toast.makeText(this, R.string.notification_permission_toast, Toast.LENGTH_LONG).show());
+                    if(!isAllowed) VoidMainThread.post(() -> Toast.makeText(this, R.string.notification_permission_toast, Toast.LENGTH_LONG).show());
                 }
         );
         checkNotificationPermission();
@@ -349,7 +349,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         for(String s : packages){
             Intent i = getPackageManager().getLaunchIntentForPackage(s);
             if(i == null) continue;
-            Tools.runOnUiThread(() ->
+            VoidMainThread.post(() ->
                     new AlertDialog.Builder(this)
                         .setTitle(R.string.migration_progress_warning_title)
                         .setMessage(R.string.migration_notice)
