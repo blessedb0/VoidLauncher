@@ -16,7 +16,6 @@ import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
 import androidx.core.app.ActivityCompat;
 
-import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.accounts.VoidAccountRepository;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
