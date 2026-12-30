@@ -338,3 +338,13 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - Added the test file to the Android workflow path filters.
 - The new regression suite has not yet run on GitHub Actions; the latest Android workflow remains queued/pending. No test pass is claimed.
 - Branch HEAD before this documentation update: `1bdd49ad6f0e2689e8365aa65e48437d725546c9`.
+
+
+## Checkpoint 15 — emulator package identity derived from the APK
+
+- Removed the hard-coded debug application ID from the emulator launch script.
+- The APK validation step now writes the package name extracted by `aapt dump badging` to `out/package-name.txt` after confirming the previous and new APKs share the same package ID.
+- The Android 15 emulator script reads that exact package name for PackageManager, process and launcher-intent checks.
+- This keeps the execution harness aligned with the APK under test while preserving the explicit upgrade-identity assertion; a future application-ID migration must still deliberately handle update compatibility.
+- Re-read the workflow and verified the emulator script no longer embeds the legacy package ID.
+- Branch HEAD before this documentation update: `b583b4e6d1d32c78fdd3d4309400eba8efd5600a`.
