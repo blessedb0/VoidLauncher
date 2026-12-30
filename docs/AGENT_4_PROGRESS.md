@@ -1605,3 +1605,18 @@ This is active because `JavaRunner.getJavaArgs()` calls `VoidJavaArgumentBuilder
 Parse JVM `-D` arguments into an exact property key and value. Treat a default as overridden only when the property key is exactly equal, regardless of whether the user supplied `-Dkey=value` or `-Dkey` (the latter should be validated/rejected if unsupported). Add tests for exact overrides, similarly prefixed keys, empty values, missing `=`, repeated property definitions and properties containing dots.
 
 Sources: `runtime/VoidJavaArgumentBuilder.java` (`build()` default override loop), `mojo/utils/jre/JavaRunner.java` (`getJavaArgs()`), and `runtime/VoidJavaArgumentBuilderTest.java`. Agent 4 did not modify the Agent 2-owned argument builder or run property-prefix regression tests.
+
+
+## Checkpoint 85 — missing Cacio assets do not stop JVM startup before AWT setup is omitted
+
+### Finding: `VoidCacioArguments.append()` reports missing Java 17 agent as `false`, but `JavaRunner` continues to load Minecraft
+
+`JavaRunner.startJvm()` calls `getCacioJavaArgs(runtimeArgs, runtime.javaVersion == 8)`. For Java 17+, `VoidCacioArguments.append()` returns `false` immediately when `createJava17Agent()` cannot find a JAR in the Cacio directory. `JavaRunner` treats that return only as the `hasJavaAgent` flag and continues constructing the classpath, transferring arguments and calling `nativeLoadJVM()`. It does not distinguish “Java agent not needed” from “required Cacio AWT agent missing”. For Java 8, `createJava8Classpath()` similarly appends `-Xbootclasspath/p` even if no Cacio JAR was found, rather than failing explicitly.
+
+If packaged Cacio extraction is missing/corrupt (the silent asset failure path in Checkpoint 62), Minecraft starts without its required AWT compatibility classes/agent and fails later with a less actionable runtime error. The Java 17 path can also omit the Cacio system properties and module exports because it returns before adding them.
+
+### Required correction for Agent 2
+
+Make Cacio preparation return a typed result distinguishing Java 8 boot-classpath success, Java 17 agent success and missing/invalid assets. Require the appropriate Cacio artifacts for the selected runtime before invoking `nativeLoadJVM()`, and surface a clear repair/re-extract action if absent. Add tests for empty directory, missing Java 17 fat JAR, missing either Java 8 JAR, unreadable files and valid artifacts for both runtime families.
+
+Sources: `runtime/VoidCacioArguments.java` (`append()`, `createJava8Classpath()`, `createJava17Agent()`) and `mojo/utils/jre/JavaRunner.java` (`startJvm()`). Agent 4 did not modify the protected JVM/Cacio startup implementation or run missing-asset launch tests.
