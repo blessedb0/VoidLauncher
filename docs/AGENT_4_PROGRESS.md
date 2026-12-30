@@ -1620,3 +1620,24 @@ If packaged Cacio extraction is missing/corrupt (the silent asset failure path i
 Make Cacio preparation return a typed result distinguishing Java 8 boot-classpath success, Java 17 agent success and missing/invalid assets. Require the appropriate Cacio artifacts for the selected runtime before invoking `nativeLoadJVM()`, and surface a clear repair/re-extract action if absent. Add tests for empty directory, missing Java 17 fat JAR, missing either Java 8 JAR, unreadable files and valid artifacts for both runtime families.
 
 Sources: `runtime/VoidCacioArguments.java` (`append()`, `createJava8Classpath()`, `createJava17Agent()`) and `mojo/utils/jre/JavaRunner.java` (`startJvm()`). Agent 4 did not modify the protected JVM/Cacio startup implementation or run missing-asset launch tests.
+
+
+## Checkpoint 86 — native JVM exit callback is uninitialized and launch setup leaks abort-wait state on failure
+
+### Finding A: `nativeSetupExit()` has no Java call site before `nativeLoadJVM()`
+
+`abort_wait.c`'s `callExit()` dereferences `vm_exit_data.vm`, `exit_class`, `exit_method` and `context`. Those globals are populated only by `JavaRunner.nativeSetupExit()`. Repository source search found the native method declaration and JNI implementation, but no production Java call site; `JavaRunner.startJvm()` calls `nativeLoadJVM()` without first calling `nativeSetupExit()`. `nativeLoadJVM()` can therefore create the abort-wait thread and install the JVM `exit`/`abort` callbacks while the exit callback context remains null. The existing zero-count `FUTEX_WAKE` defect in Checkpoint 13 currently prevents the waiter from reaching `callExit()`; correcting that futex argument alone would expose the null-context crash unless initialization is fixed too.
+
+**Required correction:** initialize the exit callback context deterministically before the JVM can invoke `exit`/`abort`, preferably by passing the Activity/application context into the native launch call and setting global references after VM creation but before `executeMain()`. Fail safely if any JNI class/method/global reference cannot be created. Add a test that calls `System.exit()` from the launched main class and verifies the expected exit UI path.
+
+### Finding B: main-class UTF string copy reads one byte beyond the JNI string
+
+In `nativeLoadJVM()`, `mainClassLen` is assigned `strlen(mainClassNameBuf) + 1`, then `strncpy(mainClassName, mainClassNameBuf, mainClassLen + 1)` copies one byte more than the source buffer's NUL-terminated length. The destination VLA is also sized `mainClassLen + 1`, masking the over-read rather than preventing it. Copy exactly `mainClassLen` bytes (including the terminator) or use a bounded duplicate helper, and test short/long class names under ASan where available.
+
+### Finding C: abort waiter thread and process signal handlers are not rolled back on early JVM initialization failure
+
+`nativeLoadJVM()` calls `setup_abort_wait()` and `prepareSignalHandlers()` before `initializeJavaVM()`. If VM loading/creation fails, it returns `JNI_FALSE` without terminating/joining the abort-wait thread or restoring the process's prior signal handlers. `setup_abort_wait()` also discards the `pthread_t`, so the caller cannot join or inspect the thread. Repeated launch retries in the same `:game` process can accumulate waiters and leave altered signal dispositions behind.
+
+**Required correction:** make abort-wait setup return a managed handle/state object, provide an explicit shutdown/wake-and-join path for all initialization failures, and preserve/restore original signal actions when the JVM never takes ownership. Add fault-injection tests for `dlopen`, `JNI_CreateJavaVM` and class-loader-hook failures, verifying no thread leak and restoration of signal handlers.
+
+Sources: `jre_launcher/jre_launcher.c` (`nativeLoadJVM()`, `prepareSignalHandlers()`), `jre_launcher/abort_wait.c` (`callExit()`, `setup_abort_wait()`, `nativeSetupExit()`), and `mojo/utils/jre/JavaRunner.java` (`startJvm()`). Agent 4 did not modify the protected native JVM launcher or run JNI/device fault-injection tests.
