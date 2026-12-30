@@ -30,6 +30,7 @@ import git.artdeell.mojo.game.GameView;
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.controls.ui.VoidControlLayoutFileStore;
 import git.artdeell.voidlauncher.controls.model.VoidControlLayoutSanitizer;
+import git.artdeell.voidlauncher.controls.model.VoidControlLayoutConverter;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.buttons.ControlButton;
 import git.artdeell.mojo.input.buttons.ControlDrawer;
@@ -79,7 +80,7 @@ public class ControlLayout extends FrameLayout {
 	public void loadLayout(String jsonPath) throws IOException, JsonSyntaxException {
 		Point size = new Point(getWidth(), getHeight());
         try {
-            CustomControls layout = LayoutConverter.loadAndConvertIfNecessary(size, jsonPath);
+            CustomControls layout = VoidControlLayoutConverter.loadAndConvertIfNecessary(size, jsonPath);
             loadLayout(layout);
             updateLoadedFileName(jsonPath);
         }catch (IOException | JsonSyntaxException e) {
