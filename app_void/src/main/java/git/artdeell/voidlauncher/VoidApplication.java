@@ -82,10 +82,8 @@ public class VoidApplication extends Application {
                     preferences = PreferenceManager.getDefaultSharedPreferences(this);
                     VoidLauncherPreferences.DEFAULT_PREF = preferences;
                 }
-                File accountDirectory = Tools.DIR_ACCOUNT_NEW != null
-                        ? new File(Tools.DIR_ACCOUNT_NEW)
-                        : new File(getFilesDir().getParentFile(), "accounts");
-                File cacheDirectory = Tools.DIR_CACHE != null ? Tools.DIR_CACHE : getCacheDir();
+                File accountDirectory = new File(getFilesDir().getParentFile(), "accounts");
+                File cacheDirectory = getCacheDir();
                 repository = new VoidAccountRepository(accountDirectory, cacheDirectory, preferences);
                 mAccountRepository = repository;
             }
