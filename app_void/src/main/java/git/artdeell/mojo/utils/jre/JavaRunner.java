@@ -1,6 +1,5 @@
 package git.artdeell.mojo.utils.jre;
 
-import static git.artdeell.mojo.Tools.NATIVE_LIB_DIR;
 
 import android.content.Context;
 import android.os.Build;
@@ -11,7 +10,7 @@ import android.util.Log;
 
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.mojo.Logger;
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.blessed.voidlauncher.awt.AWTView;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
@@ -29,7 +28,7 @@ public class JavaRunner {
         return git.artdeell.voidlauncher.runtime.VoidCacioArguments.append(
                 javaArgList,
                 isJava8,
-                new File(Tools.DIR_GAME_HOME),
+                git.artdeell.voidlauncher.storage.VoidRuntimePaths.getGameHome(VoidApplication.getInstance()),
                 AWTView.AWT_CANVAS_WIDTH,
                 AWTView.AWT_CANVAS_HEIGHT
         );
@@ -45,14 +44,14 @@ public class JavaRunner {
                 runtimeHome,
                 userArguments,
                 LauncherPreferences.PREF_RAM_ALLOCATION,
-                Tools.DIR_CACHE,
-                new File(NATIVE_LIB_DIR),
+                git.artdeell.voidlauncher.storage.VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()),
+                git.artdeell.voidlauncher.storage.VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance()),
                 new File(Tools.DIR_GAME_HOME),
-                new File(Tools.DIR_GAME_NEW),
-                new File(Tools.DIR_ACCOUNT_NEW),
+                git.artdeell.voidlauncher.storage.VoidRuntimePaths.getGameDirectory(VoidApplication.getInstance()),
+                git.artdeell.voidlauncher.storage.VoidRuntimePaths.getAccountDirectory(VoidApplication.getInstance()),
                 Build.VERSION.RELEASE,
                 TimeZone.getDefault().getID(),
-                new File(Tools.DIR_DATA, "resolv.conf")
+                git.artdeell.voidlauncher.storage.VoidRuntimePaths.getResolverConfiguration(VoidApplication.getInstance())
         );
     }
 
@@ -108,7 +107,7 @@ public class JavaRunner {
      * @throws VMLoadException if an error occurred during VM loading
      */
     public static void startJvm(VoidRuntimeDescriptor runtime, List<String> vmArgs, List<String> classpathEntries, String mainClass, List<String> applicationArgs) throws VMLoadException{
-        File runtimeHomeDir = VoidRuntimeManager.getRuntimeHome(new File(Tools.MULTIRT_HOME), runtime.name);
+        File runtimeHomeDir = VoidRuntimeManager.getRuntimeHome(git.artdeell.voidlauncher.storage.VoidRuntimePaths.getRuntimeRoot(VoidApplication.getInstance()), runtime.name);
         File vmPath = findVmPath(runtimeHomeDir, runtime.arch);
         if(vmPath == null) {
             throw new VMLoadException("Unable to find the Java VM", 0, -1);
@@ -130,7 +129,7 @@ public class JavaRunner {
             else classpathBuilder.append(':');
             classpathBuilder.append(entry);
         }
-        Tools.maybeClearList(classpathEntries);
+        git.artdeell.voidlauncher.util.VoidCollections.clearQuietly(classpathEntries);
         runtimeArgs.add(classpathBuilder.toString());
 
         setImmutableEnvVars(runtimeHomeDir);
@@ -143,7 +142,7 @@ public class JavaRunner {
         runtimeArgs.clear();
 
         long appArgsL = nativeTransferArguments(applicationArgs.toArray(new String[0]));
-        Tools.maybeClearList(applicationArgs);
+        git.artdeell.voidlauncher.util.VoidCollections.clearQuietly(applicationArgs);
 
         if(javaArgsL == 0 || appArgsL == 0)
             throw new VMLoadException("Failed to transfer arguments", -1, -4);
