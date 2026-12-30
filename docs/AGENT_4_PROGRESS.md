@@ -917,3 +917,18 @@ The generic `VoidHttpDownloader.downloadString()` is also unbounded. The active 
 Add a bounded download API that accepts an expected/max byte count. Reject an advertised `Content-Length` that exceeds the task limit before opening the body, and abort the streaming loop as soon as cumulative bytes exceed the limit even when the response is chunked or omits `Content-Length`. Keep the temporary file unpublished on any size violation. Give checksum sidecar responses a small fixed maximum (for example a few KiB) and validate the exact digest format before accepting it. Add tests for oversized Content-Length, oversized chunked responses, missing Content-Length and oversized checksum metadata.
 
 Sources: `VoidDownloader.downloadTask()` / `acquireMetadata()` and `VoidHttpDownloader.downloadFileMonitoredInternal()` / `downloadString()`. Agent 4 did not modify the Agent 2-owned download pipeline and did not execute network tests.
+
+
+## Checkpoint 38 — account-list I/O failure is escalated as an uncaught worker-thread crash
+
+### Finding: an ordinary repository read error can terminate the entire launcher process
+
+`VoidAccountSpinner.reload()` submits account enumeration to `VoidApplication.sExecutorService`. If `VoidAccountRepository.load()` throws `IOException` (for example, the account directory cannot be created/enumerated), the worker catches it only to throw a new `RuntimeException`. The executor worker then invokes the process default uncaught-exception handler. `VoidApplication.installFatalErrorHandler()` handles that by starting the fatal-error Activity and killing the process.
+
+This turns a recoverable account-storage problem into a full launcher-process termination instead of reporting an account-list error and allowing the user to retry or continue without accounts. It is particularly undesirable because account storage is in the app-private data directory and should be handled independently from Minecraft game-storage availability.
+
+### Recommended correction for Agent 2
+
+Catch repository I/O failures in the asynchronous task, return to the main thread, and show a recoverable error state/message without throwing from the executor. Keep the account list unchanged when refresh fails and provide a retry path. Add tests with an injected repository/listing failure and verify that the UI error callback is invoked without an uncaught worker exception.
+
+Sources: `ui/auth/VoidAccountSpinner.java` (`reload()`) and `auth/accounts/VoidAccountRepository.java` (`load()`). Agent 4 did not modify the Agent 2-owned account UI/repository and did not run Android UI tests.
