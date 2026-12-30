@@ -147,31 +147,10 @@ public class JavaRunner {
         return userArguments;
     }
 
-    private static File getVmPath(File runtimeHomeDir, String arch, String flavor) {
-        if(arch != null) return new File(runtimeHomeDir, "lib/"+arch+"/"+flavor+"/libjvm.so");
-        else return new File(runtimeHomeDir, "lib/"+flavor+"/libjvm.so");
-    }
-
-    private static File findVmForArch(File runtimeHomeDir, String arch) {
-        File finalPath;
-        if((finalPath = getVmPath(runtimeHomeDir, arch, "server")).exists()) return finalPath;
-        if((finalPath = getVmPath(runtimeHomeDir, arch, "client")).exists()) return finalPath;
-        return null;
-    }
-
+    /** @deprecated Use VoidJavaVmLocator for runtime VM discovery. */
+    @Deprecated
     public static File findVmPath(File runtimeHomeDir, String runtimeArch) {
-        File finalPath;
-        if((finalPath = findVmForArch(runtimeHomeDir, null)) != null) return finalPath;
-        switch (runtimeArch) {
-            case "i386": case "i486": case "i586":
-                if((finalPath = findVmForArch(runtimeHomeDir, "i386")) != null) return finalPath;
-                if((finalPath = findVmForArch(runtimeHomeDir, "i486")) != null) return finalPath;
-                if((finalPath = findVmForArch(runtimeHomeDir, "i586")) != null) return finalPath;
-                break;
-            default:
-                if((finalPath = findVmForArch(runtimeHomeDir, runtimeArch)) != null) return finalPath;
-        }
-        return null;
+        return git.artdeell.voidlauncher.runtime.VoidJavaVmLocator.findVmPath(runtimeHomeDir, runtimeArch);
     }
 
     private static void relocateLdLibPath(File vmPath, List<String> extraDirs) {
