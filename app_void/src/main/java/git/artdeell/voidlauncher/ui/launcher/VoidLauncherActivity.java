@@ -62,7 +62,7 @@ import git.artdeell.mojo.services.ProgressServiceKeeper;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.mojo.tasks.AsyncVersionList;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
-import git.artdeell.mojo.utils.NotificationUtils;
+import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
 
 public class VoidLauncherActivity extends VoidBaseActivity implements VoidPreferenceHost, VoidHomeHost, VoidAuthenticationHost {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
@@ -181,7 +181,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         // Prevents the user from trying to launch the game with tasks ongoing.
         if(taskCount > 0) {
             VoidMainThread.post(() ->
-                    mNotificationManager.cancel(NotificationUtils.NOTIFICATION_ID_GAME_START)
+                    mNotificationManager.cancel(VoidNotificationManager.NOTIFICATION_ID_GAME_START)
             );
         }
         return false;
