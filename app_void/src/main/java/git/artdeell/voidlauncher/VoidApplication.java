@@ -12,6 +12,7 @@ import android.os.Environment;
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
 
+import git.artdeell.voidlauncher.VoidBuildInfo;
 import git.artdeell.voidlauncher.auth.accounts.VoidAccountRepository;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
@@ -113,7 +114,7 @@ public class VoidApplication extends Application {
 		// Disable fatal errors on gplay. This is necessary so that google can collect crash report data and send it to me
 		// (where i can find the cause and fix it)
         //noinspection ConstantValue
-        if(!BuildConfig.BUILD_TYPE.equals("gplay")) installFatalErrorHandler();
+        if(!VoidBuildInfo.BUILD_TYPE.equals("gplay")) installFatalErrorHandler();
 		
 		try {
 			super.onCreate();
