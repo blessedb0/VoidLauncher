@@ -3,10 +3,13 @@ package git.artdeell.mojo.instances;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
+import git.artdeell.voidlauncher.instances.model.VoidDisplayInstance;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
 
 /**
  * Compatibility facade. Instance discovery, selection and persistence are
@@ -20,7 +23,16 @@ public final class Instances {
     public final int selectedIndex;
 
     private Instances(VoidInstanceRepository.DisplaySnapshot snapshot) {
-        this.list = snapshot.list;
+        ArrayList<DisplayInstance> compatibilityList = new ArrayList<>(snapshot.list.size());
+        for (VoidDisplayInstance model : snapshot.list) {
+            DisplayInstance adapter = new DisplayInstance();
+            adapter.name = model.name;
+            adapter.versionId = model.versionId;
+            adapter.icon = model.icon;
+            adapter.attachStorageRoot(model.getStorageRoot());
+            compatibilityList.add(adapter);
+        }
+        this.list = Collections.unmodifiableList(compatibilityList);
         this.selectedIndex = snapshot.selectedIndex;
     }
 
