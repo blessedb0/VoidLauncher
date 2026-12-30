@@ -187,3 +187,21 @@ Commits:
 - `3e77cd1fda5f812a93df2a2d3c3635214cf4df54` — selected-instance traversal test.
 
 Validation remains pending on GitHub Actions. No runtime or device behavior is claimed as tested.
+
+
+## VOID-owned instance creation API boundary — 2026-12-30
+
+- Added `VoidInstanceSetter` under the VOID instance data package and changed `VoidInstanceRepository.createInstance` to depend on that VOID-owned callback contract.
+- Kept the old `git.artdeell.mojo.instances.InstanceSetter` as a deprecated compatibility adapter extending the new contract. Existing callers remain source-compatible while new VOID code can depend on the VOID API.
+- Added a unit test that exercises instance creation through `VoidInstanceSetter`.
+- Corrected the account persistence JSON fixtures and added the fix commit to the validation batch.
+
+Commits:
+- `86e488c906f76f9f89ede658488d1c6d571ff6c0` — add VOID callback contract.
+- `a917ac310774600ad22e275097640368f5847dd1` — repository uses VOID callback contract.
+- `698f3c0dbb3c8291bc7c58282e891ea1161a1470` — legacy setter retained as adapter.
+- `b13a6be22d88d3a9e18ebe487f74a30b95bf4997` — ensure atomic metadata test selects its instance.
+- `cb11e98a8fcc32959ba33a1117a7c1705cb9ef2b` — correct account JSON fixtures.
+- `d0313df1621efe996197b0b378c250fdd1228d21` — test VOID instance creation contract.
+
+CI status at the time of this update: Java unit tests for the latest commits were queued; the Android integrated workflow was also queued. No pass is claimed.
