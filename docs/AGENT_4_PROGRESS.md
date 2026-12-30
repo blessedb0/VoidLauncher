@@ -569,3 +569,21 @@ The code also does not validate the result of `dlopen("libdl.so", ...)` or `GetS
 **Recommended correction for Agent 2:** return immediately or throw a Java-side initialization exception if the library or both symbols are unavailable; check the UTF string acquisition before calling the function; release JNI strings and the DSO handle on every successful path. Prefer a supported public API where possible rather than depending on private linker symbols. Add an injectable symbol-resolver test for both-symbols-missing and library-open-failure paths.
 
 No source was changed by Agent 4. This remains an Agent 2-owned native runtime handoff and has not been reproduced on a device.
+
+
+## Checkpoint 17 — GLFW build system hard-requires MojoExec
+
+### Confirmed dependency beyond source call sites
+
+The pinned GLFW submodule's `src/CMakeLists.txt` contains an Android-specific guard that fails configuration unless the CMake target `mojoexec` already exists, then links `glfw` directly against `android`, `log` and `mojoexec`. The root CMake also links `glfw` to `voidruntime`, but does not remove GLFW's own MojoExec link.
+
+Consequently, even though VOID's patches redirect several EGL/Vulkan/affinity calls to VOID-owned APIs, the GLFW build graph itself still requires the MojoExec target. This is a hard build-graph dependency, not just a leftover include or identifier.
+
+### Required migration
+
+- Patch or replace the GLFW Android CMake integration so the Android backend consumes the VOID runtime contract directly.
+- Remove the target-existence requirement and `target_link_libraries(glfw ... mojoexec)` only after every remaining GLFW source reference/header dependency has been migrated.
+- Preserve upstream GLFW attribution and mark the altered source as modified, as required by its zlib-style license.
+- Keep a temporary compatibility target only if a remaining consumer is explicitly identified and covered by a removal test.
+
+Evidence: pinned GLFW `src/CMakeLists.txt` at commit `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`, Android block around lines 184–187; root `app_void/src/main/jni/CMakeLists.txt` lines 362–363. No submodule source, CMake file or dependency graph was modified by Agent 4.
