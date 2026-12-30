@@ -95,3 +95,10 @@
 - ZIP bitmap entries now decode through the VOID decoder; failed WebP encoding during save is surfaced as an I/O error rather than silently writing a broken entry.
 - Added JVM tests for bounded bitmap payload reads. Android BitmapFactory dimension/decode behavior still requires Android CI/device validation.
 - The legacy `LayoutBitmaps` container and public API remain as a compatibility adapter; archive policy and bitmap decoding are now VOID-owned.
+
+## 2026-12-30 — import validation through the actual converter
+
+- Import verification now runs `VoidControlLayoutConverter.internalLoad` against the current display viewport instead of accepting any JSON object containing only a version and control-list key.
+- This validates the actual schema and supported conversion path before publishing a file, and correctly allows supported v1 layouts that omit the `version` property plus v2 layouts.
+- Unsupported versions and malformed model structures are rejected before they enter the user's controls directory.
+- CI and device import/export regression remain pending.
