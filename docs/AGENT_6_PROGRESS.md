@@ -71,6 +71,59 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 | 6 — Real JVM startup | NOT RUN | No Android runtime startup performed. |
 | 7 — Minecraft launch | NOT RUN | No device/game test performed. |
 
+## JVM/JNI lifecycle and native argument ownership — 2026-12-30
+
+### IMPLEMENTED
+
+- Reworked `jre_launcher.c` VM loading so the VM path acquired through JNI is released immediately after `dlopen`, including loader failure.
+- Added checked `dlopen` / `dlsym` diagnostics and initialized the VM state before any failure path.
+- Replaced the stack-sized, partially uninitialized `JavaVMOption` VLA with a zero-initialized heap allocation, bounded argument-count validation, and deterministic cleanup.
+- Made VM teardown single-owner: removed the explicit `DestroyJavaVM` followed by a second destroy inside `unloadJavaVM`. The cleanup routine now owns the single destroy call.
+- Kept the calling thread attached when calling `DestroyJavaVM`; the JNI invocation API requires the caller to be attached.
+- Added cleanup of the embedded VM and its library handle when class-loader hook installation fails.
+- If `DestroyJavaVM` fails, the JVM shared-library handle is deliberately retained rather than unloading code that may still be in use.
+- Hardened main-class conversion and JNI local-reference cleanup; removed a one-byte over-read in the previous `strncpy`/VLA conversion.
+- Made `throwException` tolerate pending JNI exceptions and failures while resolving/constructing `VMLoadException`, instead of using a potentially null method ID or throwable.
+- Changed `heap_str_array` to a standard C flexible-array member so the pointer array receives the correct alignment.
+- Reworked JNI argument conversion to check allocation overflow, allocation failures, local-frame failures, null array entries, string conversion failures, and array-element assignment exceptions.
+- Added `nativeFreeArguments` and used it in `JavaRunner` when application-argument transfer fails after JVM-argument transfer succeeded.
+- Expanded Android workflow path filters so future changes to `jre_launcher`, `jvm_hooks`, and JNI argument utilities trigger the integrated Android build.
+
+### Commits
+
+- `96a3274e26b988388ad9e415991c466ca6a18ba6` — single-owner JVM teardown and failure-safe cleanup.
+- `ad6303b48ca928852fab1971e316e31a4f575f57` — aligned standard flexible-array declaration.
+- `640ad190a5cff0adda677c7cab55e2b1442e1466` — JNI argument allocation and ownership hardening.
+- `10a0bc3a4745dd4e5d85cc51adba2a9d207006b3` — native argument cleanup JNI entry point.
+- `e0045c609d243957612fe4becff9f69ccda5c215` — release transferred JVM args if app args cannot be transferred.
+- `40136dbd0466c63cce091aa8aca10304238bab47` — exception-safe JNI load error construction.
+- `1a1afb588fc9298f0710897e895d5f274fa207d8` — Android CI trigger coverage for JVM native source.
+
+### Files modified in this batch
+
+- `app_void/src/main/jni/jre_launcher/jre_launcher.c`
+- `app_void/src/main/jni/utils.c`
+- `app_void/src/main/jni/utils.h`
+- `app_void/src/main/java/git/artdeell/mojo/utils/jre/JavaRunner.java`
+- `.github/workflows/android.yml`
+- `docs/AGENT_6_PROGRESS.md`
+
+### Validation
+
+- Source-level review: performed against the current branch files after the edits.
+- C/Java compilation: not run in this session.
+- Unit tests: not run in this session.
+- Android build / JNI / real JVM / Minecraft: not run in this session.
+- The earlier Java and Android workflow runs associated with the JavaRunner commit were observed as cancelled by subsequent pushes; no successful build or test result is claimed.
+- The workflow path filter now includes these native files so a future push that touches them requests integrated Android validation. A workflow run is not considered validation until it completes successfully.
+
+### Newly confirmed risks still requiring separate fixes
+
+- `utils.c` still contains the legacy `JREUtils_setLdLibraryPath` implementation. It does not safely handle `dlopen`/symbol lookup failure before calling the function pointer. The JavaRunner path currently invokes this through the deprecated `JREUtils` class. Migrate the caller and symbol ownership with Agent 2 coordination before removing the compatibility JNI export.
+- `jre_launcher/abort_wait.c` still has an unbounded futex wait and ignores `pthread_create` failure. Its lifecycle is coupled to process-fatal exit hooks and needs a separately designed cancellation/ownership protocol; do not add an arbitrary timeout that changes exit semantics.
+- `installClassLoaderHooks` and `hookExec` retain additional legacy JNI and native-library boundaries. Audit their exception state and library-handle lifetime before refactoring.
+- Native argument buffers now have explicit cleanup on the Java-side partial-transfer path and native conversion failure paths; a full host-native test harness for the JNI helpers remains to be added.
+
 ## Remaining risks and next tasks
 
 1. Trace `JavaRunner.startJvm` through the native implementation of `nativeTransferArguments`, `nativeLoadJVM`, `nativeSetupExit`, and every `DestroyJavaVM` call. Establish the exact ownership/state machine before changing lifecycle behavior.
