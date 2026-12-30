@@ -67,55 +67,72 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 .github/scripts/update_release_notes.py
 
-      - name: Get LTW
-        uses: dawidd6/action-download-artifact@bf251b5aa9c2f7eeb574a96ee720e24f801b7c11 # v6
+      - name: Checkout pinned LTW source
+        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
         with:
-          repo: MojoLauncher/LTW
-          workflow: android.yml
-          workflow_conclusion: success
-          name: output-aar
-          path: app_void/libs
+          repository: MojoLauncher/LTW
+          ref: ec0e899247bf79e93159c9e63e01cad2a54449d4
+          path: ltw-source
+          persist-credentials: false
 
-      - name: Apply VOID identity to LTW native library
+      - name: Set up JDK 11 for pinned LTW build
+        uses: actions/setup-java@e9fbacdec3bb3b6036605a3e6f7995d66773a8c6 # v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Install pinned LTW Android NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
+
+      - name: Apply tracked VOID LTW source patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C ltw-source apply "$GITHUB_WORKSPACE/app_void/src/main/jni/patches/ltw-void-branding.patch"
+          grep -F 'return (const GLubyte*)"Void Laucher";' ltw-source/ltw/src/main/tinywrapper/main.c
+          if grep -Fq 'return (const GLubyte*)"MojoLauncher";' ltw-source/ltw/src/main/tinywrapper/main.c; then
+            echo "Legacy LTW vendor string remains after source patch" >&2
+            exit 1
+          fi
+
+      - name: Build LTW AAR from pinned LGPL source
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ltw-source/gradlew
+          (cd ltw-source && ./gradlew --no-daemon :ltw:assembleRelease)
+          AAR="ltw-source/ltw/build/outputs/aar/ltw-release.aar"
+          test -s "$AAR"
+          mkdir -p app_void/libs
+          cp "$AAR" app_void/libs/ltw-release.aar
+
+      - name: Verify source-built LTW AAR
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          import os
 
           aar = Path("app_void/libs/ltw-release.aar")
-          if not aar.is_file():
-              candidates = list(Path("app_void/libs").glob("*ltw*.aar"))
-              if len(candidates) != 1:
-                  raise SystemExit(f"Expected one LTW AAR, found: {[str(p) for p in candidates]}")
-              aar = candidates[0]
-
-          old = b"MojoLauncher"
-          new = b"Void Laucher"
-          if len(old) != len(new):
-              raise SystemExit("Brand replacement must preserve the native string length")
-
-          temp = aar.with_suffix(".patched.aar")
-          patched = []
-          with ZipFile(aar, "r") as src, ZipFile(temp, "w") as dst:
-              for item in src.infolist():
-                  data = src.read(item.filename)
-                  if item.filename.endswith(".so") and old in data:
-                      count = data.count(old)
-                      data = data.replace(old, new)
-                      patched.append((item.filename, count))
-                  dst.writestr(item, data)
-
-          if not patched:
-              temp.unlink(missing_ok=True)
-              raise SystemExit("LTW AAR contains no native .so with the expected MojoLauncher GL_VENDOR string")
-
-          os.replace(temp, aar)
-          print("Patched LTW native branding:")
-          for name, count in patched:
-              print(f"  {name}: {count} replacement(s)")
+          expected_abis = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
+          with ZipFile(aar) as archive:
+              libraries = {
+                  name.split("/")[1]: archive.read(name)
+                  for name in archive.namelist()
+                  if name.startswith("jni/") and name.endswith("/libltw.so")
+              }
+          missing = expected_abis - libraries.keys()
+          if missing:
+              raise SystemExit(f"LTW AAR is missing ABI libraries: {sorted(missing)}")
+          for abi, binary in libraries.items():
+              if b"Void Laucher" not in binary or b"MojoLauncher" in binary:
+                  raise SystemExit(f"Unexpected LTW vendor branding in {abi}")
+          print("Verified source-built LTW libraries for: " + ", ".join(sorted(libraries)))
           PY
 
       - name: Get VOID Mesa 26.3.2 distribution (all builds)
