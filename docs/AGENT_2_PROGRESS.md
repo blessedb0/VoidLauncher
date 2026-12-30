@@ -135,3 +135,12 @@ Rechecked the active Java 8 Gradle input against the upstream GitHub release met
 - The exact upstream source HEAD, artifact digest, asset update date and toolchain caveat are recorded in `docs/JRE_RUNTIME_FEED_MIGRATION.md`.
 
 No runtime URL, runtime trust root, packaged runtime or user data was changed. The digest is an integrity pin, not proof of independent build provenance or redistribution rights. A VOID-controlled runtime pipeline remains required.
+
+## Provenance inventory reconciliation — 2026-12-30
+
+- Reconciled the top-level third-party inventory with the current build graph rather than leaving historical Mojo coordinates presented as active dependencies.
+- Recorded CacioCavallo Java 8/17 as pinned PojavLauncherTeam source builds, OpenAL Soft/Oboe as the local source-built `:openal_android` module, and NoBlocklist as removed without source redistribution.
+- Recorded LTW as a pinned LGPL source build in VOID CI, with the build still awaiting an actual successful Actions result. Its upstream origin and compatibility caveat remain explicit.
+- Revalidated the Java 8 archive digest against GitHub release metadata. The observed digest matches Gradle's pin, but the `rolling` asset is mutable, the fork does not declare a root license, OpenJDK clone scripts do not pin source commit IDs, and the upstream build uses NDK r10e. No runtime replacement or mirroring is justified yet.
+- The newest Android workflow run observed during this audit (`52819129160`, commit `312a95f4c7ad30873f01ecf921a44a5482bd6298`) and Java unit workflow run (`52818054270`) were queued. The prior LTW workflow run `52817765648` was cancelled when superseded. No successful LTW source build or integrated APK result is claimed.
+- No application/runtime code, user data, renderer implementation, release tag or APK was changed in this reconciliation.
