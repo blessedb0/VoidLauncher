@@ -4,7 +4,7 @@ import git.artdeell.voidlauncher.game.ui.VoidGameCursorView;
 import git.artdeell.voidlauncher.game.ui.VoidGameView;
 
 
-import static git.artdeell.mojo.Tools.dialogForceClose;
+import git.artdeell.voidlauncher.game.ui.VoidGameDialogs;
 import static git.artdeell.mojo.game.platform.Platform.PLATFORM;
 import static git.artdeell.voidlauncher.preferences.VoidLauncherPreferences.PREF_ENABLE_GYRO;
 import static git.artdeell.voidlauncher.preferences.VoidLauncherPreferences.PREF_SUSTAINED_PERFORMANCE;
@@ -66,20 +66,27 @@ import git.artdeell.mojo.input.EditorExitable;
 import git.artdeell.mojo.input.keyboard.TouchCharInput;
 import git.artdeell.mojo.input.mouse.GyroControl;
 import git.artdeell.mojo.input.mouse.HotbarView;
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 
-import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
+import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
+import git.artdeell.voidlauncher.concurrent.VoidMainThread;
 import git.artdeell.mojo.game.platform.Platform;
 import git.artdeell.mojo.game.platform.backend.DummyBackend;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.mojo.prefs.QuickSettingSideDialog;
 import git.artdeell.voidlauncher.game.service.VoidGameService;
-import git.artdeell.mojo.tasks.AsyncAssetManager;
+import git.artdeell.voidlauncher.assets.VoidAssetManager;
 import git.artdeell.mojo.utils.JREUtils;
 import git.artdeell.mojo.utils.MCOptionUtils;
 import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.game.launch.VoidGameRunner;
+import git.artdeell.voidlauncher.errors.VoidErrorPresenter;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
+import git.artdeell.voidlauncher.storage.VoidStoragePaths;
+import git.artdeell.voidlauncher.ui.VoidDisplayUnits;
+import git.artdeell.voidlauncher.util.VoidReferences;
+import git.artdeell.voidlauncher.diagnostics.VoidLauncherDiagnostics;
 
 import java.io.File;
 import java.io.IOException;
@@ -105,7 +112,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     private View mLoadingScreen;
     private VoidGameRenderer mVoidGameRenderer;
 
-    Instance instance;
+    VoidInstance instance;
     Account account;
 
     private ArrayAdapter<String> gameActionArrayAdapter;
@@ -122,7 +129,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstance();
+        instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstanceModel();
         account = VoidApplication.getInstance().getAccountRepository().getCurrent();
         if(instance == null) {
             Toast.makeText(this, R.string.instance_dir_missing, Toast.LENGTH_LONG).show();
@@ -140,7 +147,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             VoidRuntimeBridge.setQglConfigPath(null);
         }
 
-        AsyncAssetManager.extractDefaultSettings(this, instance.getGameDirectory());
+        VoidAssetManager.extractDefaultSettings(this, instance.getGameDirectory());
         MCOptionUtils.load(instance.getGameDirectory().getAbsolutePath());
 
         Intent gameServiceIntent = new Intent(this, VoidGameService.class);
@@ -191,7 +198,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             int translationY;
             // Autopanning (if keyboardPan wasn't clicked)
             if(mForcedPanningHeight == 0) {
-                translationY = Tools.getTranslationFromCursorY(
+                translationY = VoidDisplayUnits.getTranslationFromCursorY(
                         (int)(Platform.cursorY * launcherGLView.getCursorRatioY() + 100),
                         launcherGLView.getHeight(),
                         mImeHeight,
@@ -225,7 +232,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
         // Set the activity for the executor. Must do this here, or else Tools.showErrorRemote() may not
         // execute the correct method
-        ContextExecutor.setActivity(this);
+        VoidContextExecutor.setActivity(this);
         //Now, attach to the service. The game will only start when this happens, to make sure that we know the right state.
         bindService(gameServiceIntent, this, 0);
     }
@@ -241,7 +248,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         weakCursor = new WeakReference<>(launcherGLView.getCursorView());
 
         try {
-            File latestLogFile = new File(Tools.DIR_GAME_HOME, "latestlog.txt");
+            File latestLogFile = new File(VoidRuntimePaths.getGameHome(this), "latestlog.txt");
             if(!latestLogFile.exists() && !latestLogFile.createNewFile())
                 throw new IOException("Failed to create a new log file");
             Logger.begin(latestLogFile.getAbsolutePath());
@@ -264,7 +271,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
                     getResources().getStringArray(R.array.menu_ingame));
             gameActionClickListener = (parent, view, position, id) -> {
                 switch(position) {
-                     case 0: dialogForceClose(VoidGameActivity.this); break;
+                     case 0: VoidGameDialogs.dialogForceClose(VoidGameActivity.this); break;
                      case 1: openLogOutput(); break;
                      case 2: dialogSendCustomKey(); break;
                      case 3: openQuickSettings(); break;
@@ -278,9 +285,9 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
             launcherGLView.setSurfaceReadyListener(() -> {
                 try {
-                    Tools.runOnUiThread(() -> { if(PREF_VIRTUAL_MOUSE_START) launcherGLView.getCursorView().setVisibility(View.VISIBLE); });
+                    VoidMainThread.post(() -> { if(PREF_VIRTUAL_MOUSE_START) launcherGLView.getCursorView().setVisibility(View.VISIBLE); });
                     if(version == null || classpath == null) {
-                        Tools.runOnUiThread(()->{
+                        VoidMainThread.post(()->{
                             Toast.makeText(this, R.string.main_please_restart, Toast.LENGTH_LONG).show();
                             finish();
                         });
@@ -288,11 +295,11 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
                     }
                     runCraft(version, classpath);
                 }catch (Throwable e){
-                    Tools.showErrorRemote(e);
+                    VoidErrorPresenter.showDownloadError(this, e);
                 }
             });
         } catch (Throwable e) {
-            Tools.showError(this, e, true);
+            VoidErrorPresenter.showDownloadError(this, e);
         }
     }
 
@@ -303,12 +310,12 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         } catch(IOException e) {
             try {
                 Log.w("MainActivity", "Unable to load the control file, loading the default now", e);
-                mControlLayout.loadLayout(Tools.CTRLDEF_FILE);
+                mControlLayout.loadLayout(VoidRuntimePaths.resolveGameLayout(this).defaultControlLayout);
             } catch (IOException ioException) {
-                Tools.showError(this, ioException);
+                VoidErrorPresenter.showDownloadError(this, ioException);
             }
         } catch (Throwable th) {
-            Tools.showError(this, th);
+            VoidErrorPresenter.showDownloadError(this, th);
         }
         mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
         mControlLayout.toggleControlVisible();
@@ -346,7 +353,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
     @Override
     protected void onPause() {
-        ContextExecutor.clearActivity();
+        VoidContextExecutor.clearActivity();
         mGyroControl.disable();
         // Avoid going through the JNI each time.
         if (Platform.isGrabbing()){
@@ -399,7 +406,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         super.onPostResume();
         if(mLoadingScreen != null && !(PLATFORM instanceof DummyBackend)) hideLoadingScreen();
         if(launcherGLView != null)  // Useful when backing out of the app
-            Tools.MAIN_HANDLER.postDelayed(() -> launcherGLView.refreshSize(), 500);
+            VoidMainThread.postDelayed(() -> launcherGLView.refreshSize(), 500);
     }
 
     @Override
@@ -410,7 +417,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             // Reload PREF_DEFAULTCTRL_PATH
             // If the storage root got unmounted/unreadable we won't be able to load the file anyway,
             // and MissingStorageActivity will be started.
-            if(!Tools.checkStorageRoot(this)) return;
+            if (VoidStoragePaths.getGameStorageRoot(this) == null) return;
             VoidLauncherPreferences.loadPreferences(getApplicationContext());
             try {
                 mControlLayout.loadLayout(VoidLauncherPreferences.PREF_DEFAULTCTRL_PATH);
@@ -422,11 +429,11 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
     private void runCraft(String versionId, File[] classpath) throws Throwable {
         Logger.appendToLog("--------- Starting game with Launcher Debug!");
-        Tools.printLauncherInfo(versionId, instance.getLaunchArgs(), mVoidGameRenderer.getCurrentRenderer(), this);
+        VoidLauncherDiagnostics.printLauncherInfo(versionId, instance.getLaunchArgs(), mVoidGameRenderer.getCurrentRenderer(), this);
         JREUtils.redirectAndPrintJRELog();
         VoidGameRunner.launchGame(this, account, instance, versionId, classpath, mVoidGameRenderer);
         //Note that we actually stall in the above function, even if the game crashes. But let's be safe.
-        Tools.runOnUiThread(()-> mServiceBinder.isActive = false);
+        VoidMainThread.post(()-> mServiceBinder.isActive = false);
     }
 
     private void dialogSendCustomKey() {
@@ -482,7 +489,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     public static void toggleMouse(Context ctx) {
         // Avoid going through the JNI each time.
         if (Platform.isGrabbing()) return;
-        VoidGameCursorView cursorView = Tools.getWeakReference(weakCursor);
+        VoidGameCursorView cursorView = VoidReferences.dereference(weakCursor);
         if(cursorView == null) return;
         int toastString = 0;
         switch (cursorView.getVisibility()) {
@@ -561,7 +568,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             mControlLayout.loadLayout(instance.getLaunchControls());
             mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
         } catch (Exception e) {
-            Tools.showError(this,e);
+            VoidErrorPresenter.showDownloadError(this,e);
         }
 
         navDrawer.setAdapter(gameActionArrayAdapter);
@@ -599,7 +606,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
     @Override
     public boolean dispatchTrackballEvent(MotionEvent ev) {
-        if(Tools.isAndroid8OrHigher() && checkCaptureDispatchConditions(ev))
+        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && checkCaptureDispatchConditions(ev))
             return launcherGLView.dispatchCapturedPointerEvent(ev);
         else return super.dispatchTrackballEvent(ev);
     }
