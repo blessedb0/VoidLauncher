@@ -582,3 +582,9 @@ Next:
 - Added VOID-owned bitmap decoding with an 8 MiB expanded payload cap, 8192-pixel maximum dimension and 8 Mi-pixel maximum image area.
 - `LayoutBitmaps.load(File)` now runs the VOID archive preflight for all loads, not just imported files. ZIP image entries use the VOID decoder and failed image encoding is reported.
 - Added JVM payload-bound tests. Android BitmapFactory behavior and real legacy layout compatibility remain to be validated on CI/device.
+
+## Agent 03 — converter-backed import validation (2026-12-30)
+
+- Import verification now parses and converts the full control-layout document using `VoidControlLayoutConverter` before publication, rather than checking only two JSON keys.
+- Supported v1 files without a `version` key and v2 files are accepted through their conversion paths; malformed/unsupported layouts are rejected.
+- CI and physical import/export validation are pending.
