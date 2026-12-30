@@ -21,7 +21,6 @@ import git.artdeell.mojo.utils.JREUtils;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.TimeZone;
 
 public class JavaRunner {
@@ -64,38 +63,26 @@ public class JavaRunner {
     }
 
     private static void relocateLdLibPath(File vmPath, List<String> extraDirs) {
-        // Java directory layout:
-        // .../server/libjvm.so
-        // .../libjava.so
-        // and so on. Hotspot itself relies on this we also rely on this.
-        File vmDir = Objects.requireNonNull(vmPath.getParentFile());
-        File libsDir = Objects.requireNonNull(vmDir.getParentFile());
-        StringBuilder libPathBuilder =  new StringBuilder()
-                .append(libsDir.getAbsolutePath()).append(":")
-                .append(NATIVE_LIB_DIR).append(':')
-                .append(vmDir.getAbsolutePath()).append(':')
-                .append(new File(libsDir, "jli").getAbsolutePath());
-
-        if(extraDirs != null) for(String path : extraDirs) {
-            libPathBuilder.append(':').append(path);
-        }
-
-        String ldLibPath = libPathBuilder.toString();
+        String ldLibPath = git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.buildLibraryPath(
+                vmPath, new File(NATIVE_LIB_DIR), extraDirs);
         try {
             Os.setenv("LD_LIBRARY_PATH", ldLibPath, true);
-        }catch (ErrnoException e) {
-            throw new RuntimeException(e);
+        } catch (ErrnoException exception) {
+            throw new RuntimeException(exception);
         }
         JREUtils.setLdLibraryPath(ldLibPath);
     }
 
     private static void setImmutableEnvVars(File jreHome) {
+        java.util.Map<String, String> environment =
+                git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.buildImmutableEnvironment(
+                        jreHome, new File(Tools.DIR_GAME_HOME), Tools.DIR_CACHE);
         try {
-            Os.setenv("JAVA_HOME", jreHome.getAbsolutePath(), true);
-            Os.setenv("HOME", Tools.DIR_GAME_HOME, true);
-            Os.setenv("TMPDIR", Tools.DIR_CACHE.getAbsolutePath(), true);
-        }catch (ErrnoException e) {
-            throw new RuntimeException(e);
+            for (java.util.Map.Entry<String, String> entry : environment.entrySet()) {
+                Os.setenv(entry.getKey(), entry.getValue(), true);
+            }
+        } catch (ErrnoException exception) {
+            throw new RuntimeException(exception);
         }
     }
 
