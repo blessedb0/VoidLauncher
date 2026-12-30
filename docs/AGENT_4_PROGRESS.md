@@ -608,3 +608,21 @@ The VOID patch in `vulkan_loader.c` first attempts `void_runtime_android_namespa
 **Severity:** high reliability/memory-safety defect in the custom Vulkan compatibility fallback. The minimal correction is to compare against `MAP_FAILED`, but the preferred long-term correction is to remove this duplicated legacy ELF patcher from the active path and use the already-owned, bounds-checked VOID SONAME patch implementation after Android ABI/device validation.
 
 Sources: pinned MojoExec `driver_helper/nsbypass.c` at `9ec4b836e93900135bad823eaac16ebc81cf6b98`, lines 75–78; current root patch `patches/mojoexec-void-runtime-bridge.patch`, `load_vulkan_driver()` fallback branch. Agent 4 did not modify the submodule or fallback path. No fault-injection/device reproduction was performed.
+
+
+## Checkpoint 19 — HTTPS-only downloader permits downgrade redirects before rejecting them
+
+### Finding: redirect policy is enforced after the redirected request has already happened
+
+`VoidHttpDownloader.openConnection()` unconditionally enables automatic redirects with `setInstanceFollowRedirects(true)`. The HTTPS-only entry points (`downloadHttpsString`, `downloadFileMonitoredHttps`, and `pingInjectorUrl`) call `requireHttpsFinalUrl(connection)` only after `getResponseCode()` has caused `HttpURLConnection` to follow redirects.
+
+A server can therefore answer an HTTPS request with a redirect to plain HTTP. The client follows that redirect and performs the HTTP request before the final-URL check throws. The API eventually rejects the response, but it does not prevent the downgrade request itself. For URLs containing query credentials or signed parameters, this can disclose those parameters over plaintext HTTP.
+
+### Recommended correction for Agent 2
+
+- Disable automatic redirects for HTTPS-only connections.
+- Handle redirects manually with a small bounded hop count; validate every `Location` target as HTTPS before opening it.
+- Reject malformed, relative-unresolvable, excessive, and downgrade redirects; preserve the original connect/read timeouts and response-size caps on each hop.
+- Add a local redirect test proving that an HTTPS-to-HTTP redirect target is never contacted. Also test HTTPS-to-HTTPS redirects and redirect loops.
+
+The current `VoidHttpDownloaderTest` covers plain-HTTP rejection for direct metadata URLs, but contains no downgrade-redirect regression case. This is a source-level security finding; Agent 4 did not modify the protected network implementation, and no live TLS redirect test was run.
