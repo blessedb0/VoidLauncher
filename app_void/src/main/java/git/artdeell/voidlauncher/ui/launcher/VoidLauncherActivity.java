@@ -2,7 +2,7 @@ package git.artdeell.voidlauncher.ui.launcher;
 
 import git.artdeell.voidlauncher.ui.base.VoidBaseActivity;
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.navigation.VoidNavigation;
 
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import android.Manifest;
@@ -94,10 +94,10 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         if(manager.isStateSaved()) return;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
         if(fragment instanceof VoidHomeFragment){
-            Tools.swapFragment(this, VoidPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
+            VoidNavigation.swapFragment(this, VoidPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
         } else{
             // The setting button doubles as a home button now
-            Tools.backToMainMenu(this);
+            VoidNavigation.backToMainMenu(this);
         }
     };
 
