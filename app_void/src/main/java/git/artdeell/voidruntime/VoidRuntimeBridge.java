@@ -66,6 +66,9 @@ public final class VoidRuntimeBridge {
     /** Configure the native-library search path used by the Android linker namespace. */
     public static native void setNativeLibraryDir(String directory);
 
+    /** Update Android's dynamic-linker search path through the VOID native bridge. */
+    public static native void updateLdLibraryPath(String libraryPath);
+
     /** Configure the optional Vulkan driver and its isolated library search path. */
     public static native void configureCustomVulkanDriver(String libraryName, String librarySearchPath);
 
