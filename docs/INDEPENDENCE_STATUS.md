@@ -399,3 +399,15 @@ The active Mesa/Zink renderer setup has moved into `VoidMesaRenderSpec`; the old
 The review also identified and guarded a legacy edge case: an unset MojoExec EGL path could make `dlopen(NULL)` return the main executable. The patched compatibility helper now rejects an empty path. MojoExec remains a fallback for renderer paths that fail VOID initialization; it has not been removed.
 
 Validation: native provider host tests run `52781900899` passed; Java unit tests run `52782384099` passed. Integrated Android and Mesa candidate builds for commit `94ad8731` were still running when this note was written. Physical-device Minecraft and renderer validation remains outstanding.
+
+
+## Agent 2 — account, instance and process-memory ownership follow-up (2026-12-30)
+
+The VOID Java application layer now owns additional active implementations that previously depended on inherited helper code:
+
+- Account persistence uses bounded UTF-8 reads, same-directory synced temporary writes with atomic publication, canonical storage-boundary checks and recovery-file filtering. The existing account JSON schema and preference key remain unchanged.
+- Instance persistence applies a 4 MiB metadata bound, atomic metadata publication, canonical directory/metadata containment, safe name-prefix handling and selection cleanup on deletion. The legacy `mojo_instance.json` schema and `currentInstance` preference remain unchanged.
+- `VoidInstanceSetter` is now the primary instance-creation callback contract. The old `InstanceSetter` is retained as a deprecated adapter.
+- Process-map parsing, largest-address-gap analysis and Android memory measurements are implemented under `git.artdeell.voidlauncher.memory`. The old Mojo-package classes remain compatibility adapters, while `Tools` delegates its active measurements to the VOID implementation.
+
+These are bounded implementation migrations, not completion of the Android Java package migration. `Tools` remains a large inherited compatibility hub; the account and instance model types still include legacy package ownership; MojoExec/GLFW and runtime distribution dependencies remain. GitHub Actions for this batch had not completed in the last observed state, and no physical-device behavior is claimed validated. Independence remains incomplete; no percentage increase is assigned before CI and broader call-site verification.
