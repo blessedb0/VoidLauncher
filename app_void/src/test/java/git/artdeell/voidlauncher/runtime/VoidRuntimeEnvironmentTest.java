@@ -42,6 +42,23 @@ public class VoidRuntimeEnvironmentTest {
         assertEquals(new File(root, "runtime").getAbsolutePath(), environment.get("JAVA_HOME"));
     }
 
+    @Test
+    public void redactsSensitiveEnvironmentValuesFromLogs() {
+        assertEquals("ACCESS_TOKEN=[REDACTED]",
+                VoidRuntimeEnvironment.formatEnvironmentEntryForLog("ACCESS_TOKEN", "secret-value"));
+        assertEquals("api_key=[REDACTED]",
+                VoidRuntimeEnvironment.formatEnvironmentEntryForLog("api_key", "secret-value"));
+        assertEquals("OAuth_Client_Secret=[REDACTED]",
+                VoidRuntimeEnvironment.formatEnvironmentEntryForLog("OAuth_Client_Secret", "secret-value"));
+    }
+
+    @Test
+    public void keepsNonSensitiveEnvironmentValuesAvailableForDiagnostics() {
+        assertEquals("JAVA_HOME=/data/user/0/example/files/runtime",
+                VoidRuntimeEnvironment.formatEnvironmentEntryForLog(
+                        "JAVA_HOME", "/data/user/0/example/files/runtime"));
+    }
+
     private static File temporaryDirectory(String prefix) throws IOException {
         File directory = File.createTempFile(prefix, ".tmp");
         if (!directory.delete() || !directory.mkdir()) {
