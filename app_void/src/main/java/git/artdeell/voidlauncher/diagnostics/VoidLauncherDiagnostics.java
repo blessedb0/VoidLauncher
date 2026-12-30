@@ -21,6 +21,10 @@ public final class VoidLauncherDiagnostics {
                 ? "none" : "[redacted]";
     }
 
+    static String formatRendererForLog(RenderSpec renderer) {
+        return renderer == null ? "unavailable" : renderer.tag() + " (" + renderer.name() + ")";
+    }
+
     public static void printLauncherInfo(String gameVersion, String javaArguments,
                                          RenderSpec renderer, Context context) {
         VoidLogger.append("Info: Launcher version: " + VoidBuildInfo.VERSION_NAME);
@@ -38,7 +42,7 @@ public final class VoidLauncherDiagnostics {
                 + VoidLauncherPreferences.PREF_RAM_ALLOCATION + " Mb");
         VoidLogger.append("Info: Graphics device: " + info.vendor + " " + info.renderer
                 + " (OpenGL ES " + info.glesMajorVersion + ")");
-        VoidLogger.append("Info: Selected renderer: " + renderer.tag()
+        VoidLogger.append("Info: Selected renderer: " + formatRendererForLog(renderer));
                 + " (" + renderer.name() + ")");
     }
 }
