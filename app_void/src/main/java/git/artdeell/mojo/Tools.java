@@ -185,15 +185,11 @@ public final class Tools {
         CTRLDEF_FILE = layout.defaultControlLayout.getAbsolutePath();
     }
 
-    public static void buildNotificationChannel(Context context){
-        if(Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        NotificationChannel channel = new NotificationChannel(
-                context.getString(R.string.notif_channel_id),
-                context.getString(R.string.notif_channel_name), NotificationManager.IMPORTANCE_DEFAULT);
-        NotificationManagerCompat manager = NotificationManagerCompat.from(context);
-        manager.createNotificationChannel(channel);
+    /** @deprecated Use VOID-owned notification channels. */
+    @Deprecated
+    public static void buildNotificationChannel(Context context) {
+        git.artdeell.voidlauncher.notifications.VoidNotificationChannels.ensureCreated(context);
     }
-
 
     public static DisplayMetrics getDisplayMetrics(Activity activity) {
         DisplayMetrics displayMetrics = new DisplayMetrics();
