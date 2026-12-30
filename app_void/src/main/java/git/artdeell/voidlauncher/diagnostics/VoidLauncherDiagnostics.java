@@ -3,7 +3,7 @@ package git.artdeell.voidlauncher.diagnostics;
 import android.content.Context;
 import android.os.Build;
 
-import git.artdeell.mojo.Logger;
+import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.mojo.game.platform.RenderSpec;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.voidlauncher.VoidArchitecture;
@@ -18,22 +18,22 @@ public final class VoidLauncherDiagnostics {
 
     public static void printLauncherInfo(String gameVersion, String javaArguments,
                                          RenderSpec renderer, Context context) {
-        Logger.appendToLog("Info: Launcher version: " + VoidBuildInfo.VERSION_NAME);
-        Logger.appendToLog("Info: Build type: " + VoidBuildInfo.BUILD_TYPE);
-        Logger.appendToLog("Info: Architecture: "
+        VoidLogger.append("Info: Launcher version: " + VoidBuildInfo.VERSION_NAME);
+        VoidLogger.append("Info: Build type: " + VoidBuildInfo.BUILD_TYPE);
+        VoidLogger.append("Info: Architecture: "
                 + VoidArchitecture.archAsString(VoidArchitecture.getDeviceArchitecture()));
-        Logger.appendToLog("Info: Device model: " + Build.MANUFACTURER + " " + Build.MODEL);
-        Logger.appendToLog("Info: API version: " + Build.VERSION.SDK_INT);
-        Logger.appendToLog("Info: Selected game version: " + gameVersion);
-        Logger.appendToLog("Info: Custom Java arguments: \"" + javaArguments + "\"");
+        VoidLogger.append("Info: Device model: " + Build.MANUFACTURER + " " + Build.MODEL);
+        VoidLogger.append("Info: API version: " + Build.VERSION.SDK_INT);
+        VoidLogger.append("Info: Selected game version: " + gameVersion);
+        VoidLogger.append("Info: Custom Java arguments: \"" + javaArguments + "\"");
         GpuUtils.GLInfo info = GpuUtils.getGlInfo();
-        Logger.appendToLog("Info: Total RAM on device: "
+        VoidLogger.append("Info: Total RAM on device: "
                 + VoidDeviceMemory.getTotalMemoryMegabytes(context) + " Mb");
-        Logger.appendToLog("Info: RAM allocated: "
+        VoidLogger.append("Info: RAM allocated: "
                 + VoidLauncherPreferences.PREF_RAM_ALLOCATION + " Mb");
-        Logger.appendToLog("Info: Graphics device: " + info.vendor + " " + info.renderer
+        VoidLogger.append("Info: Graphics device: " + info.vendor + " " + info.renderer
                 + " (OpenGL ES " + info.glesMajorVersion + ")");
-        Logger.appendToLog("Info: Selected renderer: " + renderer.tag()
+        VoidLogger.append("Info: Selected renderer: " + renderer.tag()
                 + " (" + renderer.name() + ")");
     }
 }
