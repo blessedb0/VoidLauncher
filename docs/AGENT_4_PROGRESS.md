@@ -1334,3 +1334,16 @@ The CurseForge modpack path also uses the shared unsafe `ZipUtils.zipExtract()` 
 Treat server-provided URL filenames as untrusted metadata. Extract the final URI path segment, percent-decode exactly once, then reject `/`, `\\`, `.`/`..`, control characters and any separator after decoding; alternatively use a strict safe filename sanitizer. Resolve the final file canonically and require it to remain inside the canonical `instanceDestination/mods` directory. Validate the download URL scheme/host and checksum before publishing the file. Add tests for `%2F`, `%5C`, encoded dot segments, query strings, Unicode normalization and ordinary valid CDN filenames.
 
 Sources: `mojo/modding/modpacks/api/CurseforgeApi.java` (`CurseTaskMetadata.acquireMetadata()`, `getDownloadUrl()`), and `mojo/utils/FileUtils.java` (`getFileName()`). Agent 4 did not modify the protected CurseForge downloader or run encoded-path traversal tests.
+
+
+## Checkpoint 65 — Modrinth/CurseForge API client has unbounded response reads and no timeouts
+
+### Finding: store API calls can hang workers or consume unbounded memory
+
+The active `ApiHandler.getRaw()` and `postRaw()` create `HttpURLConnection` instances without connect/read timeouts, read response bodies through `Tools.read(InputStream)` without a byte limit, and log the entire response body at debug level in the GET path. The connections and streams are closed/disconnected only on the successful path; exceptions while connecting, reading or parsing can bypass cleanup. Modrinth and CurseForge search/detail responses are parsed from this raw string, so a stalled or unexpectedly large response can occupy a worker indefinitely or exhaust heap. The CurseForge API key is sent in a request header; the current logger does not print headers, but request/response logging should remain redacted by default.
+
+### Recommended correction for Agent 2 / store owner
+
+Replace this helper with a bounded shared HTTP client: explicit connect/read timeouts, a strict response-size limit before JSON parsing, `try/finally` stream closure and `disconnect()`, and structured logging of endpoint/status/error code only. Avoid logging full API response bodies in release/debug logs unless explicitly redacted and opt-in. Add local-server tests for connect/read timeout, oversized response, malformed JSON and non-2xx error-body cleanup.
+
+Source: `mojo/modding/modpacks/api/ApiHandler.java` (`getRaw()`, `postRaw()`, `getFullUrl()`). Agent 4 did not modify the protected store API client or run HTTP fault-injection tests.
