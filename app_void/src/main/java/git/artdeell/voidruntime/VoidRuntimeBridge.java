@@ -42,4 +42,7 @@ public final class VoidRuntimeBridge {
 
     /** Load and retain the selected system or custom Vulkan loader through VOID. */
     public static native boolean preloadVulkan();
+
+    /** Load the GLES client into the same isolated namespace as the EGL provider. */
+    public static native boolean prepareIsolatedGlesClient(String libraryPath);
 }
