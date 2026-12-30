@@ -325,12 +325,10 @@ public final class Tools {
         git.artdeell.voidlauncher.io.VoidAssetFiles.copy(assetManager, fileName, output, overwrite);
     }
 
+    /** @deprecated Use VOID-owned exception formatting. */
+    @Deprecated
     public static String printToString(Throwable throwable) {
-        StringWriter stringWriter = new StringWriter();
-        PrintWriter printWriter = new PrintWriter(stringWriter);
-        throwable.printStackTrace(printWriter);
-        printWriter.close();
-        return stringWriter.toString();
+        return git.artdeell.voidlauncher.util.VoidErrorFormatter.stackTraceToString(throwable);
     }
 
     public static void showError(Context ctx, Throwable e) {
