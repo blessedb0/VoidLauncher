@@ -1290,3 +1290,18 @@ The callback can then run a second time on the next transition to zero, or the l
 Make listener registration atomic with the task-count check under the same `VoidProgressManager.class` monitor, and do not add a listener when its immediate `onUpdateTaskCount()` returns `true`. Ensure callbacks are dispatched exactly once and preferably outside internal locks after a one-shot listener has been removed. Add a deterministic concurrency test that completes the final task between the initial check and listener registration and asserts exactly one callback and zero retained listeners.
 
 Sources: `progress/VoidProgressManager.java` (`waitUntilDone()`, `addTaskCountListener()`, `updateTaskCount()`) and `ui/launcher/VoidContextAwareDoneListener.java` (`onDownloadDone()`). Agent 4 did not modify the Agent 2-owned progress manager and did not run concurrent progress tests.
+
+
+## Checkpoint 62 — required asset unpack failures are logged and then treated as completed startup work
+
+### Finding: failed component extraction clears progress without reporting failure to the launcher
+
+`VoidAssetManager.unpackComponents()` and `unpackSingleFiles()` schedule asynchronous extraction. Their worker paths catch `IOException`, write a Logcat error and clear the corresponding `ProgressLayout` task in `finally`, but they do not publish a failure state or notify the launcher. `TestStorageActivity.exit()` starts these tasks and immediately navigates to the launcher. `VoidLauncherActivity` uses the progress count as its launch gate; once a failed task clears its progress entry, the launcher treats startup work as complete even though required components may be missing. `VoidAssetManager.unpackRuntime()` similarly catches runtime installation errors and only logs them.
+
+A read-only/full storage volume, corrupted packaged component archive or extraction failure can therefore leave the launcher apparently ready while Cacio, authlib-injector, native helper assets or the internal runtime are incomplete. The eventual failure occurs later during game launch, making the original cause difficult to diagnose.
+
+### Required correction for Agent 2
+
+Make asset/runtime preparation return an explicit result (success/failure) and expose it to the bootstrap Activity. Keep progress visible until each task has a terminal result; on failure, show a recoverable error with the component name and a retry action, and prevent game launch when a required component is unavailable. Add fault-injection tests for unwritable storage, missing asset, corrupt archive and failed runtime extraction.
+
+Sources: `assets/VoidAssetManager.java` (`unpackComponents()`, `unpackSingleFiles()`, `unpackRuntime()`), `mojo/TestStorageActivity.java` (`exit()`), and `ui/launcher/VoidLauncherActivity.java` (progress launch gate). Agent 4 did not modify the protected asset/bootstrap implementation or run storage-failure device tests.
