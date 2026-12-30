@@ -390,3 +390,12 @@ Evidence:
 - Minecraft audio playback and physical-device behavior remain untested; the main Android workflow [52222948178](https://github.com/blessedb0/VoidLauncher/actions/runs/52222948178) was still running.
 
 The overall independence estimate remains **34%** until a broader inventory and validation pass can justify a revised figure. This migration removes the Mojo-hosted OpenAL AAR wrapper; it does not remove other Mojo dependencies.
+
+
+## Renderer bootstrap ownership milestone — 2026-12-30
+
+The active Mesa/Zink renderer setup has moved into `VoidMesaRenderSpec`; the old `MesaRenderSpec` class is retained as a compatibility facade. Zink and Legacy Zink use the VOID Vulkan preload API. EGL and GLES client loading are now modeled separately, including a new VOID API that loads the GLES client in the same isolated Android linker namespace as the EGL provider. GLFW receives a caller-owned client reference, and LWJGL's `libGLMojo.so` mapping now requests that client rather than reusing the EGL provider handle.
+
+The review also identified and guarded a legacy edge case: an unset MojoExec EGL path could make `dlopen(NULL)` return the main executable. The patched compatibility helper now rejects an empty path. MojoExec remains a fallback for renderer paths that fail VOID initialization; it has not been removed.
+
+Validation: native provider host tests run `52781900899` passed; Java unit tests run `52782384099` passed. Integrated Android and Mesa candidate builds for commit `94ad8731` were still running when this note was written. Physical-device Minecraft and renderer validation remains outstanding.
