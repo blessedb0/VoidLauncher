@@ -99,9 +99,9 @@ public class JavaRunner {
                 LauncherPreferences.PREF_RAM_ALLOCATION,
                 Tools.DIR_CACHE,
                 new File(NATIVE_LIB_DIR),
-                Tools.DIR_GAME_HOME,
-                Tools.DIR_GAME_NEW,
-                Tools.DIR_ACCOUNT_NEW,
+                new File(Tools.DIR_GAME_HOME),
+                new File(Tools.DIR_GAME_NEW),
+                new File(Tools.DIR_ACCOUNT_NEW),
                 Build.VERSION.RELEASE,
                 TimeZone.getDefault().getID(),
                 new File(Tools.DIR_DATA, "resolv.conf")
