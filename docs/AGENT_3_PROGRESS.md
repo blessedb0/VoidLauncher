@@ -60,3 +60,12 @@
 - GUI mouse-drag tracking now uses the same tracked pointer index as the pointer tracker and an explicit move-start flag rather than a coordinate sentinel.
 - Multi-finger scrolling now releases an emulated left mouse button before scrolling, preventing a prior one-finger drag from remaining pressed during a two-finger scroll.
 - CI and Android touch-device validation remain pending.
+
+## 2026-12-30 — VOID-owned scroll and tap recognition
+
+- Added `VoidScroller` with injected scroll dispatch, fractional-delta accumulation, explicit reset and non-finite input rejection. `VoidInGUIEventProcessor` no longer depends on Mojo's `Scroller`.
+- Added `VoidTapSequenceState` and Android `VoidTapDetector`. The VOID detector enforces paired down/up events, validates time/distance thresholds and clears incomplete sequences on cancellation.
+- `VoidInGUIEventProcessor` now uses the VOID detector; it no longer depends on Mojo's `TapDetector`.
+- Added JVM tests for scroll accumulation/reset/non-finite values and tap pairing/cancellation/expiry.
+- Legacy click/right-click/hold gesture handlers and native mouse dispatch remain in use by the in-game processor and are next migration targets.
+- CI and device validation remain pending.
