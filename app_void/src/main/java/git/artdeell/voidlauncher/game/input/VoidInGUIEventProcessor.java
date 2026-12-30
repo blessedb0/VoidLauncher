@@ -6,7 +6,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.input.mouse.LeftClickGesture;
+
 
 
 import git.artdeell.mojo.prefs.LauncherPreferences;
@@ -58,7 +58,7 @@ public class VoidInGUIEventProcessor extends VoidTouchEventProcessor {
                                 enableMouse();
                             }else {
                                 if (!hasStartedMoving()) setMoveStart(motionEvent, pointerIndex);
-                                if(!LeftClickGesture.isFingerStill(mStartX, mStartY, mainPointerX, mainPointerY, FINGER_STILL_THRESHOLD))
+                                if(!VoidLeftClickGesture.isFingerStill(mStartX, mStartY, mainPointerX, mainPointerY, FINGER_STILL_THRESHOLD))
                                     enableMouse();
                             }
                         }
