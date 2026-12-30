@@ -93,58 +93,19 @@ public class JavaRunner {
      * @return A list filled with args.
      */
     private static List<String> getJavaArgs(String runtimeHome, List<String> userArguments) {
-        String resolvFile;
-        resolvFile = new File(Tools.DIR_DATA,"resolv.conf").getAbsolutePath();
-
-        userArguments.add(0, "-Xms"+LauncherPreferences.PREF_RAM_ALLOCATION+"M");
-        userArguments.add(0, "-Xmx"+LauncherPreferences.PREF_RAM_ALLOCATION+"M");
-
-        ArrayList<String> overridableArguments = new ArrayList<>(Arrays.asList(
-                "-Djava.home=" + runtimeHome,
-                "-Djava.io.tmpdir=" + Tools.DIR_CACHE.getAbsolutePath(),
-                "-Djna.boot.library.path=" + NATIVE_LIB_DIR,
-                "-Duser.home=" + Tools.DIR_GAME_HOME,
-                "-Duser.language=en",
-                "-Duser.country=US",
-                "-Dos.name=Linux",
-                "-Dos.version=Android-" + Build.VERSION.RELEASE,
-                "-Dmojo.path.game=" + Tools.DIR_GAME_NEW,
-                "-Dmojo.path.account=" + Tools.DIR_ACCOUNT_NEW,
-                "-Duser.timezone=" + TimeZone.getDefault().getID(),
-
-                "-Dorg.lwjgl.vulkan.libname=libvulkan.so",
-                "-Dorg.lwjgl.spvc.libname=spirv-cross-c-shared",
-                "-Dorg.lwjgl.sdl.libname=" + new File(NATIVE_LIB_DIR, "libSDL3.so").getAbsolutePath(),
-                "-Dorg.lwjgl.system.allocator=system",
-                //LWJGL 3 DEBUG FLAGS
-                //"-Dorg.lwjgl.util.Debug=true",
-                //"-Dorg.lwjgl.util.DebugFunctions=true",
-                //"-Dorg.lwjgl.util.DebugLoader=true",
-                "-Dext.net.resolvPath=" +resolvFile,
-                "-Dlog4j2.formatMsgNoLookups=true", //Log4j RCE mitigation
-                "-Dfml.earlyprogresswindow=false", //Forge 1.14+ workaround
-                "-Dloader.disable_forked_guis=true",
-                "-Djdk.lang.Process.launchMechanism=FORK" // Default is POSIX_SPAWN which requires starting jspawnhelper, which doesn't work on Android
-        ));
-        List<String> additionalArguments = new ArrayList<>();
-        for(String arg : overridableArguments) {
-            String strippedArg = arg.substring(0,arg.indexOf('='));
-            boolean add = true;
-            for(String uarg : userArguments) {
-                if(uarg.startsWith(strippedArg)) {
-                    add = false;
-                    break;
-                }
-            }
-            if(add)
-                additionalArguments.add(arg);
-            else
-                Log.i("ArgProcessor","Arg skipped: "+arg);
-        }
-
-        //Add all the arguments
-        userArguments.addAll(additionalArguments);
-        return userArguments;
+        return git.artdeell.voidlauncher.runtime.VoidJavaArgumentBuilder.build(
+                runtimeHome,
+                userArguments,
+                LauncherPreferences.PREF_RAM_ALLOCATION,
+                Tools.DIR_CACHE,
+                new File(NATIVE_LIB_DIR),
+                Tools.DIR_GAME_HOME,
+                Tools.DIR_GAME_NEW,
+                Tools.DIR_ACCOUNT_NEW,
+                Build.VERSION.RELEASE,
+                TimeZone.getDefault().getID(),
+                new File(Tools.DIR_DATA, "resolv.conf")
+        );
     }
 
     /** @deprecated Use VoidJavaVmLocator for runtime VM discovery. */
