@@ -4,7 +4,7 @@ import android.graphics.Bitmap;
 import android.os.Build;
 import android.util.Log;
 
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.util.VoidText;
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
@@ -80,7 +80,7 @@ public class VoidInstance extends DisplayInstance {
     }
 
     public String getLaunchRenderer() {
-        if (Tools.isValidString(renderer)) return renderer;
+        if (VoidText.isValidString(renderer)) return renderer;
         return LauncherPreferences.PREF_RENDERER;
     }
 
