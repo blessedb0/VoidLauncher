@@ -1189,3 +1189,16 @@ This is a deterministic Java compile-time `cannot find symbol` error for the act
 Either implement `downloadFileMirrored()` as the intended VOID transport facade (mapping the URL, downloading through `VoidHttpDownloader`, and preserving the mirror-integrity/error contract) or update both call sites to the actual existing VOID download API. Add a compile test and unit tests for default/mirror URL mapping, HTTPS downgrade rejection, hash mismatch classification and destination preservation.
 
 Sources: `minecraft/download/VoidMinecraftDownloader.java` (`downloadGameJson()` / `downloadAssetsIndex()`) and `net/download/VoidDownloadSource.java` (complete current class). Agent 4 did not modify the Agent 2-owned downloader/source policy and did not run Java compilation.
+
+
+## Checkpoint 55 — custom version inheritance has no cycle detection or recursion bound
+
+### Finding: cyclic `inheritsFrom` metadata recurses until stack exhaustion
+
+`VoidMinecraftDownloader.downloadAndProcessMetadata()` recursively processes `verInfo.inheritsFrom` by calling itself with the inherited version. The method contains a comment acknowledging possible infinite inheritance, but it does not maintain a visited-version set or enforce a maximum inheritance depth. Custom version JSON can therefore form a self-cycle (`A -> A`) or a multi-version cycle (`A -> B -> A`), causing unbounded recursion and eventually `StackOverflowError` on the downloader worker. That error bypasses the ordinary `Exception` handling and reaches the process fatal-error handler.
+
+### Required correction for Agent 2
+
+Pass a per-download inheritance context containing the normalized version IDs already visited and a conservative maximum depth. Reject self-cycles, repeated ancestors and excessive chain length with a typed metadata error delivered through `listener.onDownloadFailed()`. Add tests for direct self-reference, two-node cycles, longer cycles, repeated non-cyclic ancestors and a valid inheritance chain.
+
+Source: `minecraft/download/VoidMinecraftDownloader.java`, `downloadAndProcessMetadata()` inheritance recursion. Agent 4 did not modify the Agent 2-owned metadata resolver and did not run custom-version inheritance tests.
