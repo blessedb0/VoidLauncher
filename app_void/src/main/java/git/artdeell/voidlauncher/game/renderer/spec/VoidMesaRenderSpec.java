@@ -61,7 +61,7 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
         return Renderers.MESA_RENDERER;
     }
 
-    private boolean prepareLegacyMesaEgl(String path, boolean isolatedNamespace) {
+    protected final boolean prepareLegacyMesaEgl(String path, boolean isolatedNamespace) {
         boolean prepared = MojoExec.prepareEgl(path, isolatedNamespace, false, 3);
         if (!prepared)
             return false;
