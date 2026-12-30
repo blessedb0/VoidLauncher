@@ -967,3 +967,20 @@ The shared `VoidAuthUtils.read(InputStream)` reads the entire response into a `S
 Centralize authentication HTTP policy: explicit connect/read timeouts, bounded response-body readers, bounded error-body capture, consistent disconnect/stream closure, and HTTPS-only endpoint validation. Choose endpoint-specific limits (small for token/profile JSON), reject oversized responses before JSON parsing, and log only safe provider error identifiers/status codes. Add local-server tests for connect timeout, read timeout, oversized success body and oversized error body.
 
 Sources: `auth/VoidAuthUtils.java`, `auth/impl/CommonLoginUtils.java`, `auth/impl/ElyByBackgroundLogin.java`, and `auth/impl/MicrosoftBackgroundLogin.java`. Agent 4 did not modify the Agent 2-owned authentication network code and did not execute local HTTP fault-injection tests.
+
+
+## Checkpoint 41 — OAuth callback state is not fully bound to the WebView session lifecycle
+
+### Finding A: Ely.by PKCE state/verifier is not persisted with restored WebView state
+
+`ElyByLoginFragment` generates `mState` and `mCodeVerifier` in its no-argument constructor and stores the verifier only in the static in-memory `PENDING_VERIFIERS` map. `WebViewCompletionFragment.onSaveInstanceState()` saves/restores the WebView navigation state, but does not save the corresponding OAuth state/verifier. If Android kills the process while the OAuth page is open, the fragment is recreated with a new random state/verifier while the WebView restores the old authorization URL. The eventual callback carries the old state, which cannot match the new `mState`; the verifier is also gone. The login flow then fails and the user must restart it.
+
+### Finding B: callback URL matching uses a string prefix rather than exact URI validation
+
+`WebViewCompletionFragment.WebViewTrackClient` treats any URL whose text starts with `mTrackedUrl` as the completion callback. It does not parse and compare the exact expected scheme, host, path and authority. `OAuthFragment` then extracts `code`/`error` from the URL. Ely.by additionally validates its `state` and PKCE verifier, but the Microsoft flow has no equivalent state/PKCE check in `MicrosoftLoginFragment`/`OAuthFragment`.
+
+### Recommended correction for Agent 2
+
+Persist the PKCE state/verifier as fragment arguments or saved instance state and restore them with the WebView session; remove pending verifier entries on cancellation/completion. Replace prefix matching with strict parsed-URI validation for each provider's documented redirect. Add a cryptographically random state and PKCE challenge to the Microsoft flow where its provider protocol supports it, and validate state before exchanging the authorization code. Test process recreation, forged-prefix URLs, wrong scheme/host/path, state mismatch and duplicate callbacks.
+
+Sources: `ui/auth/ElyByLoginFragment.java`, `ui/auth/WebViewCompletionFragment.java`, `ui/auth/OAuthFragment.java`, and `ui/auth/MicrosoftLoginFragment.java`. This is a source-review finding; Agent 4 did not run OAuth provider integration tests.
