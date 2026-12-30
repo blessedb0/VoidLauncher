@@ -330,3 +330,15 @@ CI remains queued/pending in the last observed Actions state. The JNI entry poin
 - Performed an offline Java 8 source-compatibility compile (`javac -source 8 -target 8`) of the extracted pure runtime helper classes and a smoke harness covering argument parsing/preprocessing, JVM defaults, Cacio Java 8/17 setup, VM lookup, memory-gap calculation and environment path composition. This is not an Android Gradle build and does not replace the pending GitHub workflows.
 
 Commits: `8d1825fe339088108448f54d9ff7a149fafdb4da` (VOID environment helper), `981be1f2c910e546edf73a7ae954fb40484db88b` (JavaRunner delegation), `6fe9602353cb220bbdfd10e2ca78b93dcfe33906` (tests).
+
+
+## VOID text, file I/O and storage-path ownership — 2026-12-30
+
+- Added `VoidText` for string validation, null normalization and marker/terminator extraction. Legacy `Tools` methods are deprecated delegates; the VOID instance model and instance adapter now call `VoidText` directly, removing their `Tools` dependency.
+- Added `VoidFileIO` for UTF-8 text reads/writes and byte-stream copies. The legacy `Tools.read/write` APIs now delegate to it while retaining their stream ownership semantics: text reads close their supplied stream; byte-copy writes leave the source stream open.
+- `VoidApplication` now resolves account storage and cache directories directly from Android app storage rather than `Tools.DIR_ACCOUNT_NEW` / `Tools.DIR_CACHE`. Its instance repository prefers `VoidStoragePaths` and only falls back to the legacy configured path while storage is temporarily unavailable.
+- Added JVM tests for whitespace validation, UTF-8 extraction, parent-directory creation and stream close/ownership behavior.
+
+Commits: `cba5185182d3c609ef6721e11e2625de8c435840` (VoidText), `c94db07b2977cc5210aee36561a1f56aee8d4a10` (Tools text adapters), `22c94d35e1edd586d5fb32621023b1edf94b266d` (VOID model), `e59fdee231a73ad71ee13226093e8610818ff204` (VOID adapter), `b9d2aa49a7bca209f4f97ed42302eea5075ac97b` (text tests), `a7148e5e553b657c589092340083c422b0306733` (VoidFileIO), `db355bf49e2f126fd0e879d993a670805488fa88` (Tools I/O adapters), `772f2104a1fb3a9d74b2648927795f7e52ea9b2f` (I/O tests), `0e042bae57d1726eed9995c4f21d141ed5eb153a0` (account/cache paths), `28f8d119c5330416bdff7ff473021699ebd44cc8` (VOID storage resolver primary).
+
+CI is still queued; no Android build or device validation is claimed.
