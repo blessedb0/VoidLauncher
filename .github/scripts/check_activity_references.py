@@ -70,13 +70,15 @@ def main() -> int:
             else:
                 target = f"{package}.{token}" if package else token
             references += 1
-            if target not in source_classes:
-                failures.append(f"{path.relative_to(ROOT)}: {token} resolves to missing source class {target}")
-            if target not in declared:
-                failures.append(f"{path.relative_to(ROOT)}: explicit Intent target {target} is not declared as an Android component in AndroidManifest.xml")
+            # Validate VOID-owned classes against this module's source and manifest.
+            # External library components may be supplied by dependency manifests.
+            if target.startswith("git.artdeell.") and target not in source_classes:
+                failures.append(f"{path.relative_to(ROOT)}: {token} resolves to missing VOID source class {target}")
+            if target.startswith("git.artdeell.") and target not in declared:
+                failures.append(f"{path.relative_to(ROOT)}: explicit VOID Intent target {target} is not declared as an Android component in AndroidManifest.xml")
 
     if failures:
-        print("Explicit Activity intent validation failed:")
+        print("Android component intent validation failed:")
         for failure in failures:
             print(f" - {failure}")
         return 1
