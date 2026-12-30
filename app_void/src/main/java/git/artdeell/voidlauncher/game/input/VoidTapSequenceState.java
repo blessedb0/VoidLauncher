@@ -14,6 +14,7 @@ public final class VoidTapSequenceState {
     private final double maxDistanceSquared;
 
     private int currentEventCount;
+    private boolean expectingUpEvent;
     private long lastEventTime;
     private float lastX = 9999f;
     private float lastY = 9999f;
@@ -37,21 +38,30 @@ public final class VoidTapSequenceState {
         long deltaX = (long) lastX - (long) x;
         long deltaY = (long) lastY - (long) y;
         double distanceSquared = (double) deltaX * deltaX + (double) deltaY * deltaY;
+        boolean sequenceInvalid = currentEventCount > 0
+                && (deltaTime < MIN_DELTA_MS || deltaTime > maxDeltaMs
+                || distanceSquared > maxDistanceSquared);
+
+        if (detectionMethod == DETECTION_METHOD_BOTH) {
+            if (isUpEvent) {
+                // An up event without a matching down, or an expired/moved press, is ignored.
+                if (!expectingUpEvent || sequenceInvalid) {
+                    reset();
+                    return false;
+                }
+                expectingUpEvent = false;
+            } else {
+                // A repeated down starts a new candidate rather than completing an old one.
+                if (expectingUpEvent || sequenceInvalid) currentEventCount = 0;
+                expectingUpEvent = true;
+            }
+        } else if (sequenceInvalid) {
+            currentEventCount = 0;
+        }
 
         lastEventTime = eventTime;
         lastX = x;
         lastY = y;
-
-        if (currentEventCount > 0
-                && (deltaTime < MIN_DELTA_MS || deltaTime > maxDeltaMs
-                || distanceSquared > maxDistanceSquared)) {
-            if (detectionMethod == DETECTION_METHOD_BOTH && isUpEvent) {
-                reset();
-                return false;
-            }
-            currentEventCount = 0;
-        }
-
         currentEventCount++;
         if (currentEventCount >= targetEventCount) {
             reset();
@@ -62,6 +72,7 @@ public final class VoidTapSequenceState {
 
     public void reset() {
         currentEventCount = 0;
+        expectingUpEvent = false;
         lastEventTime = 0L;
         lastX = 9999f;
         lastY = 9999f;
