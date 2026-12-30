@@ -1019,3 +1019,18 @@ Repeated login/refresh attempts can therefore retain sockets and response stream
 Wrap every `HttpURLConnection` in a single `try/finally` that always closes the relevant success/error stream and calls `disconnect()`. Avoid duplicating `getResponseCode()` calls; capture it once. Ensure error-body reading is bounded and does not skip cleanup if parsing throws. Add local-server tests for success, non-2xx, truncated body, malformed JSON and interrupted reads, verifying that every connection is closed.
 
 Sources: `auth/impl/MicrosoftBackgroundLogin.java` (`fetchOwnedItems()` and token/profile methods), `auth/impl/ElyByBackgroundLogin.java` (`acquireAccountData()`), and `auth/impl/CommonLoginUtils.java` (`exchangeAuthCode()`). Agent 4 did not modify authentication transport code or run connection-leak tests.
+
+
+## Checkpoint 44 — installer trust bypass is based on the original URL prefix, not the downloaded artifact
+
+### Finding: a remotely supplied installer can bypass the Java sandbox without verifying its final origin or cryptographic identity
+
+`VoidInstanceInstaller.isTrustedInstaller()` marks an installer trusted when the raw `installerDownloadUrl` starts with one of three string prefixes for NeoForge, Forge or OptiFine. `threadedStart()` downloads through `DownloadUtils.downloadFileMonitored()`, which delegates to the generic `VoidHttpDownloader` and automatically follows redirects without enforcing HTTPS or checking the final host. The SHA-1 verification is optional: `VoidFileIntegrity.ensureSha1()` accepts a download when `installerSha1` is null.
+
+The `trusted` boolean is passed to `AWTActivity`, where `mIsTrusted` controls whether `-Djava.security.manager=net.sourceforge.prograde.sm.ProGradeJSM` and the Java sandbox policy are added. A URL that matches the original trusted prefix can therefore cause the downloaded JAR to run without the sandbox even if the actual response was redirected to another host or downgraded to HTTP, and even when no checksum was supplied. This is a security boundary, not merely a UI label.
+
+### Required correction for Agent 2
+
+Do not derive sandbox exemption from a raw URL prefix. Default to sandboxed execution. For any installer that must be trusted, verify the parsed initial and final URL scheme/host/path against an exact allowlist, reject cross-origin and HTTPS-to-HTTP redirects, and require a cryptographic artifact identity (trusted signature or trusted metadata digest) before setting `trusted=true`. Prefer an explicit trusted-installer registry keyed by verified artifact digest rather than host alone. Add tests for prefix lookalikes, cross-host redirects, HTTP downgrade, missing checksum, wrong digest and a valid official artifact.
+
+Sources: `instances/install/VoidInstanceInstaller.java` (`isTrustedInstaller()` / `threadedStart()`), `net/VoidHttpDownloader.java` (automatic redirect policy), `net/VoidFileIntegrity.java` (null checksum behavior), and `git/blessed/voidlauncher/awt/AWTActivity.java` (`mIsTrusted` sandbox bypass). Agent 4 did not modify the protected installer or AWT execution path and did not run installer sandbox tests.
