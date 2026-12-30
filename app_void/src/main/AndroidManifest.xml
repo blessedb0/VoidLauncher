@@ -44,6 +44,9 @@
         <activity
             android:name=".MissingStorageActivity"
             android:exported="false" />
+        <activity
+            android:name="git.artdeell.voidlauncher.storage.ui.VoidMissingStorageActivity"
+            android:exported="false" />
 
         <meta-data
             android:name="android.max_aspect"
