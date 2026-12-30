@@ -716,3 +716,18 @@ This persists the launcher's current surface dimensions and forces fullscreen of
 Use a runtime-only display/window override at the GLFW/LTW boundary if the renderer requires windowed dimensions, without writing those values to `options.txt`. If Minecraft itself must see temporary values during initialization, snapshot the original options and restore them reliably after launch/shutdown, including crash and process-death paths. Add a regression test that compares the user's display options before and after launch preparation and verifies they remain unchanged.
 
 Source: `app_void/src/main/java/git/artdeell/voidlauncher/game/ui/VoidGameView.java`, `realStart()` lines 383–393. This is an existing inherited game-view behavior; Agent 4 did not alter the protected game/input implementation. No on-device launch or options-file diff was run.
+
+
+## Checkpoint 25 — checksum failure can leave an unverified artifact published
+
+### Finding: transport publication occurs before Minecraft dependency integrity verification
+
+`VoidDownloader.downloadTask()` calls `VoidHttpDownloader.downloadFileMonitored()`, which publishes the completed temporary file to the final destination as soon as HTTP transfer/content-length validation succeeds. Only after that publication does `VoidDownloader` compare the downloaded file's expected size and SHA-1. When the checksum or size is wrong, the downloader retries; after the fifth failed verification it throws `VoidVerificationException`, but the last unverified response remains at the final dependency path.
+
+The transport layer's atomic rename protects against interrupted/truncated transfers, but it does not make the publication atomic with respect to the higher-level checksum policy. A failed integrity check can therefore leave an invalid JAR/native artifact in the installed libraries tree. A later launch with verification disabled, or a code path that trusts file existence/size, may reuse it.
+
+### Recommended correction for Agent 2
+
+Keep the downloaded file staged until both HTTP completeness and task-level size/hash checks pass. Expose a download-to-temporary-file API or a verifier callback that runs before `publishTemporaryFile()`. Only atomically replace the destination after all checks pass; remove the temporary artifact on every failure. Add tests that seed a known-good destination, serve a complete but wrong-hash response, exhaust retries, and prove the old destination remains unchanged and no temporary files remain.
+
+Sources: `VoidDownloader.downloadTask()` and `VoidHttpDownloader.downloadFileMonitoredInternal()` / `publishTemporaryFile()`. No dedicated `VoidDownloader` unit test currently exists under the network test package. Agent 4 did not modify the Agent 2-owned download pipeline and did not execute JVM tests.
