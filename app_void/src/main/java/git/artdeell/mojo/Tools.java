@@ -524,38 +524,40 @@ public final class Tools {
         }
     }
 
-    public static String read(InputStream is) throws IOException {
-        String readResult = IOUtils.toString(is, StandardCharsets.UTF_8);
-        is.close();
-        return readResult;
+    /** @deprecated Use VOID-owned file IO. */
+    @Deprecated
+    public static String read(InputStream input) throws IOException {
+        return git.artdeell.voidlauncher.io.VoidFileIO.read(input);
     }
 
+    /** @deprecated Use VOID-owned file IO. */
+    @Deprecated
     public static String read(String path) throws IOException {
-        return read(new FileInputStream(path));
+        return git.artdeell.voidlauncher.io.VoidFileIO.read(path);
     }
 
+    /** @deprecated Use VOID-owned file IO. */
+    @Deprecated
     public static String read(File path) throws IOException {
-        return read(new FileInputStream(path));
+        return git.artdeell.voidlauncher.io.VoidFileIO.read(path);
     }
 
+    /** @deprecated Use VOID-owned file IO. */
+    @Deprecated
     public static void write(File path, String content) throws IOException {
-        FileUtils.ensureParentDirectory(path);
-        try (FileOutputStream fileOutputStream = new FileOutputStream(path)){
-            IOUtils.write(content, fileOutputStream);
-        }
+        git.artdeell.voidlauncher.io.VoidFileIO.write(path, content);
     }
+
+    /** @deprecated Use VOID-owned file IO. */
+    @Deprecated
     public static void write(String path, String content) throws IOException {
-        write(new File(path), content);
+        git.artdeell.voidlauncher.io.VoidFileIO.write(path, content);
     }
-    public static void write(InputStream source, File dest) throws IOException {
-        try(FileOutputStream fos = new FileOutputStream(dest)){
-            byte[] buf = new byte[65535];
-            int len;
-            while((len = source.read(buf)) > 0) {
-                fos.write(buf, 0, len);
-            }
-            fos.flush();
-        }
+
+    /** @deprecated Use VOID-owned file IO. */
+    @Deprecated
+    public static void write(InputStream source, File destination) throws IOException {
+        git.artdeell.voidlauncher.io.VoidFileIO.write(source, destination);
     }
 
     public static boolean isAndroid8OrHigher() {
