@@ -626,3 +626,20 @@ A server can therefore answer an HTTPS request with a redirect to plain HTTP. Th
 - Add a local redirect test proving that an HTTPS-to-HTTP redirect target is never contacted. Also test HTTPS-to-HTTPS redirects and redirect loops.
 
 The current `VoidHttpDownloaderTest` covers plain-HTTP rejection for direct metadata URLs, but contains no downgrade-redirect regression case. This is a source-level security finding; Agent 4 did not modify the protected network implementation, and no live TLS redirect test was run.
+
+
+## Checkpoint 20 — JNA compatibility policy uses an invalid version comparison
+
+### Finding: supported major versions can be incorrectly downgraded
+
+`VoidLibraryCompatibilityPolicy.preprocess()` parses the first two dot-separated version components as integers, then treats a JNA version as supported only when `major >= 5 && minor >= 13`:
+
+`if (Integer.parseInt(version[0]) >= 5 && Integer.parseInt(version[1]) >= 13) return;`
+
+This is not a valid semantic-version lower-bound comparison. For example, a future JNA `6.0.x` release has a greater major version than `5.13.0`, but the condition evaluates false because its minor version is zero; the policy then rewrites it backwards to JNA `5.13.0`. Versions with qualifiers such as `5.13.0-beta` can also throw `NumberFormatException` because the minor/major parsing is not qualifier-aware (the exact affected component depends on the qualifier placement).
+
+### Recommended correction for Agent 2
+
+Use a small tested numeric major/minor/patch comparator that handles qualifiers deliberately, or compare against a parsed supported-version policy. The minimum supported threshold should accept every major version above 5 and JNA 5.13.0 or newer within major 5. Add cases for `5.12.9`, `5.13.0`, `5.13.1`, `6.0.0`, and qualified versions; malformed metadata should produce a controlled validation error rather than crash library preprocessing.
+
+Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidLibraryCompatibilityPolicy.java`, `preprocess()`. This affects dependency resolution, not the game graphics configuration. Agent 4 did not modify the Agent 2-owned compatibility policy, and no JVM test run was performed.
