@@ -105,19 +105,17 @@ public final class VoidRuntimeEnvironment {
         String safeKey = key == null ? "<null>" : key;
         String normalizedKey = safeKey.toLowerCase(java.util.Locale.ROOT)
                 .replace("_", "").replace("-", "");
-        boolean sensitive = normalizedKey.contains("token")
-                || normalizedKey.contains("secret")
-                || normalizedKey.contains("password")
-                || normalizedKey.contains("passwd")
-                || normalizedKey.contains("authorization")
-                || normalizedKey.contains("credential")
-                || normalizedKey.contains("apikey")
-                || normalizedKey.contains("accesskey")
-                || normalizedKey.contains("privatekey")
-                || normalizedKey.contains("bearer")
-                || normalizedKey.contains("session")
-                || normalizedKey.contains("cookie");
-        return safeKey + "=" + (sensitive ? "[REDACTED]" : String.valueOf(value));
+        // Log values only for a narrow allowlist of non-secret runtime diagnostics.
+        // Custom variables are redacted by default because their names are user-controlled.
+        boolean safeToLog = normalizedKey.equals("javahome")
+                || normalizedKey.equals("home")
+                || normalizedKey.equals("tmpdir")
+                || normalizedKey.equals("ldlibrarypath")
+                || normalizedKey.equals("modandroidruntime")
+                || normalizedKey.equals("pojavbigcoreaffinity")
+                || normalizedKey.equals("alsoftdrivers")
+                || normalizedKey.equals("pojavffmpegpath");
+        return safeKey + "=" + (safeToLog ? String.valueOf(value) : "[REDACTED]");
     }
 
     private static void overrideEnvironmentVariables(Context context,
