@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
+#include <stdint.h>
 
 #include "log.h"
 
@@ -12,69 +13,109 @@
 typedef void (*android_update_LD_LIBRARY_PATH_t)(const char*);
 
 static inline void hstr_free_part(heap_str_array* arr, jint start, jint end) {
+    if(arr == NULL) return;
     for(jint f = start; f < end; f++) {
-        if(arr->strings[f]) free((void*) arr->strings[f]);
+        free((void*)arr->strings[f]);
     }
     free(arr);
 }
 
 heap_str_array* hstr_from_jni(JNIEnv *env, jobjectArray jstringArray) {
-    jint num_entries = (*env)->GetArrayLength(env, jstringArray), i = 0;
-    heap_str_array* ret_array = (heap_str_array*) malloc(sizeof(heap_str_array*) + num_entries * sizeof(const char*));
+    if(env == NULL || jstringArray == NULL) return NULL;
 
-    (*env)->PushLocalFrame(env, num_entries);
-    for(i = 0; i < num_entries; i++) {
+    const jint num_entries = (*env)->GetArrayLength(env, jstringArray);
+    if((*env)->ExceptionCheck(env) || num_entries < 0) return NULL;
+    if((size_t)num_entries >
+       (SIZE_MAX - sizeof(heap_str_array)) / sizeof(((heap_str_array*)0)->strings[0])) {
+        return NULL;
+    }
+
+    const size_t allocation_size =
+            sizeof(heap_str_array) + (size_t)num_entries * sizeof(((heap_str_array*)0)->strings[0]);
+    heap_str_array* ret_array = malloc(allocation_size);
+    if(ret_array == NULL) return NULL;
+    ret_array->length = 0;
+
+    if((*env)->PushLocalFrame(env, num_entries) < 0) {
+        free(ret_array);
+        return NULL;
+    }
+
+    for(jint i = 0; i < num_entries; i++) {
         jstring entry = (*env)->GetObjectArrayElement(env, jstringArray, i);
+        if(entry == NULL || (*env)->ExceptionCheck(env)) goto fail;
+
         const char* str_content = (*env)->GetStringUTFChars(env, entry, NULL);
         if(str_content == NULL) goto fail;
-        const char* str_copy = strdup(str_content);
+
+        char* str_copy = strdup(str_content);
         (*env)->ReleaseStringUTFChars(env, entry, str_content);
         if(str_copy == NULL) goto fail;
+
         ret_array->strings[i] = str_copy;
+        ret_array->length = i + 1;
     }
+
     (*env)->PopLocalFrame(env, NULL);
-
-    ret_array->length = num_entries;
-
-    printf("allocated array %p length %i\n", ret_array, ret_array->length);
-
+    LOGI("Transferred %d JVM/application arguments into native ownership", ret_array->length);
     return ret_array;
 
     fail:
-    hstr_free_part(ret_array, 0, i);
+    (*env)->PopLocalFrame(env, NULL);
+    hstr_free(ret_array);
     return NULL;
 }
 
 jobjectArray hstr_to_jni(JNIEnv *env, heap_str_array* array, bool autofree) {
+    if(env == NULL || array == NULL) return NULL;
+
     jclass class_String = (*env)->FindClass(env, "java/lang/String");
+    if(class_String == NULL || (*env)->ExceptionCheck(env)) {
+        if(autofree) hstr_free(array);
+        return NULL;
+    }
+
     jobjectArray dstArray = (*env)->NewObjectArray(env, array->length, class_String, NULL);
     (*env)->DeleteLocalRef(env, class_String);
-    (*env)->PushLocalFrame(env, array->length);
-    jint i;
+    if(dstArray == NULL || (*env)->ExceptionCheck(env)) {
+        if(autofree) hstr_free(array);
+        return NULL;
+    }
 
-    for(i = 0; i < array->length; i++) {
+    if((*env)->PushLocalFrame(env, array->length) < 0) {
+        (*env)->DeleteLocalRef(env, dstArray);
+        if(autofree) hstr_free(array);
+        return NULL;
+    }
+
+    for(jint i = 0; i < array->length; i++) {
         const char* str = array->strings[i];
         if(str == NULL) continue;
+
         jstring new_str = (*env)->NewStringUTF(env, str);
-        if(new_str == NULL) goto fail;
+        if(new_str == NULL || (*env)->ExceptionCheck(env)) goto fail;
         (*env)->SetObjectArrayElement(env, dstArray, i, new_str);
+        if((*env)->ExceptionCheck(env)) goto fail;
+
         if(autofree) {
-            free((void*) str);
+            free((void*)str);
             array->strings[i] = NULL;
         }
     }
+
     if(autofree) free(array);
     (*env)->PopLocalFrame(env, NULL);
     return dstArray;
 
     fail:
-    hstr_free_part(array, i, array->length);
     (*env)->PopLocalFrame(env, NULL);
+    (*env)->DeleteLocalRef(env, dstArray);
+    if(autofree) hstr_free(array);
     return NULL;
 }
 
 void hstr_free(heap_str_array* arr) {
-    hstr_free_part(arr, 0, arr->length);
+    if(arr != NULL) hstr_free_part(arr, 0, arr->length);
 }
 
 JNIEXPORT void JNICALL Java_git_artdeell_mojo_utils_JREUtils_setLdLibraryPath(JNIEnv *env, jclass clazz, jstring ldLibraryPath) {
