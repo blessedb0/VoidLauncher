@@ -11,11 +11,16 @@ typedef struct {
     const char *qgl_config_path;
 } void_runtime_vulkan_config_t;
 
-/* Config strings are immutable snapshots retained for safe concurrent loader use. */
-void void_runtime_set_vulkan_driver_config(const char *library_name, const char *library_search_path);
-void void_runtime_set_qgl_config_path(const char *config_path);
+/*
+ * Config strings are immutable snapshots retained for safe concurrent loader
+ * use. Setters return non-zero on success. Driver library and search path are
+ * committed atomically; on allocation/locking failure the previous pair stays
+ * active. NULL explicitly clears a value.
+ */
+int void_runtime_set_vulkan_driver_config(const char *library_name,
+                                          const char *library_search_path);
+int void_runtime_set_qgl_config_path(const char *config_path);
 void_runtime_vulkan_config_t void_runtime_get_vulkan_config(void);
-/* True only when the app explicitly configured a custom Vulkan driver. */
 int void_runtime_has_custom_vulkan_driver(void);
 
 #ifdef __cplusplus
