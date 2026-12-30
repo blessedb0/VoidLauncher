@@ -1762,3 +1762,18 @@ Changing `namespace` affects generated `R`/`BuildConfig` package references and 
 Treat namespace migration and application-ID migration as separate, versioned operations. Migrate generated-resource references and manifest component names to the VOID namespace first while preserving the installed application ID for update compatibility. Only change the application ID with an explicit data/account/runtime migration plan and a release strategy that avoids silently presenting the new package as an in-place update. Add CI checks that fail if generated package identity or active Java/native symbols regress to Mojo identifiers outside documented compatibility shims.
 
 Source: `app_void/build.gradle` (`android.namespace`, `defaultConfig.applicationId`, `applicationIdSuffix`, `group_id`). Agent 4 did not modify Gradle package identity or signing configuration.
+
+
+## Checkpoint 97 — automatic runtime selection ignores the runtime's recorded CPU architecture
+
+### Finding: `getNearestJreName()` selects only by Java major version
+
+`VoidRuntimeManager.readFromDirectory()` records the runtime's `OS_ARCH` in `VoidRuntimeDescriptor.arch`, but `getNearestJreName()` filters only on `javaVersion` and chooses the lowest Java major at or above the target. `VoidGameRunner.pickRuntime()` then checks only the selected descriptor's Java major; it does not compare `arch` with the device's supported ABI. `resolveSelectedRuntime()` likewise accepts a runtime when release metadata exists, without an architecture compatibility check. The user can therefore have a valid but incompatible imported runtime selected automatically or retained as a profile override.
+
+`VoidJavaVmLocator.findVmPath()` searches a generic `lib/server/libjvm.so` path before architecture-specific paths and does not inspect the ELF machine type. If a runtime from another ABI has the generic layout, it is returned and handed to `dlopen()`, which will fail later with an opaque load error.
+
+### Required correction for Agent 2
+
+Filter automatic and profile-selected runtimes by a normalized architecture compatibility policy derived from `VoidArchitecture`/`Build.SUPPORTED_ABIS`. Validate the actual `libjvm.so` ELF class/machine against the device ABI before accepting a runtime, and report incompatible imports clearly rather than silently selecting them. Add fixtures for aarch64, arm, x86_64 and x86 runtimes on each supported device ABI, including universal/generic layouts and mismatched ELF headers.
+
+Sources: `runtime/VoidRuntimeManager.java` (`getNearestJreName()`, `resolveSelectedRuntime()`, `readFromDirectory()`), `runtime/VoidRuntimeDescriptor.java` (`arch`), `runtime/VoidJavaVmLocator.java` (`findVmPath()`), and `VoidArchitecture.java`. Agent 4 did not modify the protected runtime-selection path or run cross-ABI runtime selection tests.
