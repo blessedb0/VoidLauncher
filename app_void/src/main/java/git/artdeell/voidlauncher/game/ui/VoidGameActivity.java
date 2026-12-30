@@ -230,9 +230,9 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         MCOptionUtils.addMCOptionListener(optionListener);
         mControlLayout.setModifiable(false);
 
-        // Set the activity for the executor. Must do this here, or else Tools.showErrorRemote() may not
+        // Set the activity for the executor. Must do this here, or else the VOID error presenter may not
         // execute the correct method
-        VoidContextExecutor.setActivity(this);
+        VoidVoidContextExecutor.setActivity(this);
         //Now, attach to the service. The game will only start when this happens, to make sure that we know the right state.
         bindService(gameServiceIntent, this, 0);
     }
@@ -346,14 +346,14 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     @Override
     public void onResume() {
         super.onResume();
-        ContextExecutor.setActivity(this);
+        VoidContextExecutor.setActivity(this);
         if(PREF_ENABLE_GYRO) mGyroControl.enable();
         PLATFORM.setHovered(true);
     }
 
     @Override
     protected void onPause() {
-        VoidContextExecutor.clearActivity();
+        VoidVoidContextExecutor.clearActivity();
         mGyroControl.disable();
         // Avoid going through the JNI each time.
         if (Platform.isGrabbing()){
@@ -381,7 +381,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        ContextExecutor.clearActivity();
+        VoidContextExecutor.clearActivity();
     }
 
     @Override
