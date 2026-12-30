@@ -14,7 +14,7 @@ import git.artdeell.voidlauncher.VoidApplication;
 import git.blessed.voidlauncher.awt.AWTView;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
-import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.mojo.utils.JREUtils;
 
 import java.io.File;
@@ -43,7 +43,7 @@ public class JavaRunner {
         return git.artdeell.voidlauncher.runtime.VoidJavaArgumentBuilder.build(
                 runtimeHome,
                 userArguments,
-                LauncherPreferences.PREF_RAM_ALLOCATION,
+                VoidLauncherPreferences.PREF_RAM_ALLOCATION,
                 git.artdeell.voidlauncher.storage.VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()),
                 git.artdeell.voidlauncher.storage.VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance()),
                 git.artdeell.voidlauncher.storage.VoidRuntimePaths.getGameHome(VoidApplication.getInstance()),
