@@ -1388,3 +1388,16 @@ Sources: `cache/VoidIconCacheJanitor.java` (`sJanitorRan`, `CACHE_SIZE_LIMIT`, `
 Use a custom rejection policy that removes only tasks whose receivers are confirmed cancelled/stale, and notify or retry any live receiver whose task is rejected. Alternatively maintain a keyed request map by image tag/receiver and explicitly supersede older requests. Add a queue-saturation test with more than 48 live receivers and assert every still-active receiver eventually receives either an image or an explicit failure callback.
 
 Sources: `mojo/modding/modpacks/imagecache/ModIconCache.java` (bounded queue and `DiscardOldestPolicy`) and `ReadFromDiskTask.java` (receiver callback/cancellation behavior). Agent 4 did not modify the protected icon cache or run queue-saturation UI tests.
+
+
+## Checkpoint 70 — malformed modpack metadata can leave a partially created instance behind
+
+### Finding: install rollback handles only `IOException`, not schema/runtime failures
+
+`ModpackInstaller.installModpack()` creates the instance directory before parsing/installing the archive. It removes that instance only in `catch (IOException)`. The active Modrinth/CurseForge installers deserialize archive manifests and then access fields/arrays without complete schema validation (for example, `ModrinthIndex.files` is passed directly to `startDownloads()`, and `CurseforgeApi.verifyManifest()` does not require `manifest.files` to be non-null before `CurseDownloader.start()` reads `files.length`). Malformed JSON or missing fields can therefore produce `NullPointerException`, `IllegalStateException` or other unchecked validation failures. Those bypass the rollback catch; the `finally` block still deletes the downloaded archive and clears progress, leaving a partial instance directory behind.
+
+### Recommended correction for Agent 2 / store owner
+
+Validate the full Modrinth/CurseForge manifest schema before creating or mutating an instance. Convert malformed external metadata into a typed `IOException`/install error. Make the install transaction rollback on all expected failures, while preserving fatal VM errors; ensure the instance directory and any sidecar metadata are removed/restored if the install did not commit. Add malformed-manifest tests for missing files, null entries, missing download arrays/hashes and invalid dependency objects, asserting no partial instance remains.
+
+Sources: `mojo/modding/modpacks/api/ModpackInstaller.java` (`installModpack()`), `ModrinthApi.installMrpack()` / `ModrinthDownloader.startDownloads()`, and `CurseforgeApi.verifyManifest()` / `CurseDownloader.start()`. Agent 4 did not modify the protected modpack installation pipeline or run malformed-manifest rollback tests.
