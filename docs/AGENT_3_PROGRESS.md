@@ -78,3 +78,12 @@
 - Added JVM tests for submit-once behavior, timer cancellation, successful trigger retention and failed-trigger cleanup.
 - Native mouse dispatch and launcher preference timing remain shared integration boundaries. The old gesture classes remain for any other un-migrated callers.
 - CI and physical touch-device validation are pending.
+
+## 2026-12-30 — VOID-owned legacy layout conversion
+
+- Moved the active layout-version conversion implementation into `VoidControlLayoutConverter` under the VOID controls model namespace. `ControlLayout` now calls the VOID converter directly; the old `LayoutConverter` remains a deprecated source-compatible facade.
+- Replaced the large GLFW-to-Android keycode switch with an immutable lookup map while preserving the same 101 explicit mappings and unknown-key fallback.
+- Added viewport validation for v1/v2 conversion, null-safe keycode-array conversion, and malformed v2 button/drawer checks before dereferencing drawer properties.
+- The converter still consumes the legacy `CustomControls` / `LayoutBitmaps` model and shared `Tools.GLOBAL_GSON`; the model/schema and bitmap container have not yet migrated.
+- Added JVM tests for common keycode mappings, unknown keys and preservation of non-positive special codes.
+- CI and compatibility testing with real v1/v2/v3–v9 layouts remain pending.
