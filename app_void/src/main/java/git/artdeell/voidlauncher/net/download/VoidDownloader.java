@@ -141,8 +141,10 @@ public abstract class VoidDownloader {
         }
         if (task.url == null) return;
 
+        String metadataUrl = VoidDownloadSource.getMirrorMapping(
+                task.mirrorType, task.url.toString());
         if (task.size <= 0L) {
-            task.size = VoidHttpDownloader.getContentLength(task.url.toString());
+            task.size = VoidHttpDownloader.getContentLength(metadataUrl);
         }
         if (task.sha1Hash == null && VoidLauncherPreferences.PREF_VERIFY_FILES
                 && task.mirrorType == VoidDownloadSource.DOWNLOAD_CLASS_LIBRARIES) {
@@ -152,7 +154,7 @@ public abstract class VoidDownloader {
                     && file.length() == task.size;
             if (!rapidStartCanSkip) {
                 try {
-                    String checksum = VoidHttpDownloader.downloadString(task.url + ".sha1").trim();
+                    String checksum = VoidHttpDownloader.downloadString(metadataUrl + ".sha1").trim();
                     if (!checksum.isEmpty()) task.sha1Hash = checksum.split("\\s+")[0];
                 } catch (IOException ignored) {
                     // A missing checksum does not prevent a successful HTTP download.
@@ -199,8 +201,15 @@ public abstract class VoidDownloader {
             }
 
             boolean sizeMatches = task.size <= 0L || output.length() == task.size;
-            boolean hashMatches = task.sha1Hash == null
-                    || VoidFileIntegrity.matchesSha1(output, task.sha1Hash);
+            boolean hashMatches;
+            try {
+                hashMatches = task.sha1Hash == null
+                        || VoidFileIntegrity.matchesSha1(output, task.sha1Hash);
+            } catch (IOException exception) {
+                downloadedBytes.addAndGet(-attemptBytes.get());
+                transferredBytes.addAndGet(-attemptBytes.get());
+                throw exception;
+            }
             if (sizeMatches && hashMatches) return;
 
             downloadedBytes.addAndGet(-attemptBytes.get());
