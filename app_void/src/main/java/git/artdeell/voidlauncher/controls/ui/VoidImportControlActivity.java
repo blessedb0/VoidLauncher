@@ -60,9 +60,11 @@ public class VoidImportControlActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent != null) setIntent(intent);
-        mImportGeneration++;
-        discardPendingImport();
-        mHasIntentChanged = true;
+        synchronized (this) {
+            mImportGeneration++;
+            discardPendingImport();
+            mHasIntentChanged = true;
+        }
     }
 
     @Override
@@ -72,7 +74,9 @@ public class VoidImportControlActivity extends Activity {
         if (!mHasIntentChanged) return;
 
         mIsFileVerified = false;
-        discardPendingImport();
+        synchronized (this) {
+            discardPendingImport();
+        }
         getUriData();
         if (mUriData == null) {
             finishAndRemoveTask();
@@ -80,7 +84,10 @@ public class VoidImportControlActivity extends Activity {
         }
 
         final Uri sourceUri = mUriData;
-        final long generation = ++mImportGeneration;
+        final long generation;
+        synchronized (this) {
+            generation = ++mImportGeneration;
+        }
         mEditText.setText(trimFileName(Tools.getFileName(this, sourceUri)));
         mHasIntentChanged = false;
 
@@ -98,12 +105,14 @@ public class VoidImportControlActivity extends Activity {
                 }
 
                 // A newer intent may have arrived while the provider was being read.
-                if (generation != mImportGeneration || isFinishing() || isDestroyed()) {
-                    deleteTemporaryFile(tempFile);
-                    return;
+                synchronized (VoidImportControlActivity.this) {
+                    if (generation != mImportGeneration || isFinishing() || isDestroyed()) {
+                        deleteTemporaryFile(tempFile);
+                        return;
+                    }
+                    mImportedTempFile = tempFile;
+                    mIsFileVerified = true;
                 }
-                mImportedTempFile = tempFile;
-                mIsFileVerified = true;
             } catch (IOException | SecurityException e) {
                 deleteTemporaryFile(tempFile);
                 Log.w(TAG, "Unable to import control layout", e);
@@ -191,8 +200,10 @@ public class VoidImportControlActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        mImportGeneration++;
-        discardPendingImport();
+        synchronized (this) {
+            mImportGeneration++;
+            discardPendingImport();
+        }
         super.onDestroy();
     }
 
