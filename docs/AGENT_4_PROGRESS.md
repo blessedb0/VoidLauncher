@@ -1846,3 +1846,16 @@ Source: `errors/VoidCrashReporter.java`, `save()`. Agent 4 did not modify the pr
 Check the boolean result from `nativeLoadJVM()` and convert `false` into a typed `VMLoadException` unless the native contract is changed to guarantee that every failure throws. Prefer making the JNI contract consistent: success returns true; every failure returns false and throws a descriptive exception, with native resources cleaned up exactly once. Add a test/fault-injection case where class-loader hook installation fails and assert the Java launch path reports failure rather than returning success.
 
 Sources: `mojo/utils/jre/JavaRunner.java` (`startJvm()`, ignored `nativeLoadJVM()` result) and `jni/jre_launcher/jre_launcher.c` (`installClassLoaderHooks()` failure branch). Agent 4 did not modify the protected JVM launch/JNI bridge or run hook-install failure tests.
+
+
+## Checkpoint 104 — VOID logging API remains a direct Mojo Logger adapter
+
+### Finding: new VOID diagnostics still depend on Mojo logger implementation and expose its listener type
+
+`diagnostics/VoidLogger.java` imports `git.artdeell.mojo.Logger` and delegates `append()`, `begin()` and `setListener()` directly to it. Its public `setListener()` signature also exposes `Logger.eventLogListener`, so callers of a VOID-named API must still depend on a Mojo type. The class comment confirms that JNI-backed log storage remains behind the legacy bridge. This keeps a central application-wide diagnostics service coupled to Mojo native/runtime code even where all callers use the VOID facade.
+
+### Recommended correction for Agent 2
+
+Define a VOID-owned listener interface and log event model, then move log persistence/streaming behind a VOID-owned implementation. Keep a thin compatibility adapter for old `Logger` callers while migrating them, but make the VOID API and new callers independent of Mojo types. Preserve log rotation, thread safety, listener delivery order, crash-safe writes and the current log path during migration. Add tests for concurrent append, listener attach/detach, process restart and redaction of sensitive JVM/environment values.
+
+Source: `diagnostics/VoidLogger.java`. Agent 4 did not modify the protected diagnostics/native logging bridge or run logger compatibility tests.
