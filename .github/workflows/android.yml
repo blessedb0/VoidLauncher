@@ -59,9 +59,6 @@ jobs:
         with:
           submodules: true
 
-      - name: Validate explicit Activity targets against manifest
-        run: python3 .github/scripts/check_activity_references.py
-
       - name: Prepare pinned OpenAL sources for CI
         run: bash .github/scripts/prepare-openal-sources.sh
 
@@ -368,6 +365,9 @@ jobs:
             # The action executes each script line in a separate /bin/sh process.
             # Keep the complete emulator test in one line and collect diagnostics before asserting.
             OLD_APK="$RUNNER_TEMP/previous-release/Void-laucher1.3.5.apk"; NEW_APK="$GITHUB_WORKSPACE/out/void-laucher1.4.0.apk"; PACKAGE="git.artdeell.mjlaunch.debug"; mkdir -p "$GITHUB_WORKSPACE/out/emulator"; PREP_RC=0; adb install "$OLD_APK" && adb install -r "$NEW_APK" && PACKAGE_PATH="$(adb shell pm path "$PACKAGE" | tr -d '\r')" && test -n "$PACKAGE_PATH" || PREP_RC=$?; echo "PackageManager path: $PACKAGE_PATH" > "$GITHUB_WORKSPACE/out/emulator/package.txt"; adb logcat -c || true; LAUNCH_RC=0; adb shell monkey -p "$PACKAGE" 1 || LAUNCH_RC=$?; sleep 15; adb shell dumpsys activity activities > "$GITHUB_WORKSPACE/out/emulator/activities.txt" 2>&1 || true; adb shell pidof "$PACKAGE:launcher" > "$GITHUB_WORKSPACE/out/emulator/pid.txt" 2>&1 || true; adb logcat -d -v threadtime > "$GITHUB_WORKSPACE/out/emulator/logcat-all.txt" 2>&1 || true; if test -s "$GITHUB_WORKSPACE/out/emulator/pid.txt"; then APP_PID="$(tr -d '\r' < "$GITHUB_WORKSPACE/out/emulator/pid.txt" | awk '{print $1}')"; adb logcat -d -v threadtime --pid="$APP_PID" > "$GITHUB_WORKSPACE/out/emulator/logcat.txt" 2>&1 || true; else cp "$GITHUB_WORKSPACE/out/emulator/logcat-all.txt" "$GITHUB_WORKSPACE/out/emulator/logcat.txt"; fi; adb exec-out screencap -p > "$GITHUB_WORKSPACE/out/emulator/launcher.png" 2> "$GITHUB_WORKSPACE/out/emulator/screencap.err" || true; grep -E 'ResumedActivity|topResumedActivity' "$GITHUB_WORKSPACE/out/emulator/activities.txt" > "$GITHUB_WORKSPACE/out/emulator/resumed.txt" || true; test "$PREP_RC" -eq 0 && test "$LAUNCH_RC" -eq 0 && test -s "$GITHUB_WORKSPACE/out/emulator/pid.txt" && test -s "$GITHUB_WORKSPACE/out/emulator/launcher.png" && test -s "$GITHUB_WORKSPACE/out/emulator/resumed.txt" && grep -F 'git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity' "$GITHUB_WORKSPACE/out/emulator/activities.txt" && ! grep -E 'FATAL EXCEPTION|UnsatisfiedLinkError|NoClassDefFoundError|ActivityNotFoundException' "$GITHUB_WORKSPACE/out/emulator/logcat-all.txt"
+
+      - name: Validate explicit Activity targets against manifest
+        run: python3 .github/scripts/check_activity_references.py
 
       - name: Upload Android emulator launch evidence
         if: always()
