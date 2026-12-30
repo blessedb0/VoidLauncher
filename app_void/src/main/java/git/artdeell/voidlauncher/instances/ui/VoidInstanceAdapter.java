@@ -10,8 +10,8 @@ import android.widget.BaseAdapter;
 import androidx.core.graphics.ColorUtils;
 
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.instances.DisplayInstance;
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.instances.model.VoidDisplayInstance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 
 
@@ -71,7 +71,7 @@ public class VoidInstanceAdapter extends BaseAdapter {
         return v;
     }
 
-    public void setViewInstance(View v, DisplayInstance i, int idx, boolean displaySelection) {
+    public void setViewInstance(View v, VoidDisplayInstance i, int idx, boolean displaySelection) {
         ExtendedTextView extendedTextView = (ExtendedTextView) v;
 
         //MinecraftProfile minecraftProfile = mProfiles.get(nm);
@@ -85,9 +85,9 @@ public class VoidInstanceAdapter extends BaseAdapter {
         String profileName = Tools.validOrNullString(i.name);
         String versionName = Tools.validOrNullString(i.versionId);
 
-        if (Instance.VERSION_LATEST_RELEASE.equalsIgnoreCase(versionName))
+        if (VoidInstance.VERSION_LATEST_RELEASE.equalsIgnoreCase(versionName))
             versionName = v.getContext().getString(R.string.profiles_latest_release);
-        else if (Instance.VERSION_LATEST_SNAPSHOT.equalsIgnoreCase(versionName))
+        else if (VoidInstance.VERSION_LATEST_SNAPSHOT.equalsIgnoreCase(versionName))
             versionName = v.getContext().getString(R.string.profiles_latest_snapshot);
 
         if (versionName == null && profileName != null)
@@ -113,8 +113,8 @@ public class VoidInstanceAdapter extends BaseAdapter {
 
     public void setView(View v, int index, boolean displaySelection) {
         Object object = getItem(index);
-        if(object instanceof DisplayInstance) {
-            setViewInstance(v, (DisplayInstance) object, index, displaySelection);
+        if(object instanceof VoidDisplayInstance) {
+            setViewInstance(v, (VoidDisplayInstance) object, index, displaySelection);
         }else if(object instanceof VoidInstanceAdapterExtra) {
             setViewExtra(v, (VoidInstanceAdapterExtra) object);
         }
