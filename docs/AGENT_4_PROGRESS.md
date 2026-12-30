@@ -1474,3 +1474,18 @@ For legacy metadata, `getMoJsonClientArgs()` also falls back to `splitAndFilterE
 Use one shared, ordered argument resolver for both JVM and game argument arrays. Evaluate each object entry's rule list using the correct Mojang rule semantics, append its `value` only when allowed, and substitute variables after preserving token boundaries. Replace the legacy literal-space split with a quote/escape-aware tokenizer. Add fixtures from representative 1.12, 1.16, 1.20 and 1.21 metadata, including Linux/Android-relevant object rules, non-matching OS rules, multiple values and quoted paths. Assert exact ordered argument arrays and verify that `--accessToken`/other secret values are redacted from diagnostics.
 
 Source: `game/launch/VoidGameRunner.java` (`getMoJsonJvmArgs()`, `getMoJsonClientArgs()`, `splitAndFilterEmpty()`). Agent 4 did not modify the protected launch argument builder or run version-fixture launch tests.
+
+
+## Checkpoint 76 — inherited Forge/NeoForge JVM arguments are not merged from child metadata
+
+### Finding: version inheritance merges selected fields and game arguments, but omits JVM arguments
+
+The active launch path calls `Tools.getVersionInfo(versionId)` from `VoidGameRunner.launchGame()`. When a child version has `inheritsFrom`, `Tools.getVersionInfo()` loads the parent JSON and copies a fixed list of fields with `insertSafety()`. It contains a special merge block for `arguments.game`, but it never merges `customVer.arguments.jvm` into `inheritsVer.arguments.jvm`. Because the returned object is the parent metadata object, JVM arguments declared only by the child version are discarded. If the parent has no `arguments.game` but the child does, the current game-argument merge condition (`parent.game != null && child.game != null`) also skips the merge and the child's game arguments are lost.
+
+This affects modded version metadata that adds JVM arguments or introduces modern argument arrays while inheriting from a parent version. The subsequent `VoidGameRunner.getMoJsonJvmArgs()` / `getMoJsonClientArgs()` can only process what survived the inheritance merge, so those child options never reach the JVM/game process.
+
+### Required correction for Agent 2
+
+Implement a schema-aware merge for both `arguments.jvm` and `arguments.game`, preserving the parent's ordered arguments and applying child overrides according to the version metadata contract. Handle the case where either side is null, and preserve rule-object entries rather than treating only string arguments as mergeable. Add fixtures for parent-only, child-only, both-present, legacy `minecraftArguments`, and Forge/NeoForge child JVM flags; assert exact final argument order after inheritance and substitution.
+
+Sources: `mojo/Tools.java` (`getVersionInfo()`, `insertSafety()`), and `game/launch/VoidGameRunner.java` (`launchGame()`, `getMoJsonJvmArgs()`, `getMoJsonClientArgs()`). Agent 4 did not modify the protected version metadata merger or run inherited-version argument fixtures.
