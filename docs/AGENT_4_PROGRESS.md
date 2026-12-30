@@ -1128,3 +1128,18 @@ These values originate in Minecraft version JSON and asset metadata. Official Mo
 Validate every metadata path before constructing a `File`: reject absolute paths, `..` segments, backslashes, NUL/control characters and empty/dot segments; normalize separators; then resolve the canonical destination and require it to remain a strict child of the canonical intended root. Validate version IDs against a narrow safe identifier grammar, asset hashes as exactly 40 hexadecimal characters, and artifact/logging IDs as safe relative paths. Apply the same checks to Maven coordinate fields before `toPath()`. Add adversarial tests for traversal, absolute paths, mixed separators, symlinked parents, malformed hashes and legitimate nested Maven/resource paths. Do not rely on post-download SHA-1 checks as a path-safety control.
 
 Sources: `minecraft/download/VoidMinecraftDownloader.java` (`createGameJsonPath`, `createGameJarPath`, `submitArtifact`, `scheduleAssetDownloads`, `scheduleLoggingAssetDownloadIfNeeded`, `checkedCreateParentDirectory`), `VoidMinecraftMetadata.java` (`normalizeVersionId`), and `VoidMavenCoordinate`/legacy `MavenName` path generation. Agent 4 did not modify the Agent 2-owned downloader or run adversarial metadata tests.
+
+
+## Checkpoint 51 — active Minecraft dependency resolver still consumes Mojo metadata and model classes
+
+### Finding: the VOID downloader is an adapter over legacy Mojang/Mod JSON types
+
+`VoidMinecraftDownloader` is in the VOID namespace, but its active dependency-resolution pipeline imports and operates on legacy Mojo types: `JVersionList`, `JAssets`, `JAssetInfo`, `TaskMetadata`, `MavenName`, `DependentLibrary`, `LibrarySubstitution`, `ClientInfo`, `LibraryArtifact`, `MoJsonRule`, `NativeLibraryExtractable` and `SubstitutionMap`. `VoidMinecraftMetadata` also returns `JVersionList.Version` and reads the legacy `JVersionList` object from `VoidExtraStore`. The new VOID-owned `VoidMinecraftRule` and `VoidMavenCoordinate` models are not used by this active path; the resolver still invokes `MoJsonRule.ruleSetCheck()` and legacy Maven path generation.
+
+This is more than a namespace import: the dependency metadata schema, Maven coordinate semantics, rule evaluation and native-library extraction descriptors remain coupled to Mojo implementation contracts. It also means the latent rule evaluator issue in Checkpoint 21 is not the active rule path; the active path is `MoJsonRule` and must be audited/fixed separately.
+
+### Required migration for Agent 2
+
+Define VOID-owned version/asset/library DTOs with exact Mojang JSON compatibility, a tested rule evaluator implementing the official last-matching-rule semantics, a safe Maven coordinate parser/path builder, and VOID-owned native extraction descriptors. Migrate the downloader in one coherent batch, retain JSON compatibility tests against real Mojang/Forge/NeoForge metadata fixtures, and remove Mojo model imports only after launch/download tests pass. Avoid a mechanical class rename; preserve schema, inheritance and substitution behavior.
+
+Sources: `minecraft/download/VoidMinecraftDownloader.java`, `version/VoidMinecraftMetadata.java`, and the unused candidate classes `VoidMinecraftRule.java` / `VoidMavenCoordinate.java`. Agent 4 did not modify the Agent 2-owned Minecraft resolver and did not run full metadata compatibility tests.
