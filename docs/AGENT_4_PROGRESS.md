@@ -537,3 +537,18 @@ Evidence:
 ### Ownership and validation
 
 This is in Agent 2's protected runtime implementation. Agent 4 did not modify the source. The current Java/Android CI runs are still queued and provide no compile result. Treat this as OPEN until the owner fixes it and a source-triggered integrated Android build completes successfully.
+
+
+## Checkpoint 15 — incomplete JVM cleanup when class-loader hook installation fails
+
+### Finding: successful VM creation is not rolled back on hook-install failure
+
+In `nativeLoadJVM()`, `initializeJavaVM()` can successfully create and return a live Java VM. If the immediately following `installClassLoaderHooks(env, vm_env)` returns false, the code frees `appArgs` and returns `JNI_FALSE`, but does not call `DestroyJavaVM()` or `dlclose(java_vm.handle)`.
+
+This leaves a successfully created JVM and its loaded runtime library alive after reporting launch failure. A retry can encounter a still-initialized VM, retained native state, or leaked resources. The normal-return cleanup path also has the duplicate-destruction issue recorded in Checkpoint 13, so cleanup should be consolidated into one well-defined owner/helper rather than adding another ad-hoc destroy call.
+
+**Severity:** high JVM lifecycle/resource leak on hook installation failure.
+
+**Recommended correction for Agent 2:** route every post-`JNI_CreateJavaVM` failure through a single cleanup path that destroys the VM exactly once and closes the runtime handle exactly once. Add failure-injection coverage for class-loader hook installation and assert cleanup/handle closure.
+
+Source: `app_void/src/main/jni/jre_launcher/jre_launcher.c`, lines 209–212. Agent 4 did not modify this Agent 2-owned runtime code. No Android runtime test was performed.
