@@ -237,3 +237,13 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - The workflow is a large shared integration pipeline with Agent 1/2/3 dependencies and release-gated steps. Agent 5 has not changed protected application/native code or altered release/version behavior.
 - No Android runner was assigned at the latest poll. The local container remains without Gradle, ADB, emulator, Android SDK/NDK and network access; no local execution is claimed.
 - CI queue contention remains an infrastructure blocker. No evidence supports declaring the integrated build or launcher test successful.
+
+
+## Checkpoint 5 — explicit Activity navigation integration guard
+
+- Added `.github/scripts/check_activity_references.py`, a standard-library Python static check that resolves explicit Java `new Intent(..., Activity.class)` targets against the app source declarations and Android manifest registrations.
+- Added the check to the Android workflow immediately after checkout and added its path to the workflow trigger filters.
+- The checker supports the module's Groovy `namespace '...'` syntax and expands relative manifest Activity names using that namespace.
+- The check is intentionally a validation gate, not an automatic manifest edit. It will identify stale or undeclared Activity targets for Agent 2 to resolve while preserving ownership of Android navigation and manifest implementation.
+- The check has not yet run on a GitHub runner. Latest observed Android workflow runs remain queued; no static-check, compile, APK, emulator or launch result is claimed.
+- Agent 5 did not edit the manifest, Java Activity implementations, renderer, runtime/JVM or controls implementation.
