@@ -45,30 +45,57 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
         // Prevent OptiFine (and other error-reporting stuff in Minecraft) from balooning the log
         envMap.put("LIBGL_NOERROR", "1");
     }
+    private boolean prepareLegacyRenderer(boolean isolatedNamespace) {
+        boolean prepared = MojoExec.prepareEgl(library(), isolatedNamespace, true, glesVersion());
+        if (!prepared)
+            return false;
+        if (!VoidRuntimeBridge.configureEglLibrary(library(), isolatedNamespace)) {
+            Log.e("GLESRenderSpec", "Legacy renderer loaded but VOID EGL dispatch could not be configured");
+            return false;
+        }
+        return true;
+    }
+
     public boolean setupRenderer() {
-        // Register the selected EGL path and namespace policy for every provider.
-        // GLFW, SDL and LWJGL then resolve the same configured EGL implementation.
         boolean eglConfigured = VoidRuntimeBridge.configureEglLibrary(eglLibraryPath, nsBypass);
         if (!eglConfigured) {
             Log.e("GLESRenderSpec", "Failed to configure EGL provider: " + eglLibraryPath);
             return false;
         }
-        if (nsBypass) {
-            boolean prepared = VoidRuntimeBridge.prepareIsolatedEgl();
-            if (!prepared) {
-                Log.w("GLESRenderSpec", "VOID isolated EGL provider unavailable; trying the compatibility backend");
-                prepared = MojoExec.prepareEgl(library(), true, true, glesVersion());
-            }
-            Log.i("GLESRenderSpec", "Prepared isolated EGL/GLES renderer " + name() + ": " + prepared);
-            return prepared;
-        }
+
         File rendererLibrary = new File(Tools.NATIVE_LIB_DIR, library());
         String rendererPath = rendererLibrary.getAbsolutePath();
         if (!rendererLibrary.isFile()) {
             Log.e("GLESRenderSpec", "Selected renderer library is missing: " + rendererPath);
             return false;
         }
+
+        if (nsBypass) {
+            boolean eglPrepared = VoidRuntimeBridge.prepareIsolatedEgl();
+            if (!eglPrepared) {
+                Log.w("GLESRenderSpec", "VOID isolated EGL provider unavailable; trying compatibility backend");
+                boolean fallback = prepareLegacyRenderer(true);
+                Log.i("GLESRenderSpec", "Prepared legacy isolated EGL/GLES renderer " + name() + ": " + fallback);
+                return fallback;
+            }
+
+            boolean clientPrepared = VoidRuntimeBridge.prepareIsolatedGlesClient(rendererPath);
+            if (!clientPrepared) {
+                Log.w("GLESRenderSpec", "VOID isolated GLES client unavailable; trying compatibility backend");
+                boolean fallback = prepareLegacyRenderer(true);
+                Log.i("GLESRenderSpec", "Prepared legacy isolated EGL/GLES renderer " + name() + ": " + fallback);
+                return fallback;
+            }
+
+            Log.i("GLESRenderSpec", "Prepared isolated EGL and GLES client through VOID: " + rendererPath);
+            return true;
+        }
+
         boolean prepared = VoidRuntimeBridge.prepareGlesClient(rendererPath);
+        if (!prepared) {
+            Log.w("GLESRenderSpec", "VOID GLES client unavailable; trying app-namespace compatibility backend");
+            prepared = prepareLegacyRenderer(false);
+        }
         Log.i("GLESRenderSpec", "Prepared renderer EGL/GLES provider " + rendererPath + ": " + prepared);
         return prepared;
     }
