@@ -245,6 +245,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
     @Override
     protected void onResume() {
         super.onResume();
+        if (isFinishing()) return;
         VoidContextExecutor.setActivity(this);
         VoidInstanceInstaller.postInstallCheck(this);
     }
@@ -252,7 +253,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
     @Override
     protected void onPause() {
         super.onPause();
-        VoidContextExecutor.clearActivity();
+        VoidContextExecutor.clearActivity(this);
     }
 
     @Override
@@ -275,12 +276,17 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
-        mProgressLayout.cleanUpObservers();
-        VoidProgressManager.removeTaskCountListener(mProgressLayout);
-        VoidProgressManager.removeTaskCountListener(mProgressServiceKeeper);
+        if (mProgressLayout != null) {
+            mProgressLayout.cleanUpObservers();
+            VoidProgressManager.removeTaskCountListener(mProgressLayout);
+        }
+        if (mProgressServiceKeeper != null) {
+            VoidProgressManager.removeTaskCountListener(mProgressServiceKeeper);
+        }
+        VoidProgressManager.removeTaskCountListener(mDoubleLaunchPreventionListener);
         VoidExtraStore.removeListener(VoidExtraKeys.LAUNCH_GAME, mLaunchGameListener);
-
+        VoidContextExecutor.clearActivity(this);
+        super.onDestroy();
     }
 
     /** Custom implementation to feel more natural when a backstack isn't present */
