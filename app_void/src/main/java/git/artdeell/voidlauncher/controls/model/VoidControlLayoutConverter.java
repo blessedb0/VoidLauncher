@@ -282,7 +282,7 @@ public final class VoidControlLayoutConverter {
     /**
      * Convert a size percentage into a px size, used by older layout versions
      */
-    static int computeStrokeWidth(float widthInPercent, float width, float height) {
+    public static int computeStrokeWidth(float widthInPercent, float width, float height) {
         float maxSize = Math.max(width, height);
         return (int) ((maxSize / 2) * (widthInPercent / 100));
     }
