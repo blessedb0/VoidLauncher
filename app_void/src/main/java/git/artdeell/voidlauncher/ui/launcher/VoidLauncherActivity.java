@@ -51,7 +51,7 @@ import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 import git.artdeell.voidlauncher.concurrent.VoidMainThread;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.util.VoidText;
-import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
+import git.artdeell.voidlauncher.cache.VoidIconCacheJanitor;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceHost;
@@ -209,7 +209,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
             throw new RuntimeException(e);
         }
 
-        IconCacheJanitor.runJanitor();
+        VoidIconCacheJanitor.runJanitor();
 
         getWindow().setBackgroundDrawable(null);
         bindViews();
