@@ -23,7 +23,6 @@ import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 
 import git.artdeell.voidlauncher.ui.VoidFatalErrorActivity;
-import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.locale.VoidLocaleManager;
@@ -120,8 +119,8 @@ public class VoidApplication extends Application {
 				crashStream.append(" - Time: ").append(sdf.format(new Date())).append("\n");
 				crashStream.append(" - Device: ").append(Build.PRODUCT).append(" ").append(Build.MODEL).append("\n");
 				crashStream.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\n");
-				crashStream.append(" - Launcher version: " + BuildConfig.VERSION_NAME + "\n");
-				crashStream.append(" - Build type: " + BuildConfig.BUILD_TYPE + "\n");
+				crashStream.append(" - Launcher version: " + VoidBuildInfo.VERSION_NAME + "\n");
+				crashStream.append(" - Build type: " + VoidBuildInfo.BUILD_TYPE + "\n");
 				crashStream.append(" - Crash stack trace:\n");
 				crashStream.append(Log.getStackTraceString(th));
 				crashStream.close();
