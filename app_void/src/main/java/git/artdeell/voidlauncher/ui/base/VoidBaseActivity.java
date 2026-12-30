@@ -9,7 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.MissingStorageActivity;
+import git.artdeell.voidlauncher.storage.ui.VoidMissingStorageActivity;
 import git.artdeell.voidlauncher.locale.VoidLocaleManager;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 
@@ -49,7 +49,7 @@ public abstract class VoidBaseActivity extends AppCompatActivity {
 
     private boolean ensureStorageAvailable() {
         if (VoidStoragePaths.getGameStorageRoot(this) == null) {
-            startActivity(new Intent(this, MissingStorageActivity.class));
+            startActivity(new Intent(this, VoidMissingStorageActivity.class));
             finish();
             return false;
         }
