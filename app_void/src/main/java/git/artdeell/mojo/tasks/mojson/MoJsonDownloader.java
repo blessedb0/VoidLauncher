@@ -16,6 +16,7 @@ import git.artdeell.mojo.JAssetInfo;
 import git.artdeell.mojo.JAssets;
 import git.artdeell.mojo.JVersionList;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeUpdateCoordinator;
+import git.artdeell.voidlauncher.version.VoidMinecraftMetadata;
 import git.artdeell.voidlauncher.net.VoidFileIntegrity;
 import git.artdeell.voidlauncher.net.VoidVerificationException;
 import git.artdeell.mojo.R;
@@ -92,7 +93,7 @@ public class MoJsonDownloader extends Downloader {
      */
     public void start(@Nullable AssetManager assetManager, @Nullable JVersionList.Version version,
                       @NonNull String realVersion, // this was there for a reason
-                      @NonNull MoJsonExtras.DoneListener listener) {
+                      @NonNull VoidMinecraftMetadata.DoneListener listener) {
         sExecutorService.execute(() -> {
             try {
                 downloadGame(assetManager, version, realVersion);
