@@ -687,13 +687,13 @@ Source: `app_void/src/main/java/git/artdeell/voidlauncher/minecraft/VoidNativeLi
 
 ### Finding: the trailing unmapped region is never included in the largest-hole result
 
-`VoidMemoryHoleFinder.process()` measures the gap before each mapping and updates `previousEnd` to the end of that mapping. `getLargestHole()` returns only the maximum gap encountered before a mapping. If `/proc/self/maps` ends before the configured `addressingLimit`—the normal case—the free interval from the last mapping's end to `addressingLimit` is never measured.
+`VoidMemoryHoleFinder.process()` measures the gap before each mapping and updates `previousEnd` to the end of that mapping. `getLargestHole()` returns only the maximum gap encountered before a mapping. The implementation relies on `/proc/self/maps` containing a later mapping whose start is at or above `addressingLimit`; that mapping is clamped to the limit and acts as a sentinel that closes the final interval. If a supported Android environment does not expose such a mapping, the trailing free interval is omitted. The current unit tests explicitly inject this sentinel, but the production parser does not synthesize it after EOF.
 
-This can materially underestimate the largest contiguous virtual-address interval, especially in a 32-bit process where high-address space placement matters to native allocations. It can also report `-1` when the process has no parsed mappings, rather than the entire address interval being free (though that state is not expected for a running Android process).
+This is therefore a conditional correctness risk, not a confirmed Android runtime failure. Validate the presence and ordering of the high-address sentinel on each supported ABI/Android version before changing the algorithm; a blind `finish()` call could also double-count the interval if the sentinel was already observed.
 
 ### Recommended correction for Agent 2
 
-Finalize the scan by considering `addressingLimit - previousEnd` after the last mapping, ideally through an explicit `finish()` method or a final callback. Add deterministic tests where the trailing interval is larger than every interior gap, where a mapping reaches the limit, and where no valid map lines are parsed. Keep arithmetic bounded and verify the address limit for each ABI.
+Verify that every supported ABI supplies a `/proc/self/maps` mapping at or above the configured limit. If that invariant is not guaranteed, finalize the scan at EOF only when no sentinel was observed. Add tests for both sentinel-present and sentinel-absent maps, a trailing interval larger than interior gaps, and empty/malformed maps. Keep arithmetic bounded and verify the address limit for each ABI.
 
 Sources: `VoidMemoryHoleFinder.java` (`process()` / `getLargestHole()`) and `VoidProcessMapsParser.java` (`run()`). Existing parser tests should be extended to exercise finalization. Agent 4 did not modify the Agent 2-owned memory estimator and did not run JVM tests.
 
