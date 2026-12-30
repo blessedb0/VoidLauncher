@@ -1805,3 +1805,18 @@ Sources: `io/VoidAssetFiles.java` (`copy()`), `io/VoidFileIO.java` (`write(Input
 Represent internal runtime preparation as an explicit startup task with a completion future/state. Include it in the same launch readiness gate as required assets, and surface a retryable error if extraction fails. Ensure the runtime transaction publishes atomically before runtime selection reads the directory. Add tests for launch requested during install, install failure, app process recreation and an existing compatible user runtime when the internal runtime is absent.
 
 Sources: `VoidApplication.onCreate()` and `assets/VoidAssetManager.java` (`unpackRuntime()`, asynchronous executor submission), `runtime/VoidRuntimeManager.java` (`installRuntimeNamedBinpack()`), and `game/launch/VoidGameRunner.java` (`pickRuntime()`). Agent 4 did not modify the protected application/runtime bootstrap or run launch-during-install tests.
+
+
+## Checkpoint 100 — every Android process schedules the same internal runtime install
+
+### Finding: `VoidApplication.onCreate()` has no process guard around runtime installation
+
+`VoidApplication.onCreate()` unconditionally calls `VoidAssetManager.unpackRuntime(getAssets())`. The manifest runs the launcher and game Activity in separate Android processes (`:launcher` and `:game`), and the installer process is also isolated. Android creates a separate `Application` instance in each process, so each process executes this call and can independently schedule the asynchronous `Internal` runtime install. The install path uses `static synchronized` methods in `VoidRuntimeManager`, but Java static monitors are process-local and do not serialize these installers across processes. Two processes can therefore inspect the same installed version, create separate staging directories and race to rename the same `Internal` runtime destination/backup.
+
+This also means the asynchronous readiness race in Checkpoint 99 is not limited to a single launcher process: the `:game` process can independently schedule a runtime replacement while the launcher is selecting or using a runtime.
+
+### Required correction for Agent 2
+
+Run runtime installation from exactly one designated process (normally `:launcher`) using an explicit process-name check, and expose its completion state to other processes through a durable marker/IPC mechanism. Also add an interprocess file lock around the runtime install transaction as defense in depth, since future runtime update entry points may run from other processes. Add multi-process tests that start two installers concurrently and assert one serialized transaction, no orphaned backups and a valid final runtime.
+
+Sources: `VoidApplication.onCreate()` (unconditional `VoidAssetManager.unpackRuntime()` call), `AndroidManifest.xml` (`:game` and installer process declarations), `assets/VoidAssetManager.java` (`unpackRuntime()` executor submission), and `runtime/VoidRuntimeManager.java` (`installRuntimeNamedBinpack()`, process-local `synchronized`). Agent 4 did not modify the protected application/runtime bootstrap or run multi-process install tests.
