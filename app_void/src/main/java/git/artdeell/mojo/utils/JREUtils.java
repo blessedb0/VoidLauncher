@@ -1,133 +1,41 @@
 package git.artdeell.mojo.utils;
 
-import android.content.*;
-import android.system.*;
-import android.util.*;
+import android.content.Context;
 
-import androidx.appcompat.app.AppCompatActivity;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment;
 
-import java.io.*;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Map;
 
-import git.artdeell.mojo.Logger;
-import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.prefs.LauncherPreferences;
-import git.artdeell.mojo.utils.plugins.LibraryPlugin;
-import git.artdeell.mojo.prefs.*;
-
+/** @deprecated Use VOID runtime environment APIs; JNI entry points remain here until native migration. */
+@Deprecated
 public class JREUtils {
     public static void redirectAndPrintJRELog() {
-        Log.v("jrelog","Log starts here");
-        new Thread(new Runnable(){
-            int failTime = 0;
-            ProcessBuilder logcatPb;
-            @Override
-            public void run() {
-                try {
-                    if (logcatPb == null) {
-                        // No filtering by tag anymore as that relied on incorrect log levels set in log.h
-                        logcatPb = new ProcessBuilder().command("logcat", /* "-G", "1mb", */ "-v", "brief", "-s",
-                                "jrelog", "LIBGL", "NativeInput", "AndroidRuntime", "DEBUG",
-                                "libc", "EGL", "GLFW", "Renderer", "VOID-BOOT")
-                                .redirectErrorStream(true);
-                    }
-
-                    Log.i("jrelog-logcat","Clearing logcat");
-                    new ProcessBuilder().command("logcat", "-c").redirectErrorStream(true).start();
-                    Log.i("jrelog-logcat","Starting logcat");
-                    java.lang.Process p = logcatPb.start();
-
-                    byte[] buf = new byte[1024];
-                    int len;
-                    while ((len = p.getInputStream().read(buf)) != -1) {
-                        String currStr = new String(buf, 0, len);
-                        Logger.appendToLog(currStr);
-                    }
-
-                    if (p.waitFor() != 0) {
-                        Log.e("jrelog-logcat", "Logcat exited with code " + p.exitValue());
-                        failTime++;
-                        Log.i("jrelog-logcat", (failTime <= 10 ? "Restarting logcat" : "Too many restart fails") + " (attempt " + failTime + "/10");
-                        if (failTime <= 10) {
-                            run();
-                        } else {
-                            Logger.appendToLog("ERROR: Unable to get more log.");
-                        }
-                    }
-                } catch (Throwable e) {
-                    Log.e("jrelog-logcat", "Exception on logging thread", e);
-                    Logger.appendToLog("Exception on logging thread:\n" + Log.getStackTraceString(e));
-                }
-            }
-        }).start();
-        Log.i("jrelog-logcat","Logcat thread started");
-
+        VoidRuntimeEnvironment.redirectAndPrintJreLog();
     }
 
-    private static void overrideEnvVars(Map<String, String> envMap) throws IOException {
-        File customEnvFile = new File(Tools.DIR_GAME_HOME, "custom_env.txt");
-        if(!customEnvFile.exists() || !customEnvFile.isFile()) return;
-        BufferedReader reader = new BufferedReader(new FileReader(customEnvFile));
-        String line;
-        while ((line = reader.readLine()) != null) {
-            // Not use split() as only split first one
-            int index = line.indexOf("=");
-            envMap.put(line.substring(0, index), line.substring(index + 1));
-        }
-        reader.close();
+    public static void setupFfmpegEnv(Context context, Map<String, String> environment) {
+        VoidRuntimeEnvironment.setupFfmpegEnvironment(context, environment);
     }
 
-    public static void setupFfmpegEnv(Context ctx, Map<String, String> envMap) {
-        LibraryPlugin ffmpeg = LibraryPlugin.discoverPlugin(ctx, LibraryPlugin.ID_FFMPEG_PLUGIN);
-        if(ffmpeg == null) return;
-        envMap.put("POJAV_FFMPEG_PATH", ffmpeg.resolveAbsolutePath("libffmpeg.so"));
-    }
-    public static void setGameEnvironment(Context context, Map<String, String> versionSpecificEnv) throws Throwable {
-        Map<String, String> envMap = new ArrayMap<>();
-        if(versionSpecificEnv != null) envMap.putAll(versionSpecificEnv);
-		// This is currently required for YSM mod to function
-		File modRuntimeDir = new File(Tools.DIR_CACHE, "app_runtime_mod");
-		envMap.put("MOD_ANDROID_RUNTIME", modRuntimeDir.getAbsolutePath());
-
-        setupFfmpegEnv(context, envMap);
-
-        if(LauncherPreferences.PREF_BIG_CORE_AFFINITY) envMap.put("POJAV_BIG_CORE_AFFINITY", "1");
-        if(LauncherPreferences.PREF_ALSOFT_FORCE_OPENSL) envMap.put("ALSOFT_DRIVERS", "opensl");
-
-        overrideEnvVars(envMap);
-
-        for (Map.Entry<String, String> env : envMap.entrySet()) {
-            Logger.appendToLog("Added custom env: " + env.getKey() + "=" + env.getValue());
-            try {
-                Os.setenv(env.getKey(), env.getValue(), true);
-            }catch (NullPointerException exception){
-                Log.e("JREUtils", exception.toString());
-            }
-        }
+    public static void setGameEnvironment(Context context,
+                                          Map<String, String> versionSpecificEnvironment) throws Throwable {
+        VoidRuntimeEnvironment.setGameEnvironment(context, versionSpecificEnvironment);
     }
 
-    /**
-     * Parse and separate java arguments in a user friendly fashion
-     * It supports multi line and absence of spaces between arguments
-     * The function also supports auto-removal of improper arguments, although it may miss some.
-     *
-     * @param args The un-parsed argument list.
-     * @return Parsed args as an ArrayList
-     */
-    /** @deprecated Use VoidJavaArgumentParser for JVM argument parsing. */
-    @Deprecated
-    public static ArrayList<String> parseJavaArguments(String args) {
-        return git.artdeell.voidlauncher.runtime.VoidJavaArgumentParser.parse(args);
+    public static ArrayList<String> parseJavaArguments(String arguments) {
+        return VoidRuntimeEnvironment.parseJavaArguments(arguments);
     }
 
     public static int getDetectedVersion() {
-        return GpuUtils.getGlInfo().glesMajorVersion;
+        return VoidRuntimeEnvironment.getDetectedOpenGlesVersion();
     }
-    public static native int chdir(String path);
 
+    // These JNI symbols still target the legacy Mojo native bridge.
+    public static native int chdir(String path);
     public static native void setLdLibraryPath(String ldLibraryPath);
-    // See the redirect hook on the JNI side
-    public static native void setLibraryOverrides(String basePath, String overridelibs);
+    public static native void setLibraryOverrides(String basePath, String overrideLibraries);
+
     static {
         System.loadLibrary("mojort");
         System.loadLibrary("mojoawt");
