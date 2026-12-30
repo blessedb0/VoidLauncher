@@ -472,3 +472,10 @@ The broader `Tools` class remains a large compatibility hub and still owns UI, s
 `VoidRuntimePaths` now owns game-home and derived `.minecraft` paths, runtime/account/cache/data paths, resolver configuration and native-library location. `Tools.initEarlyConstants` / `initStorageConstants` only populate legacy static fields from this VOID-owned resolver. `JavaRunner` no longer reads `Tools` path globals and now uses `VoidRuntimePaths` and `VoidCollections`; `VoidLauncherPreferences` resolves runtime storage directly. Asset extraction, exception formatting and collection cleanup also have VOID-owned implementations with legacy `Tools` delegates.
 
 The remaining `Tools` compatibility surface still includes storage checks/UI bootstrap, notifications, display access, file navigation, miscellaneous platform helpers and references to legacy Android resources. `JavaRunner` still depends on `JREUtils` for native library path setup and on the Mojo `Logger` native bridge. No 100% independence claim is made; GitHub CI/device validation remains outstanding.
+
+
+## VOID storage bootstrap and runtime consumer migration (2026-12-30)
+
+The runtime launch path no longer reads `Tools` storage globals. `VoidRuntimePaths` is the source for game, account, runtime, cache, resolver and native-library paths, and its `GameLayout` owns all derived Minecraft subdirectories. `Tools.initEarlyConstants` / `initStorageConstants` are now deprecated adapters that publish those VOID-resolved values into legacy static fields for callers not yet migrated. `VoidLauncherPreferences` and `VoidApplication` use VOID path resolution for their own storage decisions; the redundant early Tools initialization call was removed.
+
+Remaining compatibility work includes the static `Tools` fields used by legacy UI/installer code, the `Tools.initStorageConstants` bridge, `Tools.DEVICE_ARCHITECTURE`, and Mojo resource/activity dependencies. CI/device validation remains pending.
