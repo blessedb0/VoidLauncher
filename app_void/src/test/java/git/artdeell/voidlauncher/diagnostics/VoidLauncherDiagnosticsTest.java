@@ -20,4 +20,9 @@ public class VoidLauncherDiagnosticsTest {
         assertEquals("[redacted]", VoidLauncherDiagnostics.formatJavaArgumentsForLog(
                 "-Dauth.token=secret -Dservice.url=https://example.invalid?a=1"));
     }
+    @Test
+    public void missingRendererIsReportedAsUnavailable() {
+        assertEquals("unavailable", VoidLauncherDiagnostics.formatRendererForLog(null));
+    }
 }
+
