@@ -20,7 +20,7 @@ public final class VoidFiles {
         if (queryIndex >= 0) end = Math.min(end, queryIndex);
         if (fragmentIndex >= 0) end = Math.min(end, fragmentIndex);
         String path = pathOrUrl.substring(0, end);
-        int separator = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\\\'));
+        int separator = path.lastIndexOf('/');
         return path.substring(separator + 1);
     }
 
