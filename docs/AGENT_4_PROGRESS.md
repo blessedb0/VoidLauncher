@@ -1590,3 +1590,18 @@ If the selected instance changes while a download is running (for example throug
 Create an immutable launch-session descriptor at download start containing the canonical instance ID/directory, version ID, runtime selection and resolved classpath manifest. Pass only its opaque session ID to the game process, then load and validate that exact instance rather than consulting the mutable global selected-instance preference. Reject stale/missing sessions and verify that every classpath path belongs to the expected libraries/natives roots. Add tests that switch selected instances during download and launch, including process recreation and notification-based handoff.
 
 Sources: `ui/launcher/VoidLauncherActivity.java` (selected-instance download setup), `ui/launcher/VoidContextAwareDoneListener.java` (`createGameStartIntent()`), and `game/ui/VoidGameActivity.java` (`loadSelectedInstanceModel()`). Agent 4 did not modify the protected launch handoff or run concurrent instance-switch tests.
+
+
+## Checkpoint 84 — JVM property override detection uses an unsafe string-prefix comparison
+
+### Finding: unrelated user properties can suppress required VOID defaults
+
+The active `VoidJavaArgumentBuilder.build()` derives a property prefix from each default argument (everything before the first `=`), then treats any user argument for which `userArgument.startsWith(propertyPrefix)` as an override. It does not require the exact property key boundary. For example, a user argument `-Djava.home.extra=/tmp` starts with `-Djava.home` and suppresses the required `-Djava.home=<runtimeHome>` default even though it defines a different property. A malformed bare argument such as `-Djava.home` also suppresses the valid default. The same prefix collision applies to other defaults such as `user.language`, `user.country`, `jna.boot.library.path` and LWJGL properties.
+
+This is active because `JavaRunner.getJavaArgs()` calls `VoidJavaArgumentBuilder.build()` for every JVM launch. Existing tests cover an exact `-Duser.language=fr` override but not prefix collisions or malformed bare properties.
+
+### Required correction for Agent 2
+
+Parse JVM `-D` arguments into an exact property key and value. Treat a default as overridden only when the property key is exactly equal, regardless of whether the user supplied `-Dkey=value` or `-Dkey` (the latter should be validated/rejected if unsupported). Add tests for exact overrides, similarly prefixed keys, empty values, missing `=`, repeated property definitions and properties containing dots.
+
+Sources: `runtime/VoidJavaArgumentBuilder.java` (`build()` default override loop), `mojo/utils/jre/JavaRunner.java` (`getJavaArgs()`), and `runtime/VoidJavaArgumentBuilderTest.java`. Agent 4 did not modify the Agent 2-owned argument builder or run property-prefix regression tests.
