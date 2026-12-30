@@ -1223,7 +1223,7 @@ Source: `runtime/VoidRuntimeManager.java` (`installTransaction()`, `createTempor
 
 ### Finding: save rollback exists only in `finally`, not across process termination
 
-`VoidControlLayoutFileStore.saveAtomically()` writes a temporary file, renames the current target to a `.void-control-backup-*.tmp` file, then renames the temporary file into the target path. Its `finally` block restores the backup if the publish fails while the process is still alive. If Android kills the process or the device loses power after the old target has been renamed but before the new target is published, the `finally` block never runs and the requested layout filename remains missing. There is no startup recovery routine in this store that scans and restores orphaned `.void-control-backup-*.tmp` files.
+`VoidControlLayoutFileStore.saveAtomically()` writes a temporary file, renames the current target to a `.void-control-backup-*.tmp` file, then renames the temporary file into the target path. Its `finally` block restores the backup if the publish fails while the process is still alive. If Android kills the process or the device loses power after the old target has been renamed but before the new target is published, the `finally` block never runs and the requested layout filename remains missing. Even when the process survives, the `finally` block ignores the boolean result of `backup.renameTo(target)`, so a failed rollback can silently leave the target missing. There is no startup recovery routine in this store that scans and restores orphaned `.void-control-backup-*.tmp` files.
 
 This can make a previously valid user control layout disappear after an interrupted save, despite the method being described as transactional.
 
