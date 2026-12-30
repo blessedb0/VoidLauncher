@@ -5,9 +5,10 @@ import android.content.Context;
 import android.content.Intent;
 
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
+import git.artdeell.voidlauncher.errors.VoidErrorPresenter;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutorTask;
 import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
 import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
@@ -42,7 +43,7 @@ public class VoidContextAwareDoneListener implements MoJsonExtras.DoneListener, 
 
     @Override
     public void onDownloadFailed(Throwable throwable) {
-        Tools.showErrorRemote(errorString, throwable);
+        VoidErrorPresenter.showDownloadError(VoidApplication.getInstance(), throwable);
     }
 
     @Override
@@ -52,7 +53,7 @@ public class VoidContextAwareDoneListener implements MoJsonExtras.DoneListener, 
             activity.finish();
             android.os.Process.killProcess(android.os.Process.myPid());
         } catch (Throwable throwable) {
-            Tools.showError(activity, throwable);
+            VoidErrorPresenter.showDownloadError(activity, throwable);
         }
     }
 
