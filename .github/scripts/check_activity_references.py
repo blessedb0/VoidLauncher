@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check explicit Java Activity intents against the app manifest."""
+"""Check explicit Java Android-component intents against the app manifest."""
 from __future__ import annotations
 
 import re
@@ -36,15 +36,16 @@ def main() -> int:
 
     root = ET.parse(MANIFEST).getroot()
     declared: set[str] = set()
-    for element in root.findall("./application/activity") + root.findall("./application/activity-alias"):
-        name = element.get(ANDROID + "name")
-        if not name:
-            continue
-        if name.startswith("."):
-            name = namespace + name
-        elif "." not in name:
-            name = namespace + "." + name
-        declared.add(name)
+    for component_tag in ("activity", "activity-alias", "service", "receiver"):
+        for element in root.findall(f"./application/{component_tag}"):
+            name = element.get(ANDROID + "name")
+            if not name:
+                continue
+            if name.startswith("."):
+                name = namespace + name
+            elif "." not in name:
+                name = namespace + "." + name
+            declared.add(name)
 
     source_classes: set[str] = set()
     sources: list[tuple[Path, str, str, dict[str, str]]] = []
@@ -72,7 +73,7 @@ def main() -> int:
             if target not in source_classes:
                 failures.append(f"{path.relative_to(ROOT)}: {token} resolves to missing source class {target}")
             if target not in declared:
-                failures.append(f"{path.relative_to(ROOT)}: explicit Intent target {target} is not declared in AndroidManifest.xml")
+                failures.append(f"{path.relative_to(ROOT)}: explicit Intent target {target} is not declared as an Android component in AndroidManifest.xml")
 
     if failures:
         print("Explicit Activity intent validation failed:")
@@ -80,7 +81,7 @@ def main() -> int:
             print(f" - {failure}")
         return 1
 
-    print(f"Validated {references} explicit Intent class targets against {len(declared)} manifest Activities.")
+    print(f"Validated {references} explicit Intent class targets against {len(declared)} manifest components.")
     return 0
 
 
