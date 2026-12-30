@@ -263,3 +263,15 @@ Commits:
 - `8e8ef39fbe2e2eff82873d42e2478265871ae72b`, `fc3eedd29a36e7941b40df4bb92996ab577151f7`, `6b6ebd14fb8f10872d43ffee79f7b813d1136e24` — runtime selection and null-root tests/guard.
 
 The Java unit workflow remained queued in the last observed Actions state; no CI pass or runtime-on-device validation is claimed. The JNI launcher class and its native symbol contract remain inherited integration work.
+
+
+## VOID JVM argument parser migration — 2026-12-30
+
+- Added `VoidJavaArgumentParser` in the VOID runtime package and moved the active JVM-argument tokenization implementation out of `JREUtils`.
+- The old public `JREUtils.parseJavaArguments` method is now a deprecated compatibility adapter.
+- The VOID parser preserves the existing argument-family rules while removing only the matched occurrence, so repeated identical options are no longer accidentally deleted together. Null/blank input returns an empty argument list.
+- Added tests for heap/system/module/agent arguments, repeated options, blank input and positive/negative HotSpot flags.
+
+Commits: `470c077d25cb59155daa34c9afa4b2598c6f17eb` (VOID parser), `a437218dd2631ea294c113236d707b6649088a49` (legacy adapter), `563e171f301e27680f834465385b0988f9b014c8` (tests).
+
+CI remains unverified; the Java unit workflow had been queued during the preceding batch. `JREUtils` still contains native runtime environment/JNI responsibilities and remains a legacy integration boundary.
