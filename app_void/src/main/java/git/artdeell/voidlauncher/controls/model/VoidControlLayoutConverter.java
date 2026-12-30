@@ -5,7 +5,6 @@ import git.artdeell.mojo.input.ControlDrawerData;
 import git.artdeell.mojo.input.ControlJoystickData;
 import git.artdeell.mojo.input.CustomControls;
 import git.artdeell.mojo.input.LayoutBitmaps;
-import git.artdeell.voidlauncher.controls.model.VoidControlLayoutSanitizer;
 
 import android.graphics.Point;
 import android.view.KeyEvent;
@@ -44,15 +43,14 @@ public final class VoidControlLayoutConverter {
         try {
             JSONObject layoutJobj = new JSONObject(jsonLayoutData);
 
-            if (!layoutJobj.has("version")) {
-                // Fixed conversion, layout object is completely rebuilt
-                return LayoutConverter.convertV1Layout(size, layoutJobj);
+            int version = layoutJobj.has("version") ? layoutJobj.getInt("version") : 1;
+            if (version == 1) {
+                // Fixed conversion, layout object is completely rebuilt.
+                return convertV1Layout(size, layoutJobj);
             }
-
-            int version = layoutJobj.getInt("version");
-            if(version == 2) {
-                // Almost-fixed conversion due to data structure changes
-                return LayoutConverter.convertV2Layout(size, layoutJobj);
+            if (version == 2) {
+                // Almost-fixed conversion due to data structure changes.
+                return convertV2Layout(size, layoutJobj);
             }
 
             // On version 3 and above, the data structure is pretty much fixed. Changes were
@@ -69,10 +67,10 @@ public final class VoidControlLayoutConverter {
                 throw new JsonSyntaxException("Layout version " +layout.version+ " is too new, only up to "+TARGET_VERSION +" is supported");
 
             if(layout.version == 3 || layout.version == 4 || layout.version == 5)
-                LayoutConverter.convertV3_4Layout(layout);
+                convertV3_4Layout(layout);
 
             if(layout.version == 6 || layout.version == 7)
-                LayoutConverter.convertV6_7Layout(layout);
+                convertV6_7Layout(layout);
 
             if(layout.version == 8)
                 convertV8Layout(layout);
@@ -127,7 +125,9 @@ public final class VoidControlLayoutConverter {
         CustomControls layout = Tools.GLOBAL_GSON.fromJson(oldLayoutJson.toString(), CustomControls.class);
         if (layout == null) throw new JSONException("V2 control layout is empty");
         if (layout.mJoystickDataList == null) layout.mJoystickDataList = new ArrayList<>();
-        assert layout.mJoystickDataList == null || layout.mJoystickDataList.isEmpty(); // Joysticks shouldn't be in v2 layouts
+        if (!layout.mJoystickDataList.isEmpty()) {
+            throw new JSONException("V2 control layouts cannot contain joystick data");
+        }
         JSONArray layoutMainArray = oldLayoutJson.getJSONArray("mControlDataList");
         layout.mControlDataList = new ArrayList<>(layoutMainArray.length());
         for (int i = 0; i < layoutMainArray.length(); i++) {
