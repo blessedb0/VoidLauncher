@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Build;
+import android.os.Environment;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -64,9 +65,12 @@ public class VoidApplication extends Application {
                     VoidLauncherPreferences.DEFAULT_PREF = preferences;
                 }
                 File gameHome = VoidStoragePaths.getGameStorageRoot(this);
-                if (gameHome == null && Tools.DIR_GAME_HOME != null) {
-                    // Compatibility fallback while legacy storage is temporarily unavailable.
-                    gameHome = new File(Tools.DIR_GAME_HOME);
+                if (gameHome == null) {
+                    File externalStorage = Environment.getExternalStorageDirectory();
+                    if (externalStorage != null) {
+                        // Keep discovering the pre-scoped-storage directory while it is unavailable.
+                        gameHome = new File(externalStorage, VoidStoragePaths.LEGACY_GAME_DIRECTORY);
+                    }
                 }
                 if (gameHome == null) gameHome = new File(getFilesDir(), "game");
                 repository = new VoidInstanceRepository(gameHome, preferences);
@@ -128,7 +132,7 @@ public class VoidApplication extends Application {
 			}
 
 			FatalErrorActivity.showError(VoidApplication.this, crashFile.getAbsolutePath(), storagePermAllowed, th);
-			Tools.fullyExit();
+			android.os.Process.killProcess(android.os.Process.myPid());
 		});
 	}
 
@@ -146,14 +150,13 @@ public class VoidApplication extends Application {
 		
 		try {
 			super.onCreate();
-			if(Tools.checkStorageRoot(this)){
+			if (VoidStoragePaths.getGameStorageRoot(this) != null) {
 				// Implicitly initializes early constants and storage constants.
 				// Required to run the main activity properly.
 				VoidLauncherPreferences.loadPreferences(this);
 			} else {
 				// In other cases, only initialize enough for the basicmost basics to work
 				// and not explode.
-				Tools.initEarlyConstants(this);
 			}
 			Tools.DEVICE_ARCHITECTURE = VoidArchitecture.getDeviceArchitecture();
 			//Force x86 lib directory for Asus x86 based zenfones
