@@ -844,3 +844,18 @@ These are not all equivalent branding defects. JVM properties and environment va
 Inventory every consumer of each property/environment variable and marker. Introduce VOID-named contracts alongside the old names, migrate in-tree consumers first, and retain compatibility aliases for external consumers where required. For storage/runtime markers, implement explicit migration with backup/rollback and test existing installations before retiring the old names. Remove an identifier only after source search, packaged-binary string/symbol inspection and compatibility tests show no remaining consumer.
 
 Sources: `VoidJavaArgumentBuilder.java`, `VoidRuntimeEnvironment.java`, `VoidRuntimeManager.java`, and `VoidStoragePaths.java`. This checkpoint records remaining compatibility surface, not an instruction to rename or delete it immediately. Agent 4 made no code or on-disk format changes.
+
+
+## Checkpoint 33 — control-layout import has no aggregate decoded-bitmap memory budget
+
+### Finding: per-image pixel limits do not bound total retained bitmap memory
+
+`VoidControlLayoutBitmapDecoder` limits each encoded entry to 8 MiB and each decoded image to 8 Mi pixels, but the control-layout archive may contain up to 128 entries and the decoder has no shared aggregate pixel/decoded-byte budget. The archive validator caps total expanded ZIP bytes at 25 MiB, but highly compressible images can have a small encoded/expanded payload while expanding to large in-memory bitmaps. `LayoutBitmaps.load()` retains decoded bitmap objects in the layout's bitmap collection, so many individually valid images can collectively consume hundreds of megabytes or more and trigger memory pressure/OOM on Android devices.
+
+Catching `OutOfMemoryError` around one decode converts that particular failure to `IOException`, but it does not prevent the aggregate budget from being exhausted after several images have already been retained.
+
+### Recommended correction for Agent 3
+
+Track aggregate decoded pixel count (or a conservative decoded-byte estimate) across the entire archive load, not only per entry. Choose the total cap based on low-memory Android devices and the actual control editor use case; reject additional images before decoding once the budget would be exceeded. Also consider a maximum number of bitmap entries and an explicit cleanup path for already-decoded bitmaps when a later entry fails. Add a multi-image compressed fixture where every image is individually under the limit but their combined decoded size exceeds the aggregate budget.
+
+Sources: `VoidControlLayoutBitmapDecoder.java`, `VoidControlLayoutImportValidator.java`, and the `LayoutBitmaps.load()` integration. Agent 4 did not modify Agent 3's protected controls implementation and did not run Android BitmapFactory/device memory tests.
