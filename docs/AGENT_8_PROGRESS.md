@@ -64,3 +64,50 @@ File: `app_void/src/main/jni/CMakeLists.txt`
 ## Change safety
 
 No force push, branch creation, reset, release, app version change, Minecraft graphics setting change, or deletion of third-party dependencies was performed.
+
+
+## Second implementation — isolated and testable EGL swap instrumentation
+
+### Engineering change
+
+The original instrumentation was embedded directly in the large Android `CMakeLists.txt` through two unverified `string(REPLACE)` operations. It has been moved into the VOID-owned `patches/apply-glfw-egl-swap-counter.cmake` script.
+
+The helper now:
+- Requires the pinned GLFW `egl_context.c` source to exist.
+- Detects partial marker states and fails instead of silently accepting a partially patched source.
+- Requires exactly one reviewed `#include <assert.h>` anchor and exactly one target `eglSwapBuffers` call before modifying source.
+- Verifies both instrumentation markers after replacement.
+- Is idempotent: a complete prior application is accepted without rewriting the source; partial application is rejected.
+- Preserves the normal build path with the original EGL call and no profiler clock calls when `VOID_ENABLE_FPS_COUNTER` is disabled.
+- Keeps instrumentation opt-in and reports successful EGL swaps/s, not displayed FPS.
+
+The Android CMake file now includes the helper rather than carrying the source-rewrite implementation inline.
+
+### Regression coverage added
+
+- Extended `check-glfw-provider-patch.sh` to apply the production helper twice against the exact pinned GLFW submodule, check the resulting diff, and verify both markers before applying the existing GLES/provider patches.
+- Added `check-glfw-egl-swap-counter.sh`, which builds a minimal isolated GLFW-like fixture, applies the same production helper, verifies idempotency by comparing file hashes, compiles the transformed source with profiling disabled and enabled under `-Wall -Wextra -Werror -pedantic`, and uses a deterministic fake EGL/clock to assert that the metric reports two successful swaps when one of three swap attempts fails.
+- Added the isolated compile/behavior test to `.github/workflows/void-native-provider-tests.yml`. The workflow path filters already cover the fixture script and now explicitly cover the production helper.
+
+### Commits
+
+- `30494431543c9d2710320b02a58991fcf81fec61` — move the EGL instrumentation out of the Android CMake file.
+- `844259677e07b8583bae595e9cfc4059927ec52c` — add the idempotent production patch helper.
+- `a491b83aba15e42f6f2458ddd5bb41e0bbe26183` and `8a40cf70bfede79edd4d8fb19e084e840b3165ea` — add and correct pinned-source idempotency validation.
+- `902b0a8d3be7ffcbddd3e67ce6fbf22def6e3f4f` — include the helper in native workflow path filters.
+- `4892d1f3fc4a68068b4c1e488185deac53f6b701` — correct the metric output newline escape.
+- `8a61b1989c4333115116d58869aa83884b47d457` — add isolated compile and successful-swap behavior test.
+- `cabac8d7803d3dde60a520e0f1962b6de602dc87` — execute the isolated test in native CI.
+
+### Validation status
+
+- Remote source review confirms the helper is included from Android CMake and the workflow executes the new fixture test.
+- GitHub Actions run `52866314041` was observed queued for commit `cabac8d7`; it must complete successfully before the transformation and fixture are considered CI-validated.
+- The earlier runs were cancelled by newer commits under the workflow's branch-scoped concurrency policy. Cancellation is not a test result.
+- No local CMake execution, native compiler run, Android APK build, device test, or Minecraft render test was performed in this session.
+
+## Current ownership and next engineering boundary
+
+- Agent 1's dedicated `docs/AGENT_1_PROGRESS.md` is not present in the current repository tree. Mesa source build/pipeline work remains outside Agent 8's scope until its current handoff can be confirmed.
+- Agent 6 continues to own runtime/JVM loading contracts; Agent 7 owns Activity/Surface lifecycle. Agent 8 will not change those contracts or EGL context lifecycle without reviewing their current implementations and coordinating shared-file ownership.
+- The pinned GLFW source is a MojoLauncher fork. Its license header is retained. The new patch is a VOID-owned, separately traceable adaptation; GLFW is not removed or relabeled as VOID-owned upstream.
