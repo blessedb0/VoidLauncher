@@ -58,7 +58,7 @@ import git.artdeell.voidlauncher.ui.VoidNavigationController;
 import git.artdeell.voidlauncher.progress.VoidProgressServiceKeeper;
 import git.artdeell.voidlauncher.version.VoidVersionCatalogDownloader;
 import git.artdeell.voidlauncher.version.VoidMinecraftMetadata;
-import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
+import git.artdeell.voidlauncher.minecraft.download.VoidMinecraftDownloader;
 import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
 import git.artdeell.voidlauncher.state.VoidExtraKeys;
 import git.artdeell.voidlauncher.state.VoidExtraListener;
@@ -134,7 +134,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         }
         String normalizedVersionId = VoidMinecraftMetadata.normalizeVersionId(selectedInstance.versionId);
         JVersionList.Version mcVersion = VoidMinecraftMetadata.getListedVersion(normalizedVersionId);
-        new MoJsonDownloader().start(
+        new VoidMinecraftDownloader().start(
                 this.getAssets(),
                 mcVersion,
                 normalizedVersionId,
