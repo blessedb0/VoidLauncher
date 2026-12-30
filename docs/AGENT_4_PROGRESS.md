@@ -1298,3 +1298,24 @@ A read-only/full storage volume, corrupted packaged component archive or extract
 Make asset/runtime preparation return an explicit result (success/failure) and expose it to the bootstrap Activity. Keep progress visible until each task has a terminal result; on failure, show a recoverable error with the component name and a retry action, and prevent game launch when a required component is unavailable. Add fault-injection tests for unwritable storage, missing asset, corrupt archive and failed runtime extraction.
 
 Sources: `assets/VoidAssetManager.java` (`unpackComponents()`, `unpackSingleFiles()`, `unpackRuntime()`), `mojo/TestStorageActivity.java` (`exit()`), and `ui/launcher/VoidLauncherActivity.java` (progress launch gate). Agent 4 did not modify the protected asset/bootstrap implementation or run storage-failure device tests.
+
+
+## Checkpoint 63 — Modrinth modpack import permits ZIP path traversal outside the instance directory
+
+### Finding A: `overrides/` and `client-overrides/` extraction do not constrain canonical destinations
+
+The active `ModrinthApi.installMrpack()` path calls `ZipUtils.zipExtract(modpackZipFile, "overrides/", instanceDestination)` and then does the same for `client-overrides/`. `ZipUtils.zipExtract()` checks only that the raw ZIP entry name starts with the requested prefix, strips that prefix, and constructs `new File(destination, relativeEntryName)`. It does not reject `..` segments, absolute paths, backslashes or canonical destinations outside the instance root. A malicious `.mrpack` can therefore include entries such as `overrides/../../.../target-file`; the raw prefix check passes and the extracted file is written outside the selected instance directory. The helper also streams entries without an aggregate expanded-size or entry-count limit.
+
+### Finding B: Modrinth index file paths use a string-prefix containment check
+
+`ModrinthApi.ModrinthDownloader.startDownloads()` builds `targetPath = new File(instanceDestination, file.path)` and checks `targetPath.getAbsolutePath().startsWith(absoluteInstancePath)`. This is a string-prefix test, not canonical path containment. A path containing `../` can retain the instance directory as its textual prefix while the filesystem resolves it outside that directory. The code then creates parent directories and schedules a download to that path. The `downloads[]` URL and SHA-1 are also supplied by the untrusted Modrinth index.
+
+### Impact
+
+A user-selected third-party modpack can overwrite files outside its own instance directory (other instances, shared Minecraft libraries/assets/configuration, or runtime-related files within the app's storage roots). The archive can also expand without a total output budget and exhaust storage. A valid Modrinth version hash only proves the downloaded archive matches the publisher's metadata; it does not make the archive's internal paths safe.
+
+### Required correction for Agent 2 / store owner
+
+Use one shared safe-archive extraction policy for all modpack paths. Reject absolute paths, `..` segments, backslashes, NUL/control characters and empty/dot segments; resolve every destination canonically and require it to remain a strict child of the intended instance root. Reject symlink/hardlink entries, duplicate normalized paths and path collisions. Enforce per-entry, aggregate expanded-byte, entry-count and path-depth limits before/during extraction. Replace the Modrinth index string-prefix test with canonical containment and validate every download URL as HTTP(S), every expected SHA-1 as 40 hex characters, and each declared size against a bounded maximum. Add adversarial fixtures for traversal in both `overrides/` and `client-overrides/`, sibling-prefix paths, absolute paths, backslashes, symlinks, zip bombs and malicious index file paths.
+
+Sources: `mojo/modding/modpacks/api/ModrinthApi.java` (`installMrpack()`, `ModrinthDownloader.startDownloads()`) and `mojo/utils/ZipUtils.java` (`zipExtract()`, `zipStreamExtract()`). Agent 4 did not modify the protected modpack installer or ZIP helper and did not run malicious `.mrpack` extraction tests.
