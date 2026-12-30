@@ -36,6 +36,7 @@ def main() -> int:
 
     root = ET.parse(MANIFEST).getroot()
     declared: set[str] = set()
+    declared_aliases: set[str] = set()
     for component_tag in ("activity", "activity-alias", "service", "receiver"):
         for element in root.findall(f"./application/{component_tag}"):
             name = element.get(ANDROID + "name")
@@ -46,6 +47,8 @@ def main() -> int:
             elif "." not in name:
                 name = namespace + "." + name
             declared.add(name)
+            if component_tag == "activity-alias":
+                declared_aliases.add(name)
 
     source_classes: set[str] = set()
     sources: list[tuple[Path, str, str, dict[str, str]]] = []
@@ -72,7 +75,7 @@ def main() -> int:
             references += 1
             # Validate VOID-owned classes against this module's source and manifest.
             # External library components may be supplied by dependency manifests.
-            if target.startswith("git.artdeell.") and target not in source_classes:
+            if target.startswith("git.artdeell.") and target not in source_classes and target not in declared_aliases:
                 failures.append(f"{path.relative_to(ROOT)}: {token} resolves to missing VOID source class {target}")
             if target.startswith("git.artdeell.") and target not in declared:
                 failures.append(f"{path.relative_to(ROOT)}: explicit VOID Intent target {target} is not declared as an Android component in AndroidManifest.xml")
