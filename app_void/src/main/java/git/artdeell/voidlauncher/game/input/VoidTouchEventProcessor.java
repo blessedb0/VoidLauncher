@@ -7,11 +7,11 @@ import android.view.MotionEvent;
 import androidx.annotation.CallSuper;
 
 import git.artdeell.mojo.game.platform.Platform;
-import git.artdeell.mojo.input.mouse.PointerTracker;
+
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
 public abstract class VoidTouchEventProcessor {
-    protected final PointerTracker mTracker = new PointerTracker();
+    protected final VoidPointerTracker mTracker = new VoidPointerTracker();
     private final VoidGameView mHostView;
     public VoidTouchEventProcessor(VoidGameView hostView) {
         mHostView = hostView;
