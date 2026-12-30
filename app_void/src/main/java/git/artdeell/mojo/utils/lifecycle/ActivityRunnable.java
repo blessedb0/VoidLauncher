@@ -1,12 +1,8 @@
 package git.artdeell.mojo.utils.lifecycle;
 
-import android.app.Activity;
+import git.artdeell.voidlauncher.concurrent.VoidActivityRunnable;
 
-public interface ActivityRunnable {
-    /**
-     * ContextExecutor will execute this function first if a foreground Activity that was attached to the
-     * ContextExecutor is available.
-     * @param activity the activity
-     */
-    void executeWithActivity(Activity activity);
+/** @deprecated Use the VOID-owned activity task contract. */
+@Deprecated
+public interface ActivityRunnable extends VoidActivityRunnable {
 }
