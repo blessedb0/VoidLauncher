@@ -44,7 +44,7 @@ import git.artdeell.mojo.downloader.TaskMetadata;
 
 
 import git.artdeell.voidlauncher.errors.VoidPresentableException;
-import git.artdeell.mojo.utils.jre.RuntimeSelectionException;
+import git.artdeell.voidlauncher.errors.VoidRuntimeSelectionException;
 import git.artdeell.mojo.utils.maven.MavenName;
 import git.artdeell.mojo.value.DependentLibrary;
 import git.artdeell.mojo.value.LibrarySubstitution;
@@ -128,7 +128,7 @@ public class MoJsonDownloader extends VoidDownloader {
      * @param versionName The version ID (necessary)
      */
     private void downloadGame(AssetManager assetManager, JVersionList.Version verInfo, String versionName)
-            throws VoidPresentableException, RuntimeSelectionException, MirrorTamperedException, InterruptedException {
+            throws VoidPresentableException, VoidRuntimeSelectionException, VoidMirrorTamperedException, InterruptedException {
         // Put up a dummy progress line, for the activity to start the service and do all the other necessary
         // work to keep the launcher alive. We will replace this line when we will start downloading stuff.
         VoidProgressManager.submitProgress(ProgressLayout.DOWNLOAD_GAME, 0, R.string.newdl_starting);
@@ -261,7 +261,7 @@ public class MoJsonDownloader extends VoidDownloader {
         }
     }
 
-    private File downloadGameJson(JVersionList.Version verInfo) throws IOException, VoidPresentableException, MirrorTamperedException {
+    private File downloadGameJson(JVersionList.Version verInfo) throws IOException, VoidPresentableException, VoidMirrorTamperedException {
         File targetFile = createGameJsonPath(verInfo.id);
         if(verInfo.sha1 == null && targetFile.canRead() && targetFile.isFile())
             return targetFile;
@@ -273,7 +273,7 @@ public class MoJsonDownloader extends VoidDownloader {
                 VoidDownloadSource.downloadFileMirrored(VoidDownloadSource.DOWNLOAD_CLASS_METADATA, verInfo.url, targetFile);
             });
         }catch (VoidVerificationException e) {
-            if(VoidDownloadSource.isMirrored()) throw new VoidMirrorTamperedException();
+            if(VoidDownloadSource.isMirrored()) throw new VoidVoidMirrorTamperedException();
             else throw e;
         }
         return targetFile;
@@ -307,7 +307,7 @@ public class MoJsonDownloader extends VoidDownloader {
      * @throws IOException if the download of any of the metadata files fails
      */
     private void downloadAndProcessMetadata(AssetManager assetManager, JVersionList.Version verInfo, String versionName)
-            throws VoidPresentableException, MirrorTamperedException, RuntimeSelectionException, IOException {
+            throws VoidPresentableException, VoidMirrorTamperedException, VoidRuntimeSelectionException, IOException {
         File versionJsonFile;
         if(verInfo != null) versionJsonFile = downloadGameJson(verInfo);
         else versionJsonFile = createGameJsonPath(versionName);
