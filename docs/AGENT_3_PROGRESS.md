@@ -87,3 +87,11 @@
 - The converter still consumes the legacy `CustomControls` / `LayoutBitmaps` model and shared `Tools.GLOBAL_GSON`; the model/schema and bitmap container have not yet migrated.
 - Added JVM tests for common keycode mappings, unknown keys and preservation of non-positive special codes.
 - CI and compatibility testing with real v1/v2/v3–v9 layouts remain pending.
+
+## 2026-12-30 — bounded layout bitmap and archive decoding
+
+- Added `VoidControlLayoutBitmapDecoder` to read each bitmap entry under an 8 MiB expanded payload cap, inspect dimensions before allocation, cap each side at 8192 pixels and total pixels at 8 Mi.
+- `LayoutBitmaps.load(File)` now invokes the VOID archive validator for every load path, not only imports, enforcing the compressed/expanded archive and entry-count limits before the legacy parser reads JSON.
+- ZIP bitmap entries now decode through the VOID decoder; failed WebP encoding during save is surfaced as an I/O error rather than silently writing a broken entry.
+- Added JVM tests for bounded bitmap payload reads. Android BitmapFactory dimension/decode behavior still requires Android CI/device validation.
+- The legacy `LayoutBitmaps` container and public API remain as a compatibility adapter; archive policy and bitmap decoding are now VOID-owned.
