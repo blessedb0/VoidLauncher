@@ -1669,3 +1669,16 @@ Source: `jre_launcher/abort_wait.c` (`abort_wait()`, `setup_abort_wait()`, `abor
 Use a single cleanup path with explicit ownership flags for the JNI UTF string, heap argument array and DSO handle. Check `GetStringUTFChars()` for null, release it exactly once after `dlopen()` has consumed the path, free `vmargs` on every exit path, and `dlclose()` any successfully opened handle when symbol resolution fails. Add fault-injection tests for `GetStringUTFChars` failure, `dlopen` failure, `dlsym` failure, invalid argument arrays and `JNI_CreateJavaVM` failure; assert no retained handle/buffer/thread remains.
 
 Source: `jre_launcher/jre_launcher.c`, `initializeJavaVM()` and `loadJavaVM()`. Agent 4 did not modify the protected native JVM loader or run JNI allocation/DSO failure tests.
+
+
+## Checkpoint 89 — unbounded JVM argument and main-class VLAs can exhaust the native thread stack
+
+### Finding: JavaVM option count and class-name length directly control stack allocations
+
+`initializeJavaVM()` computes `javaVmArgsCount = vmargs->length + 2` and allocates `JavaVMOption javaVmOptions[javaVmArgsCount]` as a variable-length stack array. The argument count originates from user/instance JVM arguments and is not bounded by the native loader. A sufficiently large argument list can therefore exhaust the native thread stack before `JNI_CreateJavaVM()` is called. `executeMain()` similarly allocates `char mainClassSlashed[classNameLen]` from the metadata-provided main class name, and `nativeLoadJVM()` allocates another VLA based on that string length. The instance/version metadata readers have file-size limits, but those limits are far larger than a safe native stack allocation and do not bound the number of JVM tokens tightly enough.
+
+### Required correction for Agent 2
+
+Enforce explicit maximum JVM argument count, per-argument length and total encoded argument bytes before crossing JNI. Allocate `JavaVMOption` and class-name buffers on the heap with checked arithmetic and allocation failures reported as `VMLoadException`; reject oversized main class names before allocation. Add tests for boundary values and adversarially large argument arrays, verifying clean errors rather than native stack exhaustion.
+
+Sources: `jre_launcher/jre_launcher.c` (`initializeJavaVM()`, `nativeLoadJVM()`, `executeMain()`) and `utils.c` (`hstr_from_jni()`). Agent 4 did not modify the protected native JVM loader or run native stack-boundary tests.
