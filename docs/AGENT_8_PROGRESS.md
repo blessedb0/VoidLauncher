@@ -40,6 +40,8 @@ File: `app_void/src/main/jni/CMakeLists.txt`
 - Remote source transformation and guarded anchors: checked before write.
 - GitHub file update: accepted and committed.
 - CMake configure, native compile, Android APK build, device test and runtime metric observation: NOT RUN in this checkpoint.
+- GitHub Actions native provider host-test run [52865364931](https://github.com/blessedb0/VoidLauncher/actions/runs/52865364931), attached to the CMake implementation commit, was observed as **queued** (not a pass) at the latest poll. The Android and Mesa candidate runs attached to that same commit were observed as cancelled after subsequent branch activity; they provide no validation evidence.
+- The branch continued advancing with unrelated runtime-redaction documentation commits after Agent 8's implementation. Those commits were preserved; no attempt was made to reset or rebase the shared branch.
 - The metric remains EGL swap successes per second. It is not presented-frame FPS, GPU time, frame time, 1% low, or a benchmark result.
 
 ## Known blockers and coordination
