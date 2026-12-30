@@ -80,21 +80,24 @@ public final class VoidInstanceRepository {
 
     @Deprecated
     public synchronized List<Instance> loadAllInstances() throws IOException {
-        return loadInstances(Instance.class, null);
+        List<VoidInstance> models = loadAllInstanceModels();
+        ArrayList<Instance> compatibilityInstances = new ArrayList<>(models.size());
+        for (VoidInstance model : models) compatibilityInstances.add((Instance) model);
+        return Collections.unmodifiableList(compatibilityInstances);
     }
 
     public synchronized VoidInstance loadSelectedInstanceModel() {
-        return loadSelectedInstance();
+        File selectedRoot = selectedInstanceLocation();
+        if (selectedRoot == null) return null;
+        Instance compatibilityInstance = read(selectedRoot, Instance.class);
+        if (compatibilityInstance == null) return null;
+        compatibilityInstance.sanitize();
+        return compatibilityInstance;
     }
 
     @Deprecated
     public synchronized Instance loadSelectedInstance() {
-        File selectedRoot = selectedInstanceLocation();
-        if (selectedRoot == null) return null;
-        Instance instance = read(selectedRoot, Instance.class);
-        if (instance == null) return null;
-        instance.sanitize();
-        return instance;
+        return (Instance) loadSelectedInstanceModel();
     }
 
     public synchronized void setSelectedInstance(VoidDisplayInstance instance) {
