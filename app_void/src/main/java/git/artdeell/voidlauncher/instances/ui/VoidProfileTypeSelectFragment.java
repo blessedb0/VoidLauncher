@@ -19,7 +19,7 @@ import git.artdeell.voidlauncher.instances.install.ui.VoidQuiltInstallFragment;
 import git.artdeell.voidlauncher.instances.install.ui.VoidBTAInstallFragment;
 import git.artdeell.voidlauncher.instances.install.ui.VoidNeoforgeInstallFragment;
 import git.artdeell.voidlauncher.instances.install.ui.VoidLegacyFabricInstallFragment;
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceEditorFragment;
 
@@ -58,7 +58,7 @@ public class VoidProfileTypeSelectFragment extends Fragment {
         view.findViewById(R.id.vanilla_profile).setOnClickListener(v -> {
             try {
                 VoidApplication application = (VoidApplication) requireContext().getApplicationContext();
-                Instance instance = application.getInstanceRepository().createDefaultInstance();
+                VoidInstance instance = application.getInstanceRepository().createDefaultInstance();
                 application.getInstanceRepository().setSelectedInstance(instance);
                 Tools.swapFragment(requireActivity(), VoidInstanceEditorFragment.class,
                         VoidInstanceEditorFragment.TAG, new Bundle(1));
