@@ -1094,3 +1094,16 @@ Sources: `app_void/src/main/AndroidManifest.xml`, `git/artdeell/mojo/TestStorage
 Run bundled runtime installation from exactly one designated process (preferably the launcher process) and expose completion/failure through an explicit cross-process state/service or persisted marker. Also add an OS-level file lock around runtime install/replace operations so imports and updater installs cannot race across processes. Set a visible progress/task state before scheduling and clear it only after completion/failure; make game launch wait for a verified compatible runtime. Add an integration test that starts launcher and game/installer processes concurrently on a clean data directory and proves only one install commits and the final runtime validates.
 
 Sources: `VoidApplication.java` (`onCreate()`), `VoidAssetManager.java` (`unpackRuntime()`), `VoidRuntimeManager.java` (`installRuntimeNamedBinpack()` / `installTransaction()`), and `AndroidManifest.xml` process declarations for `:launcher`, `:game`, and `:gui_installer`. Agent 4 did not modify the protected application/runtime manager and did not run a multi-process Android installation test.
+
+
+## Checkpoint 49 — unchecked IOException from default-options extraction blocks Java compilation
+
+### Finding: `VoidGameActivity.onCreate()` calls a checked-exception API without handling it
+
+`VoidAssetManager.extractDefaultSettings(Context, File)` is declared `throws IOException`. `VoidGameActivity.onCreate()` calls it directly at the start of game setup, but `onCreate()` neither catches `IOException` nor declares it (which an Android lifecycle override cannot do for this checked exception). The call is not inside a try/catch block in the current source. This is a deterministic Java compile-time error independent of device behavior.
+
+### Required correction for Agent 2
+
+Handle the `IOException` explicitly in `VoidGameActivity.onCreate()`: report a controlled launch-preparation failure, finish the Activity and avoid continuing into Minecraft option/platform initialization with an incomplete game directory. Add or retain a compile-time Android build gate so this cannot regress.
+
+Sources: `app_void/src/main/java/git/artdeell/voidlauncher/game/ui/VoidGameActivity.java` (`onCreate()`, `extractDefaultSettings` call) and `app_void/src/main/java/git/artdeell/voidlauncher/assets/VoidAssetManager.java` (checked exception declaration). Agent 4 did not modify the protected game Activity or asset manager and did not run the Android compiler.
