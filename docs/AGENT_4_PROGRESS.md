@@ -406,3 +406,46 @@ Source: `app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/VoidGame
 Both are source-review findings. No game launch, renderer initialization, Android build, JVM test, or device validation was run by Agent 4. They remain open owner handoffs; neither is considered fixed.
 
 Mission remains IN PROGRESS.
+
+
+## Checkpoint 11 — pinned MojoExec implementation and license boundary
+
+### Exact upstream dependency examined
+
+The root CMake pins MojoExec submodule commit `9ec4b836e93900135bad823eaac16ebc81cf6b98` and applies `app_void/src/main/jni/patches/mojoexec-void-runtime-bridge.patch`. The pinned upstream repository's `LICENSE` is MIT (Copyright 2026 Maksim Belov). The GLFW submodule is pinned to `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`; its license is the zlib-style license with requirements to preserve its notice and clearly mark altered source versions.
+
+This means a VOID-owned fork/reimplementation is legally possible under those terms, but original copyright/license notices and clear source modification attribution must remain wherever upstream code is retained or modified. Replacing a namespace or target name alone does not satisfy the independence objective.
+
+### What the current VOID patch already owns
+
+The reviewed patch moves several state/loader contracts into VOID-owned code:
+- EGL path and configuration are forwarded into `void_runtime_set_egl_config()`.
+- Native library directory and display metadata are stored through VOID runtime APIs.
+- CPU affinity dispatch delegates to `void_runtime_make_big_core_affine()`.
+- Android namespace creation first uses the VOID namespace provider, with a legacy compatibility fallback.
+- Vulkan configuration, custom namespace setup, linker hook, QGL hook and unique loader path are redirected to VOID-owned state/APIs and VOID-named loader artifacts.
+
+These are substantive implementation migrations, not simple branding changes.
+
+### Remaining MojoExec coupling confirmed
+
+Despite the patch, the build still:
+- calls `add_subdirectory(mojoexec)` and builds the `mojoexec` shared target;
+- includes the upstream `mojoexec.c`, `vulkan_loader.c`, `driver_helper/nsbypass.c`, `fake_dlfcn.c` and `func_locator.c` translation units;
+- retains the `mojoexec_renderspec_t` compatibility ABI and `mojoexec_acq_egl_handle()` / `mojoexec_acq_vulkan_handle()` exports consumed by the SDL integration;
+- retains JNI symbols in the `git.artdeell.mojoexec.MojoExec` package;
+- uses the legacy `libGLMojo.so` LWJGL property in `VoidGameRunner`.
+
+Therefore, VOID owns important state, provider and hook components, but the MojoExec compatibility execution layer and its source dependency have not yet been fully replaced. This is a remaining core independence blocker, not a reason to remove the submodule immediately: SDL still consumes its compatibility ABI and namespace fallback paths must be replaced and validated first.
+
+### Recommended staged replacement
+
+1. Define a VOID-owned C ABI for EGL/Vulkan handle acquisition, display/GLES context selection and affinity.
+2. Migrate SDL call sites from `mojoexec_*()` and `mojoexec_renderspec_t` to that ABI, retaining a thin compatibility shim only while required by upstream patching.
+3. Move the remaining namespace and ELF helper implementation behind the VOID provider, with Android API-level coverage and explicit fallback behavior.
+4. Replace the MojoExec JNI class/package and `libGLMojo.so` contract only after all Java, JNI, SDL and packaged-library references are migrated together.
+5. Remove the submodule and compatibility target only when a complete Android ABI build, ELF dependency audit and physical-device EGL/Vulkan/Minecraft validation all pass.
+
+### Evidence and scope
+
+Sources inspected: root `app_void/src/main/jni/CMakeLists.txt`, `patches/mojoexec-void-runtime-bridge.patch`, pinned upstream MojoExec commit/tree/source/license, pinned GLFW commit/license, `.gitmodules`, and `VoidGameRunner`. No submodule, CMake, native source, Java source or license file was changed by Agent 4. This checkpoint is an integration/dependency audit only.
