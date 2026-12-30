@@ -1275,3 +1275,18 @@ A damaged or manually modified runtime can therefore retain a valid `release` fi
 Add a runtime health validator that checks the ABI-compatible `libjvm.so`, required launcher/native libraries, executable/helper presence and canonical in-root paths before treating a runtime as usable or honoring the update interval. If validation fails, bypass the freshness shortcut and reinstall/repair transactionally. Cache validation results only with a reliable generation/mtime key, and add tests for missing JVM binary, missing required library, wrong-ABI binary, stale marker and valid runtime.
 
 Sources: `runtime/VoidRuntimeManager.java` (`readFromDirectory()`, `getRuntimeHome()`, install-time `prepareRuntimeDirectory()`), `runtime/VoidJavaVmLocator.java` (`findVmPath()`), and `runtime/VoidRuntimeUpdateCoordinator.java` (`checkInternalRuntime()`). Agent 4 did not modify the Agent 2-owned runtime health/update path and did not run corrupted-runtime tests.
+
+
+## Checkpoint 61 — `waitUntilDone()` can invoke its callback twice under a completion race
+
+### Finding: a one-shot task listener is registered even after its immediate zero-count callback succeeds
+
+`VoidProgressManager.waitUntilDone()` first checks `getTaskCount()`. If the count is nonzero, it creates a listener and calls `addTaskCountListener(listener)`. A task can finish between those two operations. In that case, `addTaskCountListener()` runs the listener immediately with the current count of zero; the listener executes the callback and returns `true` to indicate it should be removed. However, `addTaskCountListener()` ignores that return value and unconditionally adds the listener to `TASK_COUNT_LISTENERS` afterward.
+
+The callback can then run a second time on the next transition to zero, or the listener can remain registered indefinitely if no later task completes. `waitUntilDone()` is used by the download-to-game-launch handoff (`VoidContextAwareDoneListener`) and account/progress flows, so a duplicate callback can schedule the same continuation twice.
+
+### Required correction for Agent 2
+
+Make listener registration atomic with the task-count check under the same `VoidProgressManager.class` monitor, and do not add a listener when its immediate `onUpdateTaskCount()` returns `true`. Ensure callbacks are dispatched exactly once and preferably outside internal locks after a one-shot listener has been removed. Add a deterministic concurrency test that completes the final task between the initial check and listener registration and asserts exactly one callback and zero retained listeners.
+
+Sources: `progress/VoidProgressManager.java` (`waitUntilDone()`, `addTaskCountListener()`, `updateTaskCount()`) and `ui/launcher/VoidContextAwareDoneListener.java` (`onDownloadDone()`). Agent 4 did not modify the Agent 2-owned progress manager and did not run concurrent progress tests.
