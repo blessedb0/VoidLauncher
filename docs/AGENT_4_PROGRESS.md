@@ -1414,3 +1414,16 @@ Sources: `mojo/modding/modpacks/api/ModpackInstaller.java` (`installModpack()`),
 Key modpack cache files by stable provider identity and version identity (provider + project ID + file/version ID), not display text. If no trusted checksum is available, use a unique cache path per download and do not treat a pre-existing file as verified; at minimum validate archive structure and require a fresh download. Add tests for two projects sharing title/version labels, null checksum, stale cache contents and same project with changed file URL.
 
 Sources: `mojo/modding/modpacks/api/ModpackInstaller.java` (`downloadModpack()`) and `net/VoidFileIntegrity.java` (`ensureSha1()` null-checksum behavior). Agent 4 did not modify the protected modpack cache/download path or run cache-collision tests.
+
+
+## Checkpoint 72 — Modrinth single-project metadata is published before the mod file
+
+### Finding: failed downloads can leave sidecar metadata describing an artifact that was never installed
+
+`ModrinthApi.installSingleProject()` writes `<fileName>.void-meta.json` to the destination directory before downloading/verifying the actual mod, shader or resource-pack file. If the network request fails, the response is malformed, or the optional SHA-1 check fails, the method deletes only the `.download` temporary file and throws; the newly written metadata sidecar remains. If a previous destination file existed, the sidecar may now describe the new project while the old artifact is still installed. This leaves the instance's content metadata inconsistent with the actual file state.
+
+### Recommended correction for Agent 2 / store owner
+
+Write the sidecar to a unique temporary sibling and publish it only after the artifact has been downloaded, size/hash-validated and atomically moved into place. Treat the artifact and sidecar as one recoverable transaction: preserve/restore both previous files on failure, and clean orphaned temporary metadata during startup. Add tests for failed download, checksum mismatch, failed artifact rename, failed sidecar rename and replacement of an existing mod.
+
+Source: `mojo/modding/modpacks/api/ModrinthApi.java`, `installSingleProject()`. Agent 4 did not modify the protected store installer or run artifact/metadata transaction tests.
