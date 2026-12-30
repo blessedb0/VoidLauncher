@@ -1437,7 +1437,7 @@ Source: `mojo/modding/modpacks/api/ModrinthApi.java`, `installSingleProject()`. 
 
 `VoidGameRunner.launchGame()` actively calls the `JREUtils` compatibility facade for environment setup and JVM argument parsing. Loading `JREUtils` triggers its static initializer, which executes `System.loadLibrary("mojort")` and `System.loadLibrary("mojoawt")`. These are therefore live native dependencies for the game launch path, not merely unused source-tree remnants. In the same active launch method, the JVM arguments include `-Dorg.lwjgl.opengl.libname=libGLMojo.so`, explicitly directing LWJGL to load the Mojo-named OpenGL library.
 
-Some Java-side behavior behind `JREUtils` already delegates into VOID-owned `VoidRuntimeEnvironment`, but the facade still forces the legacy native libraries to load. The GL loader property also remains a visible and functional Mojo identity/dependency at runtime.
+Some Java-side behavior behind `JREUtils` already delegates into VOID-owned `VoidRuntimeEnvironment`, but the facade still forces the legacy native libraries to load. Beyond that bridge, the active `VoidGameRunner` imports and uses the Mojo `Tools`, `Architecture`, `JVersionList`, `Instance`, `Logger`, `DownloadUtils`, `Renderers`/`RenderSpec`, `GameOptionsUtils`, `MCOptionUtils`, `OldVersionsUtils`, `LibraryPlugin`, `DateUtils`, `FileUtils`, `GpuUtils` and generated `R` surfaces. Some are upstream or compatibility contracts that must be classified individually, but the game-launch orchestration is not yet a self-contained VOID implementation. The GL loader property also remains a visible and functional Mojo identity/dependency at runtime.
 
 ### Required migration for Agent 1 / Agent 2
 
