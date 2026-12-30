@@ -1034,3 +1034,18 @@ The `trusted` boolean is passed to `AWTActivity`, where `mIsTrusted` controls wh
 Do not derive sandbox exemption from a raw URL prefix. Default to sandboxed execution. For any installer that must be trusted, verify the parsed initial and final URL scheme/host/path against an exact allowlist, reject cross-origin and HTTPS-to-HTTP redirects, and require a cryptographic artifact identity (trusted signature or trusted metadata digest) before setting `trusted=true`. Prefer an explicit trusted-installer registry keyed by verified artifact digest rather than host alone. Add tests for prefix lookalikes, cross-host redirects, HTTP downgrade, missing checksum, wrong digest and a valid official artifact.
 
 Sources: `instances/install/VoidInstanceInstaller.java` (`isTrustedInstaller()` / `threadedStart()`), `net/VoidHttpDownloader.java` (automatic redirect policy), `net/VoidFileIntegrity.java` (null checksum behavior), and `git/blessed/voidlauncher/awt/AWTActivity.java` (`mIsTrusted` sandbox bypass). Agent 4 did not modify the protected installer or AWT execution path and did not run installer sandbox tests.
+
+
+## Checkpoint 45 — installer completion notification targets an undeclared legacy Activity
+
+### Finding: the post-install notification points to `git.artdeell.mojo.LauncherActivity`
+
+`VoidInstanceInstaller.executeWithApplication()` creates the success notification with `new Intent(context, LauncherActivity.class)`, importing `git.artdeell.mojo.LauncherActivity`. The current `app_void/src/main/AndroidManifest.xml` declares `git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity` as the launcher Activity, but does not declare the legacy `git.artdeell.mojo.LauncherActivity` class. Tapping the install-completion notification can therefore fail to resolve its explicit component instead of returning the user to the VOID home screen.
+
+This is an additional live reference to the old Activity identity and is separate from the startup bootstrap path recorded by Agent 5.
+
+### Required correction for Agent 2
+
+Retarget the notification PendingIntent to the declared `VoidLauncherActivity` and add a test/manifest check that every explicit Activity component referenced by notification and navigation intents is declared. Search all `new Intent(..., LauncherActivity.class)` call sites before removing the compatibility class.
+
+Sources: `instances/install/VoidInstanceInstaller.java` (`executeWithApplication()`) and `app_void/src/main/AndroidManifest.xml`. Agent 4 did not modify the installer or manifest and did not tap the notification on a device.
