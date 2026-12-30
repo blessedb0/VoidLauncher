@@ -420,3 +420,10 @@ The active runtime-management path no longer imports the legacy `JavaRunner` cla
 Profile runtime override validation is now owned by `VoidRuntimeManager.resolveSelectedRuntime`; the legacy `Tools.getSelectedRuntime` method delegates to it. Invalid/missing overrides and a missing runtime root resolve to the configured default rather than dereferencing invalid metadata.
 
 This does not replace the inherited JNI JVM bootstrap. `JavaRunner` still owns the existing JNI entry points and depends on legacy startup utilities; moving that class requires a coordinated native symbol/caller migration. The runtime distribution feeds, signing trust roots and Java 8 package source are also unchanged. CI was queued and device runtime validation remains outstanding.
+
+
+## JVM argument parsing moved to VOID (2026-12-30)
+
+The active JVM-argument parser is now `VoidJavaArgumentParser` in the VOID runtime package. The old `JREUtils.parseJavaArguments` entry point delegates to it as a deprecated adapter. The new implementation preserves the launcher's existing argument-family handling and adds correct single-occurrence removal so repeated identical options survive parsing. Unit coverage has been added; CI is still pending.
+
+This is a focused Java runtime migration. `JREUtils` remains responsible for environment setup and native methods, and `JavaRunner` still owns the JNI JVM bootstrap contract.
