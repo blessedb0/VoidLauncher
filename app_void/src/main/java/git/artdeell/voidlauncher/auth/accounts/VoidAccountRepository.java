@@ -122,6 +122,9 @@ public final class VoidAccountRepository {
         if (!isOwnedAccountFile(account.mSaveLocation)) {
             throw new IOException("Account file is outside the repository directory");
         }
+        if (account.mSaveLocation.isDirectory()) {
+            throw new IOException("Account file destination is a directory");
+        }
 
         File temporary = File.createTempFile(".void-account-", ".tmp", accountsDirectory);
         boolean published = false;
