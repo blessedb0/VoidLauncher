@@ -44,3 +44,11 @@
 - Preserved existing window/insets and display-metrics behavior through `Tools`; these APIs are still active and were deliberately not rewritten in this change.
 - No data format, storage path, permission behavior, navigation destination or visual behavior was intentionally changed.
 - Static review confirms the compatibility Activity exists at `git.artdeell.mojo.MissingStorageActivity`. No build or runtime test has yet validated the migration.
+
+
+## 2026-12-30 — ActivityResultLauncher lifecycle ownership
+
+- Removed the `static` modifier from `VoidLauncherActivity.mRequestPermissionLauncher`.
+- The launcher is registered by the Activity instance and only used by that instance's `askForPermission()` callback. Keeping it static retained an Activity-owned registration across recreation and could leak or route a permission result through a stale Activity.
+- The launcher remains registered through `registerForActivityResult` in `onCreate`; no permission names, request flow or UI behavior changed.
+- Static source inspection confirms there are no other references to the field outside its declaration, registration and instance method. Lifecycle instrumentation/device recreation has not yet been run.
