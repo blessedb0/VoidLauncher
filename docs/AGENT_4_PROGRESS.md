@@ -1319,3 +1319,18 @@ A user-selected third-party modpack can overwrite files outside its own instance
 Use one shared safe-archive extraction policy for all modpack paths. Reject absolute paths, `..` segments, backslashes, NUL/control characters and empty/dot segments; resolve every destination canonically and require it to remain a strict child of the intended instance root. Reject symlink/hardlink entries, duplicate normalized paths and path collisions. Enforce per-entry, aggregate expanded-byte, entry-count and path-depth limits before/during extraction. Replace the Modrinth index string-prefix test with canonical containment and validate every download URL as HTTP(S), every expected SHA-1 as 40 hex characters, and each declared size against a bounded maximum. Add adversarial fixtures for traversal in both `overrides/` and `client-overrides/`, sibling-prefix paths, absolute paths, backslashes, symlinks, zip bombs and malicious index file paths.
 
 Sources: `mojo/modding/modpacks/api/ModrinthApi.java` (`installMrpack()`, `ModrinthDownloader.startDownloads()`) and `mojo/utils/ZipUtils.java` (`zipExtract()`, `zipStreamExtract()`). Agent 4 did not modify the protected modpack installer or ZIP helper and did not run malicious `.mrpack` extraction tests.
+
+
+## Checkpoint 64 — CurseForge mod downloads decode URL path separators into unchecked filesystem paths
+
+### Finding: a URL-encoded filename can escape the instance `mods/` directory
+
+`CurseforgeApi.CurseTaskMetadata.acquireMetadata()` obtains a download URL from the CurseForge API, calls `FileUtils.getFileName(url)`, URL-decodes the returned string, and constructs `new File(instanceDestination, "mods/" + decodedFileName)`. `FileUtils.getFileName()` returns the final URL path substring without sanitizing it. Because URL decoding happens after the final slash is selected, an encoded slash (`%2F`) in the final path segment becomes a real `/` after extraction. A crafted URL/file name such as an encoded sequence containing `..` segments can therefore make the resulting `mods/` destination resolve outside the instance directory. The code only calls `ensureParentDirectorySilently()` and does not perform canonical containment validation.
+
+The CurseForge modpack path also uses the shared unsafe `ZipUtils.zipExtract()` helper for its `overrides` directory (Checkpoint 63), so both downloaded mod files and override entries require independent path validation.
+
+### Required correction for Agent 2 / store owner
+
+Treat server-provided URL filenames as untrusted metadata. Extract the final URI path segment, percent-decode exactly once, then reject `/`, `\\`, `.`/`..`, control characters and any separator after decoding; alternatively use a strict safe filename sanitizer. Resolve the final file canonically and require it to remain inside the canonical `instanceDestination/mods` directory. Validate the download URL scheme/host and checksum before publishing the file. Add tests for `%2F`, `%5C`, encoded dot segments, query strings, Unicode normalization and ordinary valid CDN filenames.
+
+Sources: `mojo/modding/modpacks/api/CurseforgeApi.java` (`CurseTaskMetadata.acquireMetadata()`, `getDownloadUrl()`), and `mojo/utils/FileUtils.java` (`getFileName()`). Agent 4 did not modify the protected CurseForge downloader or run encoded-path traversal tests.
