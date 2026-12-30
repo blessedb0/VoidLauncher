@@ -556,3 +556,9 @@ Next:
 - Tap detector now exposes reset; GUI touch cancellation clears partial tap sequences.
 - GUI movement uses the tracked pointer index and explicit move-start state. Multi-finger scrolling releases any active emulated left mouse button before sending scroll events.
 - CI and device touch regression remain pending.
+
+## Agent 03 — VOID-owned scroll and tap recognition (2026-12-30)
+
+- `VoidInGUIEventProcessor` now uses VOID-owned `VoidScroller` and `VoidTapDetector` / `VoidTapSequenceState`, removing its dependencies on Mojo `Scroller` and `TapDetector`.
+- Scroll accumulation preserves fractional deltas and resets on invalid motion. Tap recognition requires down/up pairs and resets on cancellation.
+- Added JVM tests for scroll and tap state. Remaining legacy gesture handlers are still used by the in-game processor. CI and device validation are pending.
