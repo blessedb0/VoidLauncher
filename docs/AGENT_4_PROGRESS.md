@@ -1444,3 +1444,18 @@ Some Java-side behavior behind `JREUtils` already delegates into VOID-owned `Voi
 Split the Java compatibility facade from its native-loading responsibilities. Move the remaining required JNI exports into VOID-owned bridge classes and libraries, update `VoidGameRunner` to call the VOID bridge directly, and replace the `libGLMojo.so` contract with a VOID-owned library name/implementation only after GLFW/LWJGL loader wiring and packaged ELF dependencies are migrated together. Preserve JNI signatures or a temporary shim until all consumers are moved. Add APK ELF inspection and device tests proving no `libmojort.so`, `libmojoawt.so` or `libGLMojo.so` dependency remains on the normal game-launch path.
 
 Sources: `game/launch/VoidGameRunner.java` (`launchGame()`), `mojo/utils/JREUtils.java` (static library initializer and facade methods), root `app_void/src/main/jni/CMakeLists.txt`, and the GLFW target output configuration. Agent 4 did not modify the protected launch/JNI/GLFW implementation and did not build or inspect the final APK ELF set.
+
+
+## Checkpoint 74 — VOID JVM argument builder and Cacio integration are not wired into game launch
+
+### Finding: candidate VOID argument classes have no active production call site
+
+`VoidJavaArgumentBuilder` and `VoidCacioArguments` exist in the VOID runtime package and have related unit tests, but repository source search found no production call sites for either class. The active `VoidGameRunner.launchGame()` still assembles JVM arguments manually, uses `JREUtils.parseJavaArguments()` only for the user's custom argument string, and then calls the legacy `JavaRunner.startJvm()` path. It does not use the VOID argument builder or the VOID Cacio argument integration.
+
+This means the new builder's behavior and Cacio classpath handling are not part of the actual Minecraft launch path; changes/tests in those classes can pass while the real launch continues using the legacy argument assembly and `libGLMojo.so` contract.
+
+### Recommended correction for Agent 2
+
+Either wire `VoidJavaArgumentBuilder` and `VoidCacioArguments` into the production launch path with parity tests against current behavior, or remove/defer the unused candidate until it is integrated. The integrated builder must preserve required option ordering, user argument quoting, renderer/native paths, Java 8/17 Cacio behavior and all Minecraft token substitutions. Add an end-to-end argument snapshot test sourced from the active `VoidGameRunner` path, not only isolated builder tests.
+
+Sources: `runtime/VoidJavaArgumentBuilder.java`, `runtime/VoidCacioArguments.java`, `game/launch/VoidGameRunner.java` (`launchGame()`), and `mojo/utils/JREUtils.java`. Agent 4 did not modify the protected launch builder or run end-to-end Java argument tests.
