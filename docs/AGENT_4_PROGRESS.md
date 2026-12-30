@@ -945,7 +945,7 @@ Sources: `ui/auth/VoidAccountSpinner.java` (`reload()`) and `auth/accounts/VoidA
 - `acquireXsts()` logs the request JSON containing the XBL user token and later logs the full XSTS token.
 - `acquireToken()` logs the Minecraft access token.
 
-These values are credentials, not diagnostic metadata. They can be copied into Logcat captures, bug reports, crash diagnostics, or developer tooling. This is a critical account-security issue, especially because the launcher already has code paths that collect and persist runtime logs.
+These values are credentials, not diagnostic metadata. They can be copied into Logcat captures, bug reports, crash diagnostics, or developer tooling. The active game-launch path has another direct leak: `VoidGameRunner` logs `launchArgs.toString()` at `Log.i("GameRunner", ...)`; Minecraft launch arguments contain the substituted `--accessToken` and other account/session fields. `AWTActivity.launchJavaRuntime()` also logs the complete installer `javaArgList`, which may contain user-supplied secrets. This is a critical account-security issue, especially because the launcher already has code paths that collect and persist runtime logs.
 
 ### Required correction for Agent 2
 
