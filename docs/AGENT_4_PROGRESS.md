@@ -1362,3 +1362,16 @@ Source: `mojo/modding/modpacks/api/ApiHandler.java` (`getRaw()`, `postRaw()`, `g
 For Modrinth, apply the client environment policy before scheduling downloads: skip `client: "unsupported"`, include `required`, and expose a deliberate optional-file choice for `optional` entries (or document a safe default). For CurseForge, honor `required=false` through an explicit optional-file policy rather than treating every file as mandatory. Add fixtures containing required, optional and unsupported client/server entries and assert the resulting file set for client installation.
 
 Sources: `mojo/modding/modpacks/api/ModrinthApi.java` (`ModrinthDownloader.startDownloads()`), `mojo/modding/modpacks/models/ModrinthIndex.java` (`ModrinthIndexFile.env`), `mojo/modding/modpacks/api/CurseforgeApi.java` (`CurseDownloader.start()`), and `mojo/modding/modpacks/models/CurseManifest.java` (`CurseFile.required`). Agent 4 did not modify the protected modpack providers or run Modrinth/CurseForge fixture tests.
+
+
+## Checkpoint 67 — icon cache size limit is only a one-time startup cleanup, not an enforced bound
+
+### Finding: cache growth after the janitor's first run is not constrained
+
+`VoidIconCacheJanitor.runJanitor()` returns immediately once `sJanitorRan` becomes true. The janitor is invoked during launcher startup, so it performs at most one cleanup pass per process lifetime. `DownloadImageTask.runCatching()` waits for that one pass and then downloads the remote icon with `DownloadUtils.downloadFile()` without a maximum response size. It decodes with sampled dimensions, but the encoded file itself is not size-bounded. As the user browses more projects after the janitor has run, the cache can grow beyond the advertised 100 MiB limit until the next app process restart; a single oversized response can exceed the limit by itself.
+
+### Recommended correction for Agent 2 / store owner
+
+Enforce an encoded icon byte limit during download, and trigger cache eviction based on current size after successful writes (or use a periodic/threshold-triggered janitor rather than a once-per-process flag). Ensure the janitor cannot race with an active write to the same cache file, and retain the existing decoded-dimension cap. Add tests for a cache that grows after initial cleanup, a single oversized image, concurrent downloads and deletion of active/stale cache entries.
+
+Sources: `cache/VoidIconCacheJanitor.java` (`sJanitorRan`, `CACHE_SIZE_LIMIT`, `runJanitor()`) and `mojo/modding/modpacks/imagecache/DownloadImageTask.java` (`runCatching()`). Agent 4 did not modify the protected store cache or run large-image storage tests.
