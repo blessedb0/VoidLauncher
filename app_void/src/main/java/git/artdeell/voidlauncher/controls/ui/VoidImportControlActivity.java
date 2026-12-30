@@ -17,7 +17,6 @@ import androidx.annotation.Nullable;
 
 import git.artdeell.mojo.input.LayoutBitmaps;
 
-import org.apache.commons.io.IOUtils;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -30,24 +29,26 @@ import java.io.OutputStream;
 /**
  * An activity dedicated to importing control files.
  */
-@SuppressWarnings("IOStreamConstructor")
 public class VoidImportControlActivity extends Activity {
+    private static final String TAG = "VoidImportControl";
+    // LayoutBitmaps already rejects raw JSON larger than 25 MiB. Apply the same
+    // upper bound to every imported representation before parsing it.
+    private static final long MAX_IMPORT_BYTES = 25L * 1024L * 1024L;
 
     private Uri mUriData;
     private boolean mHasIntentChanged = true;
     private volatile boolean mIsFileVerified = false;
     private volatile File mImportedTempFile;
+    private volatile long mImportGeneration = 0L;
 
     private EditText mEditText;
 
-    
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if(Tools.checkStorageInteractive(this)) {
+        if (Tools.checkStorageInteractive(this)) {
             Tools.initStorageConstants(getApplicationContext());
-        }else {
-            // Return early, no initialization needed.
+        } else {
             return;
         }
 
@@ -55,42 +56,34 @@ public class VoidImportControlActivity extends Activity {
         mEditText = findViewById(R.id.editText_import_control_file_name);
     }
 
-    /**
-     * Override the previous loaded intent
-     * @param intent the intent used to replace the old one.
-     */
     @Override
     protected void onNewIntent(Intent intent) {
-        if(intent != null) setIntent(intent);
+        super.onNewIntent(intent);
+        if (intent != null) setIntent(intent);
+        mImportGeneration++;
+        discardPendingImport();
         mHasIntentChanged = true;
     }
 
-    /**
-     * Update all over again if the intent changed.
-     */
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        if(!Tools.checkStorageInteractive(this)) {
-            // Don't try to read the file as when this check fails, external storage paths
-            // are no longer valid (likely unmounted).
-            // checkStorageInteractive() will finish this activity for us.
-            return;
-        }
-        if(!mHasIntentChanged) return;
+        if (!Tools.checkStorageInteractive(this)) return;
+        if (!mHasIntentChanged) return;
+
         mIsFileVerified = false;
+        discardPendingImport();
         getUriData();
-        if(mUriData == null) {
+        if (mUriData == null) {
             finishAndRemoveTask();
             return;
         }
+
         final Uri sourceUri = mUriData;
-        mImportedTempFile = null;
+        final long generation = ++mImportGeneration;
         mEditText.setText(trimFileName(Tools.getFileName(this, sourceUri)));
         mHasIntentChanged = false;
 
-        // Copy into a unique temporary file so stale or concurrent imports cannot be mistaken
-        // for the currently selected document.
         new Thread(() -> {
             File tempFile = null;
             try {
@@ -99,17 +92,23 @@ public class VoidImportControlActivity extends Activity {
                     throw new IOException("Unable to create control-layout directory");
                 }
                 tempFile = File.createTempFile(".void-control-import-", ".json", directory);
-                if (!importControlFile(sourceUri, tempFile) || !verify(tempFile)) {
+                importControlFile(sourceUri, tempFile);
+                if (!verify(tempFile)) {
                     throw new IOException("Imported control layout failed validation");
+                }
+
+                // A newer intent may have arrived while the provider was being read.
+                if (generation != mImportGeneration || isFinishing() || isDestroyed()) {
+                    deleteTemporaryFile(tempFile);
+                    return;
                 }
                 mImportedTempFile = tempFile;
                 mIsFileVerified = true;
-            } catch (IOException e) {
-                if (tempFile != null && tempFile.exists() && !tempFile.delete()) {
-                    Log.w("VoidImportControlActivity", "Unable to remove failed temporary import");
-                }
-                Log.w("VoidImportControlActivity", "Unable to import control layout", e);
+            } catch (IOException | SecurityException e) {
+                deleteTemporaryFile(tempFile);
+                Log.w(TAG, "Unable to import control layout", e);
                 runOnUiThread(() -> {
+                    if (generation != mImportGeneration || isFinishing() || isDestroyed()) return;
                     Toast.makeText(
                             VoidImportControlActivity.this,
                             getText(R.string.import_control_invalid_file),
@@ -119,87 +118,111 @@ public class VoidImportControlActivity extends Activity {
             }
         }, "VoidControlImport").start();
 
-        //Auto show the keyboard
         Tools.MAIN_HANDLER.postDelayed(() -> {
-            InputMethodManager imm = (InputMethodManager) getApplicationContext().getSystemService(INPUT_METHOD_SERVICE);
-            imm.toggleSoftInput(InputMethodManager.SHOW_IMPLICIT, 0);
-            mEditText.setSelection(mEditText.getText().length());
+            if (generation != mImportGeneration || isFinishing() || isDestroyed()) return;
+            InputMethodManager imm = (InputMethodManager)
+                    getApplicationContext().getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null && mEditText != null) {
+                imm.toggleSoftInput(InputMethodManager.SHOW_IMPLICIT, 0);
+                mEditText.setSelection(mEditText.getText().length());
+            }
         }, 100);
     }
 
-    /**
-     * Start the import.
-     * @param view the view which called the function
-     */
     public void startImport(View view) {
         String fileName = VoidControlFileNamePolicy.sanitize(mEditText.getText().toString());
         if (!VoidControlFileNamePolicy.isValid(fileName)) {
             Toast.makeText(this, getText(R.string.import_control_invalid_name), Toast.LENGTH_SHORT).show();
             return;
         }
-        if (!mIsFileVerified || mImportedTempFile == null || !mImportedTempFile.isFile()) {
+        File tempFile = mImportedTempFile;
+        if (!mIsFileVerified || tempFile == null || !tempFile.isFile()) {
             Toast.makeText(this, getText(R.string.import_control_verifying_file), Toast.LENGTH_LONG).show();
             return;
         }
 
         File targetFile = new File(Tools.CTRLMAP_PATH, fileName + ".json");
-        if (targetFile.exists() || !mImportedTempFile.renameTo(targetFile)) {
+        if (targetFile.exists() || !tempFile.renameTo(targetFile)) {
             Toast.makeText(this, getText(R.string.import_control_invalid_name), Toast.LENGTH_SHORT).show();
             return;
         }
         mImportedTempFile = null;
+        mIsFileVerified = false;
         Toast.makeText(getApplicationContext(), getText(R.string.import_control_done), Toast.LENGTH_SHORT).show();
         finishAndRemoveTask();
     }
 
-    /**
-     * Copy a the file from the Intent data with a provided name into the controlmap folder.
-     */
-    private boolean importControlFile(Uri sourceUri, File destination) {
-        try (InputStream input = getContentResolver().openInputStream(sourceUri);
-             OutputStream output = new FileOutputStream(destination, false)) {
-            if (input == null) return false;
-            IOUtils.copy(input, output);
-            output.flush();
-            return true;
-        } catch (IOException e) {
-            Log.w("VoidImportControlActivity", "Failed to copy selected control layout", e);
-            if (destination.exists() && !destination.delete()) {
-                Log.w("VoidImportControlActivity", "Unable to remove incomplete temporary import");
+    private void importControlFile(Uri sourceUri, File destination) throws IOException {
+        try (InputStream input = getContentResolver().openInputStream(sourceUri)) {
+            if (input == null) throw new IOException("Selected document could not be opened");
+            try (OutputStream output = new FileOutputStream(destination, false)) {
+                byte[] buffer = new byte[8192];
+                long totalBytes = 0L;
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    if (count == 0) continue;
+                    if (totalBytes > MAX_IMPORT_BYTES - count) {
+                        throw new IOException("Control layout exceeds the import size limit");
+                    }
+                    output.write(buffer, 0, count);
+                    totalBytes += count;
+                }
+                output.flush();
             }
-            return false;
+        } catch (IOException | SecurityException e) {
+            deleteTemporaryFile(destination);
+            if (e instanceof IOException) throw (IOException) e;
+            throw new IOException("Permission denied while reading control layout", e);
         }
     }
 
-    /** Normalize the external display name before showing it in the editable field. */
+    private static void deleteTemporaryFile(File file) {
+        if (file != null && file.exists() && !file.delete()) {
+            Log.w(TAG, "Unable to remove temporary control import");
+        }
+    }
+
+    private void discardPendingImport() {
+        File pending = mImportedTempFile;
+        mImportedTempFile = null;
+        mIsFileVerified = false;
+        deleteTemporaryFile(pending);
+    }
+
+    @Override
+    protected void onDestroy() {
+        mImportGeneration++;
+        discardPendingImport();
+        super.onDestroy();
+    }
+
     private static String trimFileName(String fileName) {
         return VoidControlFileNamePolicy.sanitize(fileName);
     }
 
-    /**
-     * Tries to get an Uri from the various sources
-     */
-    private void getUriData(){
+    private void getUriData() {
         mUriData = getIntent().getData();
-        if(mUriData != null) return;
-        try {
-            mUriData = getIntent().getClipData().getItemAt(0).getUri();
-        }catch (Exception ignored){}
-    }
+        if (mUriData != null) return;
 
-    /**
-     * Verify if the control file is valid
-     * @return Whether the control file is valid
-     */
-    private static boolean verify(File file) {
-        try {
-            LayoutBitmaps.ControlsContainer layout = LayoutBitmaps.load(file);
-            JSONObject layoutJobj = new JSONObject(layout.mControlsJson);
-            return layoutJobj.has("version") && layoutJobj.has("mControlDataList");
-        }catch (IOException | JSONException e) {
-            Log.w("VoidImportControlActivity", "Failed to validate layout", e);
-            return false;
+        Object stream = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
+        if (stream instanceof Uri) {
+            mUriData = (Uri) stream;
+            return;
+        }
+
+        if (getIntent().getClipData() != null && getIntent().getClipData().getItemCount() > 0) {
+            mUriData = getIntent().getClipData().getItemAt(0).getUri();
         }
     }
 
+    private static boolean verify(File file) {
+        try {
+            LayoutBitmaps.ControlsContainer layout = LayoutBitmaps.load(file);
+            JSONObject layoutJson = new JSONObject(layout.mControlsJson);
+            return layoutJson.has("version") && layoutJson.has("mControlDataList");
+        } catch (IOException | JSONException e) {
+            Log.w(TAG, "Failed to validate layout", e);
+            return false;
+        }
+    }
 }
