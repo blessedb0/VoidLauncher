@@ -219,3 +219,41 @@ The three source-HEAD runs `52843170874`, `52843170872` and `52843170864` remain
 - Agent 1: provide/identify the current native/Mesa progress handoff; continue to own EGL/GLES/Vulkan/Mesa renderer implementation and device approval.
 
 No application, native, workflow, signing, submodule or version file was changed in this checkpoint.
+
+
+## Checkpoint 5 — application/game layer integration scan
+
+### VOID application boundary
+
+Positive evidence:
+- `VoidApplication` itself imports VOID-owned account/instance repositories, storage, lifecycle executor, crash reporting, preferences, locale and asset managers. It contains no direct `git.artdeell.mojo` imports in the inspected source.
+
+Remaining application/game integration:
+- `VoidGameActivity` is VOID-namespaced but still imports `git.artdeell.mojo.CallbackBridge`, `Tools`, `R`, legacy control model/editor types, `Platform`, `DummyBackend`, `QuickSettingSideDialog`, and other inherited input classes.
+- `VoidGameActivity` uses the legacy static `Platform.PLATFORM` and `CallbackBridge` contracts alongside VOID runtime, game service, game runner and renderer classes.
+- `VoidGameView` similarly remains an adapter over the legacy platform/callback/resource/control contracts.
+- `VoidRuntimeManager` is VOID-owned for runtime inventory/metadata/installation but still consumes legacy `R`, `com.kdt.mcgui.ProgressLayout` and Apache Commons archive/compression/IO libraries. Those dependencies need separate classification (generated Android resources, UI compatibility, and third-party libraries respectively); they are not automatically Mojo implementation dependencies.
+- The main app namespace/application ID remain `git.artdeell.mjlaunch` / `git.artdeell.mjlaunch.debug` as confirmed in Gradle. Package identity migration remains a separate coordinated compatibility project.
+
+This establishes that ownership has moved substantially in application startup and repositories, while the main Minecraft activity/view and platform event contract remain strongly coupled to inherited implementations. No attempt was made to rewrite these protected call paths.
+
+### Native runtime linkage
+
+Positive static wiring:
+- All ten `VoidRuntimeBridge` native declarations have matching JNI exports in the current `voidruntime` C sources.
+- CMake explicitly builds the `voidruntime` shared target and includes the JNI source files.
+- CMake links `glfw`, `mojoexec`, `SDL3-shared` and `mojort` with the VOID runtime target as part of the current compatibility integration.
+
+Remaining boundary:
+- The presence of a VOID shared library does not mean GLFW/MojoExec are replaced. `mojoexec` remains a native consumer/hosted submodule and the existing bridge still uses the legacy Java Platform for input.
+- Final APK dependency closure, SONAME/DT_NEEDED consistency, ABI packaging and runtime load order still need an integrated artifact audit and Android execution.
+
+### New criterion notes
+
+- Java application startup/repository ownership: source-level positive evidence, but end-to-end launch integration remains EM ANDAMENTO.
+- Game activity/view/input ownership: EM ANDAMENTO; inherited platform and callback contracts remain.
+- JNI declaration-to-export mapping: CONCLUÍDO at source-symbol level only.
+- Native library packaging/load order: AGUARDANDO APK/NDK validation.
+- Android identity migration: BLOQUEADO por compatibilidade de dados/atualização e coordenação entre agentes.
+
+No source or workflow changes were made in this checkpoint.
