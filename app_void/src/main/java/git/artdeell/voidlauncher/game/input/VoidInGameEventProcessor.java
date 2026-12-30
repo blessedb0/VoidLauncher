@@ -6,16 +6,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.MotionEvent;
 
-import git.artdeell.mojo.input.mouse.LeftClickGesture;
-import git.artdeell.mojo.input.mouse.RightClickGesture;
+
+
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
 public class VoidInGameEventProcessor extends VoidTouchEventProcessor {
     private final Handler mGestureHandler = new Handler(Looper.getMainLooper());
     private final double mSensitivity;
     private boolean mEventTransitioned = true;
-    private final LeftClickGesture mLeftClickGesture = new LeftClickGesture(mGestureHandler);
-    private final RightClickGesture mRightClickGesture = new RightClickGesture(mGestureHandler);
+    private final VoidLeftClickGesture mLeftClickGesture = new VoidLeftClickGesture(mGestureHandler);
+    private final VoidRightClickGesture mRightClickGesture = new VoidRightClickGesture(mGestureHandler);
 
     public VoidInGameEventProcessor(VoidGameView hostView, double sensitivity) {
         super(hostView);
