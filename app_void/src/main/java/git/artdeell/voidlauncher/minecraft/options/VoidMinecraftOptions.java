@@ -12,7 +12,6 @@ import git.artdeell.voidlauncher.io.VoidFileIO;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
 import java.io.InputStreamReader;
 import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
@@ -124,21 +123,22 @@ public final class VoidMinecraftOptions {
     }
 
     public static synchronized void removeListener(MCOptionListener listener) {
-        LISTENERS.removeIf(reference -> {
-            MCOptionListener current = reference.get();
-            return current == null || current == listener;
-        });
+        java.util.Iterator<WeakReference<MCOptionListener>> iterator = LISTENERS.iterator();
+        while (iterator.hasNext()) {
+            MCOptionListener current = iterator.next().get();
+            if (current == null || current == listener) iterator.remove();
+        }
     }
 
     public static void notifyListeners() {
         List<MCOptionListener> snapshot = new ArrayList<>();
         synchronized (VoidMinecraftOptions.class) {
-            LISTENERS.removeIf(reference -> {
-                MCOptionListener listener = reference.get();
-                if (listener == null) return true;
-                snapshot.add(listener);
-                return false;
-            });
+            java.util.Iterator<WeakReference<MCOptionListener>> iterator = LISTENERS.iterator();
+            while (iterator.hasNext()) {
+                MCOptionListener listener = iterator.next().get();
+                if (listener == null) iterator.remove();
+                else snapshot.add(listener);
+            }
         }
         for (MCOptionListener listener : snapshot) listener.onOptionChanged();
     }
