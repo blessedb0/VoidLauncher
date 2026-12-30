@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 
-import git.artdeell.mojo.R;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 import git.artdeell.voidlauncher.errors.VoidErrorPresenter;
@@ -18,12 +17,10 @@ import java.io.File;
 
 /** VOID-owned bridge from Minecraft metadata downloads to game launch. */
 public class VoidContextAwareDoneListener implements MoJsonExtras.DoneListener, VoidContextExecutorTask {
-    private final String errorString;
     private final String normalizedVersionId;
     private File[] classpath;
 
     public VoidContextAwareDoneListener(Context baseContext, String versionId) {
-        errorString = baseContext.getString(R.string.mc_download_failed);
         normalizedVersionId = versionId;
     }
 
