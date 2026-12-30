@@ -40,7 +40,7 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 ### IMPLEMENTED
 
 - Added `formatEnvironmentEntryForLog` to `VoidRuntimeEnvironment`.
-- Sensitive key names are now logged with `[REDACTED]`; ordinary diagnostic values such as `JAVA_HOME` remain visible.
+- Environment values are redacted by default. Only a narrow allowlist of non-secret runtime diagnostics (such as `JAVA_HOME`, `HOME` and `TMPDIR`) remains visible; custom/user-defined values are redacted regardless of their key name.
 - Routed the custom environment log entry through the redaction helper.
 - Added unit tests for access-token, API-key and client-secret redaction, plus preservation of a non-sensitive runtime path.
 
@@ -50,6 +50,8 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 - `1d9c5f22765a994b6f0705da5b8b675989788314` — `test(runtime): cover sensitive environment log redaction`.
 - `799c8b69e36f3ff60ffb74cbcb72d6622afe7af2` — `fix(runtime): normalize sensitive environment key matching`.
 - `60806b2d0e272c781bf4cacdbee66816f4d116a1` — `test(runtime): cover camel-case API key redaction`.
+- `ec5f9ad036c99cb89f494e09533761d2338c0228` — `fix(runtime): redact custom environment values by default`.
+- `d991125631142381c9a3277c52bc321618c59858` — `test(runtime): verify unknown environment values are redacted`.
 
 ### Files modified
 
