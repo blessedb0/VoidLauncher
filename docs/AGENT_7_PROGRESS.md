@@ -20,7 +20,8 @@
 - Replaced transmission of the complete `Throwable` object through the fatal-error Intent with a bounded textual summary (maximum 1 KiB).
 - The fatal-error Activity now reads the persisted crash report from disk with a 256 Ki-character cap and uses the summary as a safe fallback.
 - Applied the same compact Intent contract to the startup-failure path in `VoidApplication`.
-- Added JVM tests for UTF-8 loading, missing-file fallback, report-size bounds and exception summarization.
+- Added JVM tests for UTF-8 loading, missing-file fallback, report-size bounds, exception summarization and oversized exception messages.
+- Bounded exception summaries before concatenation, avoiding a second large allocation when an exception message is unusually long.
 - The full stack trace remains in the crash report file; this change does not truncate the persisted report.
 
 ### Validation and evidence
