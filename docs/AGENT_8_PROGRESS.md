@@ -144,3 +144,12 @@ The previous Vulkan configuration setter independently allocated and published t
 - `b2d873bdc63229825c0238c30ca9cbf0a1f9dcaf` — setter result/idempotency regression assertions.
 
 The native host test workflow run `52866574148` was observed queued for commit `b2d873bd`. No test pass is claimed until its job and all steps complete successfully.
+
+
+### Vulkan preload failure containment
+
+A follow-up review found that merely logging a rejected config update still allowed the JNI preload path to read the previous snapshot. The JNI bridge now serializes both driver/QGL updates and Vulkan preload through the same mutex, tracks failed update state independently, and refuses Vulkan preload while either selected configuration update remains uncommitted. A later successful update clears only its corresponding failure state. This prevents a failed Turnip/QGL configuration write from silently selecting a stale driver or the system loader.
+
+Commit: `18a4e26970aff72644d38d3a329cac39d514bb9e`.
+
+The Android/JNI path is source-reviewed only; the native host workflow does not compile this Android-specific JNI translation unit. Integrated Android compilation is still required.
