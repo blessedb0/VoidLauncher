@@ -193,9 +193,11 @@ public class VoidApplication extends Application {
             }
             // The launcher process owns runtime installation. Game and GUI-installer processes
             // consume the installed runtime and must not race a second extraction into the same tree.
+            long runtimeScheduleStartedAt = VoidStartupDiagnostics.begin("Application.scheduleRuntimeInstall");
             if (VoidProcessIdentity.isLauncherProcess(getPackageName(), processName)) {
                 VoidAssetManager.unpackRuntime(getAssets());
             }
+            VoidStartupDiagnostics.end("Application.scheduleRuntimeInstall", runtimeScheduleStartedAt);
             VoidStartupDiagnostics.end("Application.bootstrap", bootstrapStartedAt);
         } catch (Throwable throwable) {
             VoidStartupDiagnostics.end("Application.onCreate.failed", startupStartedAt);
