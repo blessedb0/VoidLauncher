@@ -17,14 +17,14 @@ public class VoidMinecraftCompatibilityTest {
     @Test
     public void selectsLegacyOpenGlForVersionsBeforeThreshold() {
         VoidMinecraftCompatibility.selectOpenGlVersion(null,
-                version("2011-06-07T22:00:00+00:00"));
+                version("2011-07-07T22:00:00+00:00"));
         assertEquals("1", VoidExtraStore.getValue(VoidExtraKeys.OPEN_GL_VERSION));
     }
 
     @Test
     public void selectsModernOpenGlForVersionsAtOrAfterThreshold() {
         VoidMinecraftCompatibility.selectOpenGlVersion(null,
-                version("2011-06-08T00:00:00+00:00"));
+                version("2011-07-08T00:00:00+00:00"));
         assertEquals("2", VoidExtraStore.getValue(VoidExtraKeys.OPEN_GL_VERSION));
     }
 
