@@ -367,6 +367,12 @@ Commits:
 - Runtime archives now have a 1 GiB maximum download size; metadata remains separately limited to 1 MiB.
 - Added a test proving oversized responses do not replace an existing valid runtime archive and temporary downloads are cleaned up.
 
+## JVM lifecycle state guard — 2026-12-30
+
+- Added a process-wide lifecycle guard around native VM creation, execution and teardown. Concurrent or re-entrant launch attempts are rejected before creating another embedded VM.
+- If DestroyJavaVM fails, the process is marked as requiring a launcher restart; subsequent launch attempts are rejected instead of risking a second VM over a still-live runtime.
+- Added process helper coverage for interruption and guaranteed cleanup of the output-drain test child process.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.

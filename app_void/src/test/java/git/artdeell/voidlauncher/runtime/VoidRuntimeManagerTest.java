@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNull;
 
 public class VoidRuntimeManagerTest {
@@ -107,13 +108,50 @@ public class VoidRuntimeManagerTest {
         Process process = new ProcessBuilder("sh", "-c", "yes x | head -c 131072")
                 .redirectErrorStream(true)
                 .start();
-        Thread reader = VoidRuntimeManager.drainProcessOutput(process);
-        Integer exitCode = VoidRuntimeManager.waitForProcess(process, 5000L);
+        Thread reader = null;
+        try {
+            reader = VoidRuntimeManager.drainProcessOutput(process);
+            Integer exitCode = VoidRuntimeManager.waitForProcess(process, 5000L);
 
-        assertNotNull(exitCode);
-        assertEquals(0, exitCode.intValue());
-        reader.join(1000L);
-        assertFalse("Process output reader should finish after EOF", reader.isAlive());
+            assertNotNull(exitCode);
+            assertEquals(0, exitCode.intValue());
+            reader.join(1000L);
+            assertFalse("Process output reader should finish after EOF", reader.isAlive());
+        } finally {
+            process.destroy();
+            if (reader != null) reader.join(1000L);
+        }
+    }
+
+    @Test
+    public void processWaitHonorsThreadInterruption() throws Exception {
+        Process process = new ProcessBuilder("sh", "-c", "exec sleep 5").start();
+        AtomicReference<Throwable> result = new AtomicReference<Throwable>();
+        Thread waiter = new Thread(() -> {
+            try {
+                VoidRuntimeManager.waitForProcess(process, 0L);
+                result.set(new AssertionError("Unbounded wait unexpectedly returned"));
+            } catch (InterruptedException expected) {
+                result.set(expected);
+            }
+        }, "VoidRuntimeProcessWaitTest");
+
+        try {
+            waiter.start();
+            Thread.sleep(100L);
+            waiter.interrupt();
+            waiter.join(1000L);
+            assertFalse("Interrupted process wait should exit promptly", waiter.isAlive());
+            assertTrue("Wait should report interruption",
+                    result.get() instanceof InterruptedException);
+        } finally {
+            process.destroy();
+            process.waitFor();
+            if (waiter.isAlive()) {
+                waiter.interrupt();
+                waiter.join(1000L);
+            }
+        }
     }
 
     @Test
