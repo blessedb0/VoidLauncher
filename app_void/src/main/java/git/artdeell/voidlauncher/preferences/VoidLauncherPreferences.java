@@ -17,6 +17,7 @@ import git.artdeell.mojo.*;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
+import git.artdeell.voidlauncher.diagnostics.VoidStartupDiagnostics;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.VoidArchitecture;
@@ -89,9 +90,12 @@ public class VoidLauncherPreferences {
     public static String PREF_VULKAN_DRIVER = null;
 
     public static void loadPreferences(Context ctx) {
+        long totalStartedAt = VoidStartupDiagnostics.begin("LauncherPreferences.loadPreferences");
         //Required for CTRLDEF_FILE and MultiRT
         Tools.initStorageConstants(ctx);
+        long deviceProfileStartedAt = VoidStartupDiagnostics.begin("LauncherPreferences.deviceProfile");
         boolean isDevicePowerful = isDevicePowerful(ctx);
+        VoidStartupDiagnostics.end("LauncherPreferences.deviceProfile", deviceProfileStartedAt);
 
         PREF_RENDERER = DEFAULT_PREF.getString("renderer", "opengles2");
         PREF_BUTTONSIZE = DEFAULT_PREF.getInt("buttonscale", 85);
@@ -122,7 +126,9 @@ public class VoidLauncherPreferences {
         PREF_DUMP_SHADERS = DEFAULT_PREF.getBoolean("dump_shaders", false);
         PREF_DEADZONE_SCALE = ((float) DEFAULT_PREF.getInt("gamepad_deadzone_scale", 100))/100f;
         PREF_BIG_CORE_AFFINITY = DEFAULT_PREF.getBoolean("bigCoreAffinity", false);
+        long vulkanProbeStartedAt = VoidStartupDiagnostics.begin("LauncherPreferences.vulkanProbe");
         PREF_ZINK_PREFER_SYSTEM_DRIVER = DEFAULT_PREF.getBoolean("zinkPreferSystemDriver", !hasVulkanDrivers());
+        VoidStartupDiagnostics.end("LauncherPreferences.vulkanProbe", vulkanProbeStartedAt);
         PREF_DOWNLOAD_SOURCE = DEFAULT_PREF.getString("downloadSource", "default");
         PREF_VERIFY_MANIFEST = DEFAULT_PREF.getBoolean("verifyManifest", true);
         PREF_SKIP_NOTIFICATION_PERMISSION_CHECK = DEFAULT_PREF.getBoolean(PREF_KEY_SKIP_NOTIFICATION_CHECK, false);
@@ -149,15 +155,19 @@ public class VoidLauncherPreferences {
         if (DEFAULT_PREF.contains("defaultRuntime")) {
             PREF_DEFAULT_RUNTIME = DEFAULT_PREF.getString("defaultRuntime", "");
         } else {
+            long runtimeScanStartedAt = VoidStartupDiagnostics.begin("LauncherPreferences.runtimeScan");
             List<VoidRuntimeDescriptor> runtimes =
                     VoidRuntimeManager.getRuntimes(VoidRuntimePaths.getRuntimeRoot(ctx));
+            VoidStartupDiagnostics.end("LauncherPreferences.runtimeScan", runtimeScanStartedAt);
             if (runtimes.isEmpty()) {
                 PREF_DEFAULT_RUNTIME = "";
+                VoidStartupDiagnostics.end("LauncherPreferences.loadPreferences", totalStartedAt);
                 return;
             }
             PREF_DEFAULT_RUNTIME = runtimes.get(0).name;
             DEFAULT_PREF.edit().putString("defaultRuntime", PREF_DEFAULT_RUNTIME).apply();
         }
+        VoidStartupDiagnostics.end("LauncherPreferences.loadPreferences", totalStartedAt);
     }
 
     /**
