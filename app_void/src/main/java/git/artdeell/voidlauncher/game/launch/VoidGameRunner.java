@@ -282,7 +282,7 @@ public final class VoidGameRunner {
         List<String> launchArgs = getMoJsonClientArgs(account, versionInfo, gamedir);
 
         // Select the appropriate openGL version
-        VoidMinecraftCompatibility.selectOpenGlVersion(gamedir, versionInfo);
+        VoidMinecraftCompatibility.selectOpenGlVersion(versionInfo);
 
         ArrayList<String> launchClassPath = new ArrayList<>(classpath.length);
         for(int i = 0; i < classpath.length; i++) {
