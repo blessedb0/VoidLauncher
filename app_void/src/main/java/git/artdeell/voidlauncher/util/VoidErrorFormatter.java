@@ -67,7 +67,7 @@ public final class VoidErrorFormatter {
 
         @Override
         public String toString() {
-            return truncated ? buffer.append(TRUNCATION_MARKER).toString() : buffer.toString();
+            return truncated ? buffer.toString() + TRUNCATION_MARKER : buffer.toString();
         }
     }
 }
