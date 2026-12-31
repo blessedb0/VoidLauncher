@@ -97,6 +97,23 @@ string(REPLACE
     [=[window->context.egl.client = void_runtime_acquire_gles_client_handle(); /* VOID_PROVIDER_GLES_CLIENT_ACQUIRE */]=]
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
+string(REPLACE
+    [=[        // As a last resort try getting client handle from MojoExec
+        // It might appear as a real client library]=]
+    [=[        // As a last resort retry the VOID-selected GLES client.
+        // The renderer may expose a separate client DSO.]=]
+    VOID_EGL_CONTEXT
+    "${VOID_EGL_CONTEXT}")
+string(REPLACE
+    [=[            fprintf(stderr, "acquired client handle through mojoexec : %p\\n", window->context.egl.client);]=]
+    [=[            fprintf(stderr, "acquired client handle through VOID runtime: %p\\n", window->context.egl.client);]=]
+    VOID_EGL_CONTEXT
+    "${VOID_EGL_CONTEXT}")
+string(REPLACE
+    [=[#include "mojoexec.h"]=]
+    [=[/* VOID_PROVIDER_NO_MOJOEXEC_HEADER */]=]
+    VOID_EGL_CONTEXT
+    "${VOID_EGL_CONTEXT}")
 if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_RELEASE_EGL_DECL")
     string(REPLACE
         [=[#include "void_runtime_gles_client.h"]=]
@@ -149,6 +166,7 @@ set(VOID_EGL_MARKERS_OK TRUE)
 foreach(VOID_MARKER IN ITEMS
         "VOID_PROVIDER_GLES_CLIENT_HEADER"
         "VOID_PROVIDER_GLES_CLIENT_ACQUIRE"
+        "VOID_PROVIDER_NO_MOJOEXEC_HEADER"
         "VOID_PROVIDER_RELEASE_EGL_DECL"
         "VOID_PROVIDER_EGL_RELEASE"
         "VOID_PROVIDER_EGL_NO_FALLBACK"
@@ -160,6 +178,9 @@ foreach(VOID_MARKER IN ITEMS
 endforeach()
 if(NOT VOID_EGL_MARKERS_OK)
     message(FATAL_ERROR "VOID provider: EGL loader integration failed to match pinned source")
+endif()
+if(VOID_EGL_CONTEXT MATCHES "mojoexec")
+    message(FATAL_ERROR "VOID provider: unexpected MojoExec reference remains in GLFW EGL context source")
 endif()
 if(NOT "${VOID_EGL_CONTEXT}" STREQUAL "${VOID_EGL_CONTEXT_ORIGINAL}")
     file(WRITE "${VOID_EGL_CONTEXT_FILE}" "${VOID_EGL_CONTEXT}")
