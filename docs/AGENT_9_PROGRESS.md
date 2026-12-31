@@ -361,3 +361,10 @@ Updated: 2026-12-31.
 - The debug preview now emits a unique readiness log only after verifying the loading overlay, progress indicator and z-order. The workflow checks that marker, the resumed Activity and a valid landscape screenshot.
 - Replaced the blocking `am start -W` path with a nonblocking Activity start plus a bounded 15-second resumed-Activity poll. The workflow also acknowledges Android's first-use immersive-mode confirmation before the preview starts.
 - This workflow correction is committed but still awaits a fresh Android 15 emulator run. The older in-flight run uses the previous script and has not yet produced a final result.
+
+
+### Android 15 emulator image adjustment
+
+- The previous Android 15 emulator evidence showed system-server and Google Play Services startup timeouts under QEMU TCG, followed by an `am start -W` timeout even though the preview Activity process became visible.
+- The emulator QA now uses the lean AOSP `default` system image instead of `google_apis`; the launcher loading-preview check does not require Google Play Services. This reduces unrelated background services and avoids making the test depend on UI idle state.
+- The new nonblocking Activity start/resume poll and logcat readiness marker remain in place. A fresh run is still required to confirm the emulator can boot and complete the screenshot check on the hosted runner.
