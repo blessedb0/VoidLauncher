@@ -25,4 +25,19 @@ public class VoidControlLayoutBitmapDecoderTest {
             // Expected.
         }
     }
+
+    @Test
+    public void enforcesAggregateDecodedPixelBudget() throws Exception {
+        VoidControlLayoutBitmapDecoder.Session session =
+                new VoidControlLayoutBitmapDecoder.Session();
+        session.reserveDecodedPixels(8L * 1024L * 1024L);
+        session.reserveDecodedPixels(8L * 1024L * 1024L);
+        assertEquals(16L * 1024L * 1024L, session.getDecodedPixelsForTests());
+        try {
+            session.reserveDecodedPixels(1L);
+            fail("Expected aggregate bitmap pixel budget to be enforced");
+        } catch (IOException expected) {
+            // Expected.
+        }
+    }
 }
