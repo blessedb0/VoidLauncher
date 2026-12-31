@@ -359,3 +359,24 @@ Commits:
 - `85d53ac28d62eda021c68f08ad2c68b2b6048c89` — Java unit-test workflow.
 
 The next active Android/Mesa/native runs should now be able to complete despite further pushes. This is a CI scheduling change, not evidence that an APK or Mesa runtime has passed validation.
+
+
+## Twelfth implementation — remove the GLFW EGL context's remaining MojoExec dependency
+
+A source-level comparison of pinned GLFW and the actual CMake migration showed that `egl_context.c` still carried a direct `mojoexec.h` include and stale MojoExec fallback diagnostics even though its EGL/GLES module acquisitions and CPU-affinity call had been redirected to VOID-owned APIs. The test harness also applied an older standalone GLES patch that production CMake no longer applies, so it was not faithfully representing the production patch sequence.
+
+The provider CMake integration now:
+- Retains the VOID-owned GLES client and affinity headers.
+- Replaces the remaining GLES fallback acquisition with the VOID client API.
+- Removes the obsolete `mojoexec.h` include from GLFW's EGL context source.
+- Rewrites the legacy fallback comments/diagnostics and rejects any remaining MojoExec token in the final EGL context source.
+- Keeps the explicit compatibility fallback in `android_init.c` untouched, where MojoExec remains intentionally available for legacy isolated EGL/custom Vulkan paths.
+
+The GLFW provider test now reproduces the production affinity migration directly instead of applying the obsolete standalone GLES patch, then asserts that the transformed `egl_context.c` has no MojoExec references and that the provider transformation is idempotent.
+
+Commits:
+- `9b28801934d3ab5914d388cda7315a99753319c3` — remove the GLFW EGL context legacy header and diagnostics.
+- `70ae41988a97dd572d65115dd690ef319f411be7`, `cf04fde006b21751a77851bd75a931d7128f46c6`, `2c8f1966ac473751fd3fbfd1d5baef39dce37d54`, `185d2c9401a521f198fc165d966ae4ed72fea9d1` — correct and harden residual diagnostic/header removal.
+- `dc014ff1e8ee289d245f542c296128ef25d0487b`, `88ceecb1cc878b0916db77b6b0e92fffb5b4a6d7`, `8e0c33e61b8499191fe2cad725fbfac757efe2ad`, `ed81488ba453751c06bcccb7f9b8a57f9d8851fe`, `3745c566383809c44c35c75a30c9af6d1adda5e4` — align the pinned-source test fixture and enforce the no-MojoExec invariant.
+
+GitHub Actions run [`52871020791`](https://github.com/blessedb0/VoidLauncher/actions/runs/52871020791) completed with **success** across the native provider/adapter suite, the no-MojoExec GLFW EGL context check, EGL profiler, SDL patch and MojoExec compatibility patch validation. This is host-side source/patch validation; Android NDK compilation and device renderer initialization remain separate gates.
