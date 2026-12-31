@@ -13,8 +13,8 @@ import java.util.List;
  * New launcher code must use {@link VoidJvmController}.
  */
 @Deprecated
-public final class JavaRunner {
-    private JavaRunner() { }
+public class JavaRunner {
+    public JavaRunner() { }
 
     @Deprecated
     public static File findVmPath(File runtimeHomeDir, String runtimeArch) {
