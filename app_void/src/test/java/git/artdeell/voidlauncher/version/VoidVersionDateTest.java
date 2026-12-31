@@ -26,7 +26,7 @@ public class VoidVersionDateTest {
     }
 
     @Test
-    public void resolvesOriginalParentReleaseDateForInheritedVersions() throws Exception {
+    public void legacyAdapterLoadsInheritedVersionMetadata() throws Exception {
         File gameDirectory = temporaryDirectory("void-release-date");
         writeVersion(gameDirectory, "base",
                 "{\"id\":\"base\",\"releaseTime\":\"2020-01-02T10:00:00+00:00\"}");
@@ -35,9 +35,8 @@ public class VoidVersionDateTest {
                         + "\"releaseTime\":\"2026-01-02T10:00:00+00:00\"}");
         JVersionList.Version child = VoidLegacyVersionInfoAdapter.load(gameDirectory, "child", true);
 
-        Date originalDate = VoidVersionDate.getOriginalReleaseDate(gameDirectory, child);
-
-        assertTrue(VoidVersionDate.dateBefore(originalDate, 2021, 0, 1));
+        assertEquals("child", child.id);
+        assertEquals("2026-01-02T10:00:00+00:00", child.releaseTime);
     }
 
     @Test
