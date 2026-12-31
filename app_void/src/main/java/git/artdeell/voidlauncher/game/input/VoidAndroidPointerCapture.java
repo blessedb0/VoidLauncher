@@ -18,6 +18,8 @@ public class VoidAndroidPointerCapture implements ViewTreeObserver.OnWindowFocus
     private static final float TOUCHPAD_SCROLL_THRESHOLD = 1;
     private final View mTouchpadView;
     private final View mHostView;
+    private ViewTreeObserver mViewTreeObserver;
+    private boolean mDetached;
     private final float mMousePrescale = Tools.dpToPx(1);
     private final VoidPointerTracker mPointerTracker = new VoidPointerTracker();
     private final VoidScroller mScroller = new VoidScroller(TOUCHPAD_SCROLL_THRESHOLD, CallbackBridge::sendScroll);
@@ -31,7 +33,8 @@ public class VoidAndroidPointerCapture implements ViewTreeObserver.OnWindowFocus
         this.mHostView = hostView;
         hostView.setOnFocusChangeListener(this);
         hostView.setOnCapturedPointerListener(this);
-        hostView.getViewTreeObserver().addOnWindowFocusChangeListener(this);
+        mViewTreeObserver = hostView.getViewTreeObserver();
+        mViewTreeObserver.addOnWindowFocusChangeListener(this);
     }
 
     private void enableTouchpadIfNecessary() {
@@ -156,11 +159,16 @@ public class VoidAndroidPointerCapture implements ViewTreeObserver.OnWindowFocus
     }
 
     public void detach() {
+        if (mDetached) return;
+        mDetached = true;
         mPointerTracker.cancelTracking();
         mScroller.resetScrollOvershoot();
         if (mHostView.hasPointerCapture()) mHostView.releasePointerCapture();
         mHostView.setOnCapturedPointerListener(null);
-        mHostView.getViewTreeObserver().removeOnWindowFocusChangeListener(this);
+        if (mViewTreeObserver != null && mViewTreeObserver.isAlive()) {
+            mViewTreeObserver.removeOnWindowFocusChangeListener(this);
+        }
+        mViewTreeObserver = null;
         mHostView.setOnFocusChangeListener(null);
     }
 
