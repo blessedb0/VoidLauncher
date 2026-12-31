@@ -149,3 +149,5 @@
 - Preserved the SAF contract that `isChildDocument` recognizes descendants at any depth while replacing unsafe string-prefix checks with canonical separator-aware containment; added nested-descendant regression coverage.
 
 - Crash-report reader now probes one character beyond its display cap, so an exactly 256 Ki-character report is not falsely labeled truncated; added exact-limit and over-limit coverage.
+
+- Fatal UI now skips the old `latestcrash.txt` entirely when the current report write failed, preventing a stale previous crash from being shown in place of the current bounded summary.
