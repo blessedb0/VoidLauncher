@@ -92,8 +92,8 @@
 				android:layout_height="match_parent"
 				android:orientation="vertical"
 				android:gravity="center_vertical"
-				android:paddingStart="9%"
-				android:paddingEnd="9%"
+				android:paddingStart="40dp"
+				android:paddingEnd="40dp"
 				android:paddingTop="32dp"
 				android:paddingBottom="32dp">
 
