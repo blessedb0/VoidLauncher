@@ -135,16 +135,32 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
             onAuthenticationMethodRequested();
             return;
         }
-        if (VoidMinecraftMetadata.getManifest() == null) {
+        boolean latestAlias = VoidInstance.VERSION_LATEST_RELEASE.equals(selectedInstance.versionId)
+                || VoidInstance.VERSION_LATEST_SNAPSHOT.equals(selectedInstance.versionId);
+        if (latestAlias && VoidMinecraftMetadata.getManifest() == null) {
             loadVersionCatalog(true);
             Toast.makeText(this, "Carregando a lista de versões do Minecraft...", Toast.LENGTH_SHORT).show();
             return;
         }
 
         String normalizedVersionId = VoidMinecraftMetadata.normalizeVersionId(selectedInstance.versionId);
-        JVersionList.Version mcVersion = VoidMinecraftMetadata.getListedVersion(normalizedVersionId);
-        if (mcVersion == null) {
+        if (!VoidText.isValidString(normalizedVersionId)) {
             Toast.makeText(this, R.string.error_no_version, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        JVersionList.Version mcVersion = VoidMinecraftMetadata.getListedVersion(normalizedVersionId);
+        // Installed mod-loader profiles may not be present in Mojang's public manifest.
+        // The downloader can process their local JSON directly, including inherited metadata.
+        java.io.File localVersionMetadata = VoidMinecraftDownloader.createGameJsonPath(normalizedVersionId);
+        boolean hasLocalMetadata = localVersionMetadata.isFile() && localVersionMetadata.canRead();
+        if (mcVersion == null && !hasLocalMetadata) {
+            if (VoidMinecraftMetadata.getManifest() == null) {
+                loadVersionCatalog(true);
+                Toast.makeText(this, "Carregando a lista de versões do Minecraft...", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, R.string.error_no_version, Toast.LENGTH_LONG).show();
+            }
             return;
         }
         new VoidMinecraftDownloader().start(
