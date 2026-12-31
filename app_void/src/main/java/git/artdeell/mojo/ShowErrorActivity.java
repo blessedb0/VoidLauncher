@@ -11,7 +11,10 @@ import androidx.annotation.Nullable;
 
 import git.artdeell.voidlauncher.ui.VoidShowErrorActivity;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
-import git.artdeell.mojo.utils.NotificationUtils;
+import git.artdeell.voidlauncher.errors.VoidCrashReportText;
+import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
+import git.artdeell.voidlauncher.ui.VoidRemoteErrorActivity;
+import git.artdeell.voidlauncher.util.VoidErrorFormatter;
 
 import java.io.Serializable;
 
@@ -41,14 +44,21 @@ public class ShowErrorActivity extends VoidShowErrorActivity {
 
         @Override
         public void executeWithApplication(Context context) {
-            Intent showErrorIntent = new Intent(context, VoidShowErrorActivity.class);
-            showErrorIntent.putExtra(ERROR_ACTIVITY_REMOTE_TASK, this);
-            NotificationUtils.sendBasicNotification(context,
+            Intent showErrorIntent = new Intent(context, VoidRemoteErrorActivity.class);
+            String message = mRolledMsg != null
+                    ? mRolledMsg : VoidCrashReportText.summarize(mThrowable);
+            String stackTrace = mThrowable == null
+                    ? message : VoidErrorFormatter.stackTraceToString(mThrowable, 64 * 1024);
+            showErrorIntent.putExtra("void.remote.error.title", R.string.global_error);
+            showErrorIntent.putExtra("void.remote.error.message", message);
+            showErrorIntent.putExtra("void.remote.error.stack", stackTrace);
+            showErrorIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            VoidNotificationManager.sendBasicNotification(context,
                     R.string.notif_error_occured,
                     R.string.notif_error_occured_desc,
                     showErrorIntent,
-                    NotificationUtils.PENDINGINTENT_CODE_SHOW_ERROR,
-                    NotificationUtils.NOTIFICATION_ID_SHOW_ERROR);
+                    VoidNotificationManager.PENDINGINTENT_CODE_SHOW_ERROR,
+                    VoidNotificationManager.NOTIFICATION_ID_SHOW_ERROR);
         }
     }
 
