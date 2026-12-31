@@ -10,7 +10,11 @@ public class VMLoadException extends Exception {
     private final int loadStep;
     private final int errorCode;
     public VMLoadException(String errorInfo, int loadStep, int errorCode) {
-        super(errorInfo);
+        this(errorInfo, loadStep, errorCode, null);
+    }
+
+    public VMLoadException(String errorInfo, int loadStep, int errorCode, Throwable cause) {
+        super(errorInfo, cause);
         this.loadStep = loadStep;
         this.errorCode = errorCode;
     }
