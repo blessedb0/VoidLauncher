@@ -10,6 +10,9 @@ import android.graphics.Point;
 import android.view.KeyEvent;
 
 import com.google.gson.JsonSyntaxException;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import git.artdeell.mojo.LwjglGlfwKeycode;
 import git.artdeell.mojo.Tools;
@@ -41,16 +44,24 @@ public final class VoidControlLayoutConverter {
 
     public static CustomControls internalLoad(Point size, String jsonLayoutData) throws JsonSyntaxException {
         try {
-            JSONObject layoutJobj = new JSONObject(jsonLayoutData);
-
-            int version = layoutJobj.has("version") ? layoutJobj.getInt("version") : 1;
-            if (version == 1) {
-                // Fixed conversion, layout object is completely rebuilt.
-                return convertV1Layout(size, layoutJobj);
+            // Gson handles the current document schema without relying on Android's
+            // org.json implementation. The legacy JSONObject path is limited to v1/v2.
+            JsonElement root = JsonParser.parseString(jsonLayoutData);
+            if (root == null || !root.isJsonObject()) {
+                throw new JsonSyntaxException("Control layout root must be a JSON object");
             }
-            if (version == 2) {
+            JsonObject rootObject = root.getAsJsonObject();
+            int version = rootObject.has("version")
+                    ? rootObject.get("version").getAsInt()
+                    : 1;
+            if (version == 1 || version == 2) {
+                JSONObject legacyLayout = new JSONObject(jsonLayoutData);
+                if (version == 1) {
+                    // Fixed conversion, layout object is completely rebuilt.
+                    return convertV1Layout(size, legacyLayout);
+                }
                 // Almost-fixed conversion due to data structure changes.
-                return convertV2Layout(size, layoutJobj);
+                return convertV2Layout(size, legacyLayout);
             }
 
             // On version 3 and above, the data structure is pretty much fixed. Changes were
