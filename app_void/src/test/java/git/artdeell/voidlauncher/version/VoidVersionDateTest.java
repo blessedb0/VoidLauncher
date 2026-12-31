@@ -38,6 +38,22 @@ public class VoidVersionDateTest {
         assertTrue(VoidVersionDate.dateBefore(originalDate, 2021, 0, 1));
     }
 
+    @Test
+    public void resolvesOriginalReleaseDateFromVoidOwnedVersionModel() throws Exception {
+        File gameDirectory = temporaryDirectory("void-release-date-model");
+        writeVersion(gameDirectory, "base",
+                "{\"id\":\"base\",\"releaseTime\":\"2020-01-02T10:00:00+00:00\"}");
+        writeVersion(gameDirectory, "child",
+                "{\"id\":\"child\",\"inheritsFrom\":\"base\","
+                        + "\"releaseTime\":\"2026-01-02T10:00:00+00:00\"}");
+        VoidMinecraftVersion child =
+                VoidVersionInfoResolver.loadVoid(gameDirectory, "child", true);
+
+        Date originalDate = VoidVersionDate.getOriginalReleaseDate(gameDirectory, child);
+
+        assertTrue(VoidVersionDate.dateBefore(originalDate, 2021, 0, 1));
+    }
+
     private static void writeVersion(File gameDirectory, String versionId, String json)
             throws IOException {
         File directory = new File(new File(gameDirectory, "versions"), versionId);
