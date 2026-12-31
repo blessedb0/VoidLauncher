@@ -223,6 +223,34 @@ public final class VoidRuntimeEnvironment {
                 "POJAV_FFMPEG_PATH", ffmpeg.resolveAbsolutePath("libffmpeg.so"));
     }
 
+    static void validateEnvironmentForNativeSetenv(Map<String, String> environment)
+            throws IOException {
+        for (Map.Entry<String, String> entry : environment.entrySet()) {
+            String key = entry.getKey();
+            if (key == null || key.isEmpty() || !isEnvironmentKeyStart(key.charAt(0))) {
+                throw new IOException("Invalid native environment variable name");
+            }
+            for (int i = 1; i < key.length(); i++) {
+                char character = key.charAt(i);
+                if (!isEnvironmentKeyStart(character)
+                        && (character < '0' || character > '9')) {
+                    throw new IOException("Invalid native environment variable name");
+                }
+            }
+
+            String value = entry.getValue();
+            if (value == null || value.indexOf('\0') >= 0) {
+                throw new IOException("Invalid value for native environment variable " + key);
+            }
+        }
+    }
+
+    private static boolean isEnvironmentKeyStart(char character) {
+        return (character >= 'A' && character <= 'Z')
+                || (character >= 'a' && character <= 'z')
+                || character == '_';
+    }
+
     public static void setGameEnvironment(Context context,
                                            Map<String, String> versionSpecificEnvironment)
             throws IOException {
@@ -240,6 +268,7 @@ public final class VoidRuntimeEnvironment {
             environment.put("ALSOFT_DRIVERS", "opensl");
         }
         overrideEnvironmentVariables(context, environment);
+        validateEnvironmentForNativeSetenv(environment);
         for (Map.Entry<String, String> entry : environment.entrySet()) {
             VoidLogger.append("Added custom env: "
                     + formatEnvironmentEntryForLog(entry.getKey(), entry.getValue()) + "\\n");
