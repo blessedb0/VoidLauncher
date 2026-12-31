@@ -262,3 +262,11 @@
 ## 2026-12-31 — control stroke-width bound
 
 - Sanitization now caps stroke width at 128 dp in addition to rejecting negative/non-finite values, preventing malformed persisted data from requesting extreme stroke geometry. Added pure policy coverage.
+
+## Agent 03 — current boundary and remaining validation (2026-12-31)
+
+VOID-owned controls infrastructure now includes the layout converter/sanitizer, filename policy, atomic file store, archive preflight validator, bounded bitmap decoder, gamepad-map repository, mapper lifecycle, pointer-capture adapter and input-listener teardown.
+
+The following runtime/model components remain in legacy namespaces and have **not** been rewritten as independent VOID implementations: `ControlLayout`, `ControlData`, `ControlDrawerData`, `ControlJoystickData`, `CustomControls`, `LayoutBitmaps`, `Gamepad`, `GamepadMap`, `GamepadDataProvider`, `Platform`, `Tools` and `CallbackBridge`. They are currently retained as compatibility/runtime dependencies; the VOID-owned layer validates and delegates to them. The direct GLFW/SDL gamepad implementations are not replaced by Agent 03.
+
+Remaining acceptance work: finish the latest Java unit-test workflow after the parser/sanitizer test-harness correction; complete the current Android APK/emulator workflow; test v1/v2 and v3–v9 real layout fixtures; verify import/export with bitmap-bearing layouts; and perform physical touchscreen, mouse/pointer-capture and gamepad connect/disconnect/reconnect testing. No physical-device validation is claimed.
