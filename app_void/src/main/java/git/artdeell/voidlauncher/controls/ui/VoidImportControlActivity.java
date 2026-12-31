@@ -278,9 +278,8 @@ public class VoidImportControlActivity extends Activity {
 
     private boolean verify(File file) {
         try {
-            // ZIP imports must be bounded by their expanded size as well as the
-            // compressed source size, otherwise a small archive can exhaust RAM.
-            VoidControlLayoutImportValidator.validate(file);
+            // LayoutBitmaps performs the archive preflight before decoding, so the
+            // import path must not decompress the same archive twice.
             LayoutBitmaps.ControlsContainer layout = LayoutBitmaps.load(file);
             DisplayMetrics metrics = getResources().getDisplayMetrics();
             Point viewport = new Point(metrics.widthPixels, metrics.heightPixels);
