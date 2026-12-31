@@ -1992,3 +1992,8 @@ These are **source-level mitigations, not closed QA findings**. Agent 2 has been
 - **107 local binary provenance and broad fileTree dependency: OPEN.** `app_void/build.gradle` still auto-includes all `*.jar`/`*.aar` from `app_void/libs`, while the provenance inventory does not enumerate each local artifact with revision, license/NOTICE and checksum.
 
 This re-audit supersedes the original source snapshots in Checkpoints 98–107. Findings marked mitigated/fixed are not considered fully validated until the specified regression and integrated runtime checks pass.
+
+
+## Checkpoint 116 — current Java unit-test batch passed
+
+The full `:app_void:testFullDebugUnitTest` suite completed successfully in GitHub Actions run `52984766337` on commit `a45f4dc3cdb09ab74a4b601e7eb3c0518cf36f35`. This run includes the VOID diagnostics redaction/defensive formatting tests, the corrected legacy options-list whitespace expectation, and the corrected custom environment fixture newline delimiters. The earlier failures were test-fixture expectation/escaping defects, not production-code failures; both fixtures have been corrected. The integrated Android run for the same commit (`52984766402`) was cancelled before completion, so Android packaging/device validation of this exact source state remains open.
