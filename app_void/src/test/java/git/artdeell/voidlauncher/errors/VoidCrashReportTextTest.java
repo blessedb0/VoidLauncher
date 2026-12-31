@@ -17,6 +17,15 @@ public class VoidCrashReportTextTest {
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     @Test
+    public void boundsArbitraryRolledMessages() {
+        StringBuilder message = new StringBuilder(4096);
+        for (int i = 0; i < 4096; i++) message.append('m');
+        String bounded = VoidCrashReportText.limitSummary(message.toString());
+        assertEquals(1024, bounded.length());
+        assertTrue(bounded.endsWith("…"));
+    }
+
+    @Test
     public void readsUtf8Report() throws Exception {
         File report = temporaryFolder.newFile("latestcrash.txt");
         Files.write(report.toPath(), "falha de inicialização".getBytes(StandardCharsets.UTF_8));
