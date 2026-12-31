@@ -380,6 +380,21 @@ Commits:
 - Multiple equals signs in `-D` and module options are retained instead of being discarded.
 - Added unit coverage for ordering, adjacent options, repeated options, quoted paths and multiple equals signs.
 
+## Latest validation checkpoint — 2026-12-30
+
+- Java unit-test workflow: PASS — run 52875568171, commit 2a68c9d776a2dbc97eda87aa53746e5d10f86568. The full `:app_void:testFullDebugUnitTest` task completed successfully, including the new runtime environment, process, HTTPS transport, download-size and JVM argument parser tests.
+- Android build: PENDING — run 52875568374. No APK build success is claimed for this checkpoint.
+- VOID Mesa integration candidate: IN PROGRESS — run 52875568186. No candidate APK or renderer integration success is claimed.
+- Native host provider/override tests: PASS on the earlier host-test run recorded above.
+- JNI execution, real JVM startup, Android device runtime, and Minecraft launch remain unvalidated.
+
+Recent Agent 6 implementation commits:
+- `a9ebafb55f55707a072d2f0de4e91e59ece90f71` — guard JVM lifecycle against concurrent and poisoned launches.
+- `9f6268f560415e5b80d3649bcc5aa3b217347c78` — stop logging raw JVM argument values.
+- `c8fc240d1cdd9ae5677a440c31b1cace86ab15a2` — cover process interruption and lifecycle guard checkpoint.
+- `cad7e1cb42f30e9900ec9e1ba9c0ee8edb9b87b3` — preserve JVM argument order and quoted values.
+- `2a68c9d776a2dbc97eda87aa53746e5d10f86568` — resolve JVM argument preprocessor compile collision.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
@@ -388,7 +403,7 @@ Commits:
 4. Native argument ownership now handles partial transfer and conversion failures, but needs dedicated unit/integration tests for all allocation and JNI failure points.
 5. ELF dependency scanning, native-library hook registration, plugin override resolution, and hook handle release have source-level hardening; validate Java 8, 17, and 21 runtime variants to confirm the exact JNI signatures and dependency behavior.
 6. Add JVM lifecycle tests around CreateJavaVM failure, class-loader hook failure, main-class lookup failure, DestroyJavaVM failure, and attached-thread behavior. Do not simulate success when JNI operations fail.
-7. Obtain a successful Java unit-test run and integrated Android build for the current combined native changes. Then execute JNI, real JVM startup, and Minecraft launch validation as separate gates.
+7. Java unit tests now pass on run 52875568171. Obtain a successful integrated Android build for the current combined native changes, then execute JNI, real JVM startup, and Minecraft launch validation as separate gates.
 8. Re-check branch HEAD before every subsequent write and preserve commits from other agents.
 
 ## Dependency and compatibility statement
@@ -396,7 +411,7 @@ Commits:
 No runtime archive, trust root, native submodule, renderer path, Android application identity, package version or release was changed. The linker-path update, working-directory change, native-library override state, JNI utility bridge and process logger are now VOID-owned. `JREUtils` keeps its historical Java method descriptors as compatibility adapters, but `utils.c` and its JNI implementations are compiled into `libvoidruntime.so`. MojoExec, `mojort` for JavaRunner/JVM lifecycle hooks, `mojoawt`, Java 8 runtime distribution, and the external runtime feed remain explicit dependencies. Runtime independence is incomplete.
 
 
-## VOID-owned native process logger — 2026-12-31
+## VOID-owned native process logger — 2026-12-30
 
 ### IMPLEMENTED
 
@@ -419,7 +434,7 @@ No runtime archive, trust root, native submodule, renderer path, Android applica
 - The new logger needs regression checks for repeated begin calls, pipe failure, listener replacement and concurrent append/stdio writes.
 
 
-## JNI utility bridge migration — 2026-12-31
+## JNI utility bridge migration — 2026-12-30
 
 - Moved `utils.c` from the `mojort` target into `libvoidruntime.so`. This transfers the JNI implementations for the legacy `JREUtils` path, library-override and working-directory methods, plus the shared native argument/string helpers, to the VOID runtime library.
 - `JREUtils` now explicitly loads `voidruntime` before legacy runtime libraries so its compatibility JNI symbols resolve from the VOID-owned DSO.
