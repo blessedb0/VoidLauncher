@@ -451,19 +451,12 @@ public final class Tools {
         VoidLauncherLifecycle.terminateCurrentProcess();
     }
 
-    public static void printLauncherInfo(String gameVersion, String javaArguments, RenderSpec renderer, Context ctx) {
-        Logger.appendToLog("Info: Launcher version: " + BuildConfig.VERSION_NAME);
-        Logger.appendToLog("Info: Build type: " + BuildConfig.BUILD_TYPE);
-        Logger.appendToLog("Info: Architecture: " + Architecture.archAsString(DEVICE_ARCHITECTURE));
-        Logger.appendToLog("Info: Device model: " + Build.MANUFACTURER + " " +Build.MODEL);
-        Logger.appendToLog("Info: API version: " + SDK_INT);
-        Logger.appendToLog("Info: Selected game version: " + gameVersion);
-        Logger.appendToLog("Info: Custom Java arguments: \"" + javaArguments + "\"");
-        GpuUtils.GLInfo info = GpuUtils.getGlInfo();
-        Logger.appendToLog("Info: Total RAM on device: " + getTotalDeviceMemory(ctx) + " Mb");
-        Logger.appendToLog("Info: RAM allocated: " + LauncherPreferences.PREF_RAM_ALLOCATION + " Mb");
-        Logger.appendToLog("Info: Graphics device: "+info.vendor+ " "+info.renderer+" (OpenGL ES "+info.glesMajorVersion+")");
-        Logger.appendToLog("Info: Selected renderer: " + renderer.tag() + " (" + renderer.name() + ")");
+    /** @deprecated Use VOID-owned launcher diagnostics. */
+    @Deprecated
+    public static void printLauncherInfo(String gameVersion, String javaArguments,
+                                         RenderSpec renderer, Context ctx) {
+        git.artdeell.voidlauncher.diagnostics.VoidLauncherDiagnostics.printLauncherInfo(
+                gameVersion, javaArguments, renderer, ctx);
     }
 
     /** @deprecated Use VoidVersionInfoResolver from launcher code. */
