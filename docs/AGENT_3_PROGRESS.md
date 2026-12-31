@@ -178,3 +178,7 @@
 ## 2026-12-31 — mapper paused-input guard
 
 - Gamepad key and motion events are ignored while the mapper Fragment is not resumed. This prevents a late queued event from recreating an emulated Gamepad after `onPause()` has already released it.
+
+## 2026-12-31 — import Activity permission-resume initialization
+
+- Import UI/storage initialization is now idempotent and retried from `onPostResume()`. If the first `onCreate()` pass launches the legacy storage-permission flow and returns early, the Activity initializes its content and filename field after permission is granted instead of resuming with a null UI.
