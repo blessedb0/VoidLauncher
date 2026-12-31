@@ -418,6 +418,7 @@ public class Gamepad implements PlatformGrabListener, GamepadHandler {
     public void removeSelf() {
         if (mRemoved) return;
         mRemoved = true;
+        mMapProvider.detachGrabListener(this);
         if (mCurrentMap != null) {
             sendDirectionalKeycode(mCurrentJoystickDirection, false, mCurrentMap);
             mCurrentMap.resetPressedState();
