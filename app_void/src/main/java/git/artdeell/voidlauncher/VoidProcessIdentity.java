@@ -12,7 +12,8 @@ public final class VoidProcessIdentity {
     }
 
     public static boolean isLauncherProcess(String packageName, String processName) {
-        return processName != null && packageName != null
+        return packageName != null && !packageName.isEmpty()
+                && processName != null
                 && (processName.equals(packageName)
                 || processName.equals(packageName + ":launcher"));
     }
