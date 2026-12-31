@@ -32,9 +32,13 @@ public class VoidControlFileNamePolicyTest {
         assertFalse(VoidControlFileNamePolicy.isValid("name..backup"));
     }
 
-    @Test public void capsNameLength() {
-        String sanitized = VoidControlFileNamePolicy.sanitize(new String(new char[100]).replace('\0', 'a'));
-        assertEquals(64, sanitized.length());
+    @Test public void capsNameLengthWithoutSplittingUnicodeCodePoints() {
+        StringBuilder source = new StringBuilder();
+        String supplementaryLetter = new String(Character.toChars(0x10400));
+        for (int i = 0; i < 70; i++) source.append(supplementaryLetter);
+
+        String sanitized = VoidControlFileNamePolicy.sanitize(source.toString());
+        assertEquals(64, sanitized.codePointCount(0, sanitized.length()));
         assertTrue(VoidControlFileNamePolicy.isValid(sanitized));
     }
 }
