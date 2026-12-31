@@ -10,5 +10,7 @@
 void installEMUIIteratorMititgation(JNIEnv *env);
 void installLwjglDlopenHook(JNIEnv *env);
 void hookExec(JNIEnv *env);
+void releaseExecHooks(void);
+void releaseClassLoaderHooks(void);
 
 #endif //POJAVLAUNCHER_JVM_HOOKS_H
