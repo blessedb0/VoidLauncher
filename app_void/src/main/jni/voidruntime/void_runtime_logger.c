@@ -200,6 +200,10 @@ Java_git_artdeell_voidlauncher_diagnostics_VoidLogger_begin(
 
     pthread_mutex_lock(&g_logger_mutex);
     if (!g_logger_thread_started) {
+        (void)fflush(stdout);
+        (void)fflush(stderr);
+        (void)setvbuf(stdout, NULL, _IOLBF, 0);
+        (void)setvbuf(stderr, NULL, _IONBF, 0);
         int descriptors[2] = {-1, -1};
         int saved_stdout = -1;
         int saved_stderr = -1;
