@@ -40,6 +40,7 @@ public final class VoidCrashReporter {
         File crashRoot = storageAllowed ? gameHome : VoidRuntimePaths.getDataDirectory(context);
         File crashFile = new File(crashRoot, "latestcrash.txt");
 
+        boolean savedSuccessfully = false;
         try {
             VoidFiles.ensureParentDirectory(crashFile);
             AtomicFile atomicFile = new AtomicFile(crashFile);
@@ -62,6 +63,7 @@ public final class VoidCrashReporter {
                 stream.getFD().sync();
                 atomicFile.finishWrite(stream);
                 committed = true;
+                savedSuccessfully = true;
             } finally {
                 if (!committed && stream != null) {
                     atomicFile.failWrite(stream);
@@ -71,16 +73,18 @@ public final class VoidCrashReporter {
             Log.e(TAG, "Exception while saving crash stack trace", saveFailure);
             Log.e(TAG, "Original crash stack trace", throwable);
         }
-        return new CrashReport(crashFile, storageAllowed);
+        return new CrashReport(crashFile, storageAllowed, savedSuccessfully);
     }
 
     public static final class CrashReport {
         public final File file;
         public final boolean storageAllowed;
+        public final boolean savedSuccessfully;
 
-        private CrashReport(File file, boolean storageAllowed) {
+        private CrashReport(File file, boolean storageAllowed, boolean savedSuccessfully) {
             this.file = file;
             this.storageAllowed = storageAllowed;
+            this.savedSuccessfully = savedSuccessfully;
         }
     }
 }
