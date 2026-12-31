@@ -206,3 +206,14 @@ Commits:
 - `01a903cfd1d581f231da0441630801b2ccf42e57` — include the patch in native workflow path filters.
 
 This corrects the mmap failure sentinel only. It does not remove the legacy ELF patcher or the MojoExec fallback. The patch-application test and Android compilation remain pending; no fault-injection or device reproduction has been performed.
+
+
+### Native CI findings and harness corrections
+
+The native host workflow reached the Vulkan configuration, provider and Android-namespace ELF tests after the NUL-literal correction. Those three test executables passed. The next host executable failed at link time because `void_runtime_loader_api.c` calls `void_runtime_vulkan_acquire_handle()`, but the GLES-client host-test link command omitted `void_runtime_vulkan_loader.c`. Added the missing production translation unit to that host-test link command.
+
+Commits:
+- `647b9b7f4079d4502c9397f8b00f075068847381` — correct four multi-character NUL test literals in the Android namespace regression test.
+- `f5a17f45f14eb2442c9db2890e517cdf9a40e4e4` — link the Vulkan loader implementation into the host test binary.
+
+The subsequent native run is queued; the host suite has not yet passed end-to-end. The first run's failure was a test-source literal error; the second exposed a missing test-link input. Neither result establishes Android or device compatibility.
