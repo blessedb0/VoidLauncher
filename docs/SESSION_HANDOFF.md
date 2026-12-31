@@ -734,3 +734,9 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — control stroke-width bound (2026-12-31)
 
 - Imported control stroke width is limited to 128 dp; negative and non-finite values remain rejected. Added a pure sanitizer test.
+
+## Agent 03 — current boundary and acceptance work (2026-12-31)
+
+VOID-owned controls infrastructure covers layout conversion/sanitization, file-name policy, atomic file storage, archive validation, bitmap bounds, gamepad-map persistence, mapper lifecycle and pointer-capture teardown.
+
+Still inherited runtime/model dependencies (not rewritten yet): `ControlLayout`, `ControlData`, `ControlDrawerData`, `ControlJoystickData`, `CustomControls`, `LayoutBitmaps`, `Gamepad`, `GamepadMap`, `GamepadDataProvider`, `Platform`, `Tools` and `CallbackBridge`. Agent 03 has not claimed full independence. Remaining validation is latest Java CI, Android APK/emulator CI, real v1/v2 and v3–v9 fixtures, bitmap import/export, and physical touch/mouse/gamepad lifecycle testing.
