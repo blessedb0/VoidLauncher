@@ -639,3 +639,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — Unicode-safe layout filenames (2026-12-31)
 
 - Control-layout filename sanitization and validation now count Unicode code points, avoiding surrogate-pair truncation for supplementary-plane letters. Added a regression test.
+
+## Agent 03 — first pointer device initialization (2026-12-31)
+
+- Pointer-capture device tracking starts from `Integer.MIN_VALUE`, ensuring the first event always probes relative-axis support, including when Android reports device ID zero.
