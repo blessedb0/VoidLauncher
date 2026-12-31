@@ -702,3 +702,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — game Activity gamepad teardown (2026-12-31)
 
 - Game Activity destruction clears the generic Platform Gamepad before ending the runtime session, so mapped inputs are released while the callback session remains valid.
+
+## Agent 03 — malformed layout exception boundary (2026-12-31)
+
+- Converter validation errors remain `JsonSyntaxException`; other runtime failures from malformed layout structures are wrapped as the same documented parse exception for consistent caller handling.
