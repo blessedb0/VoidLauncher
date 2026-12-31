@@ -44,6 +44,12 @@ static void set_vulkan_error(char *error, size_t capacity, const char *message)
         (void) snprintf(error, capacity, "%s", message != NULL ? message : "");
 }
 
+static void clear_vulkan_error(char *error, size_t capacity)
+{
+    if (error != NULL && capacity != 0)
+        error[0] = '\0';
+}
+
 #if defined(__ANDROID__)
 static void *load_namespace_library(struct android_namespace_t *name_space,
                                     const char *library, int flags,
@@ -153,6 +159,7 @@ static int configure_vulkan_linker_hook(void *driver_handle,
 
 int void_runtime_vulkan_preload_driver(char *error, size_t error_capacity)
 {
+    clear_vulkan_error(error, error_capacity);
 #if defined(__ANDROID__)
     const void_runtime_vulkan_config_t config = void_runtime_get_vulkan_config();
     if (config.driver_library == NULL || config.driver_library[0] == '\0') {
@@ -326,6 +333,7 @@ fail:
 
 void *void_runtime_vulkan_acquire_handle(int flags, char *error, size_t error_capacity)
 {
+    clear_vulkan_error(error, error_capacity);
     if (!void_runtime_has_custom_vulkan_driver())
         return dlopen("libvulkan.so", flags);
 
