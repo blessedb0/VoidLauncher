@@ -203,7 +203,7 @@ public final class VoidInstanceRepository {
             published = true;
         } finally {
             if (!published && temporary.exists() && !temporary.delete()) {
-                Log.w("VoidInstanceRepository", "Unable to remove temporary instance metadata");
+                logWarning("Unable to remove temporary instance metadata");
             }
         }
     }
@@ -249,7 +249,7 @@ public final class VoidInstanceRepository {
             if (instance instanceof Instance) ((Instance) instance).attachRepository(this);
             return instance;
         } catch (IOException | JsonParseException | IllegalStateException exception) {
-            Log.w("VoidInstanceRepository", "Failed to read instance " + root.getName(), exception);
+            logWarning("Failed to read instance " + root.getName(), exception);
             return null;
         }
     }
@@ -258,11 +258,11 @@ public final class VoidInstanceRepository {
         String directoryName = preferences.getString(SELECTED_INSTANCE_KEY, "");
         File root = new File(instancesDirectory, directoryName == null ? "" : directoryName);
         if (!isOwnedInstanceDirectory(root) || !root.isDirectory()) {
-            Log.w("VoidInstanceRepository", "Selected instance is outside the repository directory");
+            logWarning("Selected instance is outside the repository directory");
             return null;
         }
         if (!metadataLocation(root).isFile()) {
-            Log.e("VoidInstanceRepository", "Selected instance metadata does not exist");
+            logError("Selected instance metadata does not exist");
             return null;
         }
         return root;
@@ -274,7 +274,7 @@ public final class VoidInstanceRepository {
             File parent = directory.getCanonicalFile().getParentFile();
             return parent != null && parent.equals(instancesDirectory.getCanonicalFile());
         } catch (IOException exception) {
-            Log.w("VoidInstanceRepository", "Unable to validate instance directory", exception);
+            logWarning("Unable to validate instance directory", exception);
             return false;
         }
     }
@@ -285,7 +285,7 @@ public final class VoidInstanceRepository {
             File parent = metadata.getCanonicalFile().getParentFile();
             return parent != null && parent.equals(root.getCanonicalFile());
         } catch (IOException exception) {
-            Log.w("VoidInstanceRepository", "Unable to validate instance metadata path", exception);
+            logWarning("Unable to validate instance metadata path", exception);
             return false;
         }
     }
@@ -312,6 +312,30 @@ public final class VoidInstanceRepository {
         if (directory == null) throw new IOException("Directory has no parent");
         if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) {
             throw new IOException("Unable to create directory: " + directory);
+        }
+    }
+
+    private static void logWarning(String message) {
+        try {
+            Log.w("VoidInstanceRepository", message);
+        } catch (RuntimeException ignored) {
+            // Android's android.util.Log methods are stubs in plain JVM unit tests.
+        }
+    }
+
+    private static void logWarning(String message, Throwable error) {
+        try {
+            Log.w("VoidInstanceRepository", message, error);
+        } catch (RuntimeException ignored) {
+            // Preserve repository error handling when running without Android.
+        }
+    }
+
+    private static void logError(String message) {
+        try {
+            Log.e("VoidInstanceRepository", message);
+        } catch (RuntimeException ignored) {
+            // Preserve repository error handling when running without Android.
         }
     }
 
