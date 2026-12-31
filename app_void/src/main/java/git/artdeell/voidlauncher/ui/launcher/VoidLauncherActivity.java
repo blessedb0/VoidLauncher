@@ -137,7 +137,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         }
         if (VoidMinecraftMetadata.getManifest() == null) {
             loadVersionCatalog(true);
-            Toast.makeText(this, R.string.downloading_version_list, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Carregando a lista de versões do Minecraft...", Toast.LENGTH_SHORT).show();
             return;
         }
 
