@@ -4,7 +4,7 @@ import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.lifecycle.VoidLauncherLifecycle;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
-import git.artdeell.voidlauncher.version.VoidVersionInfoResolver;
+import git.artdeell.voidlauncher.version.compat.VoidLegacyVersionInfoAdapter;
 
 import static android.os.Build.VERSION.SDK_INT;
 import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
@@ -469,7 +469,7 @@ public final class Tools {
     @Deprecated
     public static JVersionList.Version getVersionInfo(String versionName, boolean skipInheriting) {
         try {
-            return VoidVersionInfoResolver.load(
+            return VoidLegacyVersionInfoAdapter.load(
                     VoidRuntimePaths.getGameDirectory(VoidApplication.getInstance()),
                     versionName, skipInheriting);
         } catch (IOException exception) {
