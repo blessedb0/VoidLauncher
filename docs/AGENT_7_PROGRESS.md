@@ -174,3 +174,5 @@
 - Explicitly marked the new VOID exit, deferred-error and fatal-error Activities as non-exported. Their internal explicit Intents remain functional; no external component needs direct access.
 
 - Symlink detection uses Android `Os.lstat()` on the final path component (API 21+) rather than comparing whole canonical and absolute paths. This avoids falsely rejecting normal external-storage aliases whose ancestor path may itself resolve differently while still preventing traversal through actual symlink entries.
+
+- Added `VoidLogSharing` for the exit dialog's latest-log share action. It now uses VOID storage-path and MIME helpers, preserves the existing DocumentsProvider authority/document-ID contract, grants read access through both stream and ClipData, and handles missing storage/log/share targets without calling `Tools.shareLog`.
