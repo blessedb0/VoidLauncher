@@ -282,3 +282,24 @@ Updated: 2026-12-31.
 - Rechecked the live `app_void/src/main/jni/CMakeLists.txt` target edges and corrected the architecture/progress documentation: `mojort` and `SDL3-shared` link to the MojoExec compatibility target; MojoExec itself links to `voidruntime`; `voidruntime` does not link back to MojoExec.
 - The MojoExec subdirectory, pinned-source patching and compatibility target remain active, so overall independence is still incomplete.
 - Documentation commits: `def66f0de291e6288c9d0c0da0d406ea93eab9d3` and `2b2bc4e73dbce526c7fe2d8c00a3ad543caf4595`.
+
+
+## First-frame presentation integration — implementation committed
+
+Updated: 2026-12-31.
+
+- Added void_runtime_first_present_jni.c and its public C header. The JNI bridge registers the active VoidGameActivity using a weak global reference and a monotonically increasing session generation; teardown clears only the matching generation.
+- Added VoidRuntimeBridge.beginGameSession() / endGameSession() and a generation-checked onVoidFirstFrameFromNative() callback in VoidGameActivity.
+- Removed the old onPostResume() heuristic that dismissed the overlay merely because PLATFORM was no longer a DummyBackend.
+- The overlay now dismisses only after the successful first EGL presentation event, and only when the matching Activity is resumed. Duplicate lifecycle callbacks are guarded; view removal is safe if its parent has already detached.
+- Added a separate idempotent CMake patch, apply-glfw-first-present.cmake, after the existing swap instrumentation. Both normal and profiling builds notify only after a successful eglSwapBuffers; the callback is delivered once per game session. After delivery, the native hot path is reduced to one atomic pending-state read.
+- The GLFW target already links voidruntime; no new DSO dependency was introduced.
+- Added check-glfw-first-present-patch.sh and wired it into the native provider workflow. Host patch validation passed in run 52972722032 on commit 453d5adb3bb8ba199ee722a2d40c4b42490b3540.
+- Implementation commits include d12630f, 0dc122f, 6a5ba6f, fbb7a52, 2d1f659, dded53e, 9f4b212, c46dfb0, and 15c9897.
+
+### Remaining validation
+
+- The Android NDK build must compile the JNI bridge and the patched GLFW source in all configured ABIs.
+- An actual Minecraft launch must confirm the first successful GLFW EGL swap is the first visible game frame for the supported renderer paths. The debug loading-preview Activity is only a UI fixture and does not prove game-frame timing.
+- Android 15 emulator QA previously reached the debug loading-preview Activity, but uiautomator dump timed out because Android's first-use immersive-mode confirmation dialog covered the preview. The workflow now marks immersive confirmations as acknowledged before launching the preview; this fix awaits a fresh integrated run.
+- No APK, release, renderer-device test, or Minecraft first-frame success is claimed yet.
