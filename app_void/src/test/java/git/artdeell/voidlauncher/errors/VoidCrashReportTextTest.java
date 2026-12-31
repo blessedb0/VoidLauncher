@@ -24,6 +24,17 @@ public class VoidCrashReportTextTest {
     }
 
     @Test
+    public void doesNotMarkAnExactlySizedReportAsTruncated() throws Exception {
+        File report = temporaryFolder.newFile("exact.txt");
+        byte[] content = new byte[VoidCrashReportText.MAX_REPORT_CHARS];
+        Arrays.fill(content, (byte) 'x');
+        Files.write(report.toPath(), content);
+        String loaded = VoidCrashReportText.read(report, "fallback");
+        assertEquals(VoidCrashReportText.MAX_REPORT_CHARS, loaded.length());
+        assertTrue(!loaded.contains("[Crash report truncated]"));
+    }
+
+    @Test
     public void boundsLargeReport() throws Exception {
         File report = temporaryFolder.newFile("large.txt");
         byte[] content = new byte[VoidCrashReportText.MAX_REPORT_CHARS + 64];
