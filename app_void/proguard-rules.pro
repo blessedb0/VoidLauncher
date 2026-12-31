@@ -8,6 +8,13 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+# JNI symbols are resolved by their fully-qualified Java class names.
+-keep class git.artdeell.voidlauncher.runtime.VoidJvmController {
+    native <methods>;
+}
+-keep class git.artdeell.mojo.utils.jre.VMLoadException { *; }
+
+
 
 # If your project uses WebView with JS, uncomment the following
 # and specify the fully qualified class name to the JavaScript interface
