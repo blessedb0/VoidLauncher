@@ -18,9 +18,16 @@ public class VoidShowErrorActivity extends Activity {
             finish();
             return;
         }
-        ShowErrorActivity.RemoteErrorTask remoteErrorTask =
-                (ShowErrorActivity.RemoteErrorTask) intent.getSerializableExtra("remoteTask");
-        if (remoteErrorTask == null) {
+        ShowErrorActivity.RemoteErrorTask remoteErrorTask;
+        try {
+            Object legacyTask = intent.getSerializableExtra("remoteTask");
+            if (!(legacyTask instanceof ShowErrorActivity.RemoteErrorTask)) {
+                finish();
+                return;
+            }
+            remoteErrorTask = (ShowErrorActivity.RemoteErrorTask) legacyTask;
+        } catch (RuntimeException ignored) {
+            // Malformed legacy notifications must not crash the launcher process.
             finish();
             return;
         }
