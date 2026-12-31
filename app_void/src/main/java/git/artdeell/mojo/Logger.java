@@ -2,24 +2,38 @@ package git.artdeell.mojo;
 
 import androidx.annotation.Keep;
 
-/** Singleton class made to log on one file
- * The singleton part can be removed but will require more implementation from the end-dev
+import java.io.IOException;
+
+import git.artdeell.voidlauncher.diagnostics.VoidLogger;
+
+/**
+ * Compatibility facade for older launcher code.
+ * All logging is implemented by the VOID-owned native logger.
  */
 @Keep
-public class Logger {
-    /** Print the text to the log file if not censored */
-    public static native void appendToLog(String text);
+@Deprecated
+public final class Logger {
+    private Logger() {
+    }
 
-
-    /** Reset the log file, effectively erasing any previous logs */
-    public static native void begin(String logFilePath);
-
-    /** Small listener for anything listening to the log */
     @Keep
     public interface eventLogListener {
         void onEventLogged(String text);
     }
 
-    /** Link a log listener to the logger */
-    public static native void setLogListener(eventLogListener logListener);
+    public static void appendToLog(String text) {
+        VoidLogger.append(text);
+    }
+
+    public static void begin(String logFilePath) {
+        try {
+            VoidLogger.begin(logFilePath);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to initialize VOID logging", exception);
+        }
+    }
+
+    public static void setLogListener(eventLogListener listener) {
+        VoidLogger.setListener(listener == null ? null : listener::onEventLogged);
+    }
 }
