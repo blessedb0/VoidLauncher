@@ -71,7 +71,7 @@ public class VoidFolderProvider extends DocumentsProvider {
         if (getContext() == null) return false;
         baseDirectory = VoidStoragePaths.getGameStorageRoot(getContext());
         if (baseDirectory == null || (!baseDirectory.exists() && !baseDirectory.mkdirs())
-                || !baseDirectory.isDirectory()) {
+                || !baseDirectory.isDirectory() || isSymbolicLink(baseDirectory)) {
             return false;
         }
         contentResolver = getContext().getContentResolver();
@@ -299,8 +299,6 @@ public class VoidFolderProvider extends DocumentsProvider {
             enforceCallerAllowed();
             File parent = getFileForDocId(parentDocumentId);
             File child = getFileForDocId(documentId);
-            String parentPath = parent.getCanonicalPath();
-            String childPath = child.getCanonicalPath();
             return VoidDocumentPathPolicy.isDirectChild(parent, child);
         } catch (IOException | SecurityException exception) {
             return false;
