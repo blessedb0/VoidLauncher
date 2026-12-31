@@ -94,7 +94,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # sdkmanager may exit as soon as all licenses are already accepted; keep
+          # pipefail from treating the resulting SIGPIPE in `yes` as a setup failure.
+          set +o pipefail
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          set -o pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1"
 
       - name: Apply tracked VOID LTW source patch
