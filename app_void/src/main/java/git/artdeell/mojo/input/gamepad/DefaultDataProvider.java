@@ -32,4 +32,9 @@ public class DefaultDataProvider implements GamepadDataProvider {
     public void attachGrabListener(PlatformGrabListener grabListener) {
         Platform.addGrabListener(grabListener);
     }
+
+    @Override
+    public void detachGrabListener(PlatformGrabListener grabListener) {
+        Platform.removeGrabListener(grabListener);
+    }
 }
