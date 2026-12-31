@@ -26,6 +26,9 @@ import git.artdeell.voidlauncher.locale.VoidLocaleManager;
 import git.artdeell.voidlauncher.assets.VoidAssetManager;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -105,6 +108,18 @@ public class VoidApplication extends Application {
         if (processes == null) return null;
         for (ActivityManager.RunningAppProcessInfo process : processes) {
             if (process.pid == pid) return process.processName;
+        }
+        // ActivityManager may omit this process on older Android releases. /proc/self/cmdline
+        // provides the current process name without relying on package-wide process enumeration.
+        try (FileInputStream input = new FileInputStream("/proc/self/cmdline")) {
+            byte[] buffer = new byte[256];
+            int count = input.read(buffer);
+            if (count > 0) {
+                int length = 0;
+                while (length < count && buffer[length] != 0) length++;
+                if (length > 0) return new String(buffer, 0, length, StandardCharsets.UTF_8);
+            }
+        } catch (IOException ignored) {
         }
         return null;
     }
