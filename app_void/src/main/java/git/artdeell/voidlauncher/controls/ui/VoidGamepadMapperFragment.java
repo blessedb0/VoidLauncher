@@ -130,6 +130,12 @@ public class VoidGamepadMapperFragment extends Fragment implements
     }
 
     @Override
+    public void onPause() {
+        releaseGamepad();
+        super.onPause();
+    }
+
+    @Override
     public void onDestroyView() {
         mExitHandler.removeCallbacksAndMessages(null);
         if (mAndroidInputManager != null) {
