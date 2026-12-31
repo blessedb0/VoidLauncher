@@ -48,6 +48,8 @@ public class VoidProcessIdentityTest {
                 "git.artdeell.mjlaunch", "git.artdeell.mjlaunch:gui_installer"));
         assertFalse(VoidProcessIdentity.isLauncherProcess(
                 "git.artdeell.mjlaunch", null));
+        assertFalse(VoidProcessIdentity.isLauncherProcess("", ""));
+        assertFalse(VoidProcessIdentity.isLauncherProcess(null, "app"));
     }
 
     @Test
