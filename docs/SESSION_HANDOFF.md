@@ -690,3 +690,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — layout collection size limits (2026-12-31)
 
 - Layout sanitizer caps collections at 256 controls, 64 drawers, 16 joysticks and 64 buttons per drawer. Added pure list-trimming coverage.
+
+## Agent 03 — platform gamepad ownership synchronization (2026-12-31)
+
+- Platform gamepad replacement, generic-device disconnect and reattachment reconciliation are synchronized; the active backend and generic device ID are safely published.
