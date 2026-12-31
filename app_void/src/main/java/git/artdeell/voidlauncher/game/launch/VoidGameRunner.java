@@ -17,10 +17,10 @@ import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.io.VoidFileIO;
 import git.artdeell.voidlauncher.concurrent.VoidMainThread;
+import git.artdeell.voidlauncher.lifecycle.VoidLauncherLifecycle;
 import git.artdeell.mojo.JVersionList;
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
-import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.voidlauncher.game.renderer.spec.VoidGLESRenderSpec;
@@ -419,8 +419,8 @@ public final class VoidGameRunner {
             git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.stopJreLogCapture();
         }
 
-        Tools.restartLauncherActivity(activity);
-        Tools.fullyExit();
+        VoidLauncherLifecycle.restartLauncherActivity(activity);
+        VoidLauncherLifecycle.terminateCurrentProcess();
     }
 
     private static void disableSplash(File dir) {
@@ -440,7 +440,7 @@ public final class VoidGameRunner {
                 Log.w(VoidAppInfo.APP_NAME, "Could not disable Forge 1.12.2 and below splash screen!", e);
             }
         } else {
-            Log.w(Tools.APP_NAME, "Failed to create the configuration directory");
+            Log.w(VoidAppInfo.APP_NAME, "Failed to create the configuration directory");
         }
     }
 
