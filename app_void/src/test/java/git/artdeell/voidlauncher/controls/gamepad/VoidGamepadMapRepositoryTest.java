@@ -44,6 +44,35 @@ public class VoidGamepadMapRepositoryTest {
         assertTrue(restored.getMenuMap().isUsable());
     }
 
+
+    @Test
+    public void refusesToPersistAnIncompleteMapping() throws Exception {
+        File file = new File(temporaryFolder.getRoot(), "gamepad_map.json");
+        VoidGamepadMapRepository repository = new VoidGamepadMapRepository(file, new Gson());
+        repository.getGameMap().BUTTON_A.keycodes = null;
+
+        try {
+            repository.save();
+            fail("Expected incomplete gamepad mapping to be rejected");
+        } catch (IOException expected) {
+            assertFalse(file.exists());
+        }
+    }
+
+    @Test
+    public void refusesToReplaceDirectoryWithGamepadMapFile() throws Exception {
+        File directory = new File(temporaryFolder.getRoot(), "gamepad_map.json");
+        assertTrue(directory.mkdir());
+        VoidGamepadMapRepository repository = new VoidGamepadMapRepository(directory, new Gson());
+
+        try {
+            repository.save();
+            fail("Expected directory destination to be rejected");
+        } catch (IOException expected) {
+            assertTrue(directory.isDirectory());
+        }
+    }
+
     @Test
     public void malformedPersistenceFallsBackToDefaults() throws Exception {
         File file = new File(temporaryFolder.getRoot(), "gamepad_map.json");
