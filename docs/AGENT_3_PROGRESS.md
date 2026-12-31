@@ -303,3 +303,10 @@ Remaining acceptance work: finish the latest Java unit-test workflow after the p
 - Generic gamepad dispatch now rejects source-marked events with no `InputDevice` descriptor and checks the platform adapter after creation, preventing null dereferences during minimal startup.
 - Device capability-change callbacks now invalidate stale gamepad adapters in both game input and the mapper.
 - Java validation for these changes is pending on the current `void-launcher` branch. The previously completed Java suite passed at commit `25031fa4`; the Android emulator's last run installed the old and new APKs but the QA preview check raced process startup (the ActivityManager showed the preview as resumed while the app process was still attaching, and the screenshot was the splash screen without the QA marker). The emulator assertion needs a startup-readiness wait; no production crash was established by that result.
+
+## 2026-12-31 — persistence and legacy parser hardening
+
+- `VoidGamepadMapRepository.save()` now refuses incomplete maps and refuses to move/replace a non-regular destination (such as a directory). Added regression tests for both cases.
+- Added schema-boundary tests for malformed JSON version fields, non-object roots, and future layout versions. Corrected Java fixture escaping before the test commit.
+- v1 migration now handles missing formula fields and optional historical button properties with safe defaults; legacy coordinates are allowed to populate missing formulas.
+- Current validation should be read from the newest workflow run on the branch; earlier Java success at `25031fa4` predates these additional changes. No new APK or release was published.
