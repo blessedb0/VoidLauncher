@@ -113,3 +113,11 @@
 - Static review only; pending-intent compatibility, notification tap flow and Android build have not yet been validated.
 
 - Added a regression test proving fallback summaries, including the ellipsis, remain within 1,024 characters.
+
+
+## 2026-12-30 — Pure Android process and permission policies
+
+- Extracted crash-process name matching into pure-Java `VoidProcessIdentity`; `VoidApplication` retains API 28+ and legacy process-name discovery but delegates the identity decision to this class.
+- Extracted API 23–28 storage permission gating into `VoidStoragePermissionPolicy`; the new VOID launcher storage Activity now uses the policy rather than embedding API boundary logic.
+- Added JVM tests for release/debug process names, unrelated/missing process identities, API 21/22/23/28/29/36 permission boundaries and already-granted permissions.
+- These tests are committed but their GitHub Actions result is still pending; no pass is claimed.
