@@ -43,6 +43,5 @@ public final class VoidLauncherDiagnostics {
         VoidLogger.append("Info: Graphics device: " + info.vendor + " " + info.renderer
                 + " (OpenGL ES " + info.glesMajorVersion + ")");
         VoidLogger.append("Info: Selected renderer: " + formatRendererForLog(renderer));
-                + " (" + renderer.name() + ")");
     }
 }
