@@ -297,3 +297,14 @@ The new regression has been added to the native host suite but has not yet been 
 GitHub Actions run [`52869400737`](https://github.com/blessedb0/VoidLauncher/actions/runs/52869400737), for commit `23f25a71e4639b1615ba2f7f945d7e879941e818`, completed with **success**. In particular, the expanded provider/adapter host test step passed with the two-DSO renderer-switch regression: a function pointer resolved from the first renderer remained callable after its caller-owned handle was released and a second renderer path was selected. The full native workflow also passed the GLFW provider patch, EGL instrumentation, SDL compatibility patch and MojoExec namespace/mmap patch checks.
 
 This confirms the host-side DSO lifetime regression. It does not replace Android linker-namespace validation or a real renderer-switch test on device.
+
+
+## Ninth implementation — test idempotency of the full GLFW provider integration
+
+The host test previously checked that the provider CMake transformation applied cleanly and that expected markers existed, but it did not execute the full provider transformation a second time. Since Android Gradle can configure multiple ABIs against one shared GLFW checkout, repeatability is a build correctness requirement.
+
+Extended `check-glfw-provider-patch.sh` to hash the complete GLFW working-tree diff after the first provider transformation, run the production CMake script a second time, and require the diff hash to remain identical. This detects duplicate insertions and unintended source rewrites across repeated ABI configuration.
+
+Commit: `204be145813857fde90d965b2f24072b703e8981`.
+
+The native provider workflow will execute this new check. The second-pass idempotency assertion has not yet been validated by CI.
