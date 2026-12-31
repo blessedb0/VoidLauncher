@@ -169,6 +169,9 @@ public class VoidApplication extends Application {
             ferrorIntent.putExtra("errorSummary", VoidCrashReportText.summarize(throwable));
             ferrorIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(ferrorIntent);
+            // The startup process is partially initialized; let the crash UI remain in :crash
+            // and force a clean Application.onCreate() if the user chooses to restart.
+            android.os.Process.killProcess(android.os.Process.myPid());
         }
     }
 
