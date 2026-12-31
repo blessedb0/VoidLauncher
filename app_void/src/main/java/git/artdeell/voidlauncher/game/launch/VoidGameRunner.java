@@ -289,7 +289,8 @@ public final class VoidGameRunner {
             File dir = new File(additionalNativesDir);
             if(dir.isDirectory()){
                 String overrides = String.join(" ", dir.list((f, s) -> s.endsWith(".so")));
-                JREUtils.setLibraryOverrides(additionalNativesDir, overrides);
+                git.artdeell.voidruntime.VoidRuntimeBridge.setLibraryOverrides(
+                        additionalNativesDir, overrides);
             }
             additionalNativesDir = ':' + additionalNativesDir;
         } else additionalNativesDir = "";
