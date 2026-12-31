@@ -42,7 +42,7 @@ public class VoidAndroidPointerCapture implements ViewTreeObserver.OnWindowFocus
     }
 
     public void handleAutomaticCapture() {
-        if(mHostView.hasPointerCapture()) return;
+        if (mDetached || mHostView.hasPointerCapture()) return;
         if(!mHostView.hasWindowFocus()) return;
         if(!mHostView.hasFocus()) {
             mHostView.requestFocus();
@@ -66,6 +66,7 @@ public class VoidAndroidPointerCapture implements ViewTreeObserver.OnWindowFocus
 
     @Override
     public boolean onCapturedPointer(View view, MotionEvent event) {
+        if (mDetached) return false;
         checkSameDevice(event.getDevice());
         // Yes, we actually not only receive relative mouse events here, but also absolute touchpad ones!
         // Therefore, we need to know when it's a touchpad and when it's a mouse.
@@ -153,7 +154,7 @@ public class VoidAndroidPointerCapture implements ViewTreeObserver.OnWindowFocus
 
     @Override
     public void onWindowFocusChanged(boolean hasWindowFocus) {
-        if(!hasWindowFocus) return;
+        if (mDetached || !hasWindowFocus) return;
         if(!mHostView.hasFocus()) mHostView.requestFocus();
         else mHostView.requestPointerCapture();
     }
@@ -174,8 +175,8 @@ public class VoidAndroidPointerCapture implements ViewTreeObserver.OnWindowFocus
 
     @Override
     public void onFocusChange(View v, boolean hasFocus) {
-        if(v != mHostView) return;
-        if(hasFocus && mHostView.hasWindowFocus()) mHostView.requestPointerCapture();
-        if(!hasFocus) mHostView.releasePointerCapture();
+        if (mDetached || v != mHostView) return;
+        if (hasFocus && mHostView.hasWindowFocus()) mHostView.requestPointerCapture();
+        if (!hasFocus && mHostView.hasPointerCapture()) mHostView.releasePointerCapture();
     }
 }
