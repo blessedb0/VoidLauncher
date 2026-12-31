@@ -3,9 +3,6 @@ package git.artdeell.mojo.utils.jre;
 
 import android.content.Context;
 import android.os.Build;
-import android.system.ErrnoException;
-import android.system.Os;
-import android.util.Log;
 
 
 import git.artdeell.voidlauncher.VoidArchitecture;
@@ -60,7 +57,7 @@ public class JavaRunner {
         return git.artdeell.voidlauncher.runtime.VoidJavaVmLocator.findVmPath(runtimeHomeDir, runtimeArch);
     }
 
-    private static void relocateLdLibPath(File vmPath, List<String> extraDirs) {
+    private static void relocateLdLibPath(File vmPath, List<String> extraDirs) throws VMLoadException {
         String ldLibPath = git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.buildLibraryPath(
                 vmPath, git.artdeell.voidlauncher.storage.VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance()), extraDirs);
         java.util.Map<String, String> environment = new java.util.LinkedHashMap<>();
@@ -68,19 +65,21 @@ public class JavaRunner {
         try {
             git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.applyEnvironment(environment);
         } catch (java.io.IOException exception) {
-            throw new IllegalStateException("Unable to configure native library path", exception);
+            throw new VMLoadException("Unable to configure native library path: "
+                    + exception.getMessage(), 0, -1, exception);
         }
         git.artdeell.voidruntime.VoidRuntimeBridge.updateLdLibraryPath(ldLibPath);
     }
 
-    private static void setImmutableEnvVars(File jreHome) {
+    private static void setImmutableEnvVars(File jreHome) throws VMLoadException {
         java.util.Map<String, String> environment =
                 git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.buildImmutableEnvironment(
                         jreHome, git.artdeell.voidlauncher.storage.VoidRuntimePaths.getGameHome(VoidApplication.getInstance()), git.artdeell.voidlauncher.storage.VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()));
         try {
             git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.applyEnvironment(environment);
         } catch (java.io.IOException exception) {
-            throw new IllegalStateException("Unable to configure Java runtime environment", exception);
+            throw new VMLoadException("Unable to configure Java runtime environment: "
+                    + exception.getMessage(), 0, -1, exception);
         }
     }
 
