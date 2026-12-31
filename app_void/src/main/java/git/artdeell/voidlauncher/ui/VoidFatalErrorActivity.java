@@ -40,9 +40,14 @@ public class VoidFatalErrorActivity extends AppCompatActivity {
                 .setTitle(R.string.error_fatal)
                 .setMessage(errorHeader + "\n\n" + stackTrace)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> finish())
-                .setNegativeButton(R.string.global_restart,
-                        (dialog, which) -> startActivity(new Intent(
-                                VoidFatalErrorActivity.this, VoidLauncherActivity.class)))
+                .setNegativeButton(R.string.global_restart, (dialog, which) -> {
+                    Intent restartIntent = new Intent(
+                            VoidFatalErrorActivity.this, VoidLauncherActivity.class);
+                    restartIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(restartIntent);
+                    finish();
+                })
                 .setNeutralButton(android.R.string.copy, (dialog, which) -> {
                     ClipboardManager manager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                     if (manager != null) {
