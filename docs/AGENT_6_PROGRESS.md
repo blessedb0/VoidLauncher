@@ -518,6 +518,8 @@ Validation: native source was reviewed remotely. The Android workflow `529855044
 
 - GitHub Actions run `52985359330` completed with **success** for commit `a072abcd43104c50d341e799f7cc9eefa4c84272`.
 - The run completed `compileFullDebugJavaWithJavac`, `compileFullDebugUnitTestJavaWithJavac`, and `testFullDebugUnitTest`; Gradle reported `BUILD SUCCESSFUL`.
+- Downloaded and inspected report artifact `18337997297`: 65 suites, **314 tests, 0 failures, 0 errors, 0 skipped**.
+- Agent 6 regression suites were clean: `VoidJavaArgumentBuilderTest` 4/4, `VoidRuntimeEnvironmentTest` 13/13, and `VoidRuntimeManagerTest` 12/12.
 - This successful suite includes the Agent 6 environment redaction tests, helper-process forced-termination tests, JVM property exact-key override regression test, and the corrected custom-environment fixture.
 - The preceding run `52984542682` failed only because the custom-environment test fixture encoded literal backslash-n sequences rather than newline delimiters. Commit `116e4cca5bc5897429725fda548d888e426771b3` corrected the fixture. The production parser was not changed to accommodate the malformed fixture.
 - Java test success does not prove native compilation, Android packaging, JNI invocation, real JVM startup, or Minecraft launch.
