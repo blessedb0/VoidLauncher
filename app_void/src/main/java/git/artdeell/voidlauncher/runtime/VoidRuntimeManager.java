@@ -1,6 +1,10 @@
 package git.artdeell.voidlauncher.runtime;
 
+import android.os.SystemClock;
+import android.system.ErrnoException;
 import android.system.Os;
+import android.system.OsConstants;
+import android.system.StructStat;
 import android.util.Log;
 
 import com.kdt.mcgui.ProgressLayout;
@@ -44,6 +48,9 @@ public final class VoidRuntimeManager {
     private static final String LAST_UPDATE_MARKER = "last_check_time";
     private static final String STAGING_PREFIX = ".__void_stage_";
     private static final String BACKUP_PREFIX = ".__void_backup_";
+    private static final long UNPACK200_TIMEOUT_MS = 180_000L;
+    private static final long PROCESS_STOP_TIMEOUT_MS = 1_500L;
+    private static final long PROCESS_POLL_INTERVAL_MS = 50L;
 
     private VoidRuntimeManager() { }
 
@@ -408,13 +415,18 @@ public final class VoidRuntimeManager {
         for (File packedFile : packedFiles) {
             String packedPath = packedFile.getAbsolutePath();
             String unpackedPath = packedPath.substring(0, packedPath.length() - ".pack".length());
-            Process process;
+            Process process = null;
+            Thread outputReader = null;
             try {
                 process = new ProcessBuilder("./libunpack200.so", "-r", packedPath, unpackedPath)
                         .directory(workDirectory)
                         .redirectErrorStream(true)
                         .start();
-                int exitCode = process.waitFor();
+                outputReader = drainProcessOutput(process);
+                Integer exitCode = waitForProcess(process, UNPACK200_TIMEOUT_MS);
+                if (exitCode == null) {
+                    throw new IOException("libunpack200 timed out for " + packedFile.getName());
+                }
                 if (exitCode != 0) {
                     throw new IOException("libunpack200 failed with exit code " + exitCode
                             + " for " + packedFile.getName());
@@ -422,6 +434,63 @@ public final class VoidRuntimeManager {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new IOException("Interrupted while converting Java 8 packed classes", e);
+            } finally {
+                stopProcess(process, outputReader);
+            }
+        }
+    }
+
+    private static Thread drainProcessOutput(Process process) {
+        Thread reader = new Thread(() -> {
+            byte[] buffer = new byte[4096];
+            try (InputStream stream = process.getInputStream()) {
+                while (stream.read(buffer) != -1) {
+                    // Drain output to prevent a child process from blocking on a full pipe.
+                }
+            } catch (IOException e) {
+                Log.w("VoidRuntimeManager", "Unable to drain libunpack200 output", e);
+            }
+        }, "VoidUnpack200Output");
+        reader.setDaemon(true);
+        reader.start();
+        return reader;
+    }
+
+    private static Integer waitForProcess(Process process, long timeoutMs)
+            throws InterruptedException {
+        long start = SystemClock.elapsedRealtime();
+        while (true) {
+            try {
+                return process.exitValue();
+            } catch (IllegalThreadStateException stillRunning) {
+                if (timeoutMs > 0
+                        && SystemClock.elapsedRealtime() - start >= timeoutMs) {
+                    return null;
+                }
+                Thread.sleep(PROCESS_POLL_INTERVAL_MS);
+            }
+        }
+    }
+
+    private static void stopProcess(Process process, Thread outputReader) {
+        if (process != null) {
+            process.destroy();
+            try {
+                waitForProcess(process, PROCESS_STOP_TIMEOUT_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            try {
+                process.getInputStream().close();
+            } catch (IOException ignored) {
+                // The child may already have closed its output stream.
+            }
+        }
+        if (outputReader != null && outputReader != Thread.currentThread()) {
+            try {
+                outputReader.join(PROCESS_STOP_TIMEOUT_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         }
     }
@@ -431,9 +500,18 @@ public final class VoidRuntimeManager {
         File[] children = directory.listFiles();
         if (children == null) throw new IOException("Unable to inspect extracted runtime files");
         for (File child : children) {
-            if (child.isDirectory()) {
+            final StructStat stat;
+            try {
+                stat = Os.lstat(child.getAbsolutePath());
+            } catch (ErrnoException e) {
+                throw new IOException("Unable to inspect extracted runtime path "
+                        + child.getName(), e);
+            }
+            int type = stat.st_mode & OsConstants.S_IFMT;
+            if (type == OsConstants.S_IFLNK) continue;
+            if (type == OsConstants.S_IFDIR) {
                 collectFilesWithSuffix(child, suffix, destination);
-            } else if (child.getName().endsWith(suffix)) {
+            } else if (type == OsConstants.S_IFREG && child.getName().endsWith(suffix)) {
                 destination.add(child);
             }
         }
