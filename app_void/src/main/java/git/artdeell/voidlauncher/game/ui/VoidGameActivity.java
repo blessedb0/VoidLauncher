@@ -583,6 +583,10 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     }
 
     public void hideLoadingScreen(){
+        // GLFW initializes before its first frame; wait for the successful EGL swap callback.
+        if (!VoidLoadingScreenPolicy.canDismissOnBackendReady(
+                PLATFORM instanceof git.artdeell.mojo.game.platform.backend.GLFWBackend,
+                mFirstGameFramePresented)) return;
         dismissLoadingScreen(getString(R.string.loading_screen_booted, PLATFORM.backendName()));
     }
 
