@@ -521,3 +521,10 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Executed a mock-ADB integration harness against the exact script: unrelated system-process `FATAL EXCEPTION` did not fail the launcher smoke test; an app-process `FATAL EXCEPTION` correctly failed it. Both expected outcomes passed.
 - These are shell syntax and mocked-command tests only. They do not substitute for the real Android emulator job.
 - At documentation time, Android run `52873244017` and Java run `52873244019` for owner fix `2c737ef4` were queued; no post-fix compile or emulator result is claimed.
+
+## Checkpoint 28 — early component gate found and reconciled a stale launcher target
+
+- The moved real-source component checker executed in Android run `52873742367` (commit `a572e30d`) and failed fast before the expensive LTW/Mesa build. It identified `VoidInstanceInstaller.java` starting the compatibility class `git.artdeell.mojo.LauncherActivity`, which was not registered in the manifest.
+- Rechecked current source at HEAD `42ce7c27`: `VoidInstanceInstaller` now starts the registered `VoidLauncherActivity`, and the manifest declares that exact component. The owner correction is present; no Agent 5 source edit was needed.
+- Java run `52873244019` (commit `2c737ef4`) and a later run `52873790073` (commit `3874aff7`) failed compilation on `VoidGameActivity.java:312`, where a `File` was passed to the legacy `ControlLayout.loadLayout(String|CustomControls)` API. Owner commits `ce529882` and `255fbe73` corrected the control-layout loader call. The latest source now needs a fresh completed Java run to confirm.
+- Latest Java, Android and Mesa runs associated with the owner fixes at commit `77bc3b1c` were queued at the last poll. No post-fix compile, APK, emulator or Minecraft result is claimed.
