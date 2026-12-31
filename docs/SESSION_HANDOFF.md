@@ -603,3 +603,10 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 - This makes the same VOID caller-owned API serve both system and configured custom Vulkan for the JNI preload path, SDL's Android Vulkan patch and LWJGL's libvulkan.so hook. The LWJGL MojoExec fallback remains only as compatibility fallback if VOID acquisition fails.
 - The existing native host test target already compiles void_runtime_vulkan_loader.c with void_runtime_loader_api_test.c; it covers system loader acquisition and ensures custom-driver requests fail closed on host platforms. This is not Android custom-driver validation.
 - No successful CI result for the latest integrated changes, no Turnip/Zink physical-device test, and no release publication are claimed. Check the current workflow status and source HEAD before the next write.
+
+## Agent 03 — pointer capture and layout bitmap hardening (2026-12-31)
+
+- VOID pointer capture adapter now uses VOID-owned pointer/scroll state, includes single-sample MotionEvent history, and is restored on GameView reattachment without duplicate setup.
+- Control-layout archive decoding enforces both per-image and aggregate decoded-pixel limits (16 Mi pixels per archive).
+- Import verification rejects parser runtime exceptions as invalid input instead of crashing the worker.
+- Added aggregate bitmap budget and malformed v8 layout tests. CI/device validation remains pending.
