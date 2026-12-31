@@ -1,12 +1,13 @@
 # Contributing to Void Laucher
 
-Thank you for considering a contribution.
+Thank you for considering a contribution. Reproducible bug reports, documentation, tests and focused pull requests are all valuable.
 
 ## Before you start
 
-- Check the [open issues](https://github.com/blessedb0/VoidLauncher/issues).
-- For substantial changes, discuss the proposal in an issue before implementation.
+- Check repository Issues when the tracker is enabled; if it is unavailable, use the [official Discord](https://discord.gg/XZqdSvHgx6) to talk with the community.
+- Discuss substantial proposals with maintainers before implementation.
 - Keep each pull request focused on one goal.
+- Read the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Preserve copyright notices, attributions and all applicable third-party licenses.
 
 ## Engineering guidelines
@@ -27,12 +28,15 @@ Include:
 3. Exact build/test commands and their results.
 4. Device, Android and Minecraft versions used for testing, where applicable.
 5. Screenshots for visual changes.
+6. Known limitations and compatibility risks.
 
-Use the repository's pull request template. Clearly distinguish tests that passed from tests that were not run.
+Use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Clearly distinguish tests that passed from tests that were not run.
 
 ## Bug reports
 
 Include the device model, Android version, Void Laucher version/build, Minecraft version, loader, reproducible steps and relevant logs. Remove credentials and personal information before uploading logs.
+
+The repository's issue forms are prepared, but issue tracker availability depends on GitHub repository settings. If it is unavailable, ask for support in the [official Discord](https://discord.gg/XZqdSvHgx6). A Discord message is not automatically a tracked engineering ticket.
 
 ## License
 
