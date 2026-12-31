@@ -446,3 +446,28 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 
 - Native provider-host test run `52867950387` completed successfully. Its steps passed: provider/adapter tests, GLFW provider patch validation, isolated EGL swap instrumentation tests, SDL provider compatibility validation and MojoExec-to-VOID namespace patch validation.
 - Android run `52868238120` and Java unit-test run `52868238092` were queued at the latest check. No Android build, checker execution, emulator launch, UI interaction or Minecraft session is claimed as passed.
+
+
+## Checkpoint 23 — additional UI lifecycle and instance persistence corrections
+
+- `VoidInstanceSpinner` now dismisses its popup and clears popup/list references when detached, preventing a stale profile dropdown from retaining a window/context while the launcher swaps fragments or exits.
+- `VoidInstanceRepository.renameInstanceDirectory()` now returns without renaming when the requested normalized directory name is already the current directory. Previously, saving an unchanged name could create a suffixed duplicate directory on each subsequent save.
+- Added a regression test that renames an instance once, repeats the same rename, and verifies that the storage directory remains unchanged.
+- `VoidLauncherActivity` no longer aborts startup when Android rejects the optional `TMPDIR` environment update; it logs the failure and continues with the platform default.
+- Game launch now checks the version catalog lookup before passing the result to `VoidMinecraftDownloader`, preventing a null version object from reaching the download path.
+- The top-bar title now uses the exact `app_short_name` resource (`Void Laucher`), and the navigation rail uses the same pure-black app background as the top bar.
+- Expanded the Android JNI export gate to include `VoidRuntimeBridge.changeWorkingDirectory` and `VoidRuntimeBridge.setLibraryOverrides`; source audit confirms both JNI implementations are compiled into `libvoidruntime`.
+
+### Checker and CI evidence
+
+- Expanded the explicit-component checker to validate `activity-alias` targets against declared manifest Activities. The regression suite now has eight cases.
+- Manually executed the current checker source against eight temporary fixtures: declared component types/alias/external target, imported component resolution, unregistered Intent target, missing source class for a referenced manifest component, unreferenced orphan manifest component, missing Application class, missing Provider class, and undeclared alias target. All eight fixture checks passed.
+- Android workflow run `52869107360` completed the `Test Android component checker` step successfully, then was cancelled during pinned LTW NDK installation before Gradle compilation or APK generation.
+- Subsequent Android/Java/Mesa workflow runs were repeatedly cancelled or queued as concurrent commits landed. No full Android build, emulator launch, controls interaction, JNI runtime test or Minecraft session is claimed as passed.
+
+### Remaining verified risks
+
+1. `java_exec_hooks.c` still replaces the environment for the configured FFmpeg child process with only `LD_LIBRARY_PATH` and `PATH`; custom environment variables are not preserved for that FFmpeg launch.
+2. The NoBlocklist preference still needs final packaged-artifact verification when manually enabled.
+3. `VoidCrashReporter` uses `AtomicFile`, but concurrent writes from multiple Android processes to the shared crash-report path are not serialized by an interprocess lock.
+4. JNI bridge integration, native library override behavior, Android resource compilation, Java unit tests and real Minecraft startup still require a successful uninterrupted CI/device validation run.
