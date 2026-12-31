@@ -9,15 +9,13 @@
 #include <jvm_hooks/jvm_hooks.h>
 #include "elf_hinter.h"
 #include "load_stages.h"
-#include "utils.h"
+#include "void_runtime_library_overrides.h"
 
 #define TAG __FILE_NAME__
 #include <log.h>
 
 extern bool apiRequiresHints(void);
 
-static char* additional_natives_dir = NULL;
-static char* replacements = NULL;
 static void* libjava_handle = NULL;
 
 typedef jboolean (*NativeLibraries_load)(
@@ -47,29 +45,14 @@ static void library_preload_hook(JNIEnv *env, const char* name) {
 
 static jstring library_redirect_hook(JNIEnv *env, jstring original_name,
                                      const char* name) {
-    if(env == NULL || original_name == NULL || name == NULL ||
-       additional_natives_dir == NULL || replacements == NULL) return original_name;
+    if(env == NULL || original_name == NULL || name == NULL) return original_name;
 
-    const char* base = strrchr(name, '/');
-    base = base == NULL ? name : base + 1;
-    if(base[0] == '\0' || strstr(replacements, base) == NULL) return original_name;
+    char* redirected_path = void_runtime_resolve_library_override(name);
+    if(redirected_path == NULL) return original_name;
 
-    const size_t directory_length = strlen(additional_natives_dir);
-    const size_t base_length = strlen(base);
-    if(directory_length > SIZE_MAX - base_length - 2) return original_name;
-    const size_t required = directory_length + 1 + base_length + 1;
-    char* path = malloc(required);
-    if(path == NULL) return original_name;
-
-    const int written = snprintf(path, required, "%s/%s", additional_natives_dir, base);
-    if(written < 0 || (size_t)written >= required) {
-        free(path);
-        return original_name;
-    }
-
-    LOGI("Redirecting library load: %s -> %s", name, path);
-    jstring redirected = (*env)->NewStringUTF(env, path);
-    free(path);
+    LOGI("Redirecting library load: %s -> %s", name, redirected_path);
+    jstring redirected = (*env)->NewStringUTF(env, redirected_path);
+    free(redirected_path);
     return redirected;
 }
 
@@ -209,31 +192,6 @@ missing_target:
     return false;
 }
 
-JNIEXPORT void JNICALL
-Java_git_artdeell_mojo_utils_JREUtils_setLibraryOverrides(
-        JNIEnv *env, jclass clazz, jstring base_path, jstring libs) {
-    (void)clazz;
-    if(env == NULL || base_path == NULL || libs == NULL) return;
-
-    char* new_directory = NULL;
-    char* new_replacements = NULL;
-    save_jvm_string(env, base_path, &new_directory);
-    if((*env)->ExceptionCheck(env) || new_directory == NULL) {
-        free(new_directory);
-        return;
-    }
-    save_jvm_string(env, libs, &new_replacements);
-    if((*env)->ExceptionCheck(env) || new_replacements == NULL) {
-        free(new_directory);
-        free(new_replacements);
-        return;
-    }
-
-    free(additional_natives_dir);
-    free(replacements);
-    additional_natives_dir = new_directory;
-    replacements = new_replacements;
-}
 
 
 void releaseClassLoaderHooks(void) {
