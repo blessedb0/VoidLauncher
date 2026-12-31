@@ -234,3 +234,5 @@ The latest `VOID Java Unit Tests` run (`52871067343`) reached Java compilation b
 Agent 7 did not modify these files. Their owners need to restore the relevant imports/types or complete the in-progress migrations before the shared branch can compile and execute the new Agent 7 tests.
 
 - Legacy `Tools.dpToPx/pxToDp` now delegate to `VoidWindowController` as well. `Tools.currentDisplayMetrics` remains temporarily exposed and synchronized by the compatibility getter/base Activity, but VOID's controller is the active density source of truth.
+
+- Added `@Keep` to `VoidExitActivity` and its static `showExitMessage(Context,int,boolean)` method after Agent 6's native abort bridge began targeting the VOID class directly. This preserves the JNI class/method lookup contract under shrinking/obfuscation.
