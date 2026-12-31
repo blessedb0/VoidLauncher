@@ -55,7 +55,7 @@ public class LoggerView extends ConstraintLayout {
     public void setVisibility(int visibility) {
         super.setVisibility(visibility);
         // Triggers the log view shown state by default when viewing it
-        mLogToggle.setChecked(visibility == VISIBLE);
+        if (mLogToggle != null) mLogToggle.setChecked(visibility == VISIBLE);
     }
 
     /**
