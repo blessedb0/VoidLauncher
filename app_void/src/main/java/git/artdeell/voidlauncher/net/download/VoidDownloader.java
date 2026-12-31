@@ -178,13 +178,14 @@ public abstract class VoidDownloader {
         String downloadUrl = VoidDownloadSource.getMirrorMapping(
                 task.mirrorType, task.url.toString());
 
+        byte[] transferBuffer = new byte[DOWNLOAD_BUFFER_SIZE];
         for (int attempt = 0; attempt < MAX_VERIFICATION_ATTEMPTS; attempt++) {
             AtomicLong attemptBytes = new AtomicLong();
             try {
                 VoidHttpDownloader.downloadFileMonitored(
                         downloadUrl,
                         output,
-                        DOWNLOAD_BUFFER_SIZE,
+                        transferBuffer,
                         (currentBytes, maximumBytes) -> {
                             long delta = currentBytes - attemptBytes.getAndSet(currentBytes);
                             if (delta > 0L) {
