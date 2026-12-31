@@ -30,6 +30,7 @@ mkdir -p "$TMP_DIR/lib"
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_loader_backend.c" \
   "$ROOT/app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.c" \
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_loader_api.c" \
+  "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_vulkan_loader.c" \
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_vulkan_config.c" \
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_android_namespace.c" \
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_paths.c" \
