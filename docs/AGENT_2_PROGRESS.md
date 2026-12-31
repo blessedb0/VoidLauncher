@@ -426,3 +426,24 @@ Please add or run focused validation for:
 5. Manifest merger output preserves `android:process=":crash"` on `VoidFatalErrorActivity` in both full-debug and no-runtime APKs.
 
 Do not claim these mitigations validated from source inspection alone. Coordinate with Agent 5 for emulator instrumentation and preserve existing app/process ownership.
+
+
+## VOID Java runtime, diagnostics and Minecraft options ownership — 2026-12-31
+
+The Java-side extraction continued in the existing VOID package. Compatibility classes remain available where callers or JNI still require their historical entry points; these adapters are not counted as full dependency removal.
+
+- VoidRuntimeEnvironment owns JVM environment construction and validation, custom environment overrides, and JRE log capture. The custom_env.txt reader now caps input at 256 KiB, resolves the canonical file beneath the configured game directory, parses into a temporary map, and only applies entries after the complete file is read. Invalid environment keys/values are rejected before native setenv.
+- JREUtils remains a compatibility bridge for JNI-facing operations. Its runtime Java helpers delegate to VOID, but the mojort native library is still loaded for remaining compatibility symbols; this is an explicit unresolved Mojo dependency, not a completed replacement.
+- VoidLogger owns the native logging API through libvoidruntime; the historical Logger class is a deprecated adapter.
+- VoidMinecraftOptions owns options parsing, persistence, scale calculation and listener management. MCOptionUtils remains an adapter. The observer now watches the parent directory and filters options.txt events so file replacement/move operations do not silently detach the watcher. The list parser preserves the legacy whitespace and unbracketed-value behavior.
+- VoidKeycodeMapper and VoidInputBridge provide VOID-facing key mapping and input dispatch. The current dispatch still reaches the legacy Platform.PLATFORM backend through VoidRuntimeBridge; therefore the Android platform/input stack is not yet independent.
+- VoidGpuInfo owns the GPU capability query; GpuUtils is a compatibility adapter. VoidLibraryPlugin owns optional native-plugin discovery while preserving the external companion-package identifiers required for installed plugin compatibility.
+
+Focused JVM tests cover custom environment parsing, size and canonical-path boundaries, option-list compatibility and observer event filtering. A prior test failure exposed a whitespace expectation mismatch in the new options parser test; the expectation was corrected to match the original parser contract. The newest Java unit-test workflow run observed for this batch is 52984349503 (commit 3c037ab3649c05bc4676e6895c79f7107d20932a), queued at the last poll. No pass is claimed until that run completes. No integrated APK or physical-device validation is claimed.
+
+Remaining gates:
+1. Complete a repository-wide caller inventory before deleting any compatibility facade or JNI entry point.
+2. Replace the mojort runtime hook only after all native/JVM symbols and library load order are mapped and validated.
+3. Replace the legacy Android Platform backend/state ownership without disturbing GLFW/SDL renderer work or control-layout compatibility.
+4. Keep external companion package IDs and third-party notices where required; do not misclassify them as VOID-owned.
+5. Re-run the Java suite and integrated Android build after the current concurrent commits settle, then validate JRE launch, log capture, keyboard/mouse input and options updates on-device.
