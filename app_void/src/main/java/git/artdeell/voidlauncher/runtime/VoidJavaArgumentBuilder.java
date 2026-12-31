@@ -52,10 +52,12 @@ public final class VoidJavaArgumentBuilder {
         for (String argument : defaults) {
             int equals = argument.indexOf('=');
             if (equals < 0) continue;
-            String propertyPrefix = argument.substring(0, equals);
+            String propertyName = argument.substring(0, equals);
+            String propertyAssignmentPrefix = propertyName + "=";
             boolean overridden = false;
             for (String userArgument : userArguments) {
-                if (userArgument.startsWith(propertyPrefix)) {
+                if (userArgument != null && (userArgument.equals(propertyName)
+                        || userArgument.startsWith(propertyAssignmentPrefix))) {
                     overridden = true;
                     break;
                 }
