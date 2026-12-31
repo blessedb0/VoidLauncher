@@ -2,6 +2,7 @@ package git.artdeell.voidlauncher.qa;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -37,5 +38,6 @@ public final class VoidLoadingPreviewActivity extends Activity {
         overlay.setContentDescription("VOID_LOADING_QA_READY");
         status.setText("Preparing environment");
         warning.setText("INITIALIZING JAVA RUNTIME");
+        Log.i("VoidLoadingPreview", "VOID_LOADING_QA_READY");
     }
 }
