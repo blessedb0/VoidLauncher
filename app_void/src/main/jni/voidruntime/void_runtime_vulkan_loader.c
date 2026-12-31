@@ -224,17 +224,26 @@ int void_runtime_vulkan_preload_driver(char *error, size_t error_capacity)
     struct android_namespace_t *driver_namespace = g_primary_namespace;
     if (config.driver_search_path != NULL && config.driver_search_path[0] != '\0') {
         if (g_driver_namespace == NULL) {
-            g_driver_namespace = void_runtime_android_namespace_create(
-                "void-runtime-vulkan-driver", config.driver_search_path,
-                error, error_capacity);
-            if (g_driver_namespace == NULL)
-                goto fail;
-            g_driver_namespace_path = strdup(config.driver_search_path);
-            if (g_driver_namespace_path == NULL) {
+            /*
+             * Allocate the immutable path snapshot before creating the
+             * process-lifetime namespace. If allocation fails afterward,
+             * the namespace would survive without enough state to validate
+             * whether a later configuration may safely reuse it.
+             */
+            char *namespace_path_snapshot = strdup(config.driver_search_path);
+            if (namespace_path_snapshot == NULL) {
                 set_vulkan_error(error, error_capacity,
                                  "could not snapshot custom Vulkan namespace path");
                 goto fail;
             }
+            g_driver_namespace = void_runtime_android_namespace_create(
+                "void-runtime-vulkan-driver", config.driver_search_path,
+                error, error_capacity);
+            if (g_driver_namespace == NULL) {
+                free(namespace_path_snapshot);
+                goto fail;
+            }
+            g_driver_namespace_path = namespace_path_snapshot;
         } else if (g_driver_namespace_path == NULL ||
                    strcmp(g_driver_namespace_path, config.driver_search_path) != 0) {
             set_vulkan_error(error, error_capacity,
