@@ -284,3 +284,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The component checker on historical candidate `6ca9443` flagged `VoidInstanceInstaller`'s notification PendingIntent still targeting legacy `git.artdeell.mojo.LauncherActivity`. The current branch now targets the registered `VoidLauncherActivity`; the next Android workflow on the newer revision will confirm the fix.
 
 - `VoidBaseActivity` now revalidates the legacy storage permission policy on every resume before checking the game root. If permission was revoked while the app was backgrounded, it routes back through `VoidStoragePermissionActivity` instead of treating an existing directory as proof of access.
+
+- The current Gradle identity audit confirms `applicationId = git.artdeell.mjlaunch`, `namespace = git.artdeell.mojo`, debug application suffix `.debug`, and a build-generated SAF authority under `git.artdeell.mjlaunch.scoped.gamefolder` (with a debug-specific suffix). The tracked custom debug signing configuration is intentionally retained for in-place update compatibility; no keystore or signing setting was changed.
