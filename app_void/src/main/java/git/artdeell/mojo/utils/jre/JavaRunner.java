@@ -6,7 +6,7 @@ import android.os.Build;
 
 
 import git.artdeell.voidlauncher.VoidArchitecture;
-import git.artdeell.mojo.Logger;
+import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.blessed.voidlauncher.awt.AWTView;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
@@ -155,7 +155,7 @@ public class JavaRunner {
             throw new VMLoadException("Failed to transfer application arguments", -1, -4);
         }
 
-        Logger.appendToLog("About to load JVM runtime " + runtime.name + " (Java " + runtime.javaVersion + ")");
+        VoidLogger.append("About to load JVM runtime " + runtime.name + " (Java " + runtime.javaVersion + ")");
 
         System.gc();
 
