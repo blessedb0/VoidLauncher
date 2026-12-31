@@ -115,6 +115,7 @@ public class VoidStoragePermissionActivity extends ComponentActivity {
         permissionRequestDialog = new AlertDialog.Builder(this)
                 .setTitle(git.artdeell.mojo.R.string.global_error)
                 .setMessage(git.artdeell.mojo.R.string.toast_permission_denied)
+                .setCancelable(false)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> requestStoragePermission())
                 .show();
     }
