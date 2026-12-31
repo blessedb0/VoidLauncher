@@ -5,6 +5,9 @@ import git.artdeell.mojo.input.ControlDrawerData;
 
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.Assert.*;
 
 public class VoidControlLayoutSanitizerTest {
@@ -51,6 +54,16 @@ public class VoidControlLayoutSanitizerTest {
         assertFalse(VoidControlLayoutSanitizer.isValidDrawerOrientation(null));
         assertTrue(VoidControlLayoutSanitizer.isValidDrawerOrientation(
                 ControlDrawerData.Orientation.LEFT));
+    }
+
+    @Test
+    public void trimsOversizedControlCollections() {
+        List<Integer> entries = new ArrayList<>();
+        for (int i = 0; i < 300; i++) entries.add(i);
+
+        assertTrue(VoidControlLayoutSanitizer.trimList(entries, 256));
+        assertEquals(256, entries.size());
+        assertEquals(Integer.valueOf(255), entries.get(255));
     }
 
     @Test
