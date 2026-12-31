@@ -202,6 +202,7 @@ public final class VoidControlLayoutConverter {
         }
 
         layout.version = 9;
+        VoidControlLayoutSanitizer.sanitizeLayout(layout);
         return layout;
     }
 
@@ -258,6 +259,7 @@ public final class VoidControlLayoutConverter {
         }
         empty.scaledAt = (float) oldLayoutJson.getDouble("scaledAt");
         empty.version = 9;
+        VoidControlLayoutSanitizer.sanitizeLayout(empty);
         return empty;
     }
 
