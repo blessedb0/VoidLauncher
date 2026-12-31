@@ -352,7 +352,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
     @Override
     protected void onPause() {
-        VoidVoidContextExecutor.clearActivity();
+        VoidContextExecutor.clearActivity(this);
         mGyroControl.disable();
         // Avoid going through the JNI each time.
         if (Platform.isGrabbing()){
