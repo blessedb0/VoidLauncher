@@ -108,7 +108,12 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
                 VoidAccountRepository.Snapshot accounts = mAccountsRepository.load();
                 Tools.runOnUiThread(()->refresh(accounts));
             } catch (IOException e) {
-                 throw new RuntimeException(e);
+                Tools.runOnUiThread(() -> {
+                    Context context = getContext();
+                    if (context instanceof Activity && !((Activity) context).isFinishing()) {
+                        Tools.showError(context, e);
+                    }
+                });
             }
         });
     }
