@@ -35,6 +35,15 @@ public final class VoidLauncherDiagnostics {
         }
     }
 
+    static String formatTotalMemoryForLog(Context context) {
+        try {
+            int memoryMegabytes = VoidDeviceMemory.getTotalMemoryMegabytes(context);
+            return memoryMegabytes < 0 ? "unavailable" : memoryMegabytes + " Mb";
+        } catch (RuntimeException exception) {
+            return "unavailable";
+        }
+    }
+
     private static boolean isBlank(String value) {
         return value == null || value.trim().isEmpty();
     }
@@ -50,8 +59,7 @@ public final class VoidLauncherDiagnostics {
         VoidLogger.append("Info: Selected game version: " + gameVersion);
         VoidLogger.append("Info: Custom Java arguments: " + formatJavaArgumentsForLog(javaArguments));
         VoidGpuInfo.Info info = VoidGpuInfo.getInfo();
-        VoidLogger.append("Info: Total RAM on device: "
-                + VoidDeviceMemory.getTotalMemoryMegabytes(context) + " Mb");
+        VoidLogger.append("Info: Total RAM on device: " + formatTotalMemoryForLog(context));
         VoidLogger.append("Info: RAM allocated: "
                 + VoidLauncherPreferences.PREF_RAM_ALLOCATION + " Mb");
         VoidLogger.append("Info: Graphics device: " + info.vendor + " " + info.renderer
