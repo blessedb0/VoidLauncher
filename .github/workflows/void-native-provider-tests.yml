@@ -44,6 +44,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - name: Set up JDK 17 for JNI host regression
+        uses: actions/setup-java@e9fbacdec3bb3b6036605a3e6f7995d66773a8c6 # v4.6.0
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Compile and run VOID provider/adapter tests
         run: sh app_void/src/test/native/voidruntime_adapter/run-host-tests.sh
       - name: Validate GLFW provider patch against pinned source
@@ -52,6 +57,8 @@ jobs:
         run: sh app_void/src/test/native/voidruntime_adapter/check-glfw-egl-swap-counter.sh
       - name: Validate first-presentation callback patch and idempotency
         run: sh app_void/src/test/native/voidruntime_adapter/check-glfw-first-present-patch.sh
+      - name: Test first-presentation JNI session and render-thread delivery
+        run: sh app_void/src/test/native/voidruntime_adapter/check-first-present-jni.sh
       - name: Validate SDL provider compatibility patch against pinned source
         run: sh app_void/src/test/native/voidruntime_adapter/check-sdl-runtime-patch.sh
       - name: Validate MojoExec-to-VOID namespace patch against pinned source
