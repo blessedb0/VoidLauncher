@@ -149,3 +149,8 @@
 
 - Import verification now initializes the shared VOID display-metrics state through `Tools.getDisplayMetrics(Activity)` before the layout sanitizer evaluates pixel dimensions. This avoids a cold-start import failure when the document provider launches the import Activity before the game view has initialized display metrics.
 - The display viewport still comes from the current Activity's real metrics; no layout dimensions or Minecraft graphics settings are modified.
+
+## 2026-12-31 — Unicode-safe control layout filenames
+
+- Filename length enforcement now counts Unicode code points and truncates only at code-point boundaries. Supplementary-plane letters can no longer be split into invalid surrogate pairs by the 64-character cap.
+- Added coverage using supplementary-plane alphabetic characters.
