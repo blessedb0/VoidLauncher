@@ -227,3 +227,12 @@ Updated: 2026-12-31.
 - Native host workflow `52896987239` passed on source commit `b3d747b727c93131da557ad01a3b953d2909a437`.
 - The full native provider/adapter suite and all pinned GLFW, EGL instrumentation, SDL and MojoExec compatibility patch checks passed.
 - The host fixture exercises the normal system Vulkan success path and the non-Android custom-driver fail-closed path. It does not force an actual system `dlopen` failure or Android mutex failure; those two newly improved diagnostics remain source-reviewed rather than fault-injection-tested.
+
+
+## Host fault-injection coverage — system Vulkan loader failure
+
+- Extended `void_runtime_loader_api_test.c` with a linker-wrapped `dlopen` seam. The fixture redirects only the direct `libvulkan.so` acquisition to a deliberately missing test library while leaving other module loads unchanged.
+- The test seeds the diagnostic buffer with stale text, forces the system Vulkan load to fail, and asserts that the call returns null with a new non-empty diagnostic rather than stale text.
+- Test source commit: `2fd75908bf1859d8456cd81b1c4e073ea0279618`.
+- Host test link-script commit: `cf727f5bfff5498836ef5472f24afb4f8b41ecc5`.
+- The new fault-injection case awaits the native host workflow; no result is claimed until that run completes.
