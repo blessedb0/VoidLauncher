@@ -138,6 +138,7 @@ void void_runtime_first_present_notify(void)
     }
 
     jobject activity = NULL;
+    jweak expired_activity = NULL;
     jmethodID callback = NULL;
     jlong generation = 0;
     if (atomic_load_explicit(&g_first_present_pending, memory_order_relaxed) &&
@@ -149,7 +150,10 @@ void void_runtime_first_present_notify(void)
             generation = g_first_present_generation;
             atomic_store_explicit(&g_first_present_pending, false, memory_order_release);
         } else if (activity == NULL && !(*env)->ExceptionCheck(env)) {
-            /* The weak Activity was collected; no callback can be delivered. */
+            /* The weak Activity was collected; release the JNI weak reference. */
+            expired_activity = g_first_present_activity;
+            g_first_present_activity = NULL;
+            g_first_present_method = NULL;
             atomic_store_explicit(&g_first_present_pending, false, memory_order_release);
         }
     }
@@ -157,6 +161,8 @@ void void_runtime_first_present_notify(void)
 
     if ((*env)->ExceptionCheck(env))
         (*env)->ExceptionClear(env);
+    if (expired_activity != NULL)
+        (*env)->DeleteWeakGlobalRef(env, expired_activity);
 
     if (activity != NULL && callback != NULL) {
         (*env)->CallVoidMethod(env, activity, callback, generation);
