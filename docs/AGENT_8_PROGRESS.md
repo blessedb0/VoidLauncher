@@ -326,3 +326,16 @@ The updated second-pass idempotency test must pass in the next complete native w
 ### GLFW provider idempotency regression — passed
 
 GitHub Actions run [`52869780481`](https://github.com/blessedb0/VoidLauncher/actions/runs/52869780481), for commit `1d895513d288c15010aed0e92fdd6519236c01db`, completed with **success**. The production GLFW provider integration now passes a strict second-application test: the complete GLFW working-tree diff is byte-identical after the second CMake invocation. The same run also passed the native provider/adapter suite, EGL swap instrumentation test, SDL compatibility patch and MojoExec namespace/mmap patch validation.
+
+
+## Tenth implementation — make optional EGL timing safe on 32-bit ABIs
+
+The opt-in EGL swap-rate profiler calculated nanoseconds in C `long`. Android's 32-bit ABIs use a 32-bit `long`, so a single interval longer than approximately 2.147 seconds could overflow before the one-second reporting threshold was checked. A paused/stalled render thread could therefore suppress or corrupt a profiling sample on armv7.
+
+The elapsed interval is now computed in signed 64-bit arithmetic using `int64_t` and `INT64_C(1000000000)`. The deterministic host fixture now advances its monotonic clock by 2.4 seconds per successful sample and expects the correct `0.8 EGL swaps/s` result, exercising an interval beyond the 32-bit signed-long range. Normal builds remain free of the profiling clock call and its additional header.
+
+Commits:
+- `df21a5787d22fdda91f8f3813a4c80ef1206f588` — use 64-bit elapsed time arithmetic.
+- `67d2b80cd28dc3ebd2e4ffd4653d681ba18d2944` — add long-interval regression coverage.
+
+The isolated profiler compile/behavior test must pass in the next native workflow. No physical-device profiling has been performed.
