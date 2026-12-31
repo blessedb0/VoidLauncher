@@ -195,6 +195,18 @@ class ActivityReferenceCheckerTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("declared VOID component has no source class", result.stdout)
 
+    def test_rejects_activity_alias_with_undeclared_target(self) -> None:
+        manifest = self.root / "app_void/src/main/AndroidManifest.xml"
+        xml = manifest.read_text(encoding="utf-8").replace(
+            'android:targetActivity=".MainActivity"',
+            'android:targetActivity=".MissingTarget"',
+        )
+        manifest.write_text(xml, encoding="utf-8")
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("activity alias", result.stdout)
+        self.assertIn("targets undeclared activity", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
