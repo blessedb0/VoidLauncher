@@ -722,3 +722,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — export-side bitmap budget (2026-12-31)
 
 - Layout export validates retained Bitmap instances and their aggregate 16 Mi-pixel budget before ZIP encoding, matching the loader's memory policy.
+
+## Agent 03 — raw JSON import size bound (2026-12-31)
+
+- Raw control-layout JSON is capped at 1 MiB before parsing. ZIP archives retain their separate bounded layout-entry and bitmap-entry limits.
