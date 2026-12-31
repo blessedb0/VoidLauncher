@@ -244,3 +244,12 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Treat Gradle `namespace` as a separate source/resource migration. The intended VOID namespace is `git.artdeell.void`; the newer `git.artdeell.voidlauncher` Java packages currently in the tree are transitional and must not silently redefine the final namespace. The Gradle namespace can move to `git.artdeell.void` without changing the installed package ID, but only after all generated `R`/`BuildConfig` references and manifest-relative component names have been migrated or bridged.
 - Before a namespace switch, inventory every `git.artdeell.mojo.R`, `BuildConfig`, generated package reference, JNI class lookup, resource authority, provider authority, deep link and test reference. Keep a generated-resource compatibility bridge only for a bounded migration period.
 - A future application-ID change requires an explicit distribution/data-transfer strategy (export/import or a separately installed migration build), signing-key continuity decisions and a documented user-data backup path. It must not be presented as a normal APK update.
+
+
+## Integrated Android workflow evidence — run 52871007094
+
+- Android component checker passed.
+- Pinned LTW source checkout, NDK installation, source patch application, LTW AAR build and AAR verification passed.
+- VOID Mesa 26.3.2 distribution retrieval and live Store catalog smoke test passed.
+- The workflow then failed in `Run VOID utility unit tests` on the same cross-agent Java compilation errors listed above. APK build, manifest/signature validation, emulator upgrade test and APK artifact upload were skipped.
+- Release-description refresh and the 1.4.0 release replacement were both skipped; no Release was published.
