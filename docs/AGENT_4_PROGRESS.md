@@ -2002,3 +2002,8 @@ The full `:app_void:testFullDebugUnitTest` suite completed successfully in GitHu
 ## Checkpoint 117 — Java suite passed after runtime-selection migration
 
 GitHub Actions `VOID Java Unit Tests` run `52985359330` completed successfully on commit `a072abcd43104c50d341e799f7cc9eefa4c84272`. This is a later full-suite pass than Checkpoint 116 and includes the runtime-selection exception migration, custom environment fixture correction, diagnostics regression tests and options observer/parser coverage present at that commit. Subsequent `VoidGameRunner` and native JNI argument-buffer changes are newer than this pass and remain under their own queued CI runs.
+
+
+## Checkpoint 118 — Java suite passed after first VOID game-runner migration
+
+GitHub Actions `VOID Java Unit Tests` run `52985581859` completed successfully on commit `8d0de770528af581f511451f0834ebfeceb8fd72`. This validates the full JVM suite after the runtime selection and initial game-runner utility migration. A subsequent `VoidGameRunner` refactor commit (`ca0a3e28436757508b31b7e96e037d657cab8b58`) had its Java workflow cancelled by a newer push, so that later source delta still needs a clean test run. Android APK/emulator validation remains separate.
