@@ -422,6 +422,33 @@ Recent Agent 6 implementation commits:
 - No Gradle compilation, Android build, process integration test, device test, JVM startup or Minecraft launch was performed.
 - On Android versions without a reflectively available `destroyForcibly()`, cleanup remains best-effort after `destroy()`; this limitation is logged rather than hidden.
 
+## Java 8 unpack200 process cleanup — 2026-12-31
+
+### IMPLEMENTED
+
+- Found the same missing forced-termination escalation in `VoidRuntimeManager.unpack200`: timed-out Java 8 `.pack` conversion processes received only `destroy()`, then cleanup waited a bounded interval and could leave the child alive.
+- Added reflective `destroyForcibly()` escalation after the graceful timeout, with a second bounded wait.
+- Preserved interruption through cleanup rather than restoring the interrupt flag before the cleanup waits.
+- Added a warning when a helper process remains alive after both termination requests.
+- Replaced an ignored output-stream close failure with a debug diagnostic.
+- Added tests for forced-termination dispatch and null handling.
+
+### Commits
+
+- `71da5f1d5f4a53acef38a77f9de9b04f84c7ebdd` — `fix(runtime): force-stop timed out Java 8 conversion process`.
+- `15cd2518b1f8a3f4e93e2885c8af0b2bcf83fc32` — `test(runtime): cover forced Java 8 conversion process cleanup`.
+
+### Files additionally modified
+
+- `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManager.java`
+- `app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManagerTest.java`
+
+### Validation
+
+- Reviewed current source and test changes remotely.
+- Unit tests are added but NOT RUN.
+- No Android build, process integration test, Java 8 archive installation, device test, JVM startup or Minecraft launch was performed.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
