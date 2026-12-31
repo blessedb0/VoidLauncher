@@ -173,3 +173,20 @@ Detailed architecture, API and migration matrix:
 - `docs/VOIDEXEC_MIGRATION_MATRIX.md`
 
 No protected Mesa implementation, commercial version, release, APK, branch or other agent-owned renderer source was changed.
+
+
+## Follow-up implementation — Vulkan diagnostic determinism
+
+Updated: 2026-12-31.
+
+- Static review found the lower-level Vulkan entry points did not reset a caller-provided diagnostic buffer before execution. The public loader wrapper cleared it, but direct callers of `void_runtime_vulkan_preload_driver` or `void_runtime_vulkan_acquire_handle` could still observe stale text after a successful operation.
+- Added bounded-buffer clearing at entry to both Vulkan functions. Null buffers and zero capacity remain valid; return values remain authoritative.
+- Extended `void_runtime_loader_api_test.c` to seed stale diagnostic text and assert it is empty after successful system Vulkan acquisition through both the wrapper and lower-level API.
+- Updated `docs/VOIDEXEC_API.md` with the direct Vulkan diagnostic contract.
+- Source commit: `3c8dd86eae56a0240f796d86775da79694f68c11`.
+- Test commit: `fee66a1025c54f8cb2afa17d890f6e90f838f27e`.
+- Documentation commit: `2bda4af5e5cd06e9f26255ecb600894747ff70a8`.
+- Native host workflow is expected to run from the test-source push. Its result is not yet claimed here.
+- This change does not alter renderer selection, Android namespace fallback behavior, graphics settings, version, release, or APK packaging.
+
+Mission A remains IN PROGRESS: this closes one diagnostic-contract defect, not MojoExec dependency removal. Mission B remains IN PROGRESS: no first-visible-Minecraft-frame signal has been integrated.
