@@ -108,3 +108,13 @@
 - Tightened `GamepadMap.isUsable()` to require each mapping array to contain 1–4 keycodes. Empty arrays are non-functional, while arrays larger than four exceed the editor's four-spinner contract and could crash RecyclerView binding.
 - Invalid persisted maps now fall back to the complete defaults through `VoidGamepadMapRepository`.
 - Added JVM coverage for empty and oversized mapping arrays.
+
+## 2026-12-31 — pointer-capture lifecycle and bounded bitmap memory
+
+- Moved the Android pointer-capture adapter into the VOID game-input namespace; it uses the VOID pointer tracker and scroll accumulator instead of Mojo's pointer/scroll helpers.
+- Fixed pointer history accumulation to include a single historical sample (the prior condition skipped exactly one sample).
+- Pointer capture is now re-created when the game view is reattached, and setup is idempotent so repeated attach/start paths do not stack listeners.
+- Added an archive-wide decoded bitmap budget of 16 Mi pixels in addition to the per-image 8 Mi-pixel cap. This prevents many small compressed images from retaining an unbounded aggregate bitmap footprint.
+- Import validation now catches malformed-layout runtime parser failures and rejects the import rather than allowing an unchecked worker-thread exception.
+- Added tests for the aggregate decoded-pixel budget and malformed v8 layout entries.
+- GitHub Actions validation is in progress; no result is claimed here. Device pointer-capture, touchpad, mouse and controller regression remains pending.
