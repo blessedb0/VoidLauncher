@@ -344,3 +344,18 @@ The isolated profiler compile/behavior test must pass in the next native workflo
 ### EGL profiler 32-bit interval regression — passed
 
 GitHub Actions run [`52869954317`](https://github.com/blessedb0/VoidLauncher/actions/runs/52869954317), for commit `67d2b80cd28dc3ebd2e4ffd4653d681ba18d2944`, completed with **success**. The isolated EGL instrumentation test compiled and passed with a synthetic 2.4-second interval, confirming the 64-bit elapsed-time calculation reports the expected successful-swap rate rather than overflowing a 32-bit `long`. The full native provider workflow also passed provider/adapter tests, GLFW patch idempotency, SDL patch validation and MojoExec namespace/mmap validation.
+
+
+## Eleventh implementation — keep active validation runs alive during parallel agent pushes
+
+The repository's Android, Mesa integration-candidate, native provider and Java unit-test workflows all used `cancel-in-progress: true` on the shared `void-launcher` branch. With several agents committing independently, each push cancelled an in-flight build before it reached compilation or packaging. This repeatedly prevented integrated Android and Mesa validation from finishing, even when the workflow itself had no failure.
+
+Changed all four workflows to `cancel-in-progress: false`. GitHub concurrency still permits only one active run and one pending run per workflow/ref; newer pending runs replace older pending runs, while the active validation is allowed to finish. This prevents continuous commits from killing the current build without accumulating an unbounded queue of stale builds.
+
+Commits:
+- `c869f117eb180099f1ce550ca22d88a886cb17fe` — Android workflow.
+- `6bcb1c50446b40a3f3e602f78a373a669f378e84` — Mesa integration candidate workflow.
+- `79cd84bd3faa417effc916ec270b95b0c2263f53` — native provider host workflow.
+- `85d53ac28d62eda021c68f08ad2c68b2b6048c89` — Java unit-test workflow.
+
+The next active Android/Mesa/native runs should now be able to complete despite further pushes. This is a CI scheduling change, not evidence that an APK or Mesa runtime has passed validation.
