@@ -45,6 +45,7 @@ public class Platform {
     public static PlatformBackend PLATFORM = new DummyBackend();
     public static double cursorX;
     public static double cursorY;
+    private static final Object grabListenerLock = new Object();
     private static final List<PlatformGrabListener> grabListeners = new ArrayList<>();
     private static PlatformCursorImplementor mCursorImplementor = null;
     private static boolean isGrabbing = false;
@@ -113,7 +114,11 @@ public class Platform {
         isGrabbing = grabbing;
         Tools.runOnUiThread(() -> {
             if (mCursorImplementor != null) mCursorImplementor.onGrabState(grabbing);
-            for (PlatformGrabListener listener : grabListeners) {
+            List<PlatformGrabListener> listeners;
+            synchronized (grabListenerLock) {
+                listeners = new ArrayList<>(grabListeners);
+            }
+            for (PlatformGrabListener listener : listeners) {
                 listener.onGrabState(grabbing);
             }
         });
@@ -232,7 +237,18 @@ public class Platform {
      * @param pgl Grab listener
      */
     public static void addGrabListener(PlatformGrabListener pgl) {
-        grabListeners.add(pgl);
+        if (pgl == null) return;
+        synchronized (grabListenerLock) {
+            if (!grabListeners.contains(pgl)) grabListeners.add(pgl);
+        }
+    }
+
+    /** Unregister a listener when its input owner is destroyed or replaced. */
+    public static void removeGrabListener(PlatformGrabListener pgl) {
+        if (pgl == null) return;
+        synchronized (grabListenerLock) {
+            grabListeners.remove(pgl);
+        }
     }
 
     /**
