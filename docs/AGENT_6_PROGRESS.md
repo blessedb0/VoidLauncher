@@ -1,6 +1,6 @@
 # VOID Laucher — Agent 6 Runtime Independence & JVM Engineering
 
-Updated: 2026-12-30 20:48 -03:00
+Updated: 2026-12-30
 Repository: `blessedb0/VoidLauncher`
 Required branch: `void-launcher`
 Mission state: IN PROGRESS
@@ -297,7 +297,7 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 - The JREUtils chdir, setLdLibraryPath, and setLibraryOverrides methods remain compatibility signatures only; each delegates to VoidRuntimeBridge, where the actual operation/state is implemented.
 - JavaRunner continues to own the remaining VM lifecycle JNI entry points in mojort. Those are the next major migration boundary.
 
-## Final robustness pass — 2026-12-31
+## Final robustness pass — 2026-12-30
 
 ### IMPLEMENTED
 
@@ -325,6 +325,20 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 - Java unit-test workflow: a previous run failed before Agent 6 tests could execute because unrelated controls, diagnostics, and instance classes had compile errors. The current retry is queued; no Java test pass is claimed.
 - Android build: current run is queued; no native compile or APK success is claimed.
 - No JNI execution, Android device, real JVM, or Minecraft validation is claimed.
+
+## Runtime diagnostic process lifecycle — 2026-12-30
+
+- Added explicit stop handling for the Android logcat child process. The process is tracked, destroyed and interrupted when the game runner returns or the game Activity is destroyed; the capture thread clears its state in finally.
+- Prevented duplicate logcat process trees and ensured capture can be restarted after the prior thread exits.
+- Marked saved stdout/stderr descriptors and both pipe ends close-on-exec, preventing the logger's recovery descriptors from leaking into child processes.
+- The logger restores original process stdout/stderr if its reader exits, avoiding writes into a pipe with no consumer.
+
+Commits:
+- 76b347e48ab7997f8a12570d9c19e4bb16aacd16 — track and stop the logcat child process.
+- a47923ab921ef8e44d4c02181aa96be04a5daafc — stop logcat when the JVM runner returns.
+- 4849909dacf497af8643c2d0568e634a31cf229b — stop logcat when the game Activity is destroyed.
+- 505295d5ff4804cdf529f8e373cb1d262f061556 — clarify bounded logcat lifecycle and cleanup.
+- 4f47e1d1b546757e12e10fe015f0ee527ec6164f — close-on-exec logger pipe descriptors.
 
 ## Remaining risks and next tasks
 
