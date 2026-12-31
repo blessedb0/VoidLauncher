@@ -185,102 +185,20 @@ public final class Tools {
         git.artdeell.voidlauncher.notifications.VoidNotificationChannels.ensureCreated(context);
     }
 
+    /** @deprecated Use VOID-owned window metrics. */
+    @Deprecated
     public static DisplayMetrics getDisplayMetrics(Activity activity) {
-        DisplayMetrics displayMetrics = new DisplayMetrics();
-
-        if(SDK_INT >= Build.VERSION_CODES.N && (activity.isInMultiWindowMode() || activity.isInPictureInPictureMode())){
-            //For devices with free form/split screen, we need window size, not screen size.
-            displayMetrics = activity.getResources().getDisplayMetrics();
-        }else{
-            if (SDK_INT >= Build.VERSION_CODES.R) {
-                Objects.requireNonNull(activity.getDisplay()).getRealMetrics(displayMetrics);
-            } else { // Removed the clause for devices with unofficial notch support, since it also ruins all devices with virtual nav bars before P
-                activity.getWindowManager().getDefaultDisplay().getRealMetrics(displayMetrics);
-            }
-        }
-        currentDisplayMetrics = displayMetrics;
-        return displayMetrics;
+        DisplayMetrics metrics = git.artdeell.voidlauncher.ui.window.VoidWindowController
+                .getDisplayMetrics(activity);
+        currentDisplayMetrics = metrics;
+        return metrics;
     }
 
-    @RequiresApi(Build.VERSION_CODES.P)
-    private static void setCutoutMode(Window window, boolean ignoreNotch) {
-        WindowManager.LayoutParams layoutParams = window.getAttributes();
-        if (ignoreNotch) {
-            layoutParams.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        } else {
-            layoutParams.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
-        }
-        window.setFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
-    }
-
-    @SuppressWarnings("deprecation")
-    private static void setLegacyFullscreen(View insetView, boolean fullscreen) {
-        View.OnSystemUiVisibilityChangeListener listener = (visibility)->{
-            if(fullscreen && (visibility & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) {
-                insetView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        | View.SYSTEM_UI_FLAG_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
-            }else if(!fullscreen) {
-                insetView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
-            }
-        };
-        listener.onSystemUiVisibilityChange(insetView.getSystemUiVisibility());
-        insetView.setOnSystemUiVisibilityChangeListener(listener);
-    }
-
+    /** @deprecated Use VOID-owned window and inset management. */
+    @Deprecated
     public static void setInsetsMode(Activity activity, boolean noSystemBars, boolean ignoreNotch) {
-        Window window = activity.getWindow();
-        View insetView = activity.findViewById(android.R.id.content);
-        // Don't ignore system bars in window mode (will put game behind window button bar)
-        if(SDK_INT >= Build.VERSION_CODES.N && activity.isInMultiWindowMode()) noSystemBars = false;
-
-        int bgColor;
-        // The status bars are completely transparent and will take their color from the inset view
-        // background drawable.
-        if(!noSystemBars) bgColor = activity.getResources().getColor(R.color.background_status_bar);
-        else bgColor = Color.BLACK;
-
-        // On API 35 onwards, apps are edge-to-edge by default and are controlled entirely though the
-        // inset API. On levels below, we still need to set the correct cutout mode.
-        if(SDK_INT >= Build.VERSION_CODES.P) setCutoutMode(window, ignoreNotch);
-
-        // The AppCompat APIs don't work well, and break when opening alert dialogs on older Android
-        // versions. Use the legacy fullscreen flags for lower APIs. (notch is already handled above)
-        if(SDK_INT < Build.VERSION_CODES.R) {
-            setLegacyFullscreen(insetView, noSystemBars);
-            return;
-        }
-        // Code below expects this to be set to false, since that's the SDK 35 default.
-        if(SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            window.setDecorFitsSystemWindows(false);
-        }
-
-        WindowInsetsController insetsController = window.getInsetsController();
-        if(insetsController != null) {
-            insetsController.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            if(noSystemBars) insetsController.hide(WindowInsets.Type.systemBars());
-            else insetsController.show(WindowInsets.Type.systemBars());
-        }
-
-        boolean fFullscreen = noSystemBars;
-        insetView.setOnApplyWindowInsetsListener((v, windowInsets) -> {
-            int insetMask = 0;
-            if(!fFullscreen) insetMask |= WindowInsets.Type.systemBars();
-            if(!ignoreNotch) insetMask |= WindowInsets.Type.displayCutout();
-            if(insetMask != 0) {
-                Insets insets = windowInsets.getInsets(insetMask);
-                v.setBackground(new InsetBackground(insets,bgColor));
-                insetView.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-            }else {
-                insetView.setPadding(0, 0, 0, 0);
-                v.setBackground(null);
-            }
-            return WindowInsets.CONSUMED;
-        });
-        insetView.requestApplyInsets();
+        git.artdeell.voidlauncher.ui.window.VoidWindowController
+                .setInsetsMode(activity, noSystemBars, ignoreNotch);
     }
 
     // Note: this should *NOT* be used for positioning and sizing things on the screen
