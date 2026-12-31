@@ -122,3 +122,29 @@ No application source, CMake, submodule pointer, renderer implementation, Gradle
 4. Locate the actual game-launch Activity/service and the GLFW/SDL first-visible-frame lifecycle; define a cross-owner callback contract with Agents 1, 6, 7 and 8.
 5. Implement the loading experience only after the readiness event is verified; then run the integrated Android workflow and device tests through Agent 5.
 6. Keep both missions IN PROGRESS until the required runtime evidence exists.
+
+
+## Mission B — confirmed launch/surface lifecycle (continued audit)
+
+The exact launch path has now been located:
+
+- `VoidLauncherActivity.launchSelectedInstance()` starts the existing version/download preparation and eventually opens `VoidGameActivity`.
+- `VoidGameActivity.initLayout()` installs `VoidGameView.SurfaceReadyListener`.
+- `VoidGameView.start()` creates the configured SurfaceView/TextureView provider.
+- `VoidGameView.onSurfaceAvailable()` updates the legacy platform surface and calls `realStart()` for a new session.
+- `VoidGameView.realStart()` refreshes display dimensions and starts the JVM launch callback on a dedicated thread.
+- `VoidGameActivity.runCraft()` enters `VoidGameRunner.launchGame()`; that call prepares renderer/JVM execution and blocks for the game session.
+- `activity_basemain.xml` currently contains a generic translucent black overlay with an indeterminate ProgressBar and two text labels.
+- `VoidGameActivity.onPostResume()` currently removes that overlay when `PLATFORM` is no longer a `DummyBackend`.
+
+### Confirmed defect in the loading contract
+
+The existing dismissal condition is not a reliable Minecraft-window-ready event. A non-dummy platform backend is not proof that Minecraft has produced and presented a visible frame. Similarly, `VoidGameView.onSurfaceAvailable()` only proves that Android supplied the host Surface; it occurs before JVM launch and before Minecraft's GLFW window is ready.
+
+Therefore the current loading overlay can be dismissed at a lifecycle/backend transition that is earlier than the required first visible Minecraft frame. The existing UI is also generic and does not satisfy the requested VOID cinematic identity.
+
+### Ownership-safe implementation boundary
+
+The correct completion signal belongs at the renderer/window presentation boundary (GLFW/SDL/EGL successful first presentation), then must be forwarded to the game Activity through a narrow VOID callback. This must be coordinated with Agent 1 (native GLFW/renderer owner), Agent 8 (graphics lifecycle/performance) and Agent 7 (Activity lifecycle). Agent 9 should own the overlay UI and state model, but must not patch their protected native or Activity lifecycle code without a reviewed handoff.
+
+No code change was made to this boundary in this checkpoint because changing the native presentation hook without the current Agent 1/8 handoff could overwrite concurrent work or misidentify a renderer-specific event.
