@@ -171,3 +171,16 @@ Commits:
 - `e549e4e5af9c18c387aee52f411822c4155be258` — assert the fallback diagnostic markers in the GLFW patch test.
 
 The GLFW-to-MojoExec CMake dependency remains deliberately retained for now: the two fallback call sites are still active, and the Android integration must be built and tested before their compatibility contract can be removed. No MojoExec dependency was deleted.
+
+
+## Fifth implementation — serialize shared GLFW source migration
+
+The Android CMake project configures native targets per ABI while all ABI configurations share the same checked-out GLFW submodule. The existing MojoExec source migration already had a configure lock, but the GLFW transformations did not. Concurrent CMake configure processes could therefore read and rewrite the same GLFW source files at overlapping times, risking lost transformations or partially patched source.
+
+Added a dedicated `.void-glfw-patch.lock` around the entire GLFW source-patching section in `app_void/src/main/jni/CMakeLists.txt`. The lock is explicitly released immediately after the final GLFW provider patch and before `add_subdirectory(glfw)` target generation. This serializes only the shared source mutations rather than holding the lock through the entire configure/build.
+
+Commits:
+- `51c598d8a7a3aea9ba213df6b964962379da6991` — acquire a process-scoped GLFW patch lock before the first source rewrite.
+- `37ce9d023542ab7009fd3035256cd572a0d54d57` — release after all GLFW source transformations are complete.
+
+This is a build-race prevention change; it does not modify GLFW runtime behavior. It requires Android CMake configure validation under the multi-ABI workflow.
