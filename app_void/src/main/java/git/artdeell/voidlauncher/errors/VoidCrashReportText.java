@@ -54,7 +54,9 @@ public final class VoidCrashReportText {
                     Math.min(buffer.length, MAX_REPORT_CHARS - result.length()))) != -1) {
                 result.append(buffer, 0, count);
             }
-            if (result.length() == MAX_REPORT_CHARS) result.append("\n[Crash report truncated]");
+            if (result.length() == MAX_REPORT_CHARS && reader.read() != -1) {
+                result.append("\n[Crash report truncated]");
+            }
             return result.length() == 0 ? safeFallback(fallback) : result.toString();
         } catch (IOException | SecurityException exception) {
             return safeFallback(fallback);
