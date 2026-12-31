@@ -148,6 +148,9 @@ void void_runtime_first_present_notify(void)
             callback = g_first_present_method;
             generation = g_first_present_generation;
             atomic_store_explicit(&g_first_present_pending, false, memory_order_release);
+        } else if (activity == NULL && !(*env)->ExceptionCheck(env)) {
+            /* The weak Activity was collected; no callback can be delivered. */
+            atomic_store_explicit(&g_first_present_pending, false, memory_order_release);
         }
     }
     (void) pthread_mutex_unlock(&g_first_present_mutex);
