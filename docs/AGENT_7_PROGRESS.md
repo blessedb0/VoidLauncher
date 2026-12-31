@@ -147,3 +147,5 @@
 - Validation remains pending: provider instrumentation, SAF picker integration, URI-grant regression, and Android build/device tests have not yet run.
 
 - Preserved the SAF contract that `isChildDocument` recognizes descendants at any depth while replacing unsafe string-prefix checks with canonical separator-aware containment; added nested-descendant regression coverage.
+
+- Crash-report reader now probes one character beyond its display cap, so an exactly 256 Ki-character report is not falsely labeled truncated; added exact-limit and over-limit coverage.
