@@ -7,7 +7,6 @@ import android.util.Log;
 import git.artdeell.voidlauncher.util.VoidText;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
-import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
