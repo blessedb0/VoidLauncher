@@ -499,6 +499,29 @@ Commits:
 
 Validation: source and test are committed; latest Actions run `52984542682` was pending at the time this checkpoint was written. No pass is claimed.
 
+## JNI argument transfer allocation bounds — 2026-12-31
+
+### IMPLEMENTED
+
+- Added a hard limit of 65,536 entries to the JNI string-array transfer helper.
+- Added a 4 MiB per-string limit and a 16 MiB aggregate UTF-8 byte limit before allocating native copies.
+- The checks use `GetStringUTFLength` before `GetStringUTFChars`/ `strdup`, so oversized input is rejected before copying it into native-owned buffers.
+- Rejection logs only the index/count and limit; argument contents are never logged.
+- Failure follows the existing `nativeTransferArguments` zero-result path, allowing JavaRunner to surface a bounded startup error.
+
+Commit:
+- `0db2a8e50f5d196ed5dfc53db0f0938b576ad47c` — `fix(runtime): bound JNI argument buffer allocation`.
+
+Validation: native source was reviewed remotely. The Android workflow `52985504415` was queued for commit `0db2a8e50f5d196ed5dfc53db0f0938b576ad47c`; native compilation is NOT yet confirmed.
+
+## Runtime regression suite — 2026-12-31
+
+- GitHub Actions run `52985359330` completed with **success** for commit `a072abcd43104c50d341e799f7cc9eefa4c84272`.
+- The run completed `compileFullDebugJavaWithJavac`, `compileFullDebugUnitTestJavaWithJavac`, and `testFullDebugUnitTest`; Gradle reported `BUILD SUCCESSFUL`.
+- This successful suite includes the Agent 6 environment redaction tests, helper-process forced-termination tests, JVM property exact-key override regression test, and the corrected custom-environment fixture.
+- The preceding run `52984542682` failed only because the custom-environment test fixture encoded literal backslash-n sequences rather than newline delimiters. Commit `116e4cca5bc5897429725fda548d888e426771b3` corrected the fixture. The production parser was not changed to accommodate the malformed fixture.
+- Java test success does not prove native compilation, Android packaging, JNI invocation, real JVM startup, or Minecraft launch.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
