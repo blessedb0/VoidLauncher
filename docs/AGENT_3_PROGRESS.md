@@ -241,3 +241,8 @@
 ## 2026-12-31 — export archive pre-publication validation
 
 - Control-layout export now validates the completed temporary archive with the same ZIP entry-count, path, compressed/expanded size and required-layout checks used by import before the atomic file-store publish. An oversized or malformed export cannot replace a previously working layout.
+
+## 2026-12-31 — archive/decoder entry-limit alignment
+
+- Non-`layout.json` archive entries are now capped at 8 MiB, matching the VOID bitmap decoder's per-entry input limit. Export preflight therefore cannot publish an archive that the loader would later reject solely because an image entry exceeded the decoder cap.
+- Added a focused validator test for the bitmap-entry limit.
