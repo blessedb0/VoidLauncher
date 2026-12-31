@@ -190,3 +190,14 @@ Updated: 2026-12-31.
 - This change does not alter renderer selection, Android namespace fallback behavior, graphics settings, version, release, or APK packaging.
 
 Mission A remains IN PROGRESS: this closes one diagnostic-contract defect, not MojoExec dependency removal. Mission B remains IN PROGRESS: no first-visible-Minecraft-frame signal has been integrated.
+
+
+## Follow-up implementation — Vulkan namespace allocation failure safety
+
+Updated: 2026-12-31.
+
+- A second failure-path review found that the custom Vulkan driver namespace was created before allocating its process-lifetime path snapshot. If that allocation failed, the Android namespace remained alive but the loader had no trustworthy record of the path it represented; every retry then rejected the existing namespace because its snapshot was null.
+- The path snapshot is now allocated before namespace creation. If allocation fails, no namespace is created. If namespace creation fails, the temporary snapshot is freed. Once creation succeeds, the snapshot is committed alongside the process-lifetime namespace.
+- Source commit: `eec1f63c754ea16f18ed168a271e2dbe1e0c8d20`.
+- This is a static failure-path correction. The host test suite excludes Android-only namespace execution, so this exact allocation-failure path is not host-tested. The Android NDK build and device custom-driver path remain separate validation gates.
+- No namespace fallback, renderer behavior, graphics setting, app version, release, APK or protected renderer source was changed.
