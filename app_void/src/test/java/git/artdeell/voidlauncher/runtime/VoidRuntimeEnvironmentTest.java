@@ -127,7 +127,7 @@ public class VoidRuntimeEnvironmentTest {
         assertEquals("preserved", environment.get("EXISTING"));
         assertEquals("/runtime", environment.get("JAVA_HOME"));
         assertEquals("left=middle=right", environment.get("CUSTOM_VALUE"));
-        assertEquals("value with spaces ", environment.get("EMPTY_KEY"));
+        assertEquals(" value with spaces ", environment.get("EMPTY_KEY"));
         assertFalse(environment.containsKey("INVALID_LINE"));
     }
 
