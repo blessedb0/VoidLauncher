@@ -316,3 +316,8 @@ Remaining acceptance work: finish the latest Java unit-test workflow after the p
 - `VoidCustomControlsActivity` now waits for `ControlLayout` to have a non-zero measured viewport before loading the default layout. This prevents legacy v1/v2 coordinate conversion from receiving a 0×0 viewport when the first `post()` runs before the initial layout pass.
 - The one-shot layout callback is removed after loading and guarded against duplicate execution; it is also detached during Activity destruction.
 - This change is included in the next Java unit-test run. UI measurement timing still needs emulator/device interaction validation.
+
+## 2026-12-31 — CI correction note
+
+- Java run `52980901874` failed at test-source compilation because the newly added JSON test literals still contained doubled backslashes (`\\"`) in the checked-out `b513477c` revision. Corrected the Java literals in commit `b13e582cd6acf50ac1d2fcfa4db74038ac36889b`; the current branch contains the corrected one-backslash Java escapes. The failure belongs to the earlier revision and must not be reported as the current HEAD's test result.
+- Run `52981028835` checks the corrected tests plus gamepad-map persistence guards. Run `52981239172` is the newer run covering the editor measured-viewport change and duplicate-load guard. Confirm the newest applicable run before calling the changes validated.
