@@ -37,6 +37,7 @@ def main() -> int:
     root = ET.parse(MANIFEST).getroot()
     declared: set[str] = set()
     declared_aliases: set[str] = set()
+    alias_targets: list[tuple[str, str]] = []
     for component_tag in ("activity", "activity-alias", "service", "receiver", "provider"):
         for element in root.findall(f"./application/{component_tag}"):
             name = element.get(ANDROID + "name")
@@ -49,6 +50,13 @@ def main() -> int:
             declared.add(name)
             if component_tag == "activity-alias":
                 declared_aliases.add(name)
+                target = element.get(ANDROID + "targetActivity")
+                if target:
+                    if target.startswith("."):
+                        target = namespace + target
+                    elif "." not in target:
+                        target = namespace + "." + target
+                    alias_targets.append((name, target))
 
     application_name = root.find("./application").get(ANDROID + "name") if root.find("./application") is not None else None
     source_classes: set[str] = set()
@@ -63,6 +71,12 @@ def main() -> int:
         sources.append((path, text, package, imports))
 
     failures: list[str] = []
+    for alias, target in alias_targets:
+        if target not in declared:
+            failures.append(
+                f"AndroidManifest.xml: activity alias {alias} targets undeclared activity {target}"
+            )
+
     manifest_classes = set(declared) - declared_aliases
     if application_name:
         if application_name.startswith("."):
