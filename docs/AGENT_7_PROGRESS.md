@@ -400,3 +400,11 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Removed the remaining direct lifecycle-dispatch dependency from legacy `Tools.showError` / `showErrorRemote` paths: they now dispatch through `VoidContextExecutor` and recognize `VoidContextExecutorTask`. The serialized compatibility task keeps its legacy interface for old notifications but delegates nested tasks through the VOID contract.
 
 - Hardened both uncaught-exception and startup-failure handoffs with `try/catch/finally`: if the crash Activity cannot be launched, only a bounded summary is logged and the partially initialized source process is still terminated. This prevents a failed UI handoff from leaving the crashed launcher process alive in an inconsistent state.
+
+
+## Latest CI validation — run 52880782497 / Android integration 52880782488 / Mesa candidate 52880782531
+
+- The full-debug Java unit-test workflow `52880782497` completed successfully, including the test task and report upload, on the latest Agent 7 revision.
+- The matching full Android workflow passed the Android component checker, explicit Activity-target validation, source-built LTW AAR verification, Mesa distribution setup, live Store catalog smoke test and the full Java unit-test task.
+- APK compilation then failed in Agent 6-owned `app_void/src/main/jni/jre_launcher/jre_launcher.c`: `restoreSignalHandlers()` is called at line 333 before its later `static` definition at line 371, producing an undeclared-function / conflicting-static-declaration error. The Mesa candidate workflow failed at the same native compile point after its Java tests passed.
+- No APK was packaged; APK validation, emulator installation and release steps were skipped. No device validation or release is claimed. Agent 7 did not modify the Agent 6-owned native launcher file.
