@@ -124,6 +124,40 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 - `installClassLoaderHooks` and `hookExec` retain additional legacy JNI and native-library boundaries. Audit their exception state and library-handle lifetime before refactoring.
 - Native argument buffers now have explicit cleanup on the Java-side partial-transfer path and native conversion failure paths; a full host-native test harness for the JNI helpers remains to be added.
 
+## VOID-owned Android linker-path bridge — 2026-12-30
+
+### IMPLEMENTED
+
+- Added `VoidRuntimeBridge.updateLdLibraryPath` as a VOID-owned Java/JNI API.
+- Implemented the JNI function in `void_runtime_environment_jni.c`, compiled into `libvoidruntime.so`.
+- The bridge validates JNI inputs, resolves the Android linker update symbol with a fallback symbol name, checks every loader result before calling a function pointer, releases acquired UTF chars on every path, closes the temporary `libdl.so` handle, and raises `UnsatisfiedLinkError` rather than dereferencing a null function pointer.
+- Updated `JavaRunner.relocateLdLibPath` to use the VOID bridge instead of directly invoking `JREUtils.setLdLibraryPath`.
+- Retained the old `JREUtils.setLdLibraryPath` JNI export as a compatibility adapter that delegates to the VOID bridge. The actual linker-path operation now resides in the VOID library.
+
+### Commits
+
+- `f3e846a795a45b3b967cae4f7f6b715744d2d958` — add VOID-owned Android linker-path JNI implementation.
+- `4d73bbfa60c685be609b8fe1fac4a5af2e4716f0` — expose the bridge on `VoidRuntimeBridge`.
+- `fcf94ad7ea8252c0ea78672d09426b1138f5e81f` — compile the JNI implementation into `voidruntime`.
+- `3b4c4f76f1fa0ab0da7d4cc06356555977f7dfdf` — migrate JavaRunner to the VOID JNI bridge.
+- `c2db628b0c23992243dbc36df670e2fbb06f404e` — retain the legacy JNI method as a VOID compatibility adapter.
+
+### Files modified
+
+- `app_void/src/main/jni/voidruntime/void_runtime_environment_jni.c`
+- `app_void/src/main/jni/CMakeLists.txt`
+- `app_void/src/main/java/git/artdeell/voidruntime/VoidRuntimeBridge.java`
+- `app_void/src/main/java/git/artdeell/mojo/utils/jre/JavaRunner.java`
+- `app_void/src/main/jni/utils.c`
+- `docs/AGENT_6_PROGRESS.md`
+
+### Validation
+
+- Static source review: performed.
+- Native compile and Android integration: pending; the Android workflow associated with earlier commits was cancelled by later pushes from the active branch. No successful build is claimed.
+- Device/JVM/Minecraft validation: not performed.
+- The Android workflow now watches `jre_launcher/**`, `jvm_hooks/**`, `utils.c`, and `utils.h`, in addition to the existing `voidruntime/**` path filter.
+
 ## Remaining risks and next tasks
 
 1. Trace `JavaRunner.startJvm` through the native implementation of `nativeTransferArguments`, `nativeLoadJVM`, `nativeSetupExit`, and every `DestroyJavaVM` call. Establish the exact ownership/state machine before changing lifecycle behavior.
