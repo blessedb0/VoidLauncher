@@ -20,12 +20,14 @@ Welcome to the technical documentation hub. This index separates user-facing res
 - [Code of Conduct](../CODE_OF_CONDUCT.md)
 - [Security Policy](../SECURITY.md)
 - [Community outreach kit](COMMUNITY_OUTREACH.md)
+- [GitHub repository settings checklist](GITHUB_REPOSITORY_SETTINGS.md) — maintainer-only settings that cannot be changed by README or issue-form commits.
 - [Pull Request template](../.github/PULL_REQUEST_TEMPLATE.md)
 
 ## Project status and architecture
 
 - [Independence status](INDEPENDENCE_STATUS.md) — engineering estimate and current ownership boundaries. Check its update date.
 - [Independence audit](INDEPENDENCE_AUDIT.md) — inherited and VOID-owned implementation inventory.
+- [Historical deep scan (2026-12-25)](INDEPENDENCE_DEEP_SCAN_2026-12-25.md) — dated snapshot; not the current source of truth.
 - [Native independence map](NATIVE_INDEPENDENCE_MAP.md) — native components and integration boundaries.
 - [External dependencies](EXTERNAL_DEPENDENCIES.md) — upstream components and build dependencies.
 - [Third-party provenance](THIRD_PARTY_PROVENANCE.md) — source pins, licenses and attribution.
@@ -36,6 +38,7 @@ Welcome to the technical documentation hub. This index separates user-facing res
 
 - [VOIDExec architecture](VOIDEXEC_ARCHITECTURE.md) — current ownership and remaining compatibility dependencies.
 - [VOIDExec API contracts](VOIDEXEC_API.md) — native loader/provider contracts and limitations.
+- [VOIDExec migration matrix](VOIDEXEC_MIGRATION_MATRIX.md) — component-by-component migration status.
 - [MojoExec API map](MOJOEXEC_API_MAP.md) — inherited interfaces and consumers.
 - [MojoExec pinned-source audit](MOJOEXEC_PINNED_SOURCE_AUDIT.md) — upstream source revision review.
 - [MojoExec replacement specification](MOJOEXEC_REPLACEMENT_SPEC.md) — requirements for safe replacement.
