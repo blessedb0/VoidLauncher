@@ -404,12 +404,12 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
     @Override
     protected void onDestroy() {
+        Platform.clearGenericGamepad();
         if (mLoadingSessionGeneration > 0) {
             VoidRuntimeBridge.endGameSession(mLoadingSessionGeneration);
             mLoadingSessionGeneration = 0;
         }
         VoidRuntimeEnvironment.stopJreLogCapture();
-        Platform.clearGenericGamepad();
         VoidContextExecutor.clearActivity(this);
         super.onDestroy();
     }
