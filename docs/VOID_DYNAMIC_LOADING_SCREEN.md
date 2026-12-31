@@ -51,12 +51,12 @@ The branch now implements this contract through the VOID runtime JNI bridge and 
 
 - `VoidGameActivity` registers a new native game-session generation before initializing the GLFW surface. The native side emits one event for that generation only after a successful `eglSwapBuffers` on the current GLFW Android window surface. A failed swap never emits readiness.
 - The event is one-shot. After delivery, the render hot path performs only an atomic pending-state read; it does not allocate, log, attach to JNI, or dispatch Java on subsequent frames. The first callback does not wait for UI work.
-- The event carries a monotonically increasing game-window/session generation so Java ignores callbacks from a destroyed or superseded Activity.
+- The event carries a monotonically increasing Activity/game-session generation so Java ignores callbacks from a destroyed or superseded Activity.
 - The JNI bridge uses the process JavaVM and a weak Activity reference. Render-thread attachment is paired with detachment, and Java UI mutation is posted to the main thread.
 - Java accepts the event only for the active session and while the Activity is not finishing/destroyed. If presentation occurs before the Activity is resumed, it retains the delivered state and dismisses the overlay from the resume lifecycle.
 - A new Activity/game-window session receives a new generation and requires its own successful presentation.
 - Launch failure and Activity teardown remain separate terminal paths. They must dismiss/replace the overlay and release references without waiting for a first-frame event that can no longer arrive.
-- A successful EGL swap is the native presentation milestone; Java lifecycle/session checks establish that it belongs to the current visible game session. Do not treat EGL initialization, context creation, eglMakeCurrent, attempted swap, or process liveness as readiness.
+- A successful EGL swap is the native presentation milestone for the active game session. Java lifecycle/session checks reject callbacks from stale Activities. Device testing must still confirm that each supported renderer's first successful swap is the visible Minecraft window; do not treat EGL initialization, context creation, eglMakeCurrent, attempted swap, or process liveness as readiness.
 
 ### Native integration and validation boundary
 
