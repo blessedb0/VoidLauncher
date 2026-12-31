@@ -100,6 +100,7 @@
             android:theme="@style/Theme.AppCompat.DayNight.Dialog" />
         <activity
             android:name="git.artdeell.voidlauncher.ui.VoidRemoteErrorActivity"
+            android:process=":crash"
             android:exported="false"
             android:theme="@style/Theme.AppCompat.DayNight.Dialog" />
         <activity
