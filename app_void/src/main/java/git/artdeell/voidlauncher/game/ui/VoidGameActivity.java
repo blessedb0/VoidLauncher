@@ -345,6 +345,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     @Override
     public void onResume() {
         super.onResume();
+        if (isFinishing()) return;
         VoidContextExecutor.setActivity(this);
         if(PREF_ENABLE_GYRO) mGyroControl.enable();
         PLATFORM.setHovered(true);
@@ -353,7 +354,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     @Override
     protected void onPause() {
         VoidContextExecutor.clearActivity(this);
-        mGyroControl.disable();
+        if (mGyroControl != null) mGyroControl.disable();
         // Avoid going through the JNI each time.
         if (Platform.isGrabbing()){
             CallbackBridge.sendKeyPress(KeyEvent.KEYCODE_ESCAPE);
@@ -379,8 +380,8 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
     @Override
     protected void onDestroy() {
+        VoidContextExecutor.clearActivity(this);
         super.onDestroy();
-        VoidContextExecutor.clearActivity();
     }
 
     @Override
