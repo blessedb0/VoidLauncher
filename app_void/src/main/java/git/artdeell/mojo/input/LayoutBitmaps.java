@@ -107,6 +107,11 @@ public class LayoutBitmaps {
 
     private static void storeZip(FileOutputStream fileOutputStream, ControlsContainer controlsContainer) throws IOException {
         LayoutBitmaps bitmaps = controlsContainer.mLayoutZip;
+        VoidControlLayoutBitmapDecoder.Session bitmapBudget =
+                new VoidControlLayoutBitmapDecoder.Session();
+        for (Bitmap bitmap : bitmaps.mBitmaps.values()) {
+            bitmapBudget.validateBitmap(bitmap);
+        }
         try(ZipOutputStream zipOutputStream = new ZipOutputStream(fileOutputStream)) {
             zipOutputStream.putNextEntry(new ZipEntry("layout.json"));
             IOUtils.write(controlsContainer.mControlsJson, zipOutputStream, StandardCharsets.UTF_8);
