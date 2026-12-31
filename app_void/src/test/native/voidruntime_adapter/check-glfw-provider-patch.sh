@@ -21,9 +21,9 @@ import sys
 path = Path(sys.argv[1])
 source = path.read_text()
 changed = False
-marker = '#include "void_runtime_affinity.h" /* VOID_RUNTIME_AFFINITY_HEADER */\\n'
+marker = '#include "void_runtime_affinity.h" /* VOID_RUNTIME_AFFINITY_HEADER */\n'
 if marker not in source:
-    anchor = '#include "mojoexec.h"\\n'
+    anchor = '#include "mojoexec.h"\n'
     if anchor not in source:
         raise SystemExit("GLFW EGL source no longer has the reviewed MojoExec include anchor")
     source = source.replace(anchor, anchor + marker, 1)
