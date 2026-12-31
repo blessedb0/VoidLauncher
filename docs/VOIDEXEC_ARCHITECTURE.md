@@ -27,7 +27,7 @@ VOIDExec is the public execution/loading boundary over the existing VOID Runtime
 - Isolated EGL currently bypasses that generic adapter and is loaded directly through the VOID namespace API in `void_runtime_loader_api.c`.
 - Custom Vulkan currently bypasses the generic public provider backend and is acquired through `void_runtime_vulkan_loader.c`.
 - The public provider backend explicitly rejects isolated EGL and custom Vulkan. Its capability set must not claim those operations until its backend callbacks really implement them.
-- The GLFW integration script removes legacy acquisition calls from selected Android EGL/Vulkan call sites, but comments in the integration still identify isolated routes as MojoExec-owned compatibility paths. SDL and the JVM hook targets also retain MojoExec linkage.
+- The production GLFW EGL context source no longer contains MojoExec references: app-namespace EGL/GLES and system Vulkan use VOID-owned APIs. The explicit isolated EGL/custom Vulkan compatibility fallback remains in GLFW android_init.c, while SDL3-shared and the JVM hook target retain MojoExec linkage.
 
 ## Lifecycle and ownership
 
