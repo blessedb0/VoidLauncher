@@ -110,6 +110,9 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     private HotbarView mHotbarView;
     private View mLoadingScreen;
     private VoidGameRenderer mVoidGameRenderer;
+    private long mLoadingSessionGeneration;
+    private boolean mFirstGameFramePresented;
+    private boolean mGameActivityResumed;
 
     VoidInstance instance;
     Account account;
@@ -128,6 +131,10 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        mLoadingSessionGeneration = VoidRuntimeBridge.beginGameSession(this);
+        if (mLoadingSessionGeneration <= 0) {
+            Log.e("VoidGameActivity", "Unable to register the first-frame presentation callback");
+        }
         instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstanceModel();
         account = VoidApplication.getInstance().getAccountRepository().getCurrent();
         if(instance == null) {
@@ -353,12 +360,15 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         super.onResume();
         if (isFinishing()) return;
         VoidContextExecutor.setActivity(this);
+        mGameActivityResumed = true;
+        if (mFirstGameFramePresented) hideLoadingScreen();
         if(PREF_ENABLE_GYRO) mGyroControl.enable();
         PLATFORM.setHovered(true);
     }
 
     @Override
     protected void onPause() {
+        mGameActivityResumed = false;
         VoidContextExecutor.clearActivity(this);
         if (mGyroControl != null) mGyroControl.disable();
         // Avoid going through the JNI each time.
@@ -386,6 +396,10 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
     @Override
     protected void onDestroy() {
+        if (mLoadingSessionGeneration > 0) {
+            VoidRuntimeBridge.endGameSession(mLoadingSessionGeneration);
+            mLoadingSessionGeneration = 0;
+        }
         VoidRuntimeEnvironment.stopJreLogCapture();
         VoidContextExecutor.clearActivity(this);
         super.onDestroy();
@@ -411,7 +425,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        if(mLoadingScreen != null && !(PLATFORM instanceof DummyBackend)) hideLoadingScreen();
+        if (mFirstGameFramePresented && mGameActivityResumed) hideLoadingScreen();
         if(launcherGLView != null)  // Useful when backing out of the app
             VoidMainThread.postDelayed(() -> launcherGLView.refreshSize(), 500);
     }
@@ -545,6 +559,17 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             touchCharInput.setKeyboardState(state);
             VoidGameActivity.mForcedPanningHeight = panningHeight;
         }
+    }
+
+    /** Called once by VOID runtime after GLFW successfully presents the first game frame. */
+    public void onVoidFirstFrameFromNative(long generation) {
+        runOnUiThread(() -> {
+            if (generation != mLoadingSessionGeneration || isFinishing() || isDestroyed())
+                return;
+            mFirstGameFramePresented = true;
+            if (mGameActivityResumed)
+                hideLoadingScreen();
+        });
     }
 
     public void hideLoadingScreen(){
