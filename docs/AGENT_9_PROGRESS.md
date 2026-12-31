@@ -316,3 +316,11 @@ Updated: 2026-12-31.
 - Extended the host fixture to compile the transformed GLFW swap function in both normal and VOID_ENABLE_FPS_COUNTER modes, in addition to verifying success gating and second-application idempotency.
 - The first expanded fixture run exposed an unused test-fixture variable under -Werror; the fixture now exercises the variable just as the real profiler does.
 - Corrected test commit: 0e1d7f4d9218ca1cbb4537614677398a762fb316. The rerun is pending; no pass is claimed yet.
+
+
+### First-presentation patch host validation — passed
+
+- Native provider workflow `52973368077` completed successfully on commit `0e1d7f4d9218ca1cbb4537614677398a762fb316`.
+- The first-presentation fixture now verifies the success-gated call sites, applies the patch twice with an unchanged source hash, and compiles the transformed GLFW function in both normal and FPS-profiling configurations with `-Wall -Wextra -Werror -pedantic`.
+- Earlier fixture failures (`52973309865`, `52973331390`) were limited to an unused local profiler-state variable in the test fixture. The corrected fixture uses that state and the complete native workflow passes.
+- This is host patch/compile validation only. The JNI bridge and Android-specific CMake integration still require the pending integrated Android build, and a real Minecraft first frame remains unverified.
