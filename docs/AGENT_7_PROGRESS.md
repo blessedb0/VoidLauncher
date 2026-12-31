@@ -133,3 +133,15 @@
 - Crash path resolution is now guarded; if the preferred game/app-data path fails, the reporter attempts the app cache directory, and the fatal UI still receives a bounded summary if all file paths fail.
 
 - Hardened crash-summary generation against a Throwable subclass whose `getMessage()` throws, and guarded crash-report file checks/reads against storage `SecurityException`; added a regression test for the unusual Throwable contract.
+
+
+## 2026-12-30 — VOID-owned Storage Access Framework provider
+
+- Added `VoidFolderProvider` as the registered manifest provider and retained the legacy `git.artdeell.mojo.utils.scoped.FolderProvider` class as a source-compatible subclass.
+- Preserved the existing provider authority resource and absolute-path document IDs so existing SAF clients and stored document URIs retain their identity.
+- Removed the provider's implementation dependency on `Tools`, `Tools.DIR_GAME_HOME`, `Tools.initStorageConstants`, the legacy file-validity hash check and Commons IO. It now resolves storage through `VoidStoragePaths`, build metadata through `VoidBuildInfo`, and owns its deletion/URI policy.
+- Replaced the obfuscated blocked-caller check with the explicit existing blocked-package policy (`com.dnamobile.modlymodmanager`) and enforce it across provider operations.
+- Added canonical-root containment checks to document-ID resolution, create/rename/move/delete, open, search, child enumeration and path discovery. Sibling-prefix and traversal paths are rejected; symlinks are not traversed during listing/search/deletion, and the provider root itself cannot be a symlink.
+- Corrected direct-child comparison to use canonical path boundaries rather than a raw string prefix. Cursor rows now add only columns requested by the caller, avoiding projection-dependent row construction failures.
+- Added pure-Java `VoidDocumentPathPolicy` and tests for root containment, sibling prefixes, traversal, symlink escape, display-name validation and direct-child checks.
+- Validation remains pending: provider instrumentation, SAF picker integration, URI-grant regression, and Android build/device tests have not yet run.
