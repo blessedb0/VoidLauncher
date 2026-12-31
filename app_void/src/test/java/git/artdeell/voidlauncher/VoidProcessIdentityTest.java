@@ -19,6 +19,18 @@ public class VoidProcessIdentityTest {
     }
 
     @Test
+    public void identifiesSecondaryRuntimeProcessesWithoutMatchingLookalikes() {
+        assertTrue(VoidProcessIdentity.isSecondaryRuntimeProcess(
+                "git.artdeell.mjlaunch", "git.artdeell.mjlaunch:game"));
+        assertTrue(VoidProcessIdentity.isSecondaryRuntimeProcess(
+                "git.artdeell.mjlaunch", "git.artdeell.mjlaunch:gui_installer"));
+        assertFalse(VoidProcessIdentity.isSecondaryRuntimeProcess(
+                "git.artdeell.mjlaunch", "git.artdeell.mjlaunch:launcher"));
+        assertFalse(VoidProcessIdentity.isSecondaryRuntimeProcess(
+                "git.artdeell.mjlaunch", "git.artdeell.mjlaunch:game.extra"));
+    }
+
+    @Test
     public void rejectsMissingProcessIdentity() {
         assertFalse(VoidProcessIdentity.isCrashProcess(null, "app:crash"));
         assertFalse(VoidProcessIdentity.isCrashProcess("app", null));
