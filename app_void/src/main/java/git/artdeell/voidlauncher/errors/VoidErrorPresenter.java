@@ -62,7 +62,7 @@ public final class VoidErrorPresenter {
             Intent intent = new Intent(context, VoidRemoteErrorActivity.class);
             String stackTrace = throwable == null
                     ? VoidCrashReportText.summarize(null)
-                    : VoidErrorFormatter.stackTraceToString(throwable);
+                    : VoidErrorFormatter.stackTraceToString(throwable, 64 * 1024);
             intent.putExtra("void.remote.error.message", VoidCrashReportText.summarize(throwable));
             intent.putExtra("void.remote.error.stack", stackTrace);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
