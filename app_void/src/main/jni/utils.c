@@ -160,6 +160,28 @@ Java_git_artdeell_mojo_utils_JREUtils_chdir(
     return result;
 }
 
+JNIEXPORT void JNICALL
+Java_git_artdeell_mojo_utils_JREUtils_setLibraryOverrides(
+        JNIEnv *env, jclass clazz, jstring base_path, jstring libraries) {
+    (void) clazz;
+    if(env == NULL) return;
+
+    // Compatibility adapter; override configuration is owned by VOID.
+    jclass bridge = (*env)->FindClass(env, "git/artdeell/voidruntime/VoidRuntimeBridge");
+    if(bridge == NULL || (*env)->ExceptionCheck(env)) return;
+
+    jmethodID method = (*env)->GetStaticMethodID(
+            env, bridge, "setLibraryOverrides",
+            "(Ljava/lang/String;Ljava/lang/String;)V");
+    if(method == NULL || (*env)->ExceptionCheck(env)) {
+        (*env)->DeleteLocalRef(env, bridge);
+        return;
+    }
+
+    (*env)->CallStaticVoidMethod(env, bridge, method, base_path, libraries);
+    (*env)->DeleteLocalRef(env, bridge);
+}
+
 JNIEnv* get_attached_env(JavaVM* jvm) {
     JNIEnv *jvm_env = NULL;
     jint env_result = (*jvm)->GetEnv(jvm, (void**)&jvm_env, JNI_VERSION_1_4);
