@@ -179,12 +179,14 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
         authType.createAuth().createAccount(this, code);
     }
 
-    public void onLocalAccountRequested(@NonNull String username) {
+    public boolean onLocalAccountRequested(@NonNull String username) {
         try {
             Account account = mAccountsRepository.create(acc -> acc.username = username);
             onLoginDone(account);
+            return true;
         } catch (IOException e) {
             onLoginError(e);
+            return false;
         }
     }
 
