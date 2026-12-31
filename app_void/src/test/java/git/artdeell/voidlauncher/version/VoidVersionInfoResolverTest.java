@@ -1,5 +1,7 @@
 package git.artdeell.voidlauncher.version;
 
+import git.artdeell.voidlauncher.version.compat.VoidLegacyVersionInfoAdapter;
+
 import git.artdeell.mojo.JVersionList;
 
 import org.junit.Test;
@@ -25,7 +27,7 @@ public class VoidVersionInfoResolverTest {
                         + "\"mainClass\":\"child.Main\",\"assets\":\"child-assets\","
                         + "\"arguments\":{\"game\":[\"--height\",\"600\"]}}");
 
-        JVersionList.Version resolved = VoidVersionInfoResolver.load(gameDirectory, "child");
+        JVersionList.Version resolved = VoidLegacyVersionInfoAdapter.load(gameDirectory, "child");
 
         assertEquals("child", resolved.id);
         assertEquals("child.Main", resolved.mainClass);
@@ -46,7 +48,7 @@ public class VoidVersionInfoResolverTest {
                 "{\"id\":\"child\",\"inheritsFrom\":\"base\","
                         + "\"arguments\":{\"game\":[\"--width\",\"1024\",\"--fullscreen\"]}}");
 
-        JVersionList.Version resolved = VoidVersionInfoResolver.load(gameDirectory, "child");
+        JVersionList.Version resolved = VoidLegacyVersionInfoAdapter.load(gameDirectory, "child");
 
         assertEquals(3, resolved.arguments.game.length);
         assertEquals("--width", resolved.arguments.game[0]);
@@ -61,7 +63,7 @@ public class VoidVersionInfoResolverTest {
         writeVersion(gameDirectory, "child",
                 "{\"id\":\"child\",\"inheritsFrom\":\"base\",\"mainClass\":\"child.Main\"}");
 
-        JVersionList.Version resolved = VoidVersionInfoResolver.load(gameDirectory, "child", true);
+        JVersionList.Version resolved = VoidLegacyVersionInfoAdapter.load(gameDirectory, "child", true);
 
         assertEquals("child", resolved.id);
         assertEquals("child.Main", resolved.mainClass);
@@ -74,7 +76,7 @@ public class VoidVersionInfoResolverTest {
         writeVersion(gameDirectory, "legacy",
                 "{\"id\":\"legacy\",\"javaVersion\":{\"version\":17}}");
 
-        JVersionList.Version resolved = VoidVersionInfoResolver.load(gameDirectory, "legacy");
+        JVersionList.Version resolved = VoidLegacyVersionInfoAdapter.load(gameDirectory, "legacy");
 
         assertNotNull(resolved.javaVersion);
         assertEquals(17, resolved.javaVersion.majorVersion);
@@ -84,7 +86,7 @@ public class VoidVersionInfoResolverTest {
     public void rejectsVersionIdentifiersThatEscapeTheVersionsDirectory() throws Exception {
         File gameDirectory = temporaryDirectory("void-version-path");
         try {
-            VoidVersionInfoResolver.load(gameDirectory, "../outside");
+            VoidLegacyVersionInfoAdapter.load(gameDirectory, "../outside");
             fail("Path traversal version identifier should be rejected");
         } catch (IOException expected) {
             // Expected: version IDs must remain within the versions directory.
@@ -97,7 +99,7 @@ public class VoidVersionInfoResolverTest {
         writeVersion(gameDirectory, "child",
                 "{\"id\":\"child\",\"inheritsFrom\":\"missing\"}");
         try {
-            VoidVersionInfoResolver.load(gameDirectory, "child");
+            VoidLegacyVersionInfoAdapter.load(gameDirectory, "child");
             fail("Missing inherited metadata should fail resolution");
         } catch (IOException expected) {
             assertEquals(true, expected.getMessage().contains("Missing source version"));
