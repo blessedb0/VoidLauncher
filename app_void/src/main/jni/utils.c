@@ -159,7 +159,14 @@ JNIEnv* get_attached_env(JavaVM* jvm) {
 }
 
 void save_jvm_string(JNIEnv* env, jstring src, char** dst) {
-    char* _src = (*env)->GetStringUTFChars(env, src, NULL);
-    *dst = strdup(_src);
-    (*env)->ReleaseStringUTFChars(env, src, _src);
+    if(env == NULL || src == NULL || dst == NULL) return;
+
+    const char* source = (*env)->GetStringUTFChars(env, src, NULL);
+    if(source == NULL) return;
+
+    char* copy = strdup(source);
+    (*env)->ReleaseStringUTFChars(env, src, source);
+    if(copy == NULL) return;
+
+    *dst = copy;
 }
