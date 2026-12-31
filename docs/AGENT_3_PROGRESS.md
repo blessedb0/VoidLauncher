@@ -164,3 +164,8 @@
 - `VoidGamepadMapperFragment` now registers an Android `InputDeviceListener`, releases the active emulated Gamepad when its device disconnects, and unregisters the listener when the view is destroyed.
 - The mapper also releases its Gamepad on fragment pause and when switching to another device. Delayed exit callbacks are cancelled during release.
 - This prevents a disconnected/background mapper from retaining its Choreographer loop or leaving emulated keys/buttons active. Physical controller regression remains pending.
+
+## 2026-12-31 — controls editor Activity attachment
+
+- `VoidCustomControlsActivity.onAttachedToWindow()` now calls its superclass and schedules the initial layout load only once per Activity instance.
+- The posted load checks the Activity lifecycle before touching UI, and malformed persisted layouts are surfaced through the existing error UI instead of escaping as unchecked parser failures.
