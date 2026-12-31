@@ -447,3 +447,13 @@ Remaining gates:
 3. Replace the legacy Android Platform backend/state ownership without disturbing GLFW/SDL renderer work or control-layout compatibility.
 4. Keep external companion package IDs and third-party notices where required; do not misclassify them as VOID-owned.
 5. Re-run the Java suite and integrated Android build after the current concurrent commits settle, then validate JRE launch, log capture, keyboard/mouse input and options updates on-device.
+
+
+## VOID runtime selection and archive I/O extraction — 2026-12-31
+
+- VoidRuntimeUpdateCoordinator now has a VOID-native entry point that accepts the required Java major version. The core path loads the selected VoidInstance model from VoidInstanceRepository, resolves the profile/default runtime through VoidRuntimeManager, and obtains runtime, cache and native-library paths from VoidRuntimePaths. Device ABI selection uses VoidArchitecture, and failures use VoidRuntimeSelectionException.
+- The historical JVersionList.Version/RuntimeSelectionException overload remains as a deprecated compatibility adapter. The Mojo-hosted signed runtime feed, its existing verification certificate, legacy resource IDs and ProgressLayout presentation remain unchanged; this migration does not claim runtime-feed independence.
+- VoidRuntimeManager no longer imports Apache Commons IO for runtime archive file copies. It now uses the VOID-owned VoidFileIO stream-copy contract for compatibility-library copies and tar-entry extraction. Apache Commons Compress/XZ remain intentional third-party archive decoders.
+- Added focused coverage for the immutable runtime exception details consumed by the compatibility adapter.
+
+Validation: Java unit workflow 52984766337 passed for commit a45f4dc3cdb09ab74a4b601e7eb3c0518cf36f35, covering the custom environment, options parser and observer changes. The newer Java unit workflow 52985359330 (commit a072abcd43104c50d341e799f7cc9eefa4c84272) was pending at the last poll, so the runtime-selection refactor is not yet CI-validated. The Android integrated run 52985316951 was also pending; no APK or device validation is claimed.
