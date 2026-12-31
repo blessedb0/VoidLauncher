@@ -68,7 +68,12 @@ public class JavaRunner {
             throw new VMLoadException("Unable to configure native library path: "
                     + exception.getMessage(), 0, -1, exception);
         }
-        git.artdeell.voidruntime.VoidRuntimeBridge.updateLdLibraryPath(ldLibPath);
+        try {
+            git.artdeell.voidruntime.VoidRuntimeBridge.updateLdLibraryPath(ldLibPath);
+        } catch (LinkageError error) {
+            throw new VMLoadException("Unable to update Android linker library path",
+                    0, -1, error);
+        }
     }
 
     private static void setImmutableEnvVars(File jreHome) throws VMLoadException {
