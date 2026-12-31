@@ -174,3 +174,7 @@
 
 - The import Activity now captures the current display viewport and initializes VOID display metrics on the main thread before starting the background import.
 - The worker receives an immutable `Point` and no longer calls Activity/window APIs while decoding and validating the external document. This reduces Activity lifecycle coupling during cancellation and destruction.
+
+## 2026-12-31 — mapper paused-input guard
+
+- Gamepad key and motion events are ignored while the mapper Fragment is not resumed. This prevents a late queued event from recreating an emulated Gamepad after `onPause()` has already released it.
