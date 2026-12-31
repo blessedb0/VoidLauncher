@@ -50,7 +50,7 @@ else()
         [=[#if defined(VOID_ENABLE_FPS_COUNTER)
     const EGLBoolean void_fps_swap_succeeded =
         eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
-    if (void_fps_swap_succeeded == EGL_TRUE) { /* VOID_NATIVE_FPS_SUCCESS_GATE */
+    if (void_fps_swap_succeeded != 0) { /* VOID_NATIVE_FPS_SUCCESS_GATE */
 #else
     eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
 #endif
