@@ -351,3 +351,9 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The Android full build was superseded by newer branch commits before completion. The latest revisions are queued for their own validation; no device validation or release is claimed.
 
 - Made the bounded stack-trace writer's `toString()` idempotent: requesting its result repeatedly no longer appends duplicate truncation markers to the internal buffer.
+
+## Mesa integration build — run 52878038579
+
+- Both Mesa and regular Android component/manifest checks passed, and the Mesa workflow's Java unit-test task passed.
+- Native APK integration then failed at the same Agent 6-owned C compile blocker in `jre_launcher.c` (`restoreSignalHandlers` called before its static declaration). No APK, AAR audit or device launch was produced by this candidate.
+- The Android full workflow for the same revision is still progressing through LTW dependency preparation; it has not yet reached launcher compilation.
