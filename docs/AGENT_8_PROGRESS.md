@@ -290,3 +290,10 @@ Commits:
 - `23f25a71e4639b1615ba2f7f945d7e879941e818` — build the second test DSO and pass both paths to the test.
 
 The new regression has been added to the native host suite but has not yet been executed by CI.
+
+
+### Native host regression — superseded GLES renderer pointers remain valid
+
+GitHub Actions run [`52869400737`](https://github.com/blessedb0/VoidLauncher/actions/runs/52869400737), for commit `23f25a71e4639b1615ba2f7f945d7e879941e818`, completed with **success**. In particular, the expanded provider/adapter host test step passed with the two-DSO renderer-switch regression: a function pointer resolved from the first renderer remained callable after its caller-owned handle was released and a second renderer path was selected. The full native workflow also passed the GLFW provider patch, EGL instrumentation, SDL compatibility patch and MojoExec namespace/mmap patch checks.
+
+This confirms the host-side DSO lifetime regression. It does not replace Android linker-namespace validation or a real renderer-switch test on device.
