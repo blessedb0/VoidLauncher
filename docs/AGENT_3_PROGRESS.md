@@ -206,3 +206,8 @@
 
 - Pointer capture now stores the exact `ViewTreeObserver` it registered with, removes the listener only while that observer is alive, and makes detach idempotent.
 - Queued pointer/focus callbacks are ignored after detach, preventing stale callbacks from requesting capture or dispatching input into a detached game view.
+
+## 2026-12-31 — drawer orientation normalization
+
+- The sanitizer now replaces a null/unknown persisted drawer orientation with the established `LEFT` default before the editor/render path can switch on it. Missing drawer button lists are still normalized to empty lists, and invalid drawer properties still remove the malformed drawer.
+- Added a pure orientation-policy regression test.
