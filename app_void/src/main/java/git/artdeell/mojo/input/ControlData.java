@@ -37,11 +37,6 @@ public class ControlData {
     private static WeakReference<ExpressionBuilder> builder = new WeakReference<>(null);
     private static WeakReference<ArrayMap<String, String>> conversionMap = new WeakReference<>(null);
 
-    static {
-        buildExpressionBuilder();
-        // The conversion map reads Android display preferences; create it only
-        // when a control is actually laid out, not while a saved model is parsed.
-    }
 
     // Internal usage only
     public transient boolean isHideable;
