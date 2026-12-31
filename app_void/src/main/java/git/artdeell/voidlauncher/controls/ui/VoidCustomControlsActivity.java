@@ -42,6 +42,7 @@ public class VoidCustomControlsActivity extends VoidBaseActivity implements Edit
 	private CropperUtils.CropperReceiver mCropperReceiver;
 	private ActivityResultLauncher<?> mCropperLauncher;
 	private boolean mInitialLayoutLoadScheduled;
+	private boolean mInitialLayoutLoaded;
 	private View.OnLayoutChangeListener mInitialLayoutListener;
 
 	@Override
@@ -135,6 +136,7 @@ public class VoidCustomControlsActivity extends VoidBaseActivity implements Edit
 	}
 
 	private void loadInitialLayoutIfMeasured() {
+		if (mInitialLayoutLoaded) return;
 		if (mControlLayout == null || mControlLayout.getWidth() <= 0
 				|| mControlLayout.getHeight() <= 0) return;
 		if (mInitialLayoutListener != null) {
@@ -142,6 +144,7 @@ public class VoidCustomControlsActivity extends VoidBaseActivity implements Edit
 			mInitialLayoutListener = null;
 		}
 		if (isFinishing() || isDestroyed()) return;
+		mInitialLayoutLoaded = true;
 		try {
 			mControlLayout.loadLayout(VoidLauncherPreferences.PREF_DEFAULTCTRL_PATH);
 		} catch (IOException | RuntimeException e) {
