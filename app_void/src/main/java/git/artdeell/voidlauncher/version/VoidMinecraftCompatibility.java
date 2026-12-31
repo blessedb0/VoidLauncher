@@ -1,6 +1,5 @@
 package git.artdeell.voidlauncher.version;
 
-import git.artdeell.mojo.JVersionList;
 import git.artdeell.voidlauncher.state.VoidExtraKeys;
 import git.artdeell.voidlauncher.state.VoidExtraStore;
 
@@ -16,13 +15,7 @@ public final class VoidMinecraftCompatibility {
         selectOpenGlVersion(version == null ? null : version.time);
     }
 
-    /** Compatibility adapter for callers that still hold the old manifest DTO. */
-    @Deprecated
-    public static void selectOpenGlVersion(JVersionList.Version version) {
-        selectOpenGlVersion(version == null ? null : version.time);
-    }
-
-    private static void selectOpenGlVersion(String creationTime) {
+    public static void selectOpenGlVersion(String creationTime) {
         if (creationTime == null || creationTime.trim().isEmpty()) {
             VoidExtraStore.setValue(VoidExtraKeys.OPEN_GL_VERSION, "2");
             return;
