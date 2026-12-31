@@ -22,7 +22,21 @@ public final class VoidLauncherDiagnostics {
     }
 
     static String formatRendererForLog(RenderSpec renderer) {
-        return renderer == null ? "unavailable" : renderer.tag() + " (" + renderer.name() + ")";
+        if (renderer == null) return "unavailable";
+        try {
+            String tag = renderer.tag();
+            String name = renderer.name();
+            if (isBlank(tag) && isBlank(name)) return "unknown";
+            if (isBlank(tag)) return name;
+            if (isBlank(name)) return tag;
+            return tag + " (" + name + ")";
+        } catch (RuntimeException exception) {
+            return "unavailable";
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     public static void printLauncherInfo(String gameVersion, String javaArguments,
