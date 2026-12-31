@@ -380,6 +380,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
     @Override
     protected void onDestroy() {
+        VoidRuntimeEnvironment.stopJreLogCapture();
         VoidContextExecutor.clearActivity(this);
         super.onDestroy();
     }
