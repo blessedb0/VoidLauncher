@@ -29,11 +29,15 @@ class ActivityReferenceCheckerTest(unittest.TestCase):
             activities=["MainActivity"],
             services=["WorkerService"],
             receivers=["BootReceiver"],
+            providers=["FolderProvider"],
             aliases=["LegacyEntry"],
+            application="MainApplication",
         )
         self.write_java("MainActivity.java", "public class MainActivity extends android.app.Activity {}")
         self.write_java("WorkerService.java", "public class WorkerService extends android.app.Service {}")
         self.write_java("BootReceiver.java", "public class BootReceiver extends android.content.BroadcastReceiver {}")
+        self.write_java("FolderProvider.java", "public class FolderProvider extends android.content.ContentProvider {}")
+        self.write_java("MainApplication.java", "public class MainApplication extends android.app.Application {}")
         self.write_java(
             "Caller.java",
             """
@@ -63,20 +67,24 @@ class ActivityReferenceCheckerTest(unittest.TestCase):
         services: list[str] | None = None,
         receivers: list[str] | None = None,
         aliases: list[str] | None = None,
+        providers: list[str] | None = None,
+        application: str | None = None,
     ) -> None:
         services = services or []
         receivers = receivers or []
         aliases = aliases or []
+        providers = providers or []
         components = []
         components.extend(f'<activity android:name=".{name}" />' for name in activities)
         components.extend(f'<service android:name=".{name}" />' for name in services)
         components.extend(f'<receiver android:name=".{name}" />' for name in receivers)
+        components.extend(f'<provider android:name=".{name}" />' for name in providers)
         components.extend(
             f'<activity-alias android:name=".{name}" android:targetActivity=".MainActivity" />'
             for name in aliases
         )
         xml = (
-            f'<manifest xmlns:android="{ANDROID_NS}"><application>'
+            f'<manifest xmlns:android="{ANDROID_NS}"><application' + (f' android:name=".{application}"' if application else '') + '>'
             + "".join(components)
             + "</application></manifest>"
         )
@@ -161,6 +169,25 @@ class ActivityReferenceCheckerTest(unittest.TestCase):
             services=["WorkerService"],
             receivers=["BootReceiver"],
             aliases=["LegacyEntry"],
+        )
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("declared VOID component has no source class", result.stdout)
+
+    def test_rejects_application_class_without_source(self) -> None:
+        self.write_manifest(
+            activities=["MainActivity"],
+            application="MissingApplication",
+        )
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("declared VOID component has no source class", result.stdout)
+
+    def test_rejects_provider_without_source(self) -> None:
+        self.write_manifest(
+            activities=["MainActivity"],
+            providers=["MissingProvider"],
+            application="MainApplication",
         )
         result = self.run_checker()
         self.assertEqual(result.returncode, 1)
