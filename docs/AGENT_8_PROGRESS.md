@@ -339,3 +339,8 @@ Commits:
 - `67d2b80cd28dc3ebd2e4ffd4653d681ba18d2944` — add long-interval regression coverage.
 
 The isolated profiler compile/behavior test must pass in the next native workflow. No physical-device profiling has been performed.
+
+
+### EGL profiler 32-bit interval regression — passed
+
+GitHub Actions run [`52869954317`](https://github.com/blessedb0/VoidLauncher/actions/runs/52869954317), for commit `67d2b80cd28dc3ebd2e4ffd4653d681ba18d2944`, completed with **success**. The isolated EGL instrumentation test compiled and passed with a synthetic 2.4-second interval, confirming the 64-bit elapsed-time calculation reports the expected successful-swap rate rather than overflowing a 32-bit `long`. The full native provider workflow also passed provider/adapter tests, GLFW patch idempotency, SDL patch validation and MojoExec namespace/mmap validation.
