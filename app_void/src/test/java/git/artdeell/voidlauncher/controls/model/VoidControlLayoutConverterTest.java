@@ -10,6 +10,39 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class VoidControlLayoutConverterTest {
+
+    @Test
+    public void rejectsNonObjectLayoutRoots() {
+        try {
+            VoidControlLayoutConverter.internalLoad(new Point(1920, 1080), "[]");
+            fail("Expected a non-object root to be rejected");
+        } catch (com.google.gson.JsonSyntaxException expected) {
+            assertTrue(expected.getMessage().contains("root"));
+        }
+    }
+
+    @Test
+    public void rejectsMalformedVersionValues() {
+        try {
+            VoidControlLayoutConverter.internalLoad(
+                    new Point(1920, 1080), "{\\"version\\":\\"invalid\\"}");
+            fail("Expected malformed version to be rejected");
+        } catch (com.google.gson.JsonSyntaxException expected) {
+            assertTrue(expected.getMessage().contains("version"));
+        }
+    }
+
+    @Test
+    public void rejectsLayoutsNewerThanSupportedSchema() {
+        try {
+            VoidControlLayoutConverter.internalLoad(
+                    new Point(1920, 1080), "{\\"version\\":10}");
+            fail("Expected a newer layout schema to be rejected");
+        } catch (com.google.gson.JsonSyntaxException expected) {
+            assertTrue(expected.getMessage().contains("too new"));
+        }
+    }
+
     @Test
     public void mapsKnownGlfwKeysToAndroidKeycodes() {
         assertEquals(KeyEvent.KEYCODE_A,
