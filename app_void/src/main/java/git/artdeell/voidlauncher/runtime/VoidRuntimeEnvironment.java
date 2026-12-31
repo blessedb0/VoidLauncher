@@ -73,9 +73,10 @@ public final class VoidRuntimeEnvironment {
                 while ((length = stream.read(buffer)) != -1) {
                     if (append) VoidLogger.append(new String(buffer, 0, length));
                 }
-            } catch (IOException exception) {
+            } catch (IOException | RuntimeException exception) {
                 if (append) Log.w("VoidRuntimeEnvironment",
                         "JRE log stream closed: " + exception.getMessage());
+                process.destroy();
             }
         }, threadName);
         reader.setDaemon(true);
