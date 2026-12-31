@@ -16,7 +16,7 @@ public final class VoidDocumentPathPolicy {
                 || candidatePath.startsWith(rootPath + File.separator);
     }
 
-    public static boolean isDirectChild(File parent, File child) throws IOException {
+    public static boolean isDescendant(File parent, File child) throws IOException {
         if (parent == null || child == null) return false;
         String parentPath = parent.getCanonicalPath();
         String childPath = child.getCanonicalPath();
