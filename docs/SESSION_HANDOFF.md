@@ -740,3 +740,8 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 VOID-owned controls infrastructure covers layout conversion/sanitization, file-name policy, atomic file storage, archive validation, bitmap bounds, gamepad-map persistence, mapper lifecycle and pointer-capture teardown.
 
 Still inherited runtime/model dependencies (not rewritten yet): `ControlLayout`, `ControlData`, `ControlDrawerData`, `ControlJoystickData`, `CustomControls`, `LayoutBitmaps`, `Gamepad`, `GamepadMap`, `GamepadDataProvider`, `Platform`, `Tools` and `CallbackBridge`. Agent 03 has not claimed full independence. Remaining validation is latest Java CI, Android APK/emulator CI, real v1/v2 and v3–v9 fixtures, bitmap import/export, and physical touch/mouse/gamepad lifecycle testing.
+
+## Agent 03 — Java CI confirmation (2026-12-31)
+
+- `VOID Java Unit Tests` run **52975616976** passed on `3dac029a688a1e6314c198bf7c01abaf2f32bd9f`, including unit tests and report upload.
+- The subsequent 128 dp stroke-width cap/test postdates that run and remains pending latest CI confirmation.
