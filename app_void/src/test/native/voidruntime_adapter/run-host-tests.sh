@@ -71,4 +71,10 @@ LD_LIBRARY_PATH="$TMP_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_fopen_hook.c" \
   "$ROOT/app_void/src/test/native/void_runtime_fopen_hook_test.c" \
   -o "$TMP_DIR/fopen-hook-test"
+"$CC" $CFLAGS -D_POSIX_C_SOURCE=200809L -pthread \
+  -I"$ROOT/app_void/src/main/jni/voidruntime" \
+  "$ROOT/app_void/src/main/jni/voidruntime/void_runtime_library_overrides.c" \
+  "$ROOT/app_void/src/test/native/void_runtime_library_overrides_test.c" \
+  -o "$TMP_DIR/library-overrides-test"
+"$TMP_DIR/library-overrides-test"
 "$TMP_DIR/fopen-hook-test"
