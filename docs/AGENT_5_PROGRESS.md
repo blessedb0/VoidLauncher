@@ -511,3 +511,13 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - These failures were verified from the completed Gradle log, not inferred from source inspection. They were subsequently addressed by owner commits `783a124a`, `01b44bf5`, `d7c97c2d`, `ed38df67`, and `2c737ef4`. Agent 5 did not edit those protected implementation files.
 - The same log's storage package error was independently rechecked against the live source tree; the owner corrected the import/package reference in `2c737ef4`.
 - Post-correction validation remains pending: Java run `52873029044` (commit `0eef065e`) was still executing Gradle unit tests at the last poll; later Java run `52873244019` and Android run `52873244017` were queued for commit `2c737ef4`. No compile pass is claimed until one of those post-fix runs completes successfully.
+
+## Checkpoint 27 — Android CI gate ordering and emulator readiness validation
+
+- Moved the real-repository explicit Activity/Manifest checker directly after its isolated regression tests, before pinned LTW/Mesa downloads and compilation. A component wiring defect now fails fast instead of consuming the long native setup first.
+- Replaced the emulator smoke test's fixed 15-second delay with a bounded readiness poll (up to 60 seconds) that waits for both the resumed `VoidLauncherActivity` and the launcher process before collecting final diagnostics.
+- Workflow change commit: `e814b71176335f70a87eebed4489e7e1bb9e9265`.
+- Executed `bash -n` against the exact generated one-line emulator script: PASS.
+- Executed a mock-ADB integration harness against the exact script: unrelated system-process `FATAL EXCEPTION` did not fail the launcher smoke test; an app-process `FATAL EXCEPTION` correctly failed it. Both expected outcomes passed.
+- These are shell syntax and mocked-command tests only. They do not substitute for the real Android emulator job.
+- At documentation time, Android run `52873244017` and Java run `52873244019` for owner fix `2c737ef4` were queued; no post-fix compile or emulator result is claimed.
