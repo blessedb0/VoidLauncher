@@ -61,3 +61,15 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Run `52989843797` causal log confirms ERR-011 at test-source compilation. Correction commit `c26e0cda34a2e693ea290209e4d9cf364582626c` is under Java workflow `53030794355`; latest observed status was in progress, not pass.
 - Current branch HEAD at this documentation checkpoint: `a28356b2f92fe0550f34cacb7bea32533b0d6ca9`.
 - Matrix: static renderer-source review — inspected at HEAD; Java test compile/suite — pending run `53030794355` on source commit `c26e0cda`; native host — historical only; CMake/NDK/APK/ABI — not validated on current SHA; Android 15 UI/Play/renderer — not validated; JVM/Minecraft first frame — not validated; physical RMX3834 — not available to this session.
+
+
+## 2026-12-31 — Agent 10: Java suite completed and JUnit artifact inspected
+
+- Refreshed branch HEAD before this documentation checkpoint: `1bcea6937fa67f4d10a0f16dff098c899a29309b`.
+- Java workflow `53030794355` completed successfully on tested source SHA `c26e0cda34a2e693ea290209e4d9cf364582626c`; job `164206434008` passed the full `Run app unit tests` step and report upload.
+- Downloaded and inspected JUnit artifact `18357395555` (180,558 bytes; SHA-256 `7e33a720f4d9b24da1ca9cadbec8fcfd72ef8151884cfa83a5dd9850c2c8ab3f`). Parsed all XML suites: 69 suites, 331 tests, 0 failures, 0 errors, 0 skipped.
+- Verified test-level evidence: three `VoidMinecraftCompatibilityTest` cases pass; three `VoidVersionDateTest` cases pass, including the migrated legacy-adapter assertion and VOID-owned inherited-date resolver test.
+- Updated ERR-004 and ERR-011 to FIXED within their JVM unit-test scope. ERR-005/006 remain FIXED_UNVERIFIED pending integrated Android compilation; ERR-001/002/003 and all device/runtime gates remain open.
+- Re-inspected recent Android and Mesa workflow failures. Android runs `52989556655` and `52989466845` failed during Java compile/test on older SHAs, not during APK packaging. Mesa runs `52987538735`, `52986760856`, and `52986753687` failed on earlier VoidGameRunner signature/exception source revisions; they are historical failures and do not prove current source is broken.
+- Current exact validation matrix: Java JVM suite PASS on source SHA `c26e0cda`; integrated Android APK/ABI build NOT RUN on this source; Android 15 emulator UI NOT VALIDATED; renderer menu NOT VALIDATED; JVM launch/Minecraft first frame NOT VALIDATED; physical RMX3834 NOT VALIDATED.
+- No code outside the targeted regression test was changed in this cycle; no release was published.
