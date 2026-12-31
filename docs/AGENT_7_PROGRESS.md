@@ -294,3 +294,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The legacy serialized-error fallback in `VoidRemoteErrorActivity` now catches malformed/unparcelable extras and closes safely instead of crashing the lightweight error process.
 
 - Added a streaming bounded stack-trace writer to `VoidErrorFormatter`. Background and legacy-notification error paths now stop retaining stack output at 64 Ki characters during formatting, rather than building an unbounded string and truncating only after allocation.
+
+- Extended `VoidErrorFormatterTest` with bounded-output coverage for a 1 MiB exception message, null handling and preservation of small stack traces.
