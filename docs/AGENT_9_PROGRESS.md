@@ -353,3 +353,11 @@ Updated: 2026-12-31.
 - Native provider workflow `52974275093` passed on commit `3df4781fc10e16aa328f5a4071ecf226f289802b`, including the production JNI source host test, one-shot delivery, session replacement, stale teardown and worker-thread attach/detach.
 - The JNI bridge class itself is now annotated Keep as well as its native entry points, preserving the class name required by exported JNI symbol lookup.
 - The current Android build remains the required gate for NDK-specific compilation and APK symbol audit.
+
+
+### Emulator loading-preview QA reliability
+
+- The previous emulator fixture used UIAutomator's idle wait to inspect an Activity with an indeterminate progress animation and immersive mode. This made the test depend on system UI idle detection rather than the actual preview contract.
+- The debug preview now emits a unique readiness log only after verifying the loading overlay, progress indicator and z-order. The workflow checks that marker, the resumed Activity and a valid landscape screenshot.
+- Replaced the blocking `am start -W` path with a nonblocking Activity start plus a bounded 15-second resumed-Activity poll. The workflow also acknowledges Android's first-use immersive-mode confirmation before the preview starts.
+- This workflow correction is committed but still awaits a fresh Android 15 emulator run. The older in-flight run uses the previous script and has not yet produced a final result.
