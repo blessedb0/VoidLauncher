@@ -20,7 +20,6 @@ import androidx.annotation.Nullable;
 
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.VoidBuildInfo;
-import git.artdeell.voidlauncher.io.VoidMimeTypeResolver;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 
 import java.io.File;
@@ -127,7 +126,7 @@ public class VoidFolderProvider extends DocumentsProvider {
             throw new FileNotFoundException("Unable to list files in " + parent.getAbsolutePath());
         }
         for (File child : children) {
-            if (isWithinBase(child)) includeFile(result, null, child);
+            if (isWithinBase(child) && !isSymbolicLink(child)) includeFile(result, null, child);
         }
         result.setNotificationUri(contentResolver, createUriForDocId(parentDocumentId));
         return result;
@@ -192,7 +191,7 @@ public class VoidFolderProvider extends DocumentsProvider {
         enforceCallerAllowed();
         File source = getFileForDocId(documentId);
         File parent = source.getParentFile();
-        if (parent == null || source.equals(baseDirectory)) {
+        if (parent == null || sameFile(source, baseDirectory)) {
             throw new FileNotFoundException("Cannot rename storage root");
         }
         validateDisplayName(displayName);
@@ -282,7 +281,7 @@ public class VoidFolderProvider extends DocumentsProvider {
 
         while (!pending.isEmpty() && result.getCount() < maxSearchResults) {
             File file = pending.removeFirst();
-            if (!isWithinBase(file)) continue;
+            if (!isWithinBase(file) || isSymbolicLink(file)) continue;
             if (file.isDirectory()) {
                 File[] listing = file.listFiles();
                 if (listing != null) Collections.addAll(pending, listing);
@@ -398,6 +397,14 @@ public class VoidFolderProvider extends DocumentsProvider {
         }
     }
 
+    private static boolean isSymbolicLink(File file) {
+        try {
+            return !file.getCanonicalFile().equals(file.getAbsoluteFile());
+        } catch (IOException | SecurityException exception) {
+            return true;
+        }
+    }
+
     private void enforceCallerAllowed() {
         String caller = getCallingPackage();
         if (BLOCKED_PACKAGES.contains(caller)) {
@@ -423,8 +430,8 @@ public class VoidFolderProvider extends DocumentsProvider {
     }
 
     private void deleteWithinBase(File file) throws FileNotFoundException {
-        if (!isWithinBase(file)) {
-            // A symlink that resolves outside the provider root is unlinked, never traversed.
+        if (!isWithinBase(file) || isSymbolicLink(file)) {
+            // Symlinks are unlinked, never traversed, even when their target is inside the root.
             if (file.delete()) return;
             throw new FileNotFoundException("Unable to unlink external path");
         }
