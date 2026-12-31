@@ -253,3 +253,10 @@ Commits:
 - `5d366922d9b3faf2210b7a53480664c8e9ab9105` and `7ad95725db71fbf8590d69c64c5ed5e4820113a6` — guard root-CMake GLFW rewrites for monitor identity, display metadata and EGL context patches.
 
 This reduces cross-ABI source mutation risk; the Android multi-ABI configure/build still needs to complete to validate the lock and write guards in the real Gradle flow.
+
+
+### Native integration rerun — passed after write-guard changes
+
+GitHub Actions run [`52868223358`](https://github.com/blessedb0/VoidLauncher/actions/runs/52868223358), for the GLFW source write-guard batch, completed with **success**. The native host tests, pinned GLFW provider patch, isolated EGL swap-counter compile/behavior test, SDL patch validation and MojoExec namespace/mmap patch validation all passed.
+
+The Android build runs created during this interval were repeatedly cancelled by newer pushes from concurrent project work before reaching build steps. Therefore the CMake multi-ABI lock and Android JNI/configuration changes still lack an integrated Android build result. No APK or device-rendering validation is claimed.
