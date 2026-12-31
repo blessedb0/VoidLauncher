@@ -124,7 +124,7 @@ public class VoidApplication extends Application {
             VoidFatalErrorActivity.showError(
                     this,
                     report.file.getAbsolutePath(),
-                    report.storageAllowed,
+                    report.savedSuccessfully,
                     VoidCrashReportText.summarize(throwable)
             );
             android.os.Process.killProcess(android.os.Process.myPid());
@@ -165,7 +165,7 @@ public class VoidApplication extends Application {
             VoidCrashReporter.CrashReport report = VoidCrashReporter.save(this, throwable);
             Intent ferrorIntent = new Intent(this, VoidFatalErrorActivity.class);
             ferrorIntent.putExtra("savePath", report.file.getAbsolutePath());
-            ferrorIntent.putExtra("storageAllow", report.storageAllowed);
+            ferrorIntent.putExtra("reportSaved", report.savedSuccessfully);
             ferrorIntent.putExtra("errorSummary", VoidCrashReportText.summarize(throwable));
             ferrorIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(ferrorIntent);
