@@ -1,6 +1,8 @@
 package git.artdeell.voidlauncher.controls.ui;
 
 import android.app.Activity;
+import android.content.Context;
+import android.hardware.input.InputManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -50,6 +52,21 @@ public class VoidGamepadMapperFragment extends Fragment implements
         activity.onBackPressed();
     };
     private RemapperManager mInputManager;
+    private InputManager mAndroidInputManager;
+    private final InputManager.InputDeviceListener mDeviceListener =
+            new InputManager.InputDeviceListener() {
+                @Override public void onInputDeviceAdded(int deviceId) { }
+
+                @Override public void onInputDeviceChanged(int deviceId) {
+                    if (deviceId == mGamepadDeviceId && InputDevice.getDevice(deviceId) == null) {
+                        releaseGamepad();
+                    }
+                }
+
+                @Override public void onInputDeviceRemoved(int deviceId) {
+                    if (deviceId == mGamepadDeviceId) releaseGamepad();
+                }
+            };
     private GamepadMapperAdapter mMapperAdapter;
     private Gamepad mGamepad;
     private int mGamepadDeviceId = INVALID_DEVICE_ID;
@@ -68,6 +85,11 @@ public class VoidGamepadMapperFragment extends Fragment implements
         buttonRecyclerView.setOnGenericMotionListener(this);
         buttonRecyclerView.requestFocus();
         mInputManager = new RemapperManager(view.getContext(), mRemapperViewBuilder);
+        mAndroidInputManager = (InputManager)
+                view.getContext().getSystemService(Context.INPUT_SERVICE);
+        if (mAndroidInputManager != null) {
+            mAndroidInputManager.registerInputDeviceListener(mDeviceListener, mExitHandler);
+        }
         Spinner grabStateSpinner = view.findViewById(R.id.gamepad_remapper_mode_spinner);
         ArrayAdapter<String> mGrabStateAdapter = new ArrayAdapter<>(view.getContext(), R.layout.support_simple_spinner_dropdown_item);
         mGrabStateAdapter.addAll(getString(R.string.customctrl_visibility_in_menus), getString(R.string.customctrl_visibility_ingame));
@@ -92,20 +114,29 @@ public class VoidGamepadMapperFragment extends Fragment implements
     private boolean ensureGamepad(InputDevice inputDevice) {
         if (inputDevice == null) return false;
         if (mGamepad == null || mGamepadDeviceId != inputDevice.getId()) {
-            if (mGamepad != null) mGamepad.removeSelf();
+            releaseGamepad();
             createGamepad(inputDevice);
         }
         return true;
     }
 
-    @Override
-    public void onDestroyView() {
-        mExitHandler.removeCallbacksAndMessages(null);
+    private void releaseGamepad() {
+        mExitHandler.removeCallbacks(mExitRunnable);
         if (mGamepad != null) {
             mGamepad.removeSelf();
             mGamepad = null;
         }
         mGamepadDeviceId = INVALID_DEVICE_ID;
+    }
+
+    @Override
+    public void onDestroyView() {
+        mExitHandler.removeCallbacksAndMessages(null);
+        if (mAndroidInputManager != null) {
+            mAndroidInputManager.unregisterInputDeviceListener(mDeviceListener);
+            mAndroidInputManager = null;
+        }
+        releaseGamepad();
         mInputManager = null;
         mMapperAdapter = null;
         super.onDestroyView();
