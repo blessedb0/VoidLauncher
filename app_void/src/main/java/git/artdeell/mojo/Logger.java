@@ -4,6 +4,9 @@ import androidx.annotation.Keep;
 
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+
 /**
  * Source-compatible adapter for callers that still use the historical logger API.
  * Log storage, stdout/stderr capture and listener dispatch are implemented by VOID.
@@ -16,7 +19,11 @@ public class Logger {
     }
 
     public static void begin(String logFilePath) {
-        VoidLogger.begin(logFilePath);
+        try {
+            VoidLogger.begin(logFilePath);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Unable to initialize VOID logger", e);
+        }
     }
 
     @Keep
