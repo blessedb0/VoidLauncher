@@ -94,28 +94,19 @@ public class VoidApplication extends Application {
     public static final ExecutorService sExecutorService = new ThreadPoolExecutor(4, 4, 500,
             TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
 
-    private boolean isCrashProcess() {
-        final String processName;
+    private String getCurrentProcessName() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            processName = Application.getProcessName();
-        } else {
-            ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-            String currentProcess = null;
-            if (manager != null) {
-                int pid = android.os.Process.myPid();
-                java.util.List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
-                if (processes != null) {
-                    for (ActivityManager.RunningAppProcessInfo process : processes) {
-                        if (process.pid == pid) {
-                            currentProcess = process.processName;
-                            break;
-                        }
-                    }
-                }
-            }
-            processName = currentProcess;
+            return Application.getProcessName();
         }
-        return VoidProcessIdentity.isCrashProcess(getPackageName(), processName);
+        ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        if (manager == null) return null;
+        int pid = android.os.Process.myPid();
+        java.util.List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
+        if (processes == null) return null;
+        for (ActivityManager.RunningAppProcessInfo process : processes) {
+            if (process.pid == pid) return process.processName;
+        }
+        return null;
     }
 
     private void installFatalErrorHandler() {
@@ -138,7 +129,8 @@ public class VoidApplication extends Application {
 
         // The crash UI runs in a dedicated lightweight process. Do not unpack runtimes,
         // initialize launcher repositories, or install another fatal-error handler there.
-        if (isCrashProcess()) return;
+        String processName = getCurrentProcessName();
+        if (VoidProcessIdentity.isCrashProcess(getPackageName(), processName)) return;
 
         if (VoidLauncherPreferences.DEFAULT_PREF == null) {
             VoidLauncherPreferences.DEFAULT_PREF = PreferenceManager.getDefaultSharedPreferences(this);
@@ -160,7 +152,11 @@ public class VoidApplication extends Application {
                         originalJNIDirectory.lastIndexOf("/"))
                         .concat("/x86");
             }
-            VoidAssetManager.unpackRuntime(getAssets());
+            // The launcher process owns runtime installation. Game and GUI-installer processes
+            // consume the installed runtime and must not race a second extraction into the same tree.
+            if (!VoidProcessIdentity.isSecondaryRuntimeProcess(getPackageName(), processName)) {
+                VoidAssetManager.unpackRuntime(getAssets());
+            }
         } catch (Throwable throwable) {
             VoidCrashReporter.CrashReport report = VoidCrashReporter.save(this, throwable);
             Intent ferrorIntent = new Intent(this, VoidFatalErrorActivity.class);
