@@ -16,6 +16,8 @@ static JavaVM *g_logger_vm;
 static jobject g_log_listener;
 static jmethodID g_log_listener_method;
 static int g_latest_log_fd = -1;
+static int g_saved_stdout_fd = -1;
+static int g_saved_stderr_fd = -1;
 static bool g_logger_thread_started;
 
 #define VOID_LOG_MAX_LINE_BYTES 8192
@@ -91,6 +93,24 @@ static void record_line(JNIEnv *env, const char *line, size_t length,
     }
 }
 
+static void restore_process_stdio_after_reader_exit(void) {
+    pthread_mutex_lock(&g_logger_mutex);
+    if(g_logger_thread_started) {
+        if(g_saved_stdout_fd >= 0) {
+            (void)dup2(g_saved_stdout_fd, STDOUT_FILENO);
+            close(g_saved_stdout_fd);
+            g_saved_stdout_fd = -1;
+        }
+        if(g_saved_stderr_fd >= 0) {
+            (void)dup2(g_saved_stderr_fd, STDERR_FILENO);
+            close(g_saved_stderr_fd);
+            g_saved_stderr_fd = -1;
+        }
+        g_logger_thread_started = false;
+    }
+    pthread_mutex_unlock(&g_logger_mutex);
+}
+
 static void *logger_thread(void *argument) {
     const int read_fd = (int)(intptr_t)argument;
     JNIEnv *env = NULL;
@@ -139,6 +159,7 @@ static void *logger_thread(void *argument) {
         record_line(env, line, line_length, false);
     }
     close(read_fd);
+    restore_process_stdio_after_reader_exit();
     if (attached_here) (*g_logger_vm)->DetachCurrentThread(g_logger_vm);
     return NULL;
 }
@@ -217,8 +238,8 @@ Java_git_artdeell_voidlauncher_diagnostics_VoidLogger_begin(
         }
 
         (void)pthread_detach(thread);
-        close(saved_stdout);
-        close(saved_stderr);
+        g_saved_stdout_fd = saved_stdout;
+        g_saved_stderr_fd = saved_stderr;
         close(descriptors[1]);
         g_logger_thread_started = true;
     }
