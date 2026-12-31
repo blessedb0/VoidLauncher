@@ -182,3 +182,8 @@
 ## 2026-12-31 — import Activity permission-resume initialization
 
 - Import UI/storage initialization is now idempotent and retried from `onPostResume()`. If the first `onCreate()` pass launches the legacy storage-permission flow and returns early, the Activity initializes its content and filename field after permission is granted instead of resuming with a null UI.
+
+## 2026-12-31 — UTF-8 filename byte limit
+
+- Added a 200-byte UTF-8 filename-stem cap in addition to the 64-code-point cap. This keeps supplementary-plane names from exceeding Android/Linux filename byte limits after the `.json` extension is appended.
+- Expanded the Unicode regression test to verify both code-point-safe truncation and the UTF-8 byte budget.
