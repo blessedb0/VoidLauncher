@@ -100,16 +100,16 @@ public final class VoidCrashReporter {
                     stream = atomicFile.startWrite();
                     BufferedWriter output = new BufferedWriter(
                             new OutputStreamWriter(stream, StandardCharsets.UTF_8));
-                    output.append(VoidAppInfo.APP_NAME).append(" crash report\\n");
+                    output.append(VoidAppInfo.APP_NAME).append(" crash report\n");
                     SimpleDateFormat dateFormat = new SimpleDateFormat(
                             "yyyy-MM-dd HH:mm:ss z", Locale.US);
-                    output.append(" - Time: ").append(dateFormat.format(new Date())).append("\\n");
+                    output.append(" - Time: ").append(dateFormat.format(new Date())).append("\n");
                     output.append(" - Device: ").append(Build.PRODUCT).append(" ")
-                            .append(Build.MODEL).append("\\n");
-                    output.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\\n");
-                    output.append(" - Launcher version: ").append(VoidBuildInfo.VERSION_NAME).append("\\n");
-                    output.append(" - Build type: ").append(VoidBuildInfo.BUILD_TYPE).append("\\n");
-                    output.append(" - Crash stack trace:\\n");
+                            .append(Build.MODEL).append("\n");
+                    output.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\n");
+                    output.append(" - Launcher version: ").append(VoidBuildInfo.VERSION_NAME).append("\n");
+                    output.append(" - Build type: ").append(VoidBuildInfo.BUILD_TYPE).append("\n");
+                    output.append(" - Crash stack trace:\n");
                     output.append(VoidErrorFormatter.stackTraceToString(
                             throwable, MAX_STACK_TRACE_CHARS));
                     output.flush();
