@@ -211,11 +211,20 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         if (mInstance.jvmArgs.isEmpty()) mInstance.jvmArgs = null;
 
         VoidRuntimeDescriptor selectedRuntime = (VoidRuntimeDescriptor) mDefaultRuntime.getSelectedItem();
-        mInstance.selectedRuntime = (selectedRuntime.name.equals("<Default>") || selectedRuntime.versionString == null)
-                ? null : selectedRuntime.name;
+        if (selectedRuntime == null) {
+            Tools.showErrorRemote(new IllegalStateException("No Java runtime selection is available"));
+            return false;
+        }
+        mInstance.selectedRuntime = ("<Default>".equals(selectedRuntime.name)
+                || selectedRuntime.versionString == null) ? null : selectedRuntime.name;
 
-        if (mDefaultRenderer.getSelectedItemPosition() == mRenderNames.size()) mInstance.renderer = null;
-        else mInstance.renderer = mRenderNames.get(mDefaultRenderer.getSelectedItemPosition());
+        int rendererPosition = mDefaultRenderer.getSelectedItemPosition();
+        if (rendererPosition < 0 || rendererPosition > mRenderNames.size()) {
+            Tools.showErrorRemote(new IllegalStateException("No renderer selection is available"));
+            return false;
+        }
+        if (rendererPosition == mRenderNames.size()) mInstance.renderer = null;
+        else mInstance.renderer = mRenderNames.get(rendererPosition);
 
         try {
             if (!newName.isEmpty() && !newName.equals(mInstance.name))
