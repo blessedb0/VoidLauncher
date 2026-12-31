@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.system.Os;
 import android.view.View;
 import android.widget.ImageButton;
@@ -204,9 +205,10 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
 
         try {
             Os.setenv("TMPDIR", VoidRuntimePaths.getCacheDirectory(this).getAbsolutePath(), true);
-         }
-        catch (Exception e) {
-            throw new RuntimeException(e);
+        } catch (Exception e) {
+            // TMPDIR is an optimization for temporary native files, not a reason
+            // to abort the entire launcher when Android rejects the environment update.
+            Log.w("VoidLauncherActivity", "Unable to configure TMPDIR; using the platform default", e);
         }
 
         VoidIconCacheJanitor.runJanitor();
