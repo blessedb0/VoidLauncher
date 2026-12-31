@@ -610,3 +610,9 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 - Control-layout archive decoding enforces both per-image and aggregate decoded-pixel limits (16 Mi pixels per archive).
 - Import verification rejects parser runtime exceptions as invalid input instead of crashing the worker.
 - Added aggregate bitmap budget and malformed v8 layout tests. CI/device validation remains pending.
+
+## Agent 03 — gamepad listener lifecycle (2026-12-31)
+
+- Gamepad instances now detach their grab listener on `removeSelf()`. The runtime and mapper data providers implement the detach contract.
+- Platform listener registry now synchronizes add/remove and dispatches from a snapshot to avoid stale references and concurrent modification during input lifecycle changes.
+- Device/controller regression and current Java CI remain pending.
