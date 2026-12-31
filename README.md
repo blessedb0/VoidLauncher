@@ -8,7 +8,7 @@
 
 Um launcher Android para Minecraft Java, com identidade visual própria, gerenciamento de instâncias e uma experiência construída para dispositivos móveis.
 
-[English](README_EN.md) · [Documentação](docs/README.md) · [Downloads](#downloads) · [Compilar](#desenvolvimento) · [Licenças](#licenças) · [Independência](docs/INDEPENDENCE_STATUS.md) · [Desempenho](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md)
+[English](README_EN.md) · [Documentação](docs/README.md) · [Downloads](#downloads) · [Compilar](#desenvolvimento) · [Licenças](#licenças) · [Independência](docs/INDEPENDENCE_STATUS.md) · [Desempenho](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md) · [Contribuir](CONTRIBUTING.md) · [Comunidade](docs/COMMUNITY_OUTREACH.md)
 
 [![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
 [![Branch principal](https://img.shields.io/badge/branch-void--launcher-white)](https://github.com/blessedb0/VoidLauncher/tree/void-launcher)
@@ -122,6 +122,10 @@ Abra uma [Issue](https://github.com/blessedb0/VoidLauncher/issues) com:
 - Passos para reproduzir e logs relevantes.
 
 Remova tokens, senhas, e-mails e dados pessoais antes de anexar logs.
+
+## Comunidade e contribuições
+
+Quer ajudar? Leia o [guia de contribuição](CONTRIBUTING.md), consulte as [Issues](https://github.com/blessedb0/VoidLauncher/issues) quando estiverem habilitadas e veja o [kit de divulgação e participação da comunidade](docs/COMMUNITY_OUTREACH.md). Relatos técnicos claros e contribuições revisadas são mais valiosos que métricas artificiais.
 
 ## Licenças e créditos
 
