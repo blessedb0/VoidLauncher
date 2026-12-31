@@ -930,3 +930,11 @@ Updated: 2026-12-31
 - Mesa launcher integration candidate `52982374056` succeeded; its 98 MB APK artifact and audit JSON were downloaded and inspected. The audit reports `errors: []`, result `PASS`, and byte-for-byte Mesa library matches across arm64-v8a, armeabi-v7a, x86 and x86_64. Runtime validation is explicitly not performed by that audit.
 - Integrated Android emulator run `52983012673` has built both APK variants and passed APK manifest/version/signature/Mesa validation. It is currently in the Android 15 emulator step; no emulator screenshot or UI hierarchy result is claimed until the step completes and the evidence artifact is inspected.
 - A newer Android run is queued on a later branch revision with the additional launcher home UI hierarchy checks and pre-granted notification permission to avoid a first-launch system prompt.
+
+
+## Checkpoint 47 — repeated Java suite pass after runtime hardening
+
+- Java workflow `52984999667` completed successfully on source SHA `ed3bb2cc`.
+- Downloaded and inspected artifact `18338895638`: 64 suites, **313 tests, 0 failures, 0 errors, 0 skipped**.
+- This is a second independent clean 313-test report after the earlier pass on SHA `a45f4dc3`, and includes the corrected custom-environment newline fixture and the first-frame loading policy tests.
+- Android 15 emulator run `52983012673` has completed APK build, validation and artifact uploads; the emulator/upgrade-check step remains active. The latest queued Android run `52985316951` is based on a newer source revision and includes the launcher home UI hierarchy assertions plus the notification-permission pregrant.
