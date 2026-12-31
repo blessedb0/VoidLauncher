@@ -8,8 +8,17 @@ public final class VoidProcessIdentity {
     }
 
     public static boolean isCrashProcess(String packageName, String processName) {
+        return isProcess(packageName, processName, CRASH_PROCESS_SUFFIX);
+    }
+
+    public static boolean isSecondaryRuntimeProcess(String packageName, String processName) {
+        return isProcess(packageName, processName, ":game")
+                || isProcess(packageName, processName, ":gui_installer");
+    }
+
+    private static boolean isProcess(String packageName, String processName, String suffix) {
         return packageName != null && !packageName.isEmpty()
                 && processName != null
-                && processName.equals(packageName + CRASH_PROCESS_SUFFIX);
+                && processName.equals(packageName + suffix);
     }
 }
