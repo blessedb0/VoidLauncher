@@ -146,8 +146,14 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             VoidRuntimeBridge.setQglConfigPath(null);
         }
 
-        VoidAssetManager.extractDefaultSettings(this, instance.getGameDirectory());
-        VoidMinecraftOptions.load(instance.getGameDirectory());
+        try {
+            VoidAssetManager.extractDefaultSettings(this, instance.getGameDirectory());
+            VoidMinecraftOptions.load(instance.getGameDirectory());
+        } catch (IOException exception) {
+            VoidErrorPresenter.showDownloadError(this, exception);
+            finish();
+            return;
+        }
 
         Intent gameServiceIntent = new Intent(this, VoidGameService.class);
         // Start the service a bit early
