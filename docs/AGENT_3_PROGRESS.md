@@ -216,3 +216,7 @@
 
 - The sanitizer now bounds imported layouts to 256 top-level controls, 64 drawers, 16 joysticks and 64 buttons per drawer. Excess entries are trimmed after malformed entries are removed, preventing oversized JSON arrays from creating unbounded view trees.
 - Added a pure JVM test for collection trimming.
+
+## 2026-12-31 — platform gamepad ownership synchronization
+
+- Generic gamepad device ownership and active `PlatformGamepad` replacement are now synchronized, with volatile publication for readers. A disconnect callback cannot race a backend replacement and tear down a newly installed gamepad.
