@@ -231,7 +231,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
         // Set the activity for the executor. Must do this here, or else the VOID error presenter may not
         // execute the correct method
-        VoidVoidContextExecutor.setActivity(this);
+        VoidContextExecutor.setActivity(this);
         //Now, attach to the service. The game will only start when this happens, to make sure that we know the right state.
         bindService(gameServiceIntent, this, 0);
     }
@@ -309,7 +309,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         } catch(IOException e) {
             try {
                 Log.w("MainActivity", "Unable to load the control file, loading the default now", e);
-                mControlLayout.loadLayout(VoidRuntimePaths.resolveGameLayout(this).defaultControlLayout);
+                mControlLayout.loadLayout(VoidRuntimePaths.resolveGameLayout(this).defaultControlLayout.getAbsolutePath());
             } catch (IOException ioException) {
                 VoidErrorPresenter.showDownloadError(this, ioException);
             }
