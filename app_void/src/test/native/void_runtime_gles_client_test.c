@@ -11,10 +11,12 @@ int main(int argc, char **argv)
     assert(argc == 2);
     const char *renderer_path = argv[1];
 
-    assert(strcmp(void_runtime_get_egl_library_path(), "libEGL.so") == 0);
+    assert(void_runtime_set_egl_config("libEGL-provider-test.so", 0) == 1);
+    assert(strcmp(void_runtime_get_egl_library_path(), "libEGL-provider-test.so") == 0);
     assert(void_runtime_egl_uses_isolated_namespace() == 0);
     assert(void_runtime_prepare_gles_client(renderer_path) == 1);
-    assert(strcmp(void_runtime_get_egl_library_path(), renderer_path) == 0);
+    /* Preparing the GLES client must not replace the separately selected EGL provider. */
+    assert(strcmp(void_runtime_get_egl_library_path(), "libEGL-provider-test.so") == 0);
     assert(void_runtime_egl_uses_isolated_namespace() == 0);
 
     /* Simulate GLFW acquiring a client module and releasing it on context teardown. */
@@ -25,7 +27,7 @@ int main(int argc, char **argv)
 
     /* The process-owned reference must survive and permit a later context. */
     assert(void_runtime_prepare_gles_client(renderer_path) == 1);
-    assert(strcmp(void_runtime_get_egl_library_path(), renderer_path) == 0);
+    assert(strcmp(void_runtime_get_egl_library_path(), "libEGL-provider-test.so") == 0);
     void *second_client = void_runtime_acquire_gles_client_handle();
     assert(second_client != NULL);
     assert(dlsym(second_client, "void_test_graphics_loader_symbol") != NULL);
