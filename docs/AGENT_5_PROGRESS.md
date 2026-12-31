@@ -917,3 +917,16 @@ No release, tag, version bump or APK publication was made.
 - A later Java workflow run `52982708799` also completed successfully for SHA `00e38d48`; its report artifact `18337211665` was downloaded and inspected with the same totals: 63 suites, **295 tests, 0 failures, 0 errors, 0 skipped**. It includes the GLFW loading policy test.
 - Mesa integration build `52982374056` remains in progress at APK compilation; no APK pass is claimed.
 - Latest integrated Android/emulator workflow `52983012673` is running for SHA `aa37fe92`, currently at the pinned LTW AAR build stage. No emulator screenshot or UI hierarchy result is claimed until this run completes and its evidence artifact is inspected.
+
+
+## Checkpoint 46 — latest Java regression suite green; Mesa APK audit green
+
+Updated: 2026-12-31
+
+- Java workflow `52984766337` completed successfully on source SHA `a45f4dc3cdb09ab74a4b601e7eb3c0518cf36f35`.
+- Downloaded and inspected its actual JUnit XML artifact `18337613152`: 64 suites, **313 tests, 0 failures, 0 errors, 0 skipped**.
+- Relevant suite results: `VoidLoadingScreenPolicyTest` 3/3 passed; `VoidRuntimeEnvironmentTest` 13/13 passed; `VoidMinecraftOptionsTest` 5/5 passed.
+- Earlier test-only failures were diagnosed as malformed test expectations/fixtures (trailing whitespace in the list parser expectation and literal backslash-n separators in the custom environment fixture). The corresponding tests were corrected in commits `5da6979e` and `116e4cca`; the current 313-test report confirms they now pass.
+- Mesa launcher integration candidate `52982374056` succeeded; its 98 MB APK artifact and audit JSON were downloaded and inspected. The audit reports `errors: []`, result `PASS`, and byte-for-byte Mesa library matches across arm64-v8a, armeabi-v7a, x86 and x86_64. Runtime validation is explicitly not performed by that audit.
+- Integrated Android emulator run `52983012673` has built both APK variants and passed APK manifest/version/signature/Mesa validation. It is currently in the Android 15 emulator step; no emulator screenshot or UI hierarchy result is claimed until the step completes and the evidence artifact is inspected.
+- A newer Android run is queued on a later branch revision with the additional launcher home UI hierarchy checks and pre-granted notification permission to avoid a first-launch system prompt.
