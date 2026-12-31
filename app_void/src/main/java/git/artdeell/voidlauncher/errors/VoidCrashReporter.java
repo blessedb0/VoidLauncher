@@ -3,6 +3,7 @@ package git.artdeell.voidlauncher.errors;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.util.AtomicFile;
 import android.util.Log;
 
 import androidx.core.app.ActivityCompat;
@@ -12,13 +13,14 @@ import git.artdeell.voidlauncher.VoidAppInfo;
 import git.artdeell.voidlauncher.io.VoidFiles;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
-
-import android.util.AtomicFile;
+import git.artdeell.voidlauncher.util.VoidErrorFormatter;
 
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
+import java.io.RandomAccessFile;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -27,11 +29,17 @@ import java.util.Locale;
 /** VOID-owned crash report persistence. */
 public final class VoidCrashReporter {
     private static final String TAG = "VoidCrashReport";
+    private static final int MAX_STACK_TRACE_CHARS = 256 * 1024;
 
     private VoidCrashReporter() {
     }
 
-    public static CrashReport save(Context context, Throwable throwable) {
+    /**
+     * Serializes same-process writes and takes an OS file lock for writers in other
+     * Android processes. AtomicFile protects replacement; the lock prevents two
+     * processes from racing its backup/rename sequence.
+     */
+    public static synchronized CrashReport save(Context context, Throwable throwable) {
         File gameHome = null;
         File crashRoot = null;
         boolean storageAllowed = false;
@@ -43,52 +51,61 @@ public final class VoidCrashReporter {
                     && gameHome != null;
             crashRoot = storageAllowed ? gameHome : VoidRuntimePaths.getDataDirectory(context);
         } catch (Throwable pathFailure) {
-            Log.e(TAG, "Unable to resolve primary crash-report storage", pathFailure);
+            Log.e(TAG, "Unable to resolve primary crash-report storage: "
+                    + VoidCrashReportText.summarize(pathFailure));
         }
         if (crashRoot == null) {
             try {
                 crashRoot = context.getCacheDir();
             } catch (Throwable cacheFailure) {
-                Log.e(TAG, "Unable to resolve fallback crash-report storage", cacheFailure);
+                Log.e(TAG, "Unable to resolve fallback crash-report storage: "
+                        + VoidCrashReportText.summarize(cacheFailure));
             }
         }
         if (crashRoot == null) {
             return new CrashReport(new File("latestcrash.txt"), false);
         }
-        File crashFile = new File(crashRoot, "latestcrash.txt");
 
+        File crashFile = new File(crashRoot, "latestcrash.txt");
+        File lockFile = new File(crashRoot, ".latestcrash.lock");
         boolean savedSuccessfully = false;
         try {
             VoidFiles.ensureParentDirectory(crashFile);
-            AtomicFile atomicFile = new AtomicFile(crashFile);
-            FileOutputStream stream = null;
-            boolean committed = false;
-            try {
-                stream = atomicFile.startWrite();
-                BufferedWriter output = new BufferedWriter(
-                        new OutputStreamWriter(stream, StandardCharsets.UTF_8));
-                output.append(VoidAppInfo.APP_NAME).append(" crash report\n");
-                SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US);
-                output.append(" - Time: ").append(dateFormat.format(new Date())).append("\n");
-                output.append(" - Device: ").append(Build.PRODUCT).append(" ").append(Build.MODEL).append("\n");
-                output.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\n");
-                output.append(" - Launcher version: ").append(VoidBuildInfo.VERSION_NAME).append("\n");
-                output.append(" - Build type: ").append(VoidBuildInfo.BUILD_TYPE).append("\n");
-                output.append(" - Crash stack trace:\n");
-                output.append(Log.getStackTraceString(throwable));
-                output.flush();
-                stream.getFD().sync();
-                atomicFile.finishWrite(stream);
-                committed = true;
-                savedSuccessfully = true;
-            } finally {
-                if (!committed && stream != null) {
-                    atomicFile.failWrite(stream);
+            try (RandomAccessFile lockHandle = new RandomAccessFile(lockFile, "rw");
+                 FileLock ignored = lockHandle.getChannel().lock()) {
+                AtomicFile atomicFile = new AtomicFile(crashFile);
+                FileOutputStream stream = null;
+                boolean committed = false;
+                try {
+                    stream = atomicFile.startWrite();
+                    BufferedWriter output = new BufferedWriter(
+                            new OutputStreamWriter(stream, StandardCharsets.UTF_8));
+                    output.append(VoidAppInfo.APP_NAME).append(" crash report\n");
+                    SimpleDateFormat dateFormat = new SimpleDateFormat(
+                            "yyyy-MM-dd HH:mm:ss z", Locale.US);
+                    output.append(" - Time: ").append(dateFormat.format(new Date())).append("\n");
+                    output.append(" - Device: ").append(Build.PRODUCT).append(" ")
+                            .append(Build.MODEL).append("\n");
+                    output.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\n");
+                    output.append(" - Launcher version: ").append(VoidBuildInfo.VERSION_NAME).append("\n");
+                    output.append(" - Build type: ").append(VoidBuildInfo.BUILD_TYPE).append("\n");
+                    output.append(" - Crash stack trace:\n");
+                    output.append(VoidErrorFormatter.stackTraceToString(
+                            throwable, MAX_STACK_TRACE_CHARS));
+                    output.flush();
+                    stream.getFD().sync();
+                    atomicFile.finishWrite(stream);
+                    committed = true;
+                    savedSuccessfully = true;
+                } finally {
+                    if (!committed && stream != null) {
+                        atomicFile.failWrite(stream);
+                    }
                 }
             }
         } catch (Throwable saveFailure) {
-            Log.e(TAG, "Exception while saving crash stack trace", saveFailure);
-            Log.e(TAG, "Original crash stack trace", throwable);
+            Log.e(TAG, "Unable to persist crash report: "
+                    + VoidCrashReportText.summarize(saveFailure));
         }
         return new CrashReport(crashFile, savedSuccessfully);
     }
