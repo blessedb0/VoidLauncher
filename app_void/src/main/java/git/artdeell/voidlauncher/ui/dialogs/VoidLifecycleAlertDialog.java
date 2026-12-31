@@ -14,6 +14,7 @@ import git.artdeell.voidlauncher.concurrent.VoidMainThread;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Lifecycle-bound dialog delivery owned by VOID. */
 public abstract class VoidLifecycleAlertDialog implements LifecycleEventObserver {
@@ -95,17 +96,26 @@ public abstract class VoidLifecycleAlertDialog implements LifecycleEventObserver
 
         CountDownLatch completed = new CountDownLatch(1);
         AtomicBoolean endedWithLifecycle = new AtomicBoolean(false);
+        AtomicReference<Throwable> showFailure = new AtomicReference<>();
         VoidMainThread.post(() -> {
-            VoidLifecycleAlertDialog lifecycleDialog = new VoidLifecycleAlertDialog() {
-                @Override
-                protected void dialogHidden(boolean wasLifecycleEnded) {
-                    endedWithLifecycle.set(wasLifecycleEnded);
-                    completed.countDown();
-                }
-            };
-            lifecycleDialog.show(lifecycle, context, dialogCreator);
+            try {
+                VoidLifecycleAlertDialog lifecycleDialog = new VoidLifecycleAlertDialog() {
+                    @Override
+                    protected void dialogHidden(boolean wasLifecycleEnded) {
+                        endedWithLifecycle.set(wasLifecycleEnded);
+                        completed.countDown();
+                    }
+                };
+                lifecycleDialog.show(lifecycle, context, dialogCreator);
+            } catch (Throwable throwable) {
+                showFailure.set(throwable);
+                completed.countDown();
+            }
         });
         completed.await();
+        if (showFailure.get() != null) {
+            throw new IllegalStateException("Unable to show lifecycle-aware dialog", showFailure.get());
+        }
         return endedWithLifecycle.get();
     }
 }
