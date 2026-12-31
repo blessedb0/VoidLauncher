@@ -23,6 +23,14 @@ public class VoidRuntimeSelectionException extends Exception implements VoidCont
         this.runtimeVersion = runtimeRequiredVersion;
     }
 
+    public int getRuntimeState() {
+        return runtimeState;
+    }
+
+    public int getRuntimeVersion() {
+        return runtimeVersion;
+    }
+
     @Override
     public void executeWithActivity(Activity activity) {
         int messageResource;
