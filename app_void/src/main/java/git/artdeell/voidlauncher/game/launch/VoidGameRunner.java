@@ -262,14 +262,8 @@ public final class VoidGameRunner {
         boolean isLtw = renderer instanceof VoidGLESRenderSpec.LTWRenderSpec;
 
         if(isLtw && checkRenderDistance(versionInfo, modCapabilities.hasSodium, gamedir)) {
+            // Warn about the driver limitation, but preserve the player's configured render distance.
             if(showDialog(activity, R.string.ltw_render_distance_warning_msg)) return;
-            // If the code goes here, it means that the user clicked "OK". Fix the render distance.
-            try {
-                VoidMinecraftOptions.set("renderDistance", "7");
-                VoidMinecraftOptions.save();
-            }catch (Exception e) {
-                Log.e("Tools", "Failed to fix render distance setting", e);
-            }
         }
 
 
