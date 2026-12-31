@@ -30,6 +30,20 @@ public final class VoidVersionDate {
     }
 
     public static Date getOriginalReleaseDate(File gameDirectory,
+                                              VoidMinecraftVersion gameVersion)
+            throws ParseException, IOException {
+        if (gameVersion == null) return null;
+        String originalVersionId = gameVersion.inheritsFrom;
+        if (originalVersionId == null || originalVersionId.trim().isEmpty()) {
+            originalVersionId = gameVersion.id;
+        }
+        if (originalVersionId == null || originalVersionId.trim().isEmpty()) return null;
+        VoidMinecraftVersion originalVersion =
+                VoidVersionInfoResolver.loadVoid(gameDirectory, originalVersionId, true);
+        return parseReleaseDate(originalVersion.releaseTime);
+    }
+
+    public static Date getOriginalReleaseDate(File gameDirectory,
                                               JVersionList.Version gameVersion)
             throws ParseException, IOException {
         if (gameVersion == null) return null;
