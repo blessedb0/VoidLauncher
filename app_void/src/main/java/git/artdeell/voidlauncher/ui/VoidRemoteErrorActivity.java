@@ -9,20 +9,35 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import git.artdeell.mojo.R;
+import git.artdeell.voidlauncher.errors.VoidCrashReportText;
 import git.artdeell.voidlauncher.util.VoidErrorFormatter;
 
-/** Displays a background download error opened from its notification. */
+import java.io.Serializable;
+
+/** Displays a bounded background error report opened from its notification. */
 public class VoidRemoteErrorActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Throwable throwable = (Throwable) getIntent().getSerializableExtra("void.remote.error");
-        if (throwable == null) {
+
+        String message = getIntent().getStringExtra("void.remote.error.message");
+        String stackTrace = getIntent().getStringExtra("void.remote.error.stack");
+
+        // Keep compatibility with notifications created by older launcher builds.
+        if (message == null || stackTrace == null) {
+            Serializable legacy = getIntent().getSerializableExtra("void.remote.error");
+            if (legacy instanceof Throwable) {
+                Throwable throwable = (Throwable) legacy;
+                message = VoidCrashReportText.summarize(throwable);
+                stackTrace = VoidErrorFormatter.stackTraceToString(throwable);
+            }
+        }
+
+        if (message == null || stackTrace == null) {
             finish();
             return;
         }
-        String stackTrace = VoidErrorFormatter.stackTraceToString(throwable);
-        String message = throwable.getMessage() == null ? stackTrace : throwable.getMessage();
+
         new AlertDialog.Builder(this)
                 .setTitle(R.string.mc_download_failed)
                 .setMessage(message)
