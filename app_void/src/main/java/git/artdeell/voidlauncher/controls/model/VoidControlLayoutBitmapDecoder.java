@@ -20,6 +20,23 @@ public final class VoidControlLayoutBitmapDecoder {
     public static final class Session {
         private long decodedPixels;
 
+        /** Validate an already-decoded bitmap before writing it into a new archive. */
+        public void validateBitmap(Bitmap bitmap) throws IOException {
+            if (bitmap == null) return;
+            if (bitmap.isRecycled()) {
+                throw new IOException("Control-layout bitmap has already been recycled");
+            }
+            int width = bitmap.getWidth();
+            int height = bitmap.getHeight();
+            long pixels = (long) width * (long) height;
+            if (width <= 0 || height <= 0 || width > MAX_BITMAP_DIMENSION
+                    || height > MAX_BITMAP_DIMENSION || pixels <= 0L
+                    || pixels > MAX_BITMAP_PIXELS) {
+                throw new IOException("Control-layout bitmap dimensions exceed safe limits");
+            }
+            reserveDecodedPixels(pixels);
+        }
+
         public Bitmap decode(InputStream input) throws IOException {
             byte[] encoded = readBounded(input, MAX_COMPRESSED_BITMAP_BYTES);
             if (encoded.length == 0) return null;
