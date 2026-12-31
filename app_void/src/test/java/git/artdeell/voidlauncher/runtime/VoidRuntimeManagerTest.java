@@ -4,6 +4,10 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
@@ -120,6 +124,33 @@ public class VoidRuntimeManagerTest {
         } finally {
             process.destroy();
             if (reader != null) reader.join(1000L);
+        }
+    }
+
+    @Test
+    public void forceDestroyUsesAvailableProcessEscalationApi() {
+        ForceableProcess process = new ForceableProcess();
+        assertTrue(VoidRuntimeManager.forceDestroyProcess(process));
+        assertTrue(process.forceDestroyRequested);
+    }
+
+    @Test
+    public void forceDestroyRejectsNullProcess() {
+        assertFalse(VoidRuntimeManager.forceDestroyProcess(null));
+    }
+
+    public static final class ForceableProcess extends Process {
+        boolean forceDestroyRequested;
+
+        @Override public OutputStream getOutputStream() { return new ByteArrayOutputStream(); }
+        @Override public InputStream getInputStream() { return new ByteArrayInputStream(new byte[0]); }
+        @Override public InputStream getErrorStream() { return new ByteArrayInputStream(new byte[0]); }
+        @Override public int waitFor() { return 0; }
+        @Override public int exitValue() { return 0; }
+        @Override public void destroy() { }
+        @Override public Process destroyForcibly() {
+            forceDestroyRequested = true;
+            return this;
         }
     }
 
