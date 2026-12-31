@@ -351,6 +351,16 @@ Commits:
 - eca98fa9cf538c3f67b3a593c7fb8a6e45816a3f — use monotonic host-testable timeout helpers.
 - 50628837bc22968f0358de976cb6db4919754b60 — test process output draining and timeout behavior.
 
+## Runtime feed transport hardening — 2026-12-30
+
+- HTTPS-only runtime metadata, archive downloads and injector health checks now disable automatic redirects and follow a bounded redirect chain manually.
+- Every redirect target is resolved and required to remain HTTPS before the next network request; HTTPS-to-HTTP downgrade attempts are rejected before contacting the target.
+- Added tests for relative HTTPS redirects and downgrade rejection.
+
+Commits:
+- a572e30d356a89c264ad6a22be79bc85a042dbc9 — enforce HTTPS-only redirect handling.
+- 57b1041f32b12845e8d6ad6e708edf3006c3a075 — test redirect resolution and downgrade rejection.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
