@@ -153,3 +153,21 @@ A follow-up review found that merely logging a rejected config update still allo
 Commit: `18a4e26970aff72644d38d3a329cac39d514bb9e`.
 
 The Android/JNI path is source-reviewed only; the native host workflow does not compile this Android-specific JNI translation unit. Integrated Android compilation is still required.
+
+
+## Fourth implementation — make compatibility fallbacks observable
+
+The Agent 4 graphics audit confirmed that GLFW still has an intentional MojoExec compatibility dependency: isolated EGL and custom Vulkan acquisition in `void_glfw_android_loader_bridge.inc` can fall back to the legacy loader when the VOID provider cannot satisfy those explicit modes. The pinned GLFW CMake file also still requires the MojoExec target. Removing that link before migrating those live fallback call sites would break supported compatibility paths.
+
+The EGL and Vulkan fallback branches now emit startup-only diagnostics containing the VOID provider failure reason before invoking the legacy compatibility loader. This preserves existing fallback behavior while making provider failures visible instead of silently masking them. The provider integration regression script now asserts both diagnostic markers in the patched GLFW Android initialization source.
+
+Files:
+- `app_void/src/main/jni/patches/void_glfw_android_loader_bridge.inc`
+- `app_void/src/test/native/voidruntime_adapter/check-glfw-provider-patch.sh`
+
+Commits:
+- `3371fe91a9aa3c510feac41dbb40fee2c8b43213` — add explicit EGL/Vulkan fallback diagnostics.
+- `e22cdedb5b4bb30a073b956bec34f0765df29141` — correct C string escapes in the diagnostics.
+- `e549e4e5af9c18c387aee52f411822c4155be258` — assert the fallback diagnostic markers in the GLFW patch test.
+
+The GLFW-to-MojoExec CMake dependency remains deliberately retained for now: the two fallback call sites are still active, and the Android integration must be built and tested before their compatibility contract can be removed. No MojoExec dependency was deleted.
