@@ -146,6 +146,7 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
             }
         }
         Platform.setCursorImplementor(CURSOR_PROXY);
+        if (Tools.isAndroid8OrHigher() && mCursorView != null) setUpPointerCapture();
         boolean grabbing = Platform.isGrabbing();
         if (mCursorView != null) mCursorView.onGrabState(grabbing);
         onGrabState(grabbing);
@@ -178,7 +179,7 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
 
     @RequiresApi(api = Build.VERSION_CODES.O)
     private void setUpPointerCapture() {
-        if(mPointerCapture != null) mPointerCapture.detach();
+        if (mPointerCapture != null || mCursorView == null) return;
         mPointerCapture = new VoidAndroidPointerCapture(mCursorView, this);
     }
 
