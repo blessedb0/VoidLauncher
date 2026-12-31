@@ -32,7 +32,8 @@ import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
 import git.artdeell.mojo.game.renderer.RenderSpec;
-import git.artdeell.mojo.utils.DateUtils;
+import git.artdeell.voidlauncher.version.VoidVersionDate;
+import git.artdeell.voidlauncher.version.VoidMinecraftCompatibility;
 import git.artdeell.voidlauncher.io.VoidFiles;
 import git.artdeell.voidlauncher.graphics.VoidGpuInfo;
 import git.artdeell.mojo.utils.GameOptionsUtils;
@@ -40,7 +41,6 @@ import git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
 import git.artdeell.voidlauncher.json.VoidJson;
 import git.artdeell.voidlauncher.minecraft.options.VoidMinecraftOptions;
-import git.artdeell.mojo.utils.OldVersionsUtils;
 import git.artdeell.voidlauncher.plugins.VoidLibraryPlugin;
 import git.artdeell.voidlauncher.version.VoidVersionInfoResolver;
 
@@ -129,17 +129,17 @@ public final class VoidGameRunner {
      * @return whether the GPU is affected by the Large Thin Wrapper render distance issue on vanilla
      */
 
-    private static boolean affectedByRenderDistanceIssue(JVersionList.Version version) throws ParseException {
+    private static boolean affectedByRenderDistanceIssue(JVersionList.Version version, File gameDirectory) throws ParseException, IOException {
         if(VoidLauncherPreferences.PREF_USE_ANGLE) return false;
         VoidGpuInfo.Info info = VoidGpuInfo.getInfo();
         return info.isAdreno() &&
                 info.glesMajorVersion >= 3 &&
                 // 1.21.5 fixes the RD issue, released on march 25 2025
-                DateUtils.dateBefore(DateUtils.getOriginalReleaseDate(version), 2025, 2, 25);
+                VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(gameDirectory, version), 2025, 2, 25);
     }
 
     private static boolean checkRenderDistance(JVersionList.Version version, boolean hasSodium, File gameDirectory) throws ParseException {
-        if(!affectedByRenderDistanceIssue(version)) return false;
+        if(!affectedByRenderDistanceIssue(version, gameDirectory)) return false;
         if(hasSodium) return false;
         try {
             VoidMinecraftOptions.load(gameDirectory);
@@ -152,13 +152,13 @@ public final class VoidGameRunner {
         return renderDistance > 7;
     }
 
-    private static boolean isGl4esCompatible(JVersionList.Version version) throws Exception{
-        return DateUtils.dateBefore(DateUtils.getOriginalReleaseDate(version), 2025, 1, 7);
+    private static boolean isGl4esCompatible(JVersionList.Version version, File gameDirectory) throws Exception{
+        return VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(gameDirectory, version), 2025, 1, 7);
     }
 
-    private static boolean isCompatContext(JVersionList.Version version) throws Exception{
+    private static boolean isCompatContext(JVersionList.Version version, File gameDirectory) throws Exception{
         // Day before the release date of 21w10a, the first OpenGL 3 Core Minecraft version
-        return DateUtils.dateBefore(DateUtils.getOriginalReleaseDate(version), 2021, 3, 9);
+        return VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(gameDirectory, version), 2021, 3, 9);
     }
 
     private static boolean showDialog(AppCompatActivity activity, int message) throws InterruptedException {
@@ -235,7 +235,7 @@ public final class VoidGameRunner {
 
         if(!versionInfo.disableRendererChecks) {
             // Switch renderer to GL4ES when running a compat context version on LTW
-            if(isCompatContext(versionInfo) && !modCapabilities.hasAngelica && renderer instanceof VoidGLESRenderSpec.LTWRenderSpec) {
+            if(isCompatContext(versionInfo, gamedir) && !modCapabilities.hasAngelica && renderer instanceof VoidGLESRenderSpec.LTWRenderSpec) {
                 switchRendererIfSupported(true, VoidGameRenderer.getKnownRenderer(Renderers.GL4ES_RENDERER), gameRenderer, instance, activity, 0);
             }
 
@@ -249,7 +249,7 @@ public final class VoidGameRunner {
             }
 
             // Switch renderer to LTW when running 1.21.5
-            if(!isGl4esCompatible(versionInfo) && isGl4es) {
+            if(!isGl4esCompatible(versionInfo, gamedir) && isGl4es) {
                 switchRendererIfSupported(ltwSupported, ltw, gameRenderer, instance, activity, R.string.compat_version_not_supported);
             }
         }
@@ -288,7 +288,7 @@ public final class VoidGameRunner {
         List<String> launchArgs = getMoJsonClientArgs(account, versionInfo, gamedir);
 
         // Select the appropriate openGL version
-        OldVersionsUtils.selectOpenGlVersion(versionInfo);
+        VoidMinecraftCompatibility.selectOpenGlVersion(gamedir, versionInfo);
 
         ArrayList<String> launchClassPath = new ArrayList<>(classpath.length);
         for(int i = 0; i < classpath.length; i++) {
@@ -514,7 +514,7 @@ public final class VoidGameRunner {
         return VoidJson.insertJSONValueList(clientVmArgs, varArgMap);
     }
 
-    private static List<String> getMoJsonClientArgs(Account profile, JVersionList.Version versionInfo, File gameDir) {
+    private static List<String> getMoJsonClientArgs(Account profile, JVersionList.Version versionInfo, File gameDir) throws ParseException, IOException {
         String username = profile.username;
         String versionName = versionInfo.id;
         if (versionInfo.inheritsFrom != null) {
@@ -523,11 +523,11 @@ public final class VoidGameRunner {
 
         String userType = "mojang";
         try {
-            Date creationDate = DateUtils.getOriginalReleaseDate(versionInfo);
+            Date creationDate = VoidVersionDate.getOriginalReleaseDate(gameDir, versionInfo);
             // Minecraft 22w43a which adds chat reporting (and signing) was released on
             // 26th October 2022. So, if the date is not before that (meaning it is equal or higher)
             // change the userType to MSA to fix the missing signature
-            if(creationDate != null && !DateUtils.dateBefore(creationDate, 2022, 9, 26)) {
+            if(creationDate != null && !VoidVersionDate.dateBefore(creationDate, 2022, 9, 26)) {
                 userType = "msa";
             }
         }catch (ParseException e) {
