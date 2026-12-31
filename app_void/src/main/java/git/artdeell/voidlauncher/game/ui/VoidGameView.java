@@ -291,9 +291,16 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
         int mouseCursorIndex = -1;
 
         if(Gamepad.isGamepadEvent(event)){
-            if(Platform.getPlatformGamepad() == null)
+            git.artdeell.mojo.game.platform.input.PlatformGamepad gamepad =
+                    Platform.getPlatformGamepad();
+            if (gamepad == null) {
                 Platform.createGenericGamepad(event.getDevice(), mCursorView);
-            Platform.getPlatformGamepad().sendMotionEvent(event);
+                gamepad = Platform.getPlatformGamepad();
+            }
+            // Minimal/headless startup can intentionally decline to create the
+            // Android adapter. Do not dereference a null gamepad in that state.
+            if (gamepad == null) return false;
+            gamepad.sendMotionEvent(event);
             return true;
         }
 
@@ -358,9 +365,16 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
         }
 
         if(Gamepad.isGamepadEvent(event)){
-            if(Platform.getPlatformGamepad() == null)
+            git.artdeell.mojo.game.platform.input.PlatformGamepad gamepad =
+                    Platform.getPlatformGamepad();
+            if (gamepad == null) {
                 Platform.createGenericGamepad(event.getDevice(), mCursorView);
-            Platform.getPlatformGamepad().sendKeyEvent(event);
+                gamepad = Platform.getPlatformGamepad();
+            }
+            // A gamepad event may arrive before Platform has an Android host
+            // adapter (or while it is in minimal mode).
+            if (gamepad == null) return false;
+            gamepad.sendKeyEvent(event);
             return true;
         }
 
