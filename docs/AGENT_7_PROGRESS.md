@@ -123,3 +123,11 @@
 - These tests are committed but their GitHub Actions result is still pending; no pass is claimed.
 
 - Startup bootstrap failures now terminate the partially initialized launcher process after handing the report to the isolated `:crash` process. Choosing Restart therefore creates a fresh launcher process and reruns `VoidApplication.onCreate()` instead of reopening the Activity in a corrupted process.
+
+
+## 2026-12-30 — Crash-report persistence truthfulness and fallback
+
+- `VoidCrashReporter.CrashReport` now reports whether the atomic file write actually completed, separately from whether shared game storage permission was available.
+- Fatal-error UI now says the report was saved only when `AtomicFile.finishWrite()` completed; internal app-data/cache fallback is correctly described as a saved report rather than a missing storage permission.
+- Startup and uncaught-exception handoffs pass the actual persistence result.
+- Crash path resolution is now guarded; if the preferred game/app-data path fails, the reporter attempts the app cache directory, and the fatal UI still receives a bounded summary if all file paths fail.
