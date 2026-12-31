@@ -40,8 +40,7 @@ static char* byteArrayToCString(JNIEnv *env, jbyteArray source) {
     if(env == NULL || source == NULL) return NULL;
 
     const jsize length = (*env)->GetArrayLength(env, source);
-    if((*env)->ExceptionCheck(env) || length < 0 ||
-       (size_t)length >= SIZE_MAX) return NULL;
+    if((*env)->ExceptionCheck(env) || length < 0) return NULL;
 
     char* copy = malloc((size_t)length + 1);
     if(copy == NULL) return NULL;
