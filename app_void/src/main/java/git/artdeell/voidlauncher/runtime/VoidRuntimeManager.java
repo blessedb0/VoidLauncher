@@ -14,7 +14,7 @@ import git.artdeell.voidlauncher.runtime.VoidJavaVmLocator;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
-import org.apache.commons.io.IOUtils;
+import git.artdeell.voidlauncher.io.VoidFileIO;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -254,9 +254,8 @@ public final class VoidRuntimeManager {
                                                        File destination) throws IOException {
         File source = new File(nativeLibraryDir, name);
         File target = new File(destination, name);
-        try (InputStream input = new FileInputStream(source);
-             FileOutputStream output = new FileOutputStream(target)) {
-            IOUtils.copy(input, output);
+        try (InputStream input = new FileInputStream(source)) {
+            VoidFileIO.write(input, target);
         }
     }
 
@@ -592,9 +591,7 @@ public final class VoidRuntimeManager {
                     if (destination.exists() && destination.isDirectory()) {
                         throw new IOException("Archive file conflicts with an existing directory");
                     }
-                    try (FileOutputStream output = new FileOutputStream(destination)) {
-                        IOUtils.copyLarge(tarInput, output, buffer);
-                    }
+                    VoidFileIO.write(tarInput, destination);
                 }
             }
         }
