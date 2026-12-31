@@ -11,7 +11,7 @@ import static org.junit.Assert.assertEquals;
 public class VoidMinecraftOptionsTest {
     @Test
     public void parsesBracketedListValues() {
-        assertEquals(Arrays.asList("a", " b", "c"),
+        assertEquals(Arrays.asList("a", " b", " c"),
                 VoidMinecraftOptions.parseListValue("[a, b, c]"));
     }
 
