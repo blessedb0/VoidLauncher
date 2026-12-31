@@ -59,12 +59,15 @@ public class VoidDocumentPathPolicyTest {
     }
 
     @Test
-    public void directChildCheckDoesNotAcceptSiblingPrefix() throws Exception {
+    public void descendantCheckAcceptsNestedChildrenButRejectsSiblingPrefix() throws Exception {
         File root = temporaryFolder.newFolder("parent");
         File child = new File(root, "child");
         assertTrue(child.mkdir());
+        File nested = new File(child, "nested");
+        assertTrue(nested.mkdir());
         File sibling = temporaryFolder.newFolder("parent-other");
-        assertTrue(VoidDocumentPathPolicy.isDirectChild(root, child));
-        assertFalse(VoidDocumentPathPolicy.isDirectChild(root, sibling));
+        assertTrue(VoidDocumentPathPolicy.isDescendant(root, child));
+        assertTrue(VoidDocumentPathPolicy.isDescendant(root, nested));
+        assertFalse(VoidDocumentPathPolicy.isDescendant(root, sibling));
     }
 }
