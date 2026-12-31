@@ -37,7 +37,7 @@ def main() -> int:
     root = ET.parse(MANIFEST).getroot()
     declared: set[str] = set()
     declared_aliases: set[str] = set()
-    for component_tag in ("activity", "activity-alias", "service", "receiver"):
+    for component_tag in ("activity", "activity-alias", "service", "receiver", "provider"):
         for element in root.findall(f"./application/{component_tag}"):
             name = element.get(ANDROID + "name")
             if not name:
@@ -50,6 +50,7 @@ def main() -> int:
             if component_tag == "activity-alias":
                 declared_aliases.add(name)
 
+    application_name = root.find("./application").get(ANDROID + "name") if root.find("./application") is not None else None
     source_classes: set[str] = set()
     sources: list[tuple[Path, str, str, dict[str, str]]] = []
     for path in JAVA_ROOT.rglob("*.java"):
@@ -62,6 +63,17 @@ def main() -> int:
         sources.append((path, text, package, imports))
 
     failures: list[str] = []
+    manifest_classes = set(declared) - declared_aliases
+    if application_name:
+        if application_name.startswith("."):
+            application_name = namespace + application_name
+        elif "." not in application_name:
+            application_name = namespace + "." + application_name
+        manifest_classes.add(application_name)
+    for component in sorted(manifest_classes):
+        if component.startswith("git.artdeell.") and component not in source_classes:
+            failures.append(f"AndroidManifest.xml: declared VOID component has no source class: {component}")
+
     references = 0
     for path, text, package, imports in sources:
         for match in INTENT_CLASS.finditer(text):
