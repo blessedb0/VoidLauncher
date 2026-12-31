@@ -21,6 +21,7 @@ import androidx.annotation.Nullable;
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.VoidBuildInfo;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
+import git.artdeell.voidlauncher.storage.VoidDocumentPathPolicy;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -300,7 +301,7 @@ public class VoidFolderProvider extends DocumentsProvider {
             File child = getFileForDocId(documentId);
             String parentPath = parent.getCanonicalPath();
             String childPath = child.getCanonicalPath();
-            return childPath.startsWith(parentPath + File.separator);
+            return VoidDocumentPathPolicy.isDirectChild(parent, child);
         } catch (IOException | SecurityException exception) {
             return false;
         }
@@ -388,21 +389,14 @@ public class VoidFolderProvider extends DocumentsProvider {
     private boolean isWithinBase(File file) {
         if (baseDirectory == null || file == null) return false;
         try {
-            String basePath = baseDirectory.getCanonicalPath();
-            String candidatePath = file.getCanonicalPath();
-            return candidatePath.equals(basePath)
-                    || candidatePath.startsWith(basePath + File.separator);
+            return VoidDocumentPathPolicy.isWithinRoot(baseDirectory, file);
         } catch (IOException | SecurityException exception) {
             return false;
         }
     }
 
     private static boolean isSymbolicLink(File file) {
-        try {
-            return !file.getCanonicalFile().equals(file.getAbsoluteFile());
-        } catch (IOException | SecurityException exception) {
-            return true;
-        }
+        return VoidDocumentPathPolicy.isSymbolicLink(file);
     }
 
     private void enforceCallerAllowed() {
@@ -413,9 +407,7 @@ public class VoidFolderProvider extends DocumentsProvider {
     }
 
     private static void validateDisplayName(String displayName) throws FileNotFoundException {
-        if (displayName == null || displayName.isEmpty()
-                || ".".equals(displayName) || "..".equals(displayName)
-                || displayName.indexOf('/') >= 0 || displayName.indexOf('\\') >= 0) {
+        if (!VoidDocumentPathPolicy.isValidDisplayName(displayName)) {
             throw new FileNotFoundException("Invalid document display name");
         }
     }
