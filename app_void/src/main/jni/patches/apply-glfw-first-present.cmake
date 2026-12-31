@@ -27,7 +27,7 @@ if(NOT VOID_FIRST_PRESENT_HEADER_POSITION EQUAL -1 OR
     message(STATUS "VOID: first successful EGL presentation callback already applied")
 else()
     set(VOID_FIRST_PRESENT_PROFILE_ANCHOR
-        "if (void_fps_swap_succeeded == EGL_TRUE) { /* VOID_NATIVE_FPS_SUCCESS_GATE */")
+        "if (void_fps_swap_succeeded != 0) { /* VOID_NATIVE_FPS_SUCCESS_GATE */")
     set(VOID_FIRST_PRESENT_NORMAL_ANCHOR [=[#else
     eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
 #endif]=])
