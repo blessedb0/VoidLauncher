@@ -100,6 +100,9 @@ public class VoidImportControlActivity extends Activity {
         }
         mEditText.setText(trimFileName(Tools.getFileName(this, sourceUri)));
         mHasIntentChanged = false;
+        // Resolve display metrics on the main thread before the import worker starts.
+        DisplayMetrics displayMetrics = Tools.getDisplayMetrics(this);
+        final Point importViewport = new Point(displayMetrics.widthPixels, displayMetrics.heightPixels);
 
         new Thread(() -> {
             File tempFile = null;
@@ -110,7 +113,7 @@ public class VoidImportControlActivity extends Activity {
                 }
                 tempFile = File.createTempFile(".void-control-import-", ".json", directory);
                 importControlFile(sourceUri, tempFile, cancellationSignal);
-                if (!verify(tempFile)) {
+                if (!verify(tempFile, importViewport)) {
                     throw new IOException("Imported control layout failed validation");
                 }
 
@@ -276,13 +279,11 @@ public class VoidImportControlActivity extends Activity {
         }
     }
 
-    private boolean verify(File file) {
+    private boolean verify(File file, Point viewport) {
         try {
             // LayoutBitmaps performs the archive preflight before decoding, so the
             // import path must not decompress the same archive twice.
             LayoutBitmaps.ControlsContainer layout = LayoutBitmaps.load(file);
-            DisplayMetrics metrics = Tools.getDisplayMetrics(this);
-            Point viewport = new Point(metrics.widthPixels, metrics.heightPixels);
             // Run the real version converter before publishing the imported file.
             // This accepts supported v1/v2 layouts without a version field and
             // rejects malformed or unsupported versions before they enter storage.
