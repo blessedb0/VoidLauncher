@@ -3,6 +3,7 @@
 #include <jni.h>
 #include <pthread.h>
 #include <stdbool.h>
+#include <stdatomic.h>
 #include <stdint.h>
 
 static pthread_mutex_t g_first_present_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -11,7 +12,7 @@ static jweak g_first_present_activity;
 static jmethodID g_first_present_method;
 static jlong g_first_present_generation;
 static jlong g_next_generation;
-static bool g_first_present_pending;
+static atomic_bool g_first_present_pending = ATOMIC_VAR_INIT(false);
 
 JNIEXPORT jlong JNICALL
 Java_git_artdeell_voidruntime_VoidRuntimeBridge_beginGameSession(
@@ -64,7 +65,7 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_beginGameSession(
     g_first_present_activity = weak_activity;
     g_first_present_method = callback;
     g_first_present_generation = g_next_generation;
-    g_first_present_pending = true;
+    atomic_store_explicit(&g_first_present_pending, true, memory_order_release);
     const jlong generation = g_first_present_generation;
 
     (void) pthread_mutex_unlock(&g_first_present_mutex);
@@ -88,7 +89,7 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_endGameSession(
         activity = g_first_present_activity;
         g_first_present_activity = NULL;
         g_first_present_method = NULL;
-        g_first_present_pending = false;
+        atomic_store_explicit(&g_first_present_pending, false, memory_order_release);
     }
     (void) pthread_mutex_unlock(&g_first_present_mutex);
 
@@ -98,9 +99,13 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_endGameSession(
 
 void void_runtime_first_present_notify(void)
 {
+    /* After the one-shot callback, keep the render hot path to one atomic load. */
+    if (!atomic_load_explicit(&g_first_present_pending, memory_order_acquire))
+        return;
     if (pthread_mutex_lock(&g_first_present_mutex) != 0)
         return;
-    if (!g_first_present_pending || g_first_present_vm == NULL ||
+    if (!atomic_load_explicit(&g_first_present_pending, memory_order_relaxed) ||
+            g_first_present_vm == NULL ||
             g_first_present_activity == NULL || g_first_present_method == NULL) {
         (void) pthread_mutex_unlock(&g_first_present_mutex);
         return;
@@ -129,13 +134,14 @@ void void_runtime_first_present_notify(void)
     jobject activity = NULL;
     jmethodID callback = NULL;
     jlong generation = 0;
-    if (g_first_present_pending && g_first_present_vm == vm &&
+    if (atomic_load_explicit(&g_first_present_pending, memory_order_relaxed) &&
+            g_first_present_vm == vm &&
             g_first_present_activity != NULL && g_first_present_method != NULL) {
         activity = (*env)->NewLocalRef(env, g_first_present_activity);
         if (activity != NULL && !(*env)->ExceptionCheck(env)) {
             callback = g_first_present_method;
             generation = g_first_present_generation;
-            g_first_present_pending = false;
+            atomic_store_explicit(&g_first_present_pending, false, memory_order_release);
         }
     }
     (void) pthread_mutex_unlock(&g_first_present_mutex);
@@ -151,7 +157,7 @@ void void_runtime_first_present_notify(void)
             if (pthread_mutex_lock(&g_first_present_mutex) == 0) {
                 if (g_first_present_generation == generation &&
                         g_first_present_activity != NULL)
-                    g_first_present_pending = true;
+                    atomic_store_explicit(&g_first_present_pending, true, memory_order_release);
                 (void) pthread_mutex_unlock(&g_first_present_mutex);
             }
         }
