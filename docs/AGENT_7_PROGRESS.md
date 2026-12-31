@@ -111,3 +111,5 @@
 - The legacy `ShowErrorActivity` is now a compatibility subclass. Its remote task routes new notification intents to the VOID Activity and recognizes either the new Activity or its legacy subclass when closing dialogs.
 - Kept the existing notification channel/ID and Tools error-dialog renderer contract unchanged; those APIs remain compatibility dependencies for this migration.
 - Static review only; pending-intent compatibility, notification tap flow and Android build have not yet been validated.
+
+- Added a regression test proving fallback summaries, including the ellipsis, remain within 1,024 characters.
