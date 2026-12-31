@@ -18,7 +18,7 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.voidlauncher.game.renderer.spec.VoidGLESRenderSpec;
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.utils.lifecycle.LifecycleAwareAlertDialog;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
@@ -141,7 +141,7 @@ public final class VoidGameRunner {
     private static void switchRendererIfSupported(boolean support,
                                                   RenderSpec renderer,
                                                   VoidGameRenderer gameRenderer,
-                                                  Instance instance,
+                                                  VoidInstance instance,
                                                   AppCompatActivity activity,
                                                   int resId) throws InterruptedException, IOException {
         if(support) {
@@ -155,7 +155,7 @@ public final class VoidGameRunner {
     }
 
     public static void launchGame(final AppCompatActivity activity, Account account,
-                                  Instance instance, String versionId, File[] classpath, VoidGameRenderer gameRenderer) throws Throwable {
+                                  VoidInstance instance, String versionId, File[] classpath, VoidGameRenderer gameRenderer) throws Throwable {
         if(!performAuthPing(activity, account)) account = account.toLocal();
 
         int freeDeviceMemory = Tools.getFreeDeviceMemory(activity);
@@ -539,7 +539,7 @@ public final class VoidGameRunner {
         return strList;
     }
 
-    public static @NonNull String pickRuntime(Instance instance, int targetJavaVersion) {
+    public static @NonNull String pickRuntime(VoidInstance instance, int targetJavaVersion) {
         String runtime = Tools.getSelectedRuntime(instance);
         String profileRuntime = instance.selectedRuntime;
         VoidRuntimeDescriptor pickedRuntime = VoidRuntimeManager.read(
