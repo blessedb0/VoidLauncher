@@ -62,8 +62,9 @@ public abstract class VoidBaseActivity extends AppCompatActivity {
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        Tools.setInsetsMode(this, setFullscreen(), shouldIgnoreNotch());
-        Tools.getDisplayMetrics(this);
+        VoidWindowController.setInsetsMode(this, setFullscreen(), shouldIgnoreNotch());
+        DisplayMetrics metrics = VoidWindowController.getDisplayMetrics(this);
+        Tools.currentDisplayMetrics = metrics;
     }
 
     @Override
