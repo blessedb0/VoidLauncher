@@ -14,7 +14,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
-import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.assets.VoidAssetManager;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
