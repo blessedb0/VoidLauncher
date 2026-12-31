@@ -908,3 +908,12 @@ Updated: 2026-12-31 11:35 -03:00
 - No emulator screenshot, UI hierarchy, APK install/launch, Minecraft first frame or physical device result is claimed yet.
 
 No release, tag, version bump or APK publication was made.
+
+
+## Checkpoint 45 — Java regression report inspected
+
+- Java workflow run `52982374050` completed successfully for source SHA `6fb5c9abac739b7a53e5bfc06af9c2ef87da7513`.
+- Downloaded and inspected the actual Gradle JUnit XML artifact `18337016687`: 63 suites, **295 tests, 0 failures, 0 errors, 0 skipped**. The three `VoidLoadingScreenPolicyTest` cases are present and all passed.
+- A later Java workflow run `52982708799` also completed successfully for SHA `00e38d48`; its report artifact `18337211665` was downloaded and inspected with the same totals: 63 suites, **295 tests, 0 failures, 0 errors, 0 skipped**. It includes the GLFW loading policy test.
+- Mesa integration build `52982374056` remains in progress at APK compilation; no APK pass is claimed.
+- Latest integrated Android/emulator workflow `52983012673` is running for SHA `aa37fe92`, currently at the pinned LTW AAR build stage. No emulator screenshot or UI hierarchy result is claimed until this run completes and its evidence artifact is inspected.
