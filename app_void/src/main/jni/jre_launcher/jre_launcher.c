@@ -277,6 +277,8 @@ static jint unloadJavaVM(java_vm_t* java_vm) {
         java_vm->vm_env = NULL;
     }
 
+    releaseClassLoaderHooks();
+    releaseExecHooks();
     dlclose(java_vm->handle);
     java_vm->handle = NULL;
     java_vm->JNI_CreateJavaVM = NULL;
