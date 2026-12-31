@@ -16,17 +16,17 @@ The existing game Activity already hosts the loading overlay in `activity_basema
 
 The artwork is vector-based, offline, and does not use a looping video or a separate rendering surface.
 
-## Lifecycle facts and unresolved issue
+## Lifecycle facts and remaining issue
 
-The current Activity dismisses the overlay in `onPostResume()` when `PLATFORM` is no longer a `DummyBackend`. That condition is not evidence that Minecraft has presented a visible frame. The Android host Surface callback also precedes JVM and Minecraft window initialization.
+The previous backend-type dismissal heuristic has been removed. The Activity now waits for a generation-matched callback emitted after GLFW's first successful EGL buffer swap. The Android host Surface callback still only starts the game bootstrap; it does not dismiss the overlay.
 
-The loading layer must not be declared complete until a first-visible-frame/presentation event is exposed from the actual GLFW/SDL renderer path and delivered to the Activity. A successful EGL swap alone must be evaluated carefully: it can be an attempted or off-screen presentation and is not automatically proof that the Android game surface is visibly displaying Minecraft.
+This is a renderer presentation milestone, not a guarantee that every pixel of Minecraft's first frame is visually correct. The Android 15 emulator and supported renderer/device matrix must confirm that the first successful swap corresponds to the visible game window for each supported EGL-backed path. A failed swap, EGL initialization, context creation, or `eglMakeCurrent` cannot dismiss the overlay.
 
-Agent 9 has not changed the dismissal condition or renderer-owned CMake/GLFW code. Those integration points require coordinated ownership with Agents 1, 7 and 8. The current legacy dismissal behavior remains in place to avoid leaving the game covered indefinitely.
+The callback is scoped to the active Activity generation, uses a weak native reference, and posts the UI change to the main thread. Teardown invalidates the matching generation. If the Activity is paused when the callback arrives, the delivered state is retained until resume.
 
 ## State reporting
 
-The screen currently uses an indeterminate indicator and a conservative initial state. It does not display a numeric percentage or claim that JVM, graphics, or window stages are complete. Per-stage text transitions are pending verified lifecycle callbacks.
+The screen uses an indeterminate indicator and conservative initial copy. It does not display a fabricated numeric percentage or claim that JVM, graphics, or window stages are complete. The overlay is removed after the first successful EGL presentation event; detailed per-stage text transitions remain outside the current implementation.
 
 ## Validation
 
@@ -37,13 +37,12 @@ The screen currently uses an indeterminate indicator and a conservative initial 
 - Real first-frame handoff: NOT IMPLEMENTED / NOT VERIFIED.
 - Failure-path dismissal and resource lifecycle: NOT VERIFIED.
 
-## Next integration requirements
+## Remaining integration requirements
 
-1. Agree on a renderer-neutral first-visible-frame callback with Agents 1 and 8.
-2. Deliver that event to the Activity without blocking the render thread or introducing JNI calls per frame.
-3. Replace the current backend-type dismissal only after the event is available across supported renderer paths.
-4. Feed only confirmed runtime milestones to the status label.
-5. Validate slow startup, graphics failure, normal launch, orientation changes and all supported surface providers.
+1. Validate the first successful EGL presentation event against visible Minecraft output for each supported renderer and Android device family.
+2. Exercise surface recreation and Activity pause/resume while the first-frame event is pending.
+3. Verify launch failures and renderer initialization failures terminate the loading state without leaving an invisible overlay over the game.
+4. Validate slow startup, graphics failure, normal launch, orientation changes and all supported surface providers.
 
 
 ## First-presentation event contract — implemented in the VOID branch
