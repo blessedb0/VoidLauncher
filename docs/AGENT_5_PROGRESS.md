@@ -661,3 +661,36 @@ GitHub Issues are disabled in this repository, so this committed handoff is the 
 5. Continue with remaining failures in order, preserving module ownership and attaching exact logs/run IDs.
 
 No release, version bump, tag or production APK publication is authorized by this handoff.
+
+
+## Checkpoint 42 — loading UI emulator fixture and reproducible build fixes
+
+Updated: 2026-12-31
+Source revision under validation: `9f0c656bcbd0d2501c7fdf24a667d969fc295c9d` on `void-launcher`.
+
+### Reproducible failures found and corrected
+
+1. **Android resource linking / AAPT** — Java and Mesa integration runs `52894573123` and `52894578283` failed at `:app_void:processFullDebugResources` / `:app_void:processNoruntimeDebugResources`. Exact diagnostic: `activity_basemain.xml:98: '9%' is incompatible with attribute paddingStart/paddingEnd (attr) dimension`. Replaced the invalid percentage padding with valid `40dp` dimensions in commit `778d1c4600ec74df1e7af097d89a62cf8cc2d3a3`. The full-debug Java unit workflow on that source revision then passed: run `52895068338`, including resource processing and debug Java compilation.
+2. **Native C compile / strict warnings** — provider host workflow `52893990493` failed compiling `void_runtime_loader_api.c`: `error[0] = '\\\\0'` was a multi-character constant, triggering `-Werror=multichar` and integer-to-char overflow. Corrected it to the NUL character literal `'\\0'` in commit `9f0c656bcbd0d2501c7fdf24a667d969fc295c9d`. The native provider host test workflow on that exact SHA passed: run `52895117107`.
+
+### Dynamic Loading Experience — emulator test coverage added
+
+- Added debug-only `VoidLoadingPreviewActivity` and debug manifest entry. It inflates the actual production `activity_basemain.xml`, not a duplicate mock layout.
+- The fixture asserts that `main_loading_screen`, the game view, progress indicator, status and warning labels exist; the overlay is visible and indeterminate; and its elevation remains above the game view.
+- Extended the Android 15 x86_64 emulator workflow to launch the regular launcher, then the debug-only loading preview; capture a screenshot and UI hierarchy; assert landscape screenshot dimensions, visible VOID/Minecraft copy and the preview Activity as the resumed Activity; and upload all evidence as `void-android-emulator-evidence`.
+- Added in commit `651cb373ace1993fc9b46b01570a0d78a871d07d`; assertions tightened in `6a98768b160f6f3814961cbbb01c8373701a44f4`.
+- The emulator test for source SHA `9f0c656b` is queued as run `52895117116`. No screenshot, UI pass or emulator launch is claimed until that job completes and its artifact is inspected.
+
+### Remaining lifecycle defect / owner handoff
+
+- Source re-check confirms `VoidGameActivity.onPostResume()` still removes the loading overlay whenever `PLATFORM` is not a `DummyBackend`. That state does not prove Minecraft has presented a visible frame.
+- No renderer-neutral first-visible-frame callback was found in the inspected Java renderer bridge, `CallbackBridge` or `VoidGameView` paths. The debug fixture validates the visual layer only; it does not validate JVM startup, EGL/GLFW initialization, Minecraft first frame or real launch dismissal.
+- Correcting this safely requires a first-frame/presentation signal from the renderer-owned GLFW/SDL path and coordination with Agent 1/8. Agent 5 did not alter protected renderer/native presentation code or replace the current fallback dismissal.
+
+### Validation ledger at this checkpoint
+
+- Native provider host tests: **PASS**, run `52895117107`, exact SHA `9f0c656b`.
+- Full-debug Java unit tests: **PASS**, run `52895068338`, SHA `778d1c46` (includes the AAPT fix and debug preview source; precedes the native NUL-literal correction).
+- Mesa candidate integration on `9f0c656b`: **PENDING**, run `52895117079`.
+- Integrated Android APK build + Android 15 emulator + screenshot/UI hierarchy: **PENDING**, run `52895117116`.
+- No APK, Activity screenshot, JVM launch, graphics initialization, Minecraft first visible frame or physical ARM64 device validation is claimed in this checkpoint.
