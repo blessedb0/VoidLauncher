@@ -386,3 +386,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Extracted the notification PendingIntent flag policy into a package-local helper and added JVM tests covering API 22, API 23 and a current API level. The tests assert update-current is always set and immutability begins at API 23.
 
 - Mesa candidate run `52878891176` on the manifest-hardened revision passed its Java unit tests and report upload, then failed again at the same Agent 6 native `restoreSignalHandlers` declaration error during APK integration. No candidate APK or AAR audit was produced.
+
+- The notification PendingIntent policy tests passed in full-debug unit workflow `52879519418`; the Java test report artifact upload also succeeded.
