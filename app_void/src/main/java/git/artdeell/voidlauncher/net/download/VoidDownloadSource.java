@@ -1,6 +1,10 @@
 package git.artdeell.voidlauncher.net.download;
 
 import java.net.MalformedURLException;
+import java.io.File;
+import java.io.IOException;
+
+import git.artdeell.voidlauncher.net.VoidHttpDownloader;
 
 /** VOID-owned Minecraft repository and mirror URL policy. */
 public final class VoidDownloadSource {
@@ -17,6 +21,12 @@ public final class VoidDownloadSource {
     };
 
     private VoidDownloadSource() {
+    }
+
+    public static void downloadFileMirrored(int downloadClass, String originalUrl, File outputFile)
+            throws IOException {
+        String mappedUrl = getMirrorMapping(downloadClass, originalUrl);
+        VoidHttpDownloader.downloadFile(mappedUrl, outputFile);
     }
 
     public static boolean isMirrored() {
