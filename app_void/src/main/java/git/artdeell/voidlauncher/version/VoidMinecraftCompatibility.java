@@ -14,8 +14,17 @@ public final class VoidMinecraftCompatibility {
     private VoidMinecraftCompatibility() {
     }
 
+    public static void selectOpenGlVersion(VoidMinecraftVersion version) {
+        selectOpenGlVersion(version == null ? null : version.time);
+    }
+
+    /** Compatibility adapter for callers that still hold the old manifest DTO. */
+    @Deprecated
     public static void selectOpenGlVersion(JVersionList.Version version) {
-        String creationTime = version == null ? null : version.time;
+        selectOpenGlVersion(version == null ? null : version.time);
+    }
+
+    private static void selectOpenGlVersion(String creationTime) {
         if (creationTime == null || creationTime.trim().isEmpty()) {
             VoidExtraStore.setValue(VoidExtraKeys.OPEN_GL_VERSION, "2");
             return;
@@ -37,4 +46,5 @@ public final class VoidMinecraftCompatibility {
             VoidExtraStore.setValue(VoidExtraKeys.OPEN_GL_VERSION, "2");
         }
     }
+
 }
