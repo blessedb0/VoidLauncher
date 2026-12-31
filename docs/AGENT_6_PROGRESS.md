@@ -361,6 +361,12 @@ Commits:
 - a572e30d356a89c264ad6a22be79bc85a042dbc9 — enforce HTTPS-only redirect handling.
 - 57b1041f32b12845e8d6ad6e708edf3006c3a075 — test redirect resolution and downgrade rejection.
 
+## Runtime archive download size bounds — 2026-12-30
+
+- Added a configurable byte ceiling to monitored downloads. The transport rejects a declared Content-Length above the limit and also enforces the limit while streaming chunked/unknown-length responses, before writing excess bytes.
+- Runtime archives now have a 1 GiB maximum download size; metadata remains separately limited to 1 MiB.
+- Added a test proving oversized responses do not replace an existing valid runtime archive and temporary downloads are cleaned up.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.

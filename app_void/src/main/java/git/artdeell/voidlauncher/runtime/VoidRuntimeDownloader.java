@@ -12,6 +12,7 @@ import java.io.IOException;
  */
 public final class VoidRuntimeDownloader {
     private static final int MAX_METADATA_BYTES = 1024 * 1024;
+    private static final long MAX_RUNTIME_ARCHIVE_BYTES = 1024L * 1024L * 1024L;
 
     private VoidRuntimeDownloader() { }
 
@@ -21,7 +22,8 @@ public final class VoidRuntimeDownloader {
 
     public static void downloadFileMonitored(String address, File outputFile, byte[] buffer,
                                              VoidDownloadFeedback listener) throws IOException {
-        VoidHttpDownloader.downloadFileMonitoredHttps(address, outputFile, buffer, listener);
+        VoidHttpDownloader.downloadFileMonitoredHttps(
+                address, outputFile, buffer, listener, MAX_RUNTIME_ARCHIVE_BYTES);
     }
 
     /** @deprecated Implement the shared VOID download callback. */

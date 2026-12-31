@@ -122,18 +122,31 @@ public final class VoidHttpDownloader {
 
     public static void downloadFileMonitored(String address, File outputFile, byte[] buffer,
                                              VoidDownloadFeedback feedback) throws IOException {
-        downloadFileMonitoredInternal(address, outputFile, buffer, feedback, false);
+        downloadFileMonitored(address, outputFile, buffer, feedback, Long.MAX_VALUE);
+    }
+
+    public static void downloadFileMonitored(String address, File outputFile, byte[] buffer,
+                                             VoidDownloadFeedback feedback, long maxBytes)
+            throws IOException {
+        downloadFileMonitoredInternal(address, outputFile, buffer, feedback, false, maxBytes);
     }
 
     public static void downloadFileMonitoredHttps(String address, File outputFile, byte[] buffer,
                                                   VoidDownloadFeedback feedback) throws IOException {
-        downloadFileMonitoredInternal(address, outputFile, buffer, feedback, true);
+        downloadFileMonitoredHttps(address, outputFile, buffer, feedback, Long.MAX_VALUE);
+    }
+
+    public static void downloadFileMonitoredHttps(String address, File outputFile, byte[] buffer,
+                                                  VoidDownloadFeedback feedback, long maxBytes)
+            throws IOException {
+        downloadFileMonitoredInternal(address, outputFile, buffer, feedback, true, maxBytes);
     }
 
     private static void downloadFileMonitoredInternal(String address, File outputFile, byte[] buffer,
                                                       VoidDownloadFeedback feedback,
-                                                      boolean httpsOnly) throws IOException {
+                                                      boolean httpsOnly, long maxBytes) throws IOException {
         if (feedback == null) throw new IllegalArgumentException("Download feedback is required");
+        if (maxBytes <= 0) throw new IllegalArgumentException("Download size limit must be positive");
         File temporaryFile = createTemporarySibling(outputFile);
 
         HttpURLConnection connection = null;
@@ -150,6 +163,9 @@ public final class VoidHttpDownloader {
             }
 
             long contentLength = readContentLength(connection);
+            if (contentLength > maxBytes) {
+                throw new IOException("HTTP response exceeds the configured download size limit");
+            }
             byte[] transferBuffer = buffer == null || buffer.length == 0
                     ? new byte[BUFFER_SIZE] : buffer;
             long total = 0L;
@@ -161,6 +177,9 @@ public final class VoidHttpDownloader {
                         throw new IOException("Download cancelled");
                     }
                     if (count == 0) continue;
+                    if (total > maxBytes - count) {
+                        throw new IOException("HTTP response exceeded the configured download size limit");
+                    }
 
                     output.write(transferBuffer, 0, count);
                     total += count;

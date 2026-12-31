@@ -61,6 +61,28 @@ public class VoidHttpDownloaderTest {
     }
 
     @Test
+    public void monitoredDownloadSizeLimitPreservesExistingDestination() throws Exception {
+        File root = Files.createTempDirectory("void-http-size-limit").toFile();
+        File target = new File(root, "runtime.tar.xz");
+        Files.write(target.toPath(), "installed-runtime".getBytes(StandardCharsets.UTF_8));
+
+        try (LocalHttpServer server = new LocalHttpServer(new byte[128])) {
+            try {
+                VoidHttpDownloader.downloadFileMonitored(
+                        server.url(), target, null, (current, maximum) -> { }, 64L);
+                fail("Oversized downloads must be rejected");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("size limit"));
+            }
+            server.await();
+        }
+
+        assertEquals("installed-runtime",
+                new String(Files.readAllBytes(target.toPath()), StandardCharsets.UTF_8));
+        assertNoTemporaryDownloads(root);
+    }
+
+    @Test
     public void failedFileDownloadPreservesExistingDestination() throws Exception {
         File root = Files.createTempDirectory("void-http-preserve").toFile();
         File target = new File(root, "archive.bin");
