@@ -787,3 +787,40 @@ The two renderer/navigation exits are consistent with the confirmed Checkpoint 4
 6. Test latest_release and latest_snapshot aliases after manifest load; invalid/missing alias must show recoverable version error.
 7. Verify instance selection persistence across app restart and editor save; verify Play uses the selected instance's version ID.
 8. Capture logcat/screenshots and attach artifacts. Build green alone is not functional QA. No release or user-install recommendation until checks pass.
+
+
+## Checkpoint 47 — CI trigger fan-out and repeated build failures (2026-12-31)
+
+### Root cause of excessive repeated builds
+
+The Android and Mesa integration workflows both contained a catch-all push filter for `app_void/src/main/java/**`, despite the Android workflow comment stating that integrated APK builds are reserved for coherent native/build/resource batches. This caused ordinary Java-only commits (including independent Agent 03 controls model/test changes) to enqueue the expensive integrated Android APK build and Mesa candidate APK build in addition to the dedicated Java unit-test workflow. A sequence of small commits therefore created a long queue of redundant builds and made old failures appear to be failures of the latest source.
+
+### CI trigger correction committed
+
+- `759bfb82d1faa6f9f858bb2e44b7f7e74c2b4966` — removed the catch-all Java source path from `.github/workflows/android.yml`. Android integrated APK validation still triggers for native, build, manifest, resource, dependency and workflow changes, and remains available through manual `workflow_dispatch` for a coherent Java batch.
+- `eea73717cb9fe8e84f70f8a5ad4d35c742430cc5` — removed the catch-all Java source path from `.github/workflows/mesa-integration-candidate.yml`. Its explicit renderer, render, input, game UI, JNI, native and build dependency paths remain; controls-only or unrelated Java commits no longer rebuild the Mesa candidate unnecessarily.
+- The dedicated `void-java-tests.yml` workflow continues to cover Java source and test changes. This preserves Java compile/test feedback without forcing a full APK/native/Mesa rebuild on every Java-only commit.
+- The correction is intentionally limited to trigger filters; it does not disable manual integrated validation or remove any build/test step.
+
+### Failure classes confirmed from job logs
+
+1. **GLFW first-presentation EGL success gate:** several Android/Mesa/native host runs failed because the generated GLFW patch referenced `EGL_TRUE`, which is not declared in the pinned GLFW translation unit. The portable check was changed to EGLBoolean truthiness (`result != 0`) in the patch generator and host fixture. Native provider host run `52977557672` and Mesa candidate run `52977557759` passed on source SHA `7598016c3ac3ac7380054d66ff137e2fe61f83f5` after this correction.
+2. **Java test harness / Android framework initialization:** the latest Agent 03 report identifies a converter test fixture that caused `ExceptionInInitializerError` by reflectively initializing Android-backed legacy models under a plain JVM. That test fixture was removed while direct sanitizer coverage was retained. Java unit run `52979893397` passed on SHA `767a5150ddf160bf85bbf7cdf4173eafccf09641` after this correction.
+3. **Android resource linking:** older runs failed on invalid percentage values in dimension-only padding attributes. The source was corrected to dp values; this is an older, superseded failure, not a current-source failure.
+
+### Latest successful and pending validation at handoff
+
+- Mesa candidate run `52977557759`, SHA `7598016c3ac3ac7380054d66ff137e2fe61f83f5`: **SUCCESS**; candidate APK and audit artifacts uploaded.
+- Native provider host run `52977557672`, same SHA: **SUCCESS**.
+- Integrated Android run `52977557762`, same SHA: full-debug APK build, no-runtime APK build, manifest/version/signature/Mesa payload audit, checksums, and both APK uploads passed; Android 15 install/upgrade-check was still running at last observation. Artifacts: `app-debug` ID `18335845822`; `app-debug-noruntime` ID `18335885738`.
+- Newer Java run `52979893397`, SHA `767a5150ddf160bf85bbf7cdf4173eafccf09641`: **SUCCESS**.
+- Current branch received further Agent 03 controls sanitizer work after the above Android APK build. Current latest source must pass its dedicated Java workflow and then a fresh integrated APK build before that artifact can be considered the newest candidate.
+- The latest Agent 03 migration hardening commit `25031fa4e6e35a8b930ec396dbdb23a269083b34` reapplies sanitization after version conversion; its Java/Mesa/Android validations are pending.
+
+### Required next actions
+
+1. Agent 05 should verify the trigger-filter changes and ensure the latest Java-only commits no longer enqueue Android/Mesa builds unless their explicit paths match.
+2. Let Java run `52980074518` and Mesa run `52980074618` finish for commit `25031fa4`; inspect failures by first causal error, not just final Gradle failure.
+3. Run one integrated Android build on the final coherent source after Java/Mesa gates pass. Do not use an older artifact as the current branch APK.
+4. Finish Android 15 emulator validation of run `52977557762` and inspect its screenshot/logcat artifacts. This run is useful evidence for SHA `7598016c` only, not for later controls changes.
+5. Do not claim the launcher is fully functional or release the APK until the current artifact passes package audit and emulator smoke tests; physical RMX3834 validation remains outstanding.
