@@ -34,6 +34,12 @@ public final class VoidJavaArgumentPreprocessor {
                     iterator.remove();
                     if (!iterator.hasNext()) break;
                     String value = iterator.next();
+                    if (value.startsWith("-")) {
+                        // The next token is another option, not this option's value.
+                        // Rewind so the next iteration can process that switch.
+                        iterator.previous();
+                        break;
+                    }
                     iterator.remove();
                     iterator.add(argument + "=" + value);
                     break;
@@ -48,8 +54,13 @@ public final class VoidJavaArgumentPreprocessor {
                 case "-cp":
                     iterator.remove();
                     if (iterator.hasNext()) {
-                        iterator.next();
-                        iterator.remove();
+                        String value = iterator.next();
+                        if (value.startsWith("-")) {
+                            // Preserve and process the next option instead of consuming it as a path.
+                            iterator.previous();
+                        } else {
+                            iterator.remove();
+                        }
                     }
                     break;
                 default:
