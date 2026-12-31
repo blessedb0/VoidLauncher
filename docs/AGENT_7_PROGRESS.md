@@ -163,3 +163,10 @@
 - This reduces cross-process extraction races; actual process-level startup and runtime launch validation remains pending.
 
 - On Android 5.0–8.1, process-name discovery now falls back from ActivityManager to `/proc/self/cmdline` instead of treating an unavailable process list as a main-process identity. Runtime extraction is allowed only when the resolved process is explicitly `:launcher` (or the package's default process); unknown, game, GUI-installer and crash processes cannot race the bundled runtime installer.
+
+
+## Validation checkpoint — manifest/static audit
+
+- Android workflow run `52868849474` successfully completed the Android component checker step, covering the updated manifest declarations and source component references.
+- The integrated Android job did not reach Gradle compilation: it stopped at the pinned LTW NDK installation step. The overall workflow was later cancelled by subsequent branch pushes.
+- JVM unit-test jobs were repeatedly cancelled before the Gradle test task started. No successful unit-test, APK build, emulator launch or device validation is claimed.
