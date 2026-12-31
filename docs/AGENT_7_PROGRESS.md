@@ -321,3 +321,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Source change is committed; the integrated Android build and crash-path behavior still require CI/device validation.
 
 - The crash-report interprocess lock now uses a bounded two-second acquisition window. If another process is stalled while holding the lock, the fatal-error path fails over to the summary instead of blocking indefinitely; interruption is preserved.
+
+- Added a private-cache fallback when the primary crash-report destination cannot be created or written (including a full/unavailable shared-storage volume). The Activity receives the actual successful destination when fallback persistence succeeds; otherwise it retains the failed primary path and bounded summary.
