@@ -551,6 +551,35 @@ Validation: native source was reviewed remotely. Android workflow `52985504415`,
 - No compilation, JNI symbol resolution, APK packaging, JVM startup or Minecraft launch is claimed for this migration.
 - The prior clean 314-test Java report applies to commit `a072abcd`, before this API migration.
 
+## VOID runtime-load error contract and legacy boundary — 2026-12-31
+
+### IMPLEMENTED
+
+- Added `VoidRuntimeLoadException` under the VOID errors package, preserving native load stage, error code, cause and localized diagnostics.
+- Changed the native `throwException` bridge to construct the VOID exception by its fully qualified class name.
+- Updated `VoidJvmController` and the active `VoidGameRunner` path to use the VOID exception type.
+- Kept the old `VMLoadException` as a compatibility boundary: deprecated `JavaRunner` methods translate the new exception back to the legacy type for existing Java callers.
+- Added ProGuard preservation for the exception class because JNI resolves it by name.
+- Removed `mojort` loading from the legacy `JREUtils` adapter. `VoidJvmController` now explicitly loads `voidruntime`, `mojort` and `voidawt` in the established order. The transitional `mojort` DSO remains necessary for the current VM creation, class-loader and process hooks.
+
+### Commits
+
+- `2d4d76cf23f533756f03a6793a105db306293778` — add VOID runtime-load exception.
+- `1cae4bf7a6319640186b59a3c814061a97abe13c` — migrate the JVM controller to the VOID exception.
+- `6299b03ed5a449b51dae07ac90c80f3b0e2b90f7` — update the native exception constructor lookup.
+- `c25e77e509d4eb8fba961c35987f83aabc19fb38` — adapt errors for legacy JavaRunner callers.
+- `a36eb854ebef6431a8e04e83a7d3b38c46a4f69e` — update the active game-launch error handler.
+- `e3985d7175c3bf6932ba49ed25f7fccdba570cc8` — add exception detail/cause tests.
+- `cddfccdc8a4017e2de24db6d108a474be18fe894` — remove the unnecessary Mojo DSO load from JREUtils.
+- `43ca2e3586d99b91015ab347a57309724bc7aeb4` — preserve JavaRunner construction compatibility.
+
+### Validation
+
+- Main Java compilation succeeded in Actions run `52987888332`.
+- Its unit-test compilation then stopped on four stale calls in `VoidMinecraftCompatibilityTest`, which still passed the removed `null` argument to the one-argument selector. The test call sites were corrected in commit `3e3621c8c33e3c20742d8396b0db191791769e70`; no production compatibility selector code was changed by Agent 6.
+- The latest observed Java unit run `52988404399` was still executing when this checkpoint was written. Its final result is not claimed.
+- No Android native build, APK packaging, JNI symbol resolution, device JVM startup or Minecraft launch has validated the JNI class migration yet.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
