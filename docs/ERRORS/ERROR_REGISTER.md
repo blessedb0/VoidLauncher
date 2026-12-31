@@ -53,7 +53,7 @@ This is the initial evidence-based register, not a claim that every repository d
 ### ERR-004 — Three Minecraft compatibility unit tests failed due Android framework logging in JVM tests
 
 - Severity: P2 (but blocks CI)
-- Status: FIXED_UNVERIFIED / VALIDATING — refresh against current HEAD
+- Status: FIXED — regression tests pass
 - Evidence: Agent 4 Checkpoint 121; Java workflow run `52987251567`; later failures include runs `52988404399`, `52988669134`, and `52988888845` on earlier SHAs.
 - Tests: `VoidMinecraftCompatibilityTest.selectsLegacyOpenGlForVersionsBeforeThreshold`, `selectsModernOpenGlForVersionsAtOrAfterThreshold`, `fallsBackToModernOpenGlForMissingOrMalformedDates`.
 - Recorded root cause in Agent 4 report: direct `android.util.Log.i/e` in the compatibility selector invoked Android's unmocked stub and threw `RuntimeException: Method i in android.util.Log not mocked`.
@@ -155,7 +155,7 @@ Agent 10 must search and classify at least:
 ### ERR-011 — Unit-test source still passes legacy version DTO to VOID-only date resolver
 
 - Severity: P1 (blocks Java unit-test compilation)
-- Status: FIXED_UNVERIFIED
+- Status: FIXED — regression test compiles and passes
 - Evidence: Java workflow run `52989843797`, job `164069849624`, source SHA `ff4a5609ffd4776962213dccecf6c2d787939d33`.
 - Compiler output: `VoidVersionDateTest.java:38: incompatible types: Version cannot be converted to VoidMinecraftVersion`.
 - Current test source inspected: `VoidVersionDateTest.resolvesOriginalParentReleaseDateForInheritedVersions()` loads a `JVersionList.Version` through `VoidLegacyVersionInfoAdapter.load(...)`, then passes it to `VoidVersionDate.getOriginalReleaseDate(File, VoidMinecraftVersion)`. The production helper accepts the new VOID-owned model only.
@@ -190,3 +190,14 @@ Agent 10 must search and classify at least:
 - Sampled the newest 100 Actions runs on `void-launcher`: Java unit tests 71 (14 failure, 56 cancelled, 1 nonterminal); Android 26 (2 failure, 24 cancelled); Mesa integration candidate 3 (3 failure). This sample confirms substantial CI churn, but is not a complete all-history audit. Failures and cancellations are kept separate.
 - Retrieved the causal log for run `52989843797`: job `164069849624`, step `Run app unit tests`, test compilation failed exactly at `VoidVersionDateTest.java:38` with `Version cannot be converted to VoidMinecraftVersion`. The corrected source commit is `c26e0cda34a2e693ea290209e4d9cf364582626c`.
 - Java validation run `53030794355` was observed in progress on the correction source SHA at the latest poll; no pass is claimed until it completes and its JUnit artifact is inspected.
+
+
+### 2026-12-31 — Java suite evidence verified from uploaded JUnit artifact
+
+- Official branch HEAD refreshed: `1bcea6937fa67f4d10a0f16dff098c899a29309b`. The tested source commit `c26e0cda34a2e693ea290209e4d9cf364582626c` is the source SHA recorded by workflow run `53030794355`; subsequent branch changes in this checkpoint are documentation-only commits.
+- Run `53030794355` completed with conclusion `success`; job `164206434008` completed every step, including `Run app unit tests` and `Upload Java unit-test reports`.
+- Downloaded and inspected artifact `18357395555` (`void-java-unit-test-reports.zip`, SHA-256 `7e33a720f4d9b24da1ca9cadbec8fcfd72ef8151884cfa83a5dd9850c2c8ab3f`): 69 JUnit suites, 331 tests, 0 failures, 0 errors, 0 skipped.
+- The artifact explicitly confirms all three `VoidMinecraftCompatibilityTest` cases pass and all three `VoidVersionDateTest` cases pass, including `legacyAdapterLoadsInheritedVersionMetadata` and `resolvesOriginalReleaseDateFromVoidOwnedVersionModel`.
+- ERR-004 and ERR-011 are therefore closed for the JVM unit-test scope. This does not imply Android framework/device behavior is validated.
+- ERR-005 and ERR-006 remain FIXED_UNVERIFIED: the Java workflow compiles the full-debug main Java source, but an integrated Android APK build on the corrected current source state is still required by their closure criteria.
+- Android, Mesa candidate and native provider workflows have not been run on this docs-only HEAD. No APK, native ABI, emulator UI, Minecraft launch or physical-device pass is claimed.
