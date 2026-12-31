@@ -64,6 +64,7 @@ import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
 import git.artdeell.voidlauncher.state.VoidExtraKeys;
 import git.artdeell.voidlauncher.state.VoidExtraListener;
 import git.artdeell.voidlauncher.state.VoidExtraStore;
+import git.artdeell.voidlauncher.diagnostics.VoidStartupDiagnostics;
 
 public class VoidLauncherActivity extends VoidBaseActivity implements VoidPreferenceHost, VoidHomeHost, VoidAuthenticationHost {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
@@ -250,9 +251,15 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        long activityStartedAt = VoidStartupDiagnostics.begin("LauncherActivity.onCreate");
         super.onCreate(savedInstanceState);
+        VoidStartupDiagnostics.end("LauncherActivity.baseActivity", activityStartedAt);
+        long contentStartedAt = VoidStartupDiagnostics.begin("LauncherActivity.setContentView");
         setContentView(R.layout.activity_void_launcher);
+        VoidStartupDiagnostics.end("LauncherActivity.setContentView", contentStartedAt);
+        long substitutionStartedAt = VoidStartupDiagnostics.begin("LauncherActivity.prepareSubstitutionMap");
         VoidMinecraftDownloader.prepareSubstitutionMap(getAssets());
+        VoidStartupDiagnostics.end("LauncherActivity.prepareSubstitutionMap", substitutionStartedAt);
 
         try {
             Os.setenv("TMPDIR", VoidRuntimePaths.getCacheDirectory(this).getAbsolutePath(), true);
@@ -262,10 +269,14 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
             Log.w("VoidLauncherActivity", "Unable to configure TMPDIR; using the platform default", e);
         }
 
+        long cacheStartedAt = VoidStartupDiagnostics.begin("LauncherActivity.scheduleIconCacheJanitor");
         VoidIconCacheJanitor.runJanitor();
+        VoidStartupDiagnostics.end("LauncherActivity.scheduleIconCacheJanitor", cacheStartedAt);
 
         getWindow().setBackgroundDrawable(null);
+        long bindViewsStartedAt = VoidStartupDiagnostics.begin("LauncherActivity.bindViews");
         bindViews();
+        VoidStartupDiagnostics.end("LauncherActivity.bindViews", bindViewsStartedAt);
         mRequestPermissionLauncher = this.registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
                 isAllowed -> {
@@ -284,7 +295,9 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
 
         VoidExtraStore.addListener(VoidExtraKeys.LAUNCH_GAME, mLaunchGameListener);
 
+        long catalogStartedAt = VoidStartupDiagnostics.begin("LauncherActivity.scheduleVersionCatalog");
         loadVersionCatalog(false);
+        VoidStartupDiagnostics.end("LauncherActivity.scheduleVersionCatalog", catalogStartedAt);
 
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_GAME);
         mProgressLayout.observe(ProgressLayout.UNPACK_RUNTIME);
@@ -293,6 +306,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_VERSION_LIST);
         mProgressLayout.observe(ProgressLayout.INSTANCE_INSTALL);
         mProgressLayout.observe(ProgressLayout.DATA_MIGRATION);
+        VoidStartupDiagnostics.end("LauncherActivity.onCreate", activityStartedAt);
     }
 
     @Override
