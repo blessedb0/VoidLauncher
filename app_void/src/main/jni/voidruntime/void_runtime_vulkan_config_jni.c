@@ -15,6 +15,8 @@ static void *g_preloaded_custom_vulkan = NULL;
 static char *g_preloaded_custom_library = NULL;
 static char *g_preloaded_custom_path = NULL;
 static char *g_preloaded_custom_qgl_path = NULL;
+static int g_driver_config_update_failed;
+static int g_qgl_config_update_failed;
 
 static void log_vulkan_preload_error(const char *message)
 {
@@ -43,9 +45,15 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_configureCustomVulkanDriver(
         return;
     }
 
-    /* NULL Java arguments intentionally clear stale driver configuration. */
-    if (!void_runtime_set_vulkan_driver_config(library, search_path))
-        log_vulkan_preload_error("could not atomically update Vulkan driver configuration; previous configuration retained");
+    /* Serialize configuration publication with Vulkan preload. */
+    int updated = 0;
+    if (pthread_mutex_lock(&g_vulkan_preload_mutex) == 0) {
+        updated = void_runtime_set_vulkan_driver_config(library, search_path);
+        g_driver_config_update_failed = !updated;
+        (void) pthread_mutex_unlock(&g_vulkan_preload_mutex);
+    }
+    if (!updated)
+        log_vulkan_preload_error("could not atomically update Vulkan driver configuration; Vulkan preload is blocked until a successful update");
 
     if (library != NULL)
         (*env)->ReleaseStringUTFChars(env, library_name, library);
@@ -61,8 +69,14 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_setQglConfigPath(
     const char *path = config_path ? (*env)->GetStringUTFChars(env, config_path, NULL) : NULL;
     if (config_path != NULL && path == NULL)
         return;
-    if (!void_runtime_set_qgl_config_path(path))
-        log_vulkan_preload_error("could not update QGL configuration path; previous path retained");
+    int updated = 0;
+    if (pthread_mutex_lock(&g_vulkan_preload_mutex) == 0) {
+        updated = void_runtime_set_qgl_config_path(path);
+        g_qgl_config_update_failed = !updated;
+        (void) pthread_mutex_unlock(&g_vulkan_preload_mutex);
+    }
+    if (!updated)
+        log_vulkan_preload_error("could not update QGL configuration path; Vulkan preload is blocked until a successful update");
     if (path != NULL)
         (*env)->ReleaseStringUTFChars(env, config_path, path);
 }
@@ -74,6 +88,17 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_preloadVulkan(
     (void) env;
     (void) clazz;
 
+    if (pthread_mutex_lock(&g_vulkan_preload_mutex) != 0) {
+        log_vulkan_preload_error("could not lock Vulkan preload state");
+        return JNI_FALSE;
+    }
+
+    if (g_driver_config_update_failed || g_qgl_config_update_failed) {
+        (void) pthread_mutex_unlock(&g_vulkan_preload_mutex);
+        log_vulkan_preload_error("Vulkan preload refused because the selected driver configuration could not be committed");
+        return JNI_FALSE;
+    }
+
     const void_runtime_vulkan_config_t config = void_runtime_get_vulkan_config();
     const int custom_driver =
         config.driver_library != NULL && config.driver_library[0] != '\0';
@@ -84,11 +109,6 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_preloadVulkan(
     const char *qgl_path =
         custom_driver && config.qgl_config_path != NULL
             ? config.qgl_config_path : "";
-
-    if (pthread_mutex_lock(&g_vulkan_preload_mutex) != 0) {
-        log_vulkan_preload_error("could not lock Vulkan preload state");
-        return JNI_FALSE;
-    }
 
     if (custom_driver && g_preloaded_custom_vulkan != NULL) {
         const int same_config =
