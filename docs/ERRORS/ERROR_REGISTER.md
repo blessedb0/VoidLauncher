@@ -155,7 +155,7 @@ Agent 10 must search and classify at least:
 ### ERR-011 — Unit-test source still passes legacy version DTO to VOID-only date resolver
 
 - Severity: P1 (blocks Java unit-test compilation)
-- Status: OPEN
+- Status: FIXED_UNVERIFIED
 - Evidence: Java workflow run `52989843797`, job `164069849624`, source SHA `ff4a5609ffd4776962213dccecf6c2d787939d33`.
 - Compiler output: `VoidVersionDateTest.java:38: incompatible types: Version cannot be converted to VoidMinecraftVersion`.
 - Current test source inspected: `VoidVersionDateTest.resolvesOriginalParentReleaseDateForInheritedVersions()` loads a `JVersionList.Version` through `VoidLegacyVersionInfoAdapter.load(...)`, then passes it to `VoidVersionDate.getOriginalReleaseDate(File, VoidMinecraftVersion)`. The production helper accepts the new VOID-owned model only.
@@ -169,3 +169,13 @@ Agent 10 must search and classify at least:
 - Re-opened the exact failing SHA `9a24642055fcb9ac2401e13d72c375fcb077ab9e` and confirmed the downloader bypassed the legacy adapter, passing a version DTO to an integer-based coordinator API.
 - Current branch source uses `VoidLegacyRuntimeUpdateAdapter.updateRuntimeIfNeeded(assetManager, verInfo)`, restoring the intended DTO-to-major-version adapter boundary. Marked FIXED_UNVERIFIED pending a passing Java/Android build on the exact current source SHA.
 - The current branch's later Java run `52989843797` exposed a separate test-source DTO migration failure (ERR-011); do not treat that run as a pass.
+
+
+### 2026-12-31 — ERR-011 test boundary corrected; CI validation pending
+
+- Refreshed branch HEAD before the correction: `d4133937aa75f5f40cb4e99acd5be95b18b27cdc`.
+- Reproduced the exact type mismatch by inspecting the current test and production signatures: the legacy adapter returns `JVersionList.Version`, while `VoidVersionDate.getOriginalReleaseDate` deliberately accepts only `VoidMinecraftVersion`.
+- Preserved both contracts instead of widening the VOID-owned production API: the legacy-adapter test now asserts that the adapter loads the child ID and release timestamp; the separate VOID-owned test continues to exercise original-parent date resolution through `VoidVersionInfoResolver.loadVoid`.
+- Regression-test source commit: `c26e0cda34a2e693ea290209e4d9cf364582626c`.
+- The prior failing Java workflow `52989843797` was on SHA `ff4a5609ffd4776962213dccecf6c2d787939d33`, job `164069849624`; its `Run app unit tests` step failed. This is historical evidence, not validation of the correction.
+- Status remains FIXED_UNVERIFIED until a fresh Java workflow passes on the correction SHA. Android build and runtime gates remain separate.
