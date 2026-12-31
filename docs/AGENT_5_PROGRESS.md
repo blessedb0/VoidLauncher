@@ -834,3 +834,44 @@ The Android and Mesa integration workflows both contained a catch-all push filte
 - The debug loading-preview Activity later became resumed, but its screenshot is obscured by the system ANR dialog. Do not mark the preview UI test as passed.
 - A focused handoff has been added to `docs/AGENT_7_PROGRESS.md` asking Agent 7 to inspect the Android 15 permission-gate/bootstrap transition, duplicate preference initialization and storage-path resolution. Agent 5 should harden the emulator runner to capture emulator boot/ADB readiness and separate host-system ANR from app failures, then rerun on a fresh runner.
 - Keep the APK build pass separate from emulator launch/functional validation. This run's artifacts are from SHA `7598016c` and are not the latest source after subsequent controls changes.
+
+
+## Checkpoint 43 — real first-frame path verified; emulator UI hierarchy assertions added
+
+Updated: 2026-12-31 11:30 -03:00
+Branch: `void-launcher`
+
+### Source re-check: first visible frame is already wired end-to-end
+
+The previous checkpoint's statement that no first-frame callback was found is stale and is corrected here. Current source inspection confirms:
+
+- `VoidGameActivity.onCreate()` registers a session through `VoidRuntimeBridge.beginGameSession(this)` and fails closed if registration returns no generation.
+- `VoidRuntimeBridge.beginGameSession(Activity)` is backed by `void_runtime_first_present_jni.c`, which stores a weak Activity reference, JavaVM, callback method and monotonic session generation.
+- `apply-glfw-first-present.cmake` patches the pinned GLFW `egl_context.c` swap path. In normal builds it calls `void_runtime_first_present_notify()` only when `eglSwapBuffers(...) != 0`; profiling builds call it only through the successful-swap gate.
+- Native JNI notification is one-shot, attaches the render thread to the JVM when required, validates the active session, and delivers the generation to `VoidGameActivity.onVoidFirstFrameFromNative(long)`.
+- The Activity ignores stale generations and dismisses the loading overlay only after the callback and while resumed. `onResume()` / `onPostResume()` only dismiss after the first-frame flag is already set. The old backend-name / non-DummyBackend dismissal path is absent in the current inspected method.
+- Session teardown calls `endGameSession(generation)`; native code only clears the matching active generation, protecting a newer session from late teardown of an older Activity.
+
+A host JNI test harness exists for worker-thread attach, one-shot delivery, generation ordering, stale teardown and callback suppression after teardown: `app_void/src/test/native/voidruntime_adapter/first-present-jni-driver.c` and `FirstPresentJniTest.java`. The presence of this test source is not by itself a claim that it passed on the latest branch HEAD. A successful Mesa launcher candidate workflow is recorded below; it validates packaging/build/audit, not a real Minecraft frame on device.
+
+### Dynamic Loading Experience emulator test strengthened
+
+- The debug-only `VoidLoadingPreviewActivity` inflates the production `activity_basemain.xml` and asserts the actual game surface, loading overlay, progress indicator, status and warning views exist; the overlay is visible/above the game surface and progress is indeterminate.
+- The Android 15 x86_64 emulator script already launches the regular launcher, records process/activity/Logcat and screenshots, then starts the debug preview.
+- Added a UIAutomator hierarchy dump to the emulator QA step. It now asserts the hierarchy contains the preview overlay content-description marker, the live status label `Preparing environment`, and warning label `INITIALIZING JAVA RUNTIME`, in addition to checking landscape screenshot dimensions and the resumed preview Activity.
+- Change committed on the required branch as `e91b2b975a20f0cedabc3bc7b2bc31472dde7f21`.
+
+### Latest CI evidence at checkpoint time
+
+- Mesa launcher integration candidate run `52980762524`, source SHA prefix `8d24583a`: **SUCCESS**. This is an APK build plus Mesa payload audit; it is not an emulator or game launch pass.
+- Full-debug Java unit workflow run `52981239172`, source SHA prefix `9f0afcea`: **SUCCESS**.
+- Integrated Android workflow run `52981892741`, exact source SHA `e91b2b975a20f0cedabc3bc7b2bc31472dde7f21`: **PENDING** at last inspection. This run includes the Android 15 emulator and the strengthened UIAutomator hierarchy assertions. No pass/fail result or screenshot artifact is claimed yet.
+
+### Remaining validation boundary
+
+- Await run `52981892741`; inspect the job result, emulator evidence artifact, screenshot and hierarchy XML rather than treating a queued run as success.
+- If the emulator test fails, read the failing step and Logcat, correct the responsible source/workflow code and rerun the integrated test.
+- The preview Activity tests the production loading layout in isolation. The regular launcher Activity smoke test is separate, and neither proves JVM startup or Minecraft first-frame delivery.
+- A real Minecraft launch through JVM + EGL/GLFW and confirmation that the overlay disappears only after an actual successful swap still requires a configured game instance and Android device/emulator runtime environment capable of running the Java game. Physical ARM64 graphics validation remains separate.
+
+No release, tag, version bump or APK publication was made by Agent 5 in this checkpoint.
