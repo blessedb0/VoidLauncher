@@ -8,6 +8,18 @@
 #include <stdio.h>
 #include <string.h>
 
+static int g_fail_system_vulkan_load;
+
+extern void *__real_dlopen(const char *filename, int flags);
+
+void *__wrap_dlopen(const char *filename, int flags)
+{
+    if (g_fail_system_vulkan_load && filename != NULL &&
+        strcmp(filename, "libvulkan.so") == 0)
+        return __real_dlopen("void_missing_vulkan_test.so", flags);
+    return __real_dlopen(filename, flags);
+}
+
 static void assert_module_symbol(void *module)
 {
     assert(module != NULL);
@@ -30,6 +42,15 @@ int main(int argc, char **argv)
     assert_module_symbol(void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
                                                             error, sizeof(error)));
     assert(error[0] == '\0');
+
+    /* A failed direct system-loader acquisition replaces stale diagnostics. */
+    g_fail_system_vulkan_load = 1;
+    strcpy(error, "stale diagnostic");
+    assert(void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
+                                              error, sizeof(error)) == NULL);
+    assert(error[0] != '\0');
+    assert(strcmp(error, "stale diagnostic") != 0);
+    g_fail_system_vulkan_load = 0;
 
     /* A system Vulkan acquisition under isolated EGL must not poison the next renderer. */
     assert(void_runtime_set_egl_config(argv[1], 1));
