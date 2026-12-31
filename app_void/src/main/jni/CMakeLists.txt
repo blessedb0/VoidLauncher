@@ -141,6 +141,7 @@ add_library(voidruntime SHARED
         voidruntime/void_runtime_loader_api.c
         voidruntime/void_runtime_vulkan_loader.c
         voidruntime/void_runtime_logger.c
+        utils.c
 )
 
 get_target_property(VOID_RUNTIME_TARGET_TYPE voidruntime TYPE)
@@ -419,7 +420,6 @@ add_library(mojort SHARED
         jre_launcher/native_library_hook.c
         jre_launcher/elf_hinter.c
         jre_launcher/abort_wait.c
-        utils.c
         minibridge.c
 )
 
