@@ -190,7 +190,7 @@ public final class VoidRuntimeUpdateCoordinator {
 
     private static void throwInstallFailure(InternalRuntime runtime, Throwable cause)
             throws VoidRuntimeSelectionException {
-        RuntimeSelectionException exception = new RuntimeSelectionException(
+        VoidRuntimeSelectionException exception = new VoidRuntimeSelectionException(
                 VoidRuntimeSelectionException.RUNTIME_STATE_INSTALLATION_FAILED, runtime.majorVersion);
         if (cause != null) exception.initCause(cause);
         throw exception;
