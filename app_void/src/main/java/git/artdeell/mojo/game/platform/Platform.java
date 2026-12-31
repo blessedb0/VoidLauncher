@@ -187,6 +187,11 @@ public class Platform {
         }
     }
 
+    /** Tear down the generic input adapter when its owning game Activity is destroyed. */
+    public static synchronized void clearGenericGamepad() {
+        if (mPlatformGamepad instanceof GenericGamepad) setPlatformGamepad(null);
+    }
+
     /** Reconcile a generic gamepad after the host view reattaches. */
     public static synchronized void removeGenericGamepadIfDisconnected() {
         if (mGenericGamepadDeviceId >= 0
