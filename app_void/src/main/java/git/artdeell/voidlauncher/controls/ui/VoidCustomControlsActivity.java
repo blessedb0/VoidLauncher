@@ -22,7 +22,6 @@ import android.view.Gravity;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.drawerlayout.widget.DrawerLayout;
 
-import com.google.gson.JsonSyntaxException;
 
 import git.artdeell.mojo.input.ControlData;
 import git.artdeell.mojo.input.ControlDrawerData;
@@ -42,6 +41,7 @@ public class VoidCustomControlsActivity extends VoidBaseActivity implements Edit
 	private ControlLayout mControlLayout;
 	private CropperUtils.CropperReceiver mCropperReceiver;
 	private ActivityResultLauncher<?> mCropperLauncher;
+	private boolean mInitialLayoutLoadScheduled;
 
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
@@ -121,11 +121,15 @@ public class VoidCustomControlsActivity extends VoidBaseActivity implements Edit
 
 	@Override
 	public void onAttachedToWindow() {
-		mControlLayout.post(()->{
+		super.onAttachedToWindow();
+		if (mInitialLayoutLoadScheduled) return;
+		mInitialLayoutLoadScheduled = true;
+		mControlLayout.post(() -> {
+			if (isFinishing() || isDestroyed()) return;
 			try {
 				mControlLayout.loadLayout(VoidLauncherPreferences.PREF_DEFAULTCTRL_PATH);
-			}catch (IOException | JsonSyntaxException e) {
-				Tools.showError(this, e);
+			} catch (IOException | RuntimeException e) {
+				if (!isFinishing() && !isDestroyed()) Tools.showError(this, e);
 			}
 		});
 	}
