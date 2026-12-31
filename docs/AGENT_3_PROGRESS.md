@@ -270,3 +270,8 @@ VOID-owned controls infrastructure now includes the layout converter/sanitizer, 
 The following runtime/model components remain in legacy namespaces and have **not** been rewritten as independent VOID implementations: `ControlLayout`, `ControlData`, `ControlDrawerData`, `ControlJoystickData`, `CustomControls`, `LayoutBitmaps`, `Gamepad`, `GamepadMap`, `GamepadDataProvider`, `Platform`, `Tools` and `CallbackBridge`. They are currently retained as compatibility/runtime dependencies; the VOID-owned layer validates and delegates to them. The direct GLFW/SDL gamepad implementations are not replaced by Agent 03.
 
 Remaining acceptance work: finish the latest Java unit-test workflow after the parser/sanitizer test-harness correction; complete the current Android APK/emulator workflow; test v1/v2 and v3–v9 real layout fixtures; verify import/export with bitmap-bearing layouts; and perform physical touchscreen, mouse/pointer-capture and gamepad connect/disconnect/reconnect testing. No physical-device validation is claimed.
+
+## 2026-12-31 — Java CI confirmation
+
+- GitHub Actions run **52975616976** (`VOID Java Unit Tests`) completed with **success** on commit `3dac029a688a1e6314c198bf7c01abaf2f32bd9f`. The unit-test task and report upload both passed.
+- This validates the converter/sanitizer test-harness corrections and the controls tests present at that commit. The later 128→? follow-on stroke-width bound and its test were committed after this run and still require the newest queued Java run.
