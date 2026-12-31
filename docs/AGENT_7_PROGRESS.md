@@ -325,3 +325,10 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Added a private-cache fallback when the primary crash-report destination cannot be created or written (including a full/unavailable shared-storage volume). The Activity receives the actual successful destination when fallback persistence succeeds; otherwise it retains the failed primary path and bounded summary.
 
 - The default `VoidErrorFormatter.stackTraceToString(Throwable)` overload is now bounded to 256 Ki characters as well, preventing future callers from accidentally reintroducing unbounded stack-trace allocation. Added tests for the default cap and large suppressed-exception graphs.
+
+## Android backup boundary for account credentials — 2026-12-30
+
+- Audited the actual account storage path: `VoidApplication.getAccountRepository()` places account JSON in the app data root's `accounts/` directory, and `Account` persists Microsoft access and refresh tokens in that JSON.
+- Added legacy `fullBackupContent` and Android 12+ `dataExtractionRules` to exclude only `root/accounts/` from cloud backup and device-to-device transfer. Other app data (including game data and preferences) remains eligible for the platform's normal backup policy.
+- This avoids silently exporting plaintext account credentials while preserving unrelated user data. Restored/transferred installations will require the user to authenticate again; the source account files are not deleted or modified.
+- Manifest and rules are committed; the next Android build validates resource/manifest integration.
