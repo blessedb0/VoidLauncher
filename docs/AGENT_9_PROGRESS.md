@@ -260,3 +260,10 @@ Updated: 2026-12-31.
 - Recorded a source-level integration constraint: current GLFW instrumentation captures the `eglSwapBuffers` result only when opt-in FPS profiling is enabled; normal builds discard it. A future first-frame callback must capture success in normal builds without adding per-frame timing or JNI overhead.
 - Documentation commits: `0339ca37d93bf27b615532059a73fec7551076fe` and `59aa8490ad76fd1416d4fef74288ca554336357a`.
 - No renderer-owned GLFW patch, Activity dismissal logic, or JNI callback was changed; Agent 1/8/7 ownership coordination remains required.
+
+
+### Final Vulkan diagnostic regression result
+
+- Native host workflow `52897406868` passed on test commit `be2396f16bd35a87a6bb1f7f606d3a4f9fab3c17`.
+- The host suite compiled and ran the added injected failure assertions for both the public Vulkan loader API and the direct system Vulkan handle API, then passed all provider/adapter and pinned integration checks.
+- The earlier intermediate run `52897265908` failed only because it executed between the test-source and linker-wrap script commits; the corrected combined harness passed in `52897276599`, and the expanded wrapper/direct assertions passed in `52897406868`.
