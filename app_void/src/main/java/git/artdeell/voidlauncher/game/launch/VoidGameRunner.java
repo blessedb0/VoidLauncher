@@ -348,7 +348,7 @@ public final class VoidGameRunner {
         javaArgList.add("-Dorg.lwjgl.system.SharedLibraryExtractPath="+lwjglExtractDir.getAbsolutePath());
 
         addAuthlibInjectorArgs(javaArgList, account);
-        addNoBlocklistArgs(javaArgList);
+        // NoBlocklist was intentionally removed; keep Minecraft's normal server blocklist.
 
         mergeMoJsonArgs(javaArgList, getMoJsonJvmArgs(gamedir, versionId));
 
@@ -453,11 +453,6 @@ public final class VoidGameRunner {
         String injectorUrl = account.authType.injectorUrl;
         if(injectorUrl == null) return;
         javaArgList.add("-javaagent:"+dataDirectory().getAbsolutePath()+"/authlib-injector/authlib-injector.jar="+injectorUrl);
-    }
-
-    private static void addNoBlocklistArgs(List<String> javaArgList) {
-        if(!VoidLauncherPreferences.PREF_DISABLE_BLOCKLIST) return;
-        javaArgList.add("-javaagent:"+dataDirectory().getAbsolutePath()+"/noblocklist/NoBlocklist-1.0-SNAPSHOT-all.jar");
     }
 
     // Skip setting essential flags from the version JSON as we already override them
