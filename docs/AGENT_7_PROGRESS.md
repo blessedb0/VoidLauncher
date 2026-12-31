@@ -260,3 +260,11 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Agent 2's latest commits restored the generated-resource import in `VoidContextAwareDoneListener` and resolved the missing `Tools`/preference symbols in the instance model/adapter sufficiently to remove those specific compiler errors. `VoidInstance` still imports the legacy Tools bridge and remains a migration boundary.
 - Remaining observed blockers are in Agent 3's controls files (`short` GLFW key constants passed to `Map<Integer,Integer>`, plus `InputDevice.INVALID_DEVICE_ID`) and Agent 6's unresolved `RenderSpec` type in `VoidLauncherDiagnostics`.
 - The next combined compile must be used to confirm whether those owners' latest changes resolve the remaining errors; no cross-agent source edits were made by Agent 7.
+
+
+## Agent 7 compile fixes from workflow 52872010110
+
+- Fixed `VoidStoragePermissionActivity` to extend AndroidX `ComponentActivity`, which owns `registerForActivityResult`, and imported the VOID missing-storage Activity used by its fallback path.
+- Fixed `VoidLogSharing` Intent construction: `Intent.setClipData()` returns `void` and cannot be chained. The stream, ClipData grant and activity flags are now applied as separate operations.
+- Fixed `VoidGameActivity` to register with `VoidContextExecutor` (removing the nonexistent doubled class name) and pass the resolved control-layout path as a string to the existing `ControlLayout.loadLayout(String)` contract.
+- The same workflow exposed remaining integration blockers in the downloader and the `VoidInstance` to legacy `Instance` runtime boundary. Those files are owned by the runtime/instance agents; Agent 7 did not alter their contracts.
