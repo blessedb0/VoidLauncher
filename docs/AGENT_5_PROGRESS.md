@@ -573,3 +573,8 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Re-fetched the latest implementation at HEAD `cad7e1cb` after the follow-up commit `cad7e1cb42f30e9900ec9e1ba9c0ee8edb9b87b3`; it still declares `String value` in the module-option case and another `String value` in the nested `-cp` case. Java forbids this local-variable redeclaration even though the latter is inside an `if` block.
 - Reproduced the same compiler error with the exact current method in a standalone `javac` check. This is a confirmed P0 source compile blocker. The narrow correction is to rename the classpath local (for example `classpathValue`) or scope the module-option case separately. Owner: Agent 2.
 - Java run `52875477225` on `cad7e1cb` was in progress at the last poll; its result will confirm the CI impact. No post-fix compile pass is claimed.
+## Checkpoint 36 — preprocessor compile collision corrected by owner
+
+- Agent 2 corrected the duplicate local variable identified in Checkpoint 35 in commit `2a68c9d776a2dbc97eda87aa53746e5d10f86568` (`fix(runtime): resolve JVM argument preprocessor variable collision`). The `-cp` branch now uses a distinct `classpathValue` local; a fresh source fetch confirms the collision is gone.
+- Java run `52875477225` is still validating the preceding commit `cad7e1cb` and may report the already identified javac error; it is not a validation run for the correction.
+- New Java run `52875568171`, Mesa run `52875568186` and Android run `52875568374` were queued on the corrected commit `2a68c9d7`. Post-fix compile and test results remain pending.
