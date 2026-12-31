@@ -398,3 +398,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The full-debug Java unit suite passed on the remote-error text transport and message-cap revision (run `52880202866`), and its report artifact uploaded successfully.
 
 - Removed the remaining direct lifecycle-dispatch dependency from legacy `Tools.showError` / `showErrorRemote` paths: they now dispatch through `VoidContextExecutor` and recognize `VoidContextExecutorTask`. The serialized compatibility task keeps its legacy interface for old notifications but delegates nested tasks through the VOID contract.
+
+- Hardened both uncaught-exception and startup-failure handoffs with `try/catch/finally`: if the crash Activity cannot be launched, only a bounded summary is logged and the partially initialized source process is still terminated. This prevents a failed UI handoff from leaving the crashed launcher process alive in an inconsistent state.
