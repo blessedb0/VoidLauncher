@@ -98,7 +98,9 @@ public final class VoidControlLayoutConverter {
             return layout;
 
 
-        } catch (JSONException e) {
+        } catch (JsonSyntaxException e) {
+            throw e;
+        } catch (JSONException | RuntimeException e) {
             throw new JsonSyntaxException("Failed to load the layout. Maybe it's corrupted?", e);
         }
     }
