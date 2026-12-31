@@ -33,7 +33,7 @@ static void assert_rejected_image(const unsigned char *source, size_t image_size
     char error[192] = {0};
     assert(!void_runtime_android_namespace_patch_elf_soname(
         copy, supplied_size, "libvoidvk.so", NULL, error, sizeof(error)));
-    assert(error[0] != '\\0');
+    assert(error[0] != '\0');
     free(copy);
 }
 
@@ -48,7 +48,7 @@ static void assert_rejects_malformed_elf(const unsigned char *source, size_t ima
     char error[192] = {0};
     assert(!void_runtime_android_namespace_patch_elf_soname(
         copy, image_size, "libvoidvk.so", NULL, error, sizeof(error)));
-    assert(error[0] != '\\0');
+    assert(error[0] != '\0');
 
     memcpy(copy, source, image_size);
     copy[EI_DATA] = ELFDATA2MSB;
@@ -62,7 +62,7 @@ static void assert_rejects_malformed_elf(const unsigned char *source, size_t ima
     memset(error, 0, sizeof(error));
     assert(!void_runtime_android_namespace_patch_elf_soname(
         copy, image_size, "libvoidvk.so", NULL, error, sizeof(error)));
-    assert(error[0] != '\\0');
+    assert(error[0] != '\0');
 
     memcpy(copy, source, image_size);
     if (copy[EI_CLASS] == ELFCLASS64) {
@@ -102,7 +102,7 @@ static void assert_rejects_malformed_elf(const unsigned char *source, size_t ima
     memset(error, 0, sizeof(error));
     assert(!void_runtime_android_namespace_patch_elf_soname(
         copy, image_size, "libvoidvk.so", NULL, error, sizeof(error)));
-    assert(error[0] != '\\0');
+    assert(error[0] != '\0');
     free(copy);
 }
 
