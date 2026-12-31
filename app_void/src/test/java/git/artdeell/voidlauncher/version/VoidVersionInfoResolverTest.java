@@ -104,6 +104,40 @@ public class VoidVersionInfoResolverTest {
         }
     }
 
+    @Test
+    public void resolvesInheritedMetadataWithVoidOwnedVersionModel() throws Exception {
+        File gameDirectory = temporaryDirectory("void-version-model");
+        writeVersion(gameDirectory, "base",
+                "{\"id\":\"base\",\"mainClass\":\"base.Main\","
+                        + "\"arguments\":{\"game\":[\"--width\",\"800\"]},"
+                        + "\"javaVersion\":{\"majorVersion\":17}}");
+        writeVersion(gameDirectory, "child",
+                "{\"id\":\"child\",\"inheritsFrom\":\"base\","
+                        + "\"mainClass\":\"child.Main\","
+                        + "\"arguments\":{\"game\":[\"--height\",\"600\"]}}");
+
+        VoidMinecraftVersion resolved =
+                VoidVersionInfoResolver.loadVoid(gameDirectory, "child");
+
+        assertEquals("child", resolved.id);
+        assertEquals("child.Main", resolved.mainClass);
+        assertEquals(17, resolved.javaVersion.majorVersion);
+        assertEquals(4, resolved.arguments.game.length);
+        assertEquals("--width", resolved.arguments.game[0]);
+        assertEquals("--height", resolved.arguments.game[2]);
+    }
+
+    @Test
+    public void rejectsTraversalForVoidOwnedVersionModel() throws Exception {
+        File gameDirectory = temporaryDirectory("void-version-model-path");
+        try {
+            VoidVersionInfoResolver.loadVoid(gameDirectory, "../outside");
+            fail("Path traversal version identifier should be rejected");
+        } catch (IOException expected) {
+            // Expected: version IDs must remain within the versions directory.
+        }
+    }
+
     private static void writeVersion(File gameDirectory, String versionId, String json)
             throws IOException {
         File directory = new File(new File(gameDirectory, "versions"), versionId);
