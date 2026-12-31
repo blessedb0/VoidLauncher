@@ -150,13 +150,15 @@ public final class VoidInstanceRepository {
         if (newName == null || instance == null || instance.getStorageRoot() == null) return;
         String normalized = newName.trim().isEmpty() ? UUID.randomUUID().toString()
                 : escapeFileName(newName);
-        File target = new File(instancesDirectory, normalized);
-        if (target.exists()) target = findNewInstanceRoot(normalized);
-
         File original = instance.getStorageRoot();
         if (!isValidInstanceDirectory(original)) {
             throw new IllegalArgumentException("Instance is not a valid repository instance");
         }
+        File target = new File(instancesDirectory, normalized);
+        // Saving an unchanged display name must not rename the directory to a suffixed path.
+        if (target.getAbsoluteFile().equals(original.getAbsoluteFile())) return;
+        if (target.exists()) target = findNewInstanceRoot(normalized);
+
         String originalName = original.getName();
         if (!isOwnedInstanceDirectory(target)) {
             throw new IllegalArgumentException("Instance target is outside the repository directory");
