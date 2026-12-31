@@ -25,11 +25,15 @@ public class VoidRemoteErrorActivity extends AppCompatActivity {
 
         // Keep compatibility with notifications created by older launcher builds.
         if (message == null || stackTrace == null) {
-            Serializable legacy = getIntent().getSerializableExtra("void.remote.error");
-            if (legacy instanceof Throwable) {
-                Throwable throwable = (Throwable) legacy;
-                message = VoidCrashReportText.summarize(throwable);
-                stackTrace = VoidErrorFormatter.stackTraceToString(throwable);
+            try {
+                Serializable legacy = getIntent().getSerializableExtra("void.remote.error");
+                if (legacy instanceof Throwable) {
+                    Throwable throwable = (Throwable) legacy;
+                    message = VoidCrashReportText.summarize(throwable);
+                    stackTrace = VoidErrorFormatter.stackTraceToString(throwable);
+                }
+            } catch (RuntimeException ignored) {
+                // A malformed legacy notification must not crash the lightweight error process.
             }
         }
 
