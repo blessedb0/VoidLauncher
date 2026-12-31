@@ -224,3 +224,8 @@
 ## 2026-12-31 — VOID JSON codec across layout versions
 
 - Both current-layout deserialization and v2's model-object conversion now use `VoidJson.GSON`; the legacy converter retains Android `org.json` only for the v1/v2 structural traversal that still depends on its array/object API.
+
+## 2026-12-31 — generic gamepad teardown on Activity destruction
+
+- `VoidGameActivity.onDestroy()` now clears a generic Platform Gamepad before ending the runtime game session, allowing pressed inputs to be released while the session is still available and preventing a stale Choreographer/input listener from surviving the Activity.
+- Direct GLFW/SDL gamepad adapters remain owned by their native backend lifecycle.
