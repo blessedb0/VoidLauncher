@@ -12,23 +12,27 @@ public final class VoidMinecraftMetadata {
     private VoidMinecraftMetadata() {
     }
 
+    public static JVersionList getManifest() {
+        return (JVersionList) VoidExtraStore.getValue(VoidExtraKeys.RELEASE_TABLE);
+    }
+
     public static String normalizeVersionId(String versionId) {
-        JVersionList manifest = (JVersionList) VoidExtraStore.getValue(VoidExtraKeys.RELEASE_TABLE);
+        JVersionList manifest = getManifest();
         if (manifest == null || manifest.versions == null) return versionId;
         if (VoidInstance.VERSION_LATEST_RELEASE.equals(versionId)) {
-            versionId = manifest.latest.get("release");
-        }
-        if (VoidInstance.VERSION_LATEST_SNAPSHOT.equals(versionId)) {
-            versionId = manifest.latest.get("snapshot");
+            versionId = manifest.latest == null ? null : manifest.latest.get("release");
+        } else if (VoidInstance.VERSION_LATEST_SNAPSHOT.equals(versionId)) {
+            versionId = manifest.latest == null ? null : manifest.latest.get("snapshot");
         }
         return versionId;
     }
 
     public static JVersionList.Version getListedVersion(String normalizedVersionId) {
-        JVersionList manifest = (JVersionList) VoidExtraStore.getValue(VoidExtraKeys.RELEASE_TABLE);
+        if (normalizedVersionId == null || normalizedVersionId.trim().isEmpty()) return null;
+        JVersionList manifest = getManifest();
         if (manifest == null || manifest.versions == null) return null;
         for (JVersionList.Version version : manifest.versions) {
-            if (version.id.equals(normalizedVersionId)) return version;
+            if (version != null && normalizedVersionId.equals(version.id)) return version;
         }
         return null;
     }
