@@ -295,3 +295,11 @@ Remaining acceptance work: finish the latest Java unit-test workflow after the p
 - `VoidGameView` now re-reads the platform adapter after requesting generic creation and checks it before dispatch. Minimal/headless startup may deliberately decline adapter creation; previously the event path could dereference null in that state.
 - Java CI on `25031fa4e6e35a8b930ec396dbdb23a269083b34` completed successfully. Android emulator QA on `7598016c3ac3ac7380054d66ff137e2fe61f83f5` installed both APKs but failed its final loading-preview assertion; the screenshot was captured at 1920x1080. This is a QA harness/preview investigation item, not proof of a production launcher crash. Native Provider Host CI failure at `91b466ec...` is in the Agent 01/02 native patch boundary and is not modified by Agent 03.
 - These latest input changes require the next Java workflow run. Physical controller testing remains pending.
+
+## 2026-12-31 — legacy import and gamepad dispatch fixes
+
+- The v1 layout converter now tolerates absent `dynamicX`/`dynamicY` and uses legacy `x`/`y` fallback instead of throwing before the fallback can execute. Optional v1 properties now receive safe defaults; `scaledAt` defaults to 100 when omitted. Invalid resulting geometry/formulas still pass through the normal sanitizer and are rejected/removed.
+- Added converter boundary tests for non-object roots, malformed version values, and layouts newer than schema v9.
+- Generic gamepad dispatch now rejects source-marked events with no `InputDevice` descriptor and checks the platform adapter after creation, preventing null dereferences during minimal startup.
+- Device capability-change callbacks now invalidate stale gamepad adapters in both game input and the mapper.
+- Java validation for these changes is pending on the current `void-launcher` branch. The previously completed Java suite passed at commit `25031fa4`; the Android emulator's last run installed the old and new APKs but the QA preview check raced process startup (the ActivityManager showed the preview as resumed while the app process was still attaching, and the screenshot was the splash screen without the QA marker). The emulator assertion needs a startup-readiness wait; no production crash was established by that result.
