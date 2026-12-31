@@ -643,3 +643,8 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — first pointer device initialization (2026-12-31)
 
 - Pointer-capture device tracking starts from `Integer.MIN_VALUE`, ensuring the first event always probes relative-axis support, including when Android reports device ID zero.
+
+## Agent 03 — mapper disconnect/pause lifecycle (2026-12-31)
+
+- The mapper observes Android input-device removal and releases the active Gamepad on disconnect, device switch, pause and view destruction.
+- It unregisters the InputManager listener on destroy and cancels delayed exit callbacks during release. Physical controller regression remains pending.
