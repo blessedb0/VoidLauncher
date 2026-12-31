@@ -14,6 +14,7 @@ on:
       - "app_void/src/main/jni/CMakeLists.txt"
       - "app_void/src/main/jni/patches/apply-glfw-provider-loader.cmake"
       - "app_void/src/main/jni/patches/apply-glfw-egl-swap-counter.cmake"
+      - "app_void/src/main/jni/patches/apply-glfw-first-present.cmake"
       - "app_void/src/main/jni/patches/apply-sdl-android-gamepad.cmake"
       - "app_void/src/main/jni/patches/mojoexec-void-runtime-bridge.patch"
       - "app_void/src/main/jni/patches/mojoexec-nsbypass-mmap.patch"
@@ -30,6 +31,7 @@ on:
       - "app_void/src/test/native/void_runtime_gles_client_test.c"
       - "app_void/src/test/native/voidruntime_adapter/**"
       - "app_void/src/test/native/voidruntime_adapter/check-sdl-runtime-patch.sh"
+      - "app_void/src/test/native/voidruntime_adapter/check-glfw-first-present-patch.sh"
   workflow_dispatch:
 
 permissions:
@@ -48,6 +50,8 @@ jobs:
         run: sh app_void/src/test/native/voidruntime_adapter/check-glfw-provider-patch.sh
       - name: Compile and test EGL swap instrumentation in isolation
         run: sh app_void/src/test/native/voidruntime_adapter/check-glfw-egl-swap-counter.sh
+      - name: Validate first-presentation callback patch and idempotency
+        run: sh app_void/src/test/native/voidruntime_adapter/check-glfw-first-present-patch.sh
       - name: Validate SDL provider compatibility patch against pinned source
         run: sh app_void/src/test/native/voidruntime_adapter/check-sdl-runtime-patch.sh
       - name: Validate MojoExec-to-VOID namespace patch against pinned source
