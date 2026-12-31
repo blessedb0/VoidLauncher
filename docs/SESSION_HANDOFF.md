@@ -682,3 +682,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — pointer observer teardown hardening (2026-12-31)
 
 - Pointer capture keeps its registered `ViewTreeObserver`, checks observer liveness on removal, makes detach idempotent and ignores queued focus/pointer callbacks after detach.
+
+## Agent 03 — drawer orientation normalization (2026-12-31)
+
+- Null/unknown drawer orientation values are normalized to the existing `LEFT` default before use, preventing a null switch in drawer layout. Added a pure policy test.
