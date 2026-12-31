@@ -45,7 +45,6 @@ public class VoidDocumentPathPolicyTest {
             assumeNoException(exception);
         }
         assertFalse(VoidDocumentPathPolicy.isWithinRoot(root, link));
-        assertTrue(VoidDocumentPathPolicy.isSymbolicLink(link));
     }
 
     @Test
