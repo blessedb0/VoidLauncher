@@ -404,3 +404,12 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Android workflow run `52867235628` for the checker changes was queued, then cancelled when later commits arrived on the shared branch. It did not start a runner and produced no test result.
 - The checker suite is configured as the first Android workflow step, but its five cases have not yet executed in CI.
 - No Android Gradle compile, APK build, emulator launch, UI interaction, native test, controller test or Minecraft session is claimed as passed.
+
+
+## Checkpoint 20 — controls launch target and manifest regression coverage
+
+- Found a concrete launcher UI routing defect in `VoidHomeFragment`: the custom-controls button launched the legacy `git.artdeell.mojo.CustomControlsActivity`, while the current manifest declares `git.artdeell.voidlauncher.controls.ui.VoidCustomControlsActivity`.
+- Updated the launcher fragment import and explicit Intent to use the registered VOID Activity. This avoids an ActivityNotFoundException when opening custom controls and routes through the current controls implementation.
+- Expanded the component-checker regression suite from five to seven cases. The fixture now covers the Application class and ContentProvider; additional negative cases verify that a missing Application or Provider source is detected. The provider test now supplies a valid Application source so it isolates the provider failure.
+- Re-audited `VoidShowErrorActivity`: it is now declared in the current AndroidManifest.xml, so the previous unregistered-Activity finding is closed.
+- The checker still has not been executed by a runner in this environment. No Android compile, APK, emulator, control interaction or Minecraft launch is claimed as passed.
