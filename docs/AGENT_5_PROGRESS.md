@@ -694,3 +694,24 @@ Source revision under validation: `9f0c656bcbd0d2501c7fdf24a667d969fc295c9d` on 
 - Mesa candidate integration on `9f0c656b`: **PENDING**, run `52895117079`.
 - Integrated Android APK build + Android 15 emulator + screenshot/UI hierarchy: **PENDING**, run `52895117116`.
 - No APK, Activity screenshot, JVM launch, graphics initialization, Minecraft first visible frame or physical ARM64 device validation is claimed in this checkpoint.
+
+
+## Checkpoint 43 — Mesa candidate APK built and audited; integrated Android run progressing
+
+Updated: 2026-12-31.
+
+- Mesa integration candidate run `52895068417`, source SHA `778d1c4600ec74df1e7af097d89a62cf8cc2d3a3`, completed with **SUCCESS**.
+- `testNoruntimeDebugUnitTest` passed and its report artifact uploaded.
+- `gradle :app_void:assembleFullDebug -PvoidMesaCandidate=true` completed successfully; candidate APK packaging passed.
+- Candidate AAR/APK audit completed successfully and the integration candidate APK plus audit were uploaded. Artifact `void-mesa-launcher-integration-candidate`, ID `18300813463`, size 96,172,328 bytes.
+- This is an integrated Mesa candidate APK build and payload audit. It is not yet the main Android release-candidate workflow, Android emulator install/launch test, Minecraft runtime test or physical ARM64 validation.
+- Main integrated Android workflow `52895385917`, source SHA `593de57b56c42e0f2dd8a335cdd4f2e0d84ad1ba`, passed pinned LTW source build and verification, Mesa distribution acquisition, live Store catalog smoke tests, and toolchain setup. It is currently executing `Run VOID utility unit tests`; APK/CMake/emulator steps have not yet completed.
+- Older Android run `52894621112` on SHA `7701e725` failed as expected on the same obsolete `9%` padding source; it is not evidence against the corrected current source.
+
+### Next validation
+
+1. Confirm main Android Java unit tests pass, then inspect full and no-runtime APK CMake/packaging results.
+2. Inspect APK manifest, signatures, native ABI payload and Mesa audit.
+3. Complete Android 15 emulator install/upgrade, launcher start, debug loading preview screenshot/UI hierarchy and Logcat assertions.
+4. Inspect uploaded `void-android-emulator-evidence`; separate regular launcher launch from debug preview UI validation.
+5. Do not claim the dynamic overlay is correctly dismissed on Minecraft's first visible frame: the lifecycle callback defect documented in Checkpoint 42 remains open pending renderer-owner integration.
