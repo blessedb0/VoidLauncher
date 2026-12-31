@@ -23,9 +23,13 @@ int main(int argc, char **argv)
 
     char error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
     assert_module_symbol(void_runtime_loader_open_egl(error, sizeof(error)));
+    strcpy(error, "stale diagnostic");
     assert_module_symbol(void_runtime_loader_open_vulkan(error, sizeof(error)));
+    assert(error[0] == '\0');
+    strcpy(error, "stale diagnostic");
     assert_module_symbol(void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
                                                             error, sizeof(error)));
+    assert(error[0] == '\0');
 
     /* A system Vulkan acquisition under isolated EGL must not poison the next renderer. */
     assert(void_runtime_set_egl_config(argv[1], 1));
