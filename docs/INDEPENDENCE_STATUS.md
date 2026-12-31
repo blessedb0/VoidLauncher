@@ -1,26 +1,68 @@
 # VOID Independence Status
 
-Updated: 2026-12-28
+Updated: 2026-12-31
 
-## Current estimate: 36% (provisional; integrated Android validation pending)
+## Current estimate: 40.1% (provisional weighted engineering estimate)
 
-This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
+This score measures demonstrated VOID ownership of the implementation and delivery chain. It is not a measure of whether Minecraft currently launches, a legal certification, or a GitHub metric.
 
-The repository metadata currently reports `fork: false`. That means GitHub does not classify this repository as a fork in its repository metadata. It does **not** mean the source code has become independent: the project README correctly continues to disclose its MojoLauncher/PojavLauncher origins and adapted components.
+### Scoring method
 
-## Score breakdown
+Use a weighted average rather than an unweighted mean. UI branding is deliberately limited to 10% so that a custom interface cannot conceal inherited runtime, native, identity or supply-chain dependencies.
 
-| Area | Estimated completion | Evidence / remaining work |
-|---|---:|---|
-| Product identity and UI | 88% | Both launcher orientations use VOID-owned layouts, monochrome design tokens and a custom sidebar. Home/store, settings, auth and instance-management screens now live in VOID packages. The account and instance spinners have VOID-owned implementations and updated XML references; custom buttons preserve explicit screen styling. Remaining legacy assets, secondary dialogs and control screens still need a complete audit. F3 was confirmed normal by the user and remains untouched. |
-| Java application layer | 68% | VOID owns the navigation/preferences layer, home/store/auth screens, auth/account model and login services, instance editor/profile UI, instance adapters/content manager, modloader installation screens, account/instance widgets, and the migrated AWT activity/view/backend/bridge under `git.blessed.voidlauncher.awt`. Static account/instance persistence, `LauncherActivity`, `GameActivity`/`GameRunner`, renderer and many platform integrations still depend on legacy packages and APIs. The instance editor now receives control-layout selection through Fragment Result; the old file-selector class remains a compatibility facade. |
-| Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
-| Native layer | 10% | A VOID-owned EGL/Vulkan provider, loader backend and lease adapter are wired into GLFW; the AWT JNI bridge now builds as `libvoidawt.so`, and SDL's obsolete MojoExec link was removed. Native provider host tests pass. The integrated Android/NDK build is still running; GLFW and MojoExec remain Mojo-hosted submodules, and isolated/custom loader paths still use MojoExec. |
-| Build and runtime supply chain | 16% | OpenAL is built locally from pinned OpenAL Soft/Oboe sources; Cacio Java 8/17 modules are built from pinned PojavLauncherTeam source; Mesa 26.3.2 comes from the VOID-controlled source build; SDL is official upstream. The Java 8 runtime archive and LTW AAR remain Mojo-hosted, alongside GLFW and MojoExec submodules. |
-| Licensing and provenance | 48% | OpenAL, Oboe, Cacio, Mesa and SDL source pins and notices are recorded; LTW, Java runtime, GLFW/MojoExec and several app-local binaries still need complete provenance and license review. |
-| Verification and release process | 45% | Java unit tests pass on run [52226407696](https://github.com/blessedb0/VoidLauncher/actions/runs/52226407696), and native provider host tests pass on run [52226917253](https://github.com/blessedb0/VoidLauncher/actions/runs/52226917253). The integrated Android APK and Mesa candidate builds are still running; no physical-device Minecraft/AWT/audio regression has been completed. |
+| Area | Weight | Completion estimate | Weighted contribution |
+|---|---:|---:|---:|
+| Product identity and UI | 10% | 88% | 8.80 |
+| Java application layer | 20% | 68% | 13.60 |
+| Android package identity | 10% | 10% | 1.00 |
+| Native layer | 20% | 10% | 2.00 |
+| Build and runtime supply chain | 15% | 16% | 2.40 |
+| Licensing and provenance | 10% | 48% | 4.80 |
+| Verification and release process | 15% | 50% | 7.50 |
+| **Total** | **100%** |  | **40.10%** |
 
-Historical subsections below retain the estimate recorded at the time of each audit; when they differ, this top-level status and the latest handoff are authoritative.\n\nThe overall estimate is rounded to **36%** because the native runtime loader, Android package identity, Java runtime distribution and remaining Mojo-hosted components are still major inherited areas. This increase credits source/build ownership work, not unverified runtime behavior. UI progress alone must not dominate the independence score.
+Formula: sum(area completion × area weight). The 50% verification estimate is the only subscore raised in this recalculation: the current integrated candidate completed full and no-runtime APK builds plus manifest/version/signature/Mesa payload validation and checksums. Android 15 install/upgrade was still in progress at the latest observation; launcher navigation, instance selection, JVM startup, Minecraft first frame and physical-device regressions remain unverified. No extra credit is awarded for documentation-only commits.
+
+The underlying area estimates originate from the last detailed domain audit and remain provisional until each owner completes a fresh source-level audit. This weighted recalculation replaces the former unweighted/undocumented 36% headline; it must not be interpreted as proof that 40.1% of the runtime is independent.
+
+### Current source and validation boundary
+
+- Required branch: `void-launcher`.
+- Latest branch HEAD observed: `895d42b4ac517dd3b87ab199d3ab26c40031b1c5` (latest commits in this sample are documentation/community/release-process updates).
+- Latest integrated Android candidate observed: source SHA `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`, workflow run [53040951788](https://github.com/blessedb0/VoidLauncher/actions/runs/53040951788).
+- Run 53040951788 passed the Java utility-test step, full APK build, no-runtime APK build, manifest/version/signature/Mesa payload validation, checksum generation and APK uploads. Android 15 install/upgrade was `IN_PROGRESS` at last inspection. Recheck the run before relying on this status.
+- Full Java evidence: run [53030794355](https://github.com/blessedb0/VoidLauncher/actions/runs/53030794355), source SHA `c26e0cda34a2e693ea290209e4d9cf364582626c`, inspected JUnit artifact: 69 suites, 331 tests, zero failures/errors/skipped. This is a different source SHA from the Android candidate.
+- Native provider/adapter host evidence is recorded on older source SHA `7598016c3ac3ac7380054d66ff137e2fe61f83f5`; it is not a native host-test pass for the current candidate SHA.
+
+### VOID 1.4.5 functional readiness — separate metric
+
+The current candidate has **4 of 10 release gates passed (40% gate coverage)**, one gate in progress and five not yet validated. This is a checklist count, not a probability that the game will work.
+
+| Gate | Current evidence | Status |
+|---|---|---|
+| Java unit-test step | Passed in Android run 53040951788; separate 331-test full-suite evidence is on older SHA c26e0cda | PASS, scope/count to confirm |
+| Integrated full APK | Built on candidate SHA f8b1dd63 | PASS |
+| No-runtime APK | Built on candidate SHA f8b1dd63 | PASS |
+| Manifest/version/signature/Mesa payload and checksums | Validation step and checksum generation passed on run 53040951788 | PASS |
+| Native provider host tests on candidate SHA | Latest recorded pass is on older SHA 7598016c | NOT VALIDATED on candidate |
+| Android 15 install/upgrade | Run 53040951788 was still executing this step | IN PROGRESS |
+| Launcher cold start and critical navigation | No successful current-candidate hierarchy/screenshot evidence | NOT VALIDATED |
+| Instance selection, persistence and Play path | ERR-003 remains open pending end-to-end test; ERR-013 affects inherited arguments | NOT VALIDATED |
+| Runtime/JVM bootstrap and real Minecraft window/first frame | No end-to-end game launch evidence | NOT VALIDATED |
+| Physical RMX3834 regression (Android 15) | No current physical-device run | NOT RUN |
+
+**Release decision: NOT READY.** A successful APK build is not a functional Minecraft launch. Do not publish 1.4.5, change version metadata, create a tag, or replace an existing release until the required gates pass on the exact candidate SHA and the maintainer authorizes publication.
+
+### Newly re-confirmed blockers
+
+- ERR-013 is present in current source: `VoidVersionInfoResolver.mergeGameArguments()` returns early when the parent has no structured `arguments.game`, potentially dropping a child's structured game arguments.
+- `VoidGameRunner` still conditionally adds a NoBlocklist `-javaagent` path even though the NoBlocklist submodule/project/package reference was removed. This requires preference-default and asset-extraction audit; do not pass a missing JAR to the JVM.
+- `.gitmodules` still points GLFW and MojoExec to MojoLauncher; `settings.gradle` still includes `:mojoexec:jni_bindings`.
+- `app_void/build.gradle` still declares namespace `git.artdeell.mojo`, application ID `git.artdeell.mjlaunch`, and a MojoLauncher Java 8 runtime archive URL.
+- Agent 2's current report says the legacy `mojort` native library remains loaded for compatibility symbols. Map every caller and symbol before removing it.
+- ERR-001/002 AWT/renderer source fixes remain unverified on Android 15; source inspection alone does not close them.
+
+The 100% definition below remains unchanged: independent identity, native integrations, reproducible runtime/build supply chain, no required Mojo infrastructure, license compliance, clean clone build, full install/update/login/instance/renderer/controls/Minecraft regression, and accurate provenance disclosure.
 
 ## VOID UI, instance and authentication ownership — 2026-12-26
 
