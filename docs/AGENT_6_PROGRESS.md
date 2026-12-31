@@ -277,3 +277,26 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 ## Dependency and compatibility statement
 
 No runtime archive, trust root, native submodule, renderer path, Android application identity, package version or release was changed. The linker-path update, working-directory change, and native-library override state are now VOID-owned; their old JREUtils JNI names remain compatibility adapters. MojoExec, `mojort` for JavaRunner/JNI startup and Logger, `mojoawt`, the Mojo Logger JNI boundary, Java 8 runtime distribution, and the external runtime feed remain explicit dependencies. Runtime independence is incomplete.
+
+
+## VOID-owned native process logger — 2026-12-31
+
+### IMPLEMENTED
+
+- Added `void_runtime_logger.c` to `libvoidruntime.so`. It owns launcher log-file writes, stdout/stderr pipe capture, listener references and JNI callbacks.
+- Replaced `VoidLogger`'s forwarding calls into the Mojo `Logger` class with direct JNI entry points in `libvoidruntime.so`.
+- Migrated `JavaRunner` runtime-start diagnostics to `VoidLogger`.
+- Converted the historical `git.artdeell.mojo.Logger` Java API into a source-compatible adapter that delegates to VOID.
+- Removed `stdio_is.c` from the `mojort` target and deleted the obsolete native implementation. The remaining `mojort` target no longer owns log capture or log-file persistence.
+- The new logger protects its file descriptor and listener global reference with a mutex, handles partial writes/EINTR, checks pipe/thread setup, and no longer calls `fdatasync` for every log chunk.
+
+### VALIDATION
+
+- Source-level review completed.
+- Android native compilation, JVM unit workflow, in-game logger display and log-file persistence have not yet passed on the integrated branch. No runtime/device validation is claimed.
+
+### REMAINING
+
+- `mojort` still contains the JVM launcher, class-loader and process hooks, LWJGL hooks, callback bridge and compatibility entry points.
+- The Java runtime feed and Java 8 runtime binary remain external Mojo-hosted dependencies.
+- The new logger needs regression checks for repeated begin calls, pipe failure, listener replacement and concurrent append/stdio writes.
