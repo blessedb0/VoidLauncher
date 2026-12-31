@@ -22,6 +22,8 @@ public class VoidRemoteErrorActivity extends AppCompatActivity {
 
         String message = getIntent().getStringExtra("void.remote.error.message");
         String stackTrace = getIntent().getStringExtra("void.remote.error.stack");
+        int titleResource = getIntent().getIntExtra(
+                "void.remote.error.title", R.string.mc_download_failed);
 
         // Keep compatibility with notifications created by older launcher builds.
         if (message == null || stackTrace == null) {
@@ -48,7 +50,7 @@ public class VoidRemoteErrorActivity extends AppCompatActivity {
         final String reportText = stackTrace;
 
         new AlertDialog.Builder(this)
-                .setTitle(R.string.mc_download_failed)
+                .setTitle(titleResource)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> finish())
                 .setNeutralButton(android.R.string.copy, (dialog, which) -> {
