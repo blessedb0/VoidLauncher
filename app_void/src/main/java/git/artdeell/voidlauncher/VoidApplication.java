@@ -154,7 +154,7 @@ public class VoidApplication extends Application {
             }
             // The launcher process owns runtime installation. Game and GUI-installer processes
             // consume the installed runtime and must not race a second extraction into the same tree.
-            if (!VoidProcessIdentity.isSecondaryRuntimeProcess(getPackageName(), processName)) {
+            if (VoidProcessIdentity.isLauncherProcess(getPackageName(), processName)) {
                 VoidAssetManager.unpackRuntime(getAssets());
             }
         } catch (Throwable throwable) {
