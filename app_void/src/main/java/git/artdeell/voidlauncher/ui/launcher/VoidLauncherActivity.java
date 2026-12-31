@@ -135,6 +135,10 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         }
         String normalizedVersionId = VoidMinecraftMetadata.normalizeVersionId(selectedInstance.versionId);
         JVersionList.Version mcVersion = VoidMinecraftMetadata.getListedVersion(normalizedVersionId);
+        if (mcVersion == null) {
+            Toast.makeText(this, R.string.error_no_version, Toast.LENGTH_LONG).show();
+            return;
+        }
         new VoidMinecraftDownloader().start(
                 this.getAssets(),
                 mcVersion,
