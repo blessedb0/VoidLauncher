@@ -275,3 +275,9 @@ Remaining acceptance work: finish the latest Java unit-test workflow after the p
 
 - GitHub Actions run **52975616976** (`VOID Java Unit Tests`) completed with **success** on commit `3dac029a688a1e6314c198bf7c01abaf2f32bd9f`. The unit-test task and report upload both passed.
 - This validates the converter/sanitizer test-harness corrections and the controls tests present at that commit. The later 128 dp stroke-width bound and its test were committed after this run and still require the newest queued Java run.
+
+## 2026-12-31 — Android CI JVM fixture correction
+
+- The integrated Android workflow reached `:app_void:testFullDebugUnitTest` and reported 1 failure out of 286 tests. The failing case attempted to deserialize a v8 JSON fixture containing null entries for all three legacy model lists; Gson's reflective adapter initialization touched Android-backed legacy model classes under the plain JVM test environment (`ExceptionInInitializerError`).
+- Removed that converter-level fixture because it did not exercise the conversion policy independently of Android framework initialization. Null-entry sanitation remains covered directly by `VoidControlLayoutSanitizerTest.removesNullEntriesFromAllCollections`, which constructs the model in the Android test environment used by the Java workflow.
+- The integrated APK/emulator stages were skipped because the utility unit-test task failed. A fresh workflow must validate the correction before any Android build/emulator result is claimed.
