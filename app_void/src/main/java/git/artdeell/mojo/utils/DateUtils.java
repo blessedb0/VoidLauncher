@@ -3,56 +3,38 @@ package git.artdeell.mojo.utils;
 import androidx.annotation.NonNull;
 
 import git.artdeell.mojo.JVersionList;
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.VoidApplication;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
+import git.artdeell.voidlauncher.version.VoidVersionDate;
 
+import java.io.IOException;
 import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.GregorianCalendar;
-import java.util.Locale;
 
-// Utils for date-based activation for certain launcher workarounds.
-public class DateUtils {
-    /**
-     * Parse the release date of a game version from the JMinecraftVersionList.Version time or releaseTime fields
-     * @param releaseTime the time or releaseTime string from JMinecraftVersionList.Version
-     * @return the date object
-     * @throws ParseException if date parsing fails
-     */
+/** @deprecated Use the VOID-owned Minecraft release date utilities. */
+@Deprecated
+public final class DateUtils {
+    private DateUtils() {
+    }
+
     public static Date parseReleaseDate(String releaseTime) throws ParseException {
-        if(releaseTime == null) return null;
-        int tIndexOf = releaseTime.indexOf('T');
-        if(tIndexOf != -1) releaseTime = releaseTime.substring(0, tIndexOf);
-        return new SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).parse(releaseTime);
+        return VoidVersionDate.parseReleaseDate(releaseTime);
     }
 
-    /**
-     * Checks if the Date object is before the date denoted by
-     * year, month, dayOfMonth parameters
-     * @param date the Date object that we compare against
-     * @param year the year
-     * @param month the month (zero-based)
-     * @param dayOfMonth the day of the month
-     * @return true if the Date is before year, month, dayOfMonth, false otherwise
-     */
     public static boolean dateBefore(@NonNull Date date, int year, int month, int dayOfMonth) {
-        return date.before(new Date(new GregorianCalendar(year, month, dayOfMonth).getTimeInMillis()));
+        return VoidVersionDate.dateBefore(date, year, month, dayOfMonth);
     }
 
-    /**
-     * Extracts the original release date of a game version, ignoring any mods (if present)
-     * @param gameVersion the JMinecraftVersionList.Version object
-     * @return the game's original release date
-     */
-    public static Date getOriginalReleaseDate(JVersionList.Version gameVersion) throws ParseException {
-        if(Tools.isValidString(gameVersion.inheritsFrom)) {
-            gameVersion = Tools.getVersionInfo(gameVersion.inheritsFrom, true);
-        }else {
-            // The launcher's inheritor mutilates the version object, causing it to have the original
-            // version's ID but modded version's dates. Work around it by re-reading the version without
-            // inheriting.
-            gameVersion = Tools.getVersionInfo(gameVersion.id, true);
+    public static Date getOriginalReleaseDate(JVersionList.Version gameVersion)
+            throws ParseException {
+        try {
+            return VoidVersionDate.getOriginalReleaseDate(
+                    VoidRuntimePaths.getGameDirectory(VoidApplication.getInstance()), gameVersion);
+        } catch (IOException exception) {
+            ParseException wrapped = new ParseException(
+                    "Unable to resolve original Minecraft version metadata", 0);
+            wrapped.initCause(exception);
+            throw wrapped;
         }
-        return parseReleaseDate(gameVersion.releaseTime);
     }
 }
