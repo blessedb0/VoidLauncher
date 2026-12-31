@@ -22,6 +22,7 @@ public final class VoidJvmController {
     static {
         System.loadLibrary("voidruntime");
         System.loadLibrary("mojort");
+        System.loadLibrary("voidawt");
     }
 
     private VoidJvmController() { }
