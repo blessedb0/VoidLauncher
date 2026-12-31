@@ -1,7 +1,7 @@
 package git.artdeell.voidlauncher.game.launch;
 
 import git.artdeell.voidlauncher.runtime.VoidJvmController;
-import git.artdeell.mojo.utils.jre.VMLoadException;
+import git.artdeell.voidlauncher.errors.VoidRuntimeLoadException;
 
 import android.content.Context;
 import android.util.ArrayMap;
@@ -402,7 +402,7 @@ public final class VoidGameRunner {
                     + ", mainClass=" + mainClass + ", runtime=" + runtime.name);
             VoidJvmController.nativeSetupExit(activity.getApplicationContext());
             VoidJvmController.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
-        }catch (VMLoadException e) {
+        }catch (VoidRuntimeLoadException e) {
             VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
                 builder.setMessage(e.toString(activity)).setPositiveButton(android.R.string.ok, (d, w)->{});
 
