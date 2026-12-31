@@ -95,6 +95,10 @@ public final class VoidControlLayoutConverter {
             if(layout.version == 8)
                 convertV8Layout(layout);
 
+            // Version migrations can change dimensions and derived stroke widths.
+            // Re-apply the policy after conversion so migrated values cannot bypass
+            // the same bounds enforced on the incoming document.
+            VoidControlLayoutSanitizer.sanitizeLayout(layout);
             return layout;
 
 
