@@ -7,7 +7,11 @@ public class VoidProgressServiceKeeper implements VoidTaskCountListener {
     private final Context context;
 
     public VoidProgressServiceKeeper(Context context) {
-        this.context = context == null ? null : context.getApplicationContext();
+        if (context == null) {
+            throw new IllegalArgumentException("context == null");
+        }
+        Context applicationContext = context.getApplicationContext();
+        this.context = applicationContext == null ? context : applicationContext;
     }
 
     @Override
