@@ -28,15 +28,15 @@ The underlying area estimates originate from the last detailed domain audit and 
 ### Current source and validation boundary
 
 - Required branch: `void-launcher`.
-- Latest branch HEAD observed: `895d42b4ac517dd3b87ab199d3ab26c40031b1c5` (latest commits in this sample are documentation/community/release-process updates).
-- Latest integrated Android candidate observed: source SHA `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`, workflow run [53040951788](https://github.com/blessedb0/VoidLauncher/actions/runs/53040951788).
+- Latest branch HEAD observed after this status/error-register update: `e4a9865f019325ec4e1248983447933954e979ac`.
+- Previous integrated Android candidate: source SHA `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`, workflow run [53040951788](https://github.com/blessedb0/VoidLauncher/actions/runs/53040951788). The NoBlocklist correction is now on source commit `ce0cd0d871cfd0a7fa4fd87b72cf57fdf97036e2`; Java run [53044048387](https://github.com/blessedb0/VoidLauncher/actions/runs/53044048387) is IN_PROGRESS and integrated Android run [53044048463](https://github.com/blessedb0/VoidLauncher/actions/runs/53044048463) is PENDING. The previous candidate's results do not validate the correction SHA.
 - Run 53040951788 passed the Java utility-test step, full APK build, no-runtime APK build, manifest/version/signature/Mesa payload validation, checksum generation and APK uploads. Android 15 install/upgrade was `IN_PROGRESS` at last inspection. Recheck the run before relying on this status.
 - Full Java evidence: run [53030794355](https://github.com/blessedb0/VoidLauncher/actions/runs/53030794355), source SHA `c26e0cda34a2e693ea290209e4d9cf364582626c`, inspected JUnit artifact: 69 suites, 331 tests, zero failures/errors/skipped. This is a different source SHA from the Android candidate.
 - Native provider/adapter host evidence is recorded on older source SHA `7598016c3ac3ac7380054d66ff137e2fe61f83f5`; it is not a native host-test pass for the current candidate SHA.
 
 ### VOID 1.4.5 functional readiness — separate metric
 
-The current candidate has **4 of 10 release gates passed (40% gate coverage)**, one gate in progress and five not yet validated. This is a checklist count, not a probability that the game will work.
+The previous candidate SHA `f8b1dd63` had **4 of 10 release gates passed (40% gate coverage)**, one gate in progress and five not yet validated. This is a checklist count, not a probability that the game will work. The new correction SHA `ce0cd0d` is not yet a validated release candidate; its Java test run is in progress and its integrated Android run is pending.
 
 | Gate | Current evidence | Status |
 |---|---|---|
@@ -56,7 +56,7 @@ The current candidate has **4 of 10 release gates passed (40% gate coverage)**, 
 ### Newly re-confirmed blockers
 
 - ERR-013 is present in current source: `VoidVersionInfoResolver.mergeGameArguments()` returns early when the parent has no structured `arguments.game`, potentially dropping a child's structured game arguments.
-- `VoidGameRunner` still conditionally adds a NoBlocklist `-javaagent` path even though the NoBlocklist submodule/project/package reference was removed. This requires preference-default and asset-extraction audit; do not pass a missing JAR to the JVM.
+- The stale NoBlocklist `-javaagent` invocation was removed from `VoidGameRunner` in commit `ce0cd0d871cfd0a7fa4fd87b72cf57fdf97036e2`. The preference default was confirmed as true when unset; the legacy preference/UI and the conflicting asset-extraction report still need review. Java and Android validation of the correction are pending.
 - `.gitmodules` still points GLFW and MojoExec to MojoLauncher; `settings.gradle` still includes `:mojoexec:jni_bindings`.
 - `app_void/build.gradle` still declares namespace `git.artdeell.mojo`, application ID `git.artdeell.mjlaunch`, and a MojoLauncher Java 8 runtime archive URL.
 - Agent 2's current report says the legacy `mojort` native library remains loaded for compatibility symbols. Map every caller and symbol before removing it.
