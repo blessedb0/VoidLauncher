@@ -452,3 +452,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The previous emulator artifact does not contain the launcher main-thread ANR trace. The next Android run must preserve `dumpsys activity lastanr` and `/data/anr` thread stacks (where permitted) in addition to Logcat so the CPU-heavy worker correlation can be distinguished from the actual main-thread wait.
 
 - Closed the successful `Application.onCreate` timing span explicitly in commit `e0269481`; this ensures the next emulator trace reports a complete application-bootstrap duration rather than only per-phase markers.
+
+- Owner handoff to Agent 2: review whether the bundled Java runtime extraction task in `VoidAssetManager.unpackRuntime` should use a lower-priority/dedicated executor and emit bounded worker start/end timing. The CI sample shows a CPU-heavy `pool-2-thread-1`, but the artifact does not identify the task or preserve its stack; this remains a profiling hypothesis, not a confirmed cause.
