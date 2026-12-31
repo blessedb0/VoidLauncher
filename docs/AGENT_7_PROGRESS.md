@@ -212,3 +212,11 @@
 - The old `InsetBackground` source remains in place for compatibility, but the active window path now uses `VoidInsetBackground`.
 
 - Tightened `VoidContextExecutor` application registration: reject null registrations, synchronize set/clear, and null the weak-reference holder after clearing so the executor cannot retain an empty stale registration.
+
+
+## Remaining compatibility boundaries and risks
+
+- `ShowErrorActivity.RemoteErrorTask` retains its serialized class name and legacy `ContextExecutorTask` behavior for pending-notification compatibility. It still carries a `Throwable` in a serializable payload; replacing that contract requires a versioned notification migration or durable report registry and is not safe as a blind field rename.
+- `Tools.currentDisplayMetrics` remains a temporary compatibility field. Window/insets behavior is VOID-owned, but remaining callers of legacy density helpers should be migrated before the field can be removed.
+- The DocumentsProvider authority and absolute-path document IDs remain unchanged by design. Application ID/authority migration must preserve existing URI grants and stored document references.
+- Native-facing `ExitActivity.showExitMessage(Context,int,boolean)` remains an intentional JNI adapter until native lookup and game-exit behavior are validated against a real runtime.
