@@ -488,3 +488,5 @@ Do not assume the emulator ANR is a VOID crash, and do not close this finding un
 - Commits: `04302a50` (remove duplicate preference scan), `d82f0ad0` (asset worker timings), `3d140662` (preference phase timings). Full Java unit test run `52982248923` is queued; the earlier run `52982159578` was superseded/cancelled by the subsequent commit. No integrated Android emulator validation for these changes has completed yet.
 
 - Hardened bundled asset workers against recoverable checked/runtime exceptions: runtime installation, critical single-file extraction and per-component extraction now log failures without letting an ordinary `Exception` escape the executor thread and invoke the process-wide uncaught handler. `finally` still clears progress state and closes timing spans. Fatal VM `Error`s are not swallowed. Commit: `dbd17ae6`.
+
+- CI run `52982159578` completed successfully for commit `04302a50`; the full `:app_void:testFullDebugUnitTest` task passed with the duplicate preference scan removed. The later diagnostics and asset-worker containment commits are covered by the newer queued run `52982516816` and are not included in this pass.
