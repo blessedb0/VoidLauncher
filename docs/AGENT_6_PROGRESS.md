@@ -158,6 +158,58 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 - Device/JVM/Minecraft validation: not performed.
 - The Android workflow now watches `jre_launcher/**`, `jvm_hooks/**`, `utils.c`, and `utils.h`, in addition to the existing `voidruntime/**` path filter.
 
+## JVM process hooks, ELF hinter, and abort lifecycle — 2026-12-30
+
+### IMPLEMENTED
+
+- Replaced unsafe process-hook path handling with bounded copies from JNI byte arrays; the old prog_basename VLA overflow and assumptions about NUL termination are removed.
+- Rebuilt FFmpeg child environment block assembly with checked size arithmetic, heap allocation, JNI allocation checks, and cleanup of replacement local references.
+- Avoided mutating the environment-owned POJAV_FFMPEG_PATH string by passing a private copy to dirname.
+- Added failure checks for missing forkAndExec symbols and failed RegisterNatives; native hook registration now releases its JNI local class reference.
+- Reworked the ELF dependency hinter to read files with bounded size and short-read handling, validate ELF magic/class/data and section/string/dynamic table bounds, reject invalid DT_NEEDED offsets, and bound library lookup paths.
+- Added explicit dependency recursion tracking to break cyclic DT_NEEDED graphs and cap both recursion depth and loaded-handle count. Loaded handles are released in reverse order.
+- Corrected Java 17/21 native library hook signature probing and made missing original symbols/method targets fail initialization rather than registering an uninitialized function pointer.
+- Added checked JNI string acquisition and cleanup in library redirection; replaced unsafe basename use on JNI-owned strings with non-mutating path parsing and bounded dynamic allocation.
+- Made apiRequiresHints() initialization thread-safe with pthread_once.
+- Added explicit release callbacks for libjava.so handles held by class-loader and forkAndExec hooks; handles are released only after successful DestroyJavaVM.
+- Repaired the abort futex wake path: wake count is now one, the waiter handles spurious wakeups/EINTR, and a second exit-hook entry terminates instead of deadlocking recursively.
+- Made abort-thread creation failure fail closed via _exit/abort, detached the helper thread, protected Android VM exit references with a mutex, and added native fallback termination if the Java exit callback returns or fails.
+- Reworked logcat capture to drain helper-process pipes, bound the logcat -c helper to five seconds, observe thread interruption while waiting for the long-running reader process, terminate child processes on cancellation/reader failure, and cap restart attempts.
+
+### Commits
+
+- 1da41639042a1414c482e5208ee45596f4f868fb — process-hook JNI buffer and registration hardening.
+- dda551b80b7ceed058029b382c11859c19a3cb3e — bounded ELF dependency scanner and recursion detection.
+- c5000d0d554ed615e826140cf66e5e2ab06e8f97 — bounded ELF hinter state.
+- 24b4408bcc7dda02b8fbfdeaca9febf406a8e0b6 — Android PATH_MAX include.
+- 5446b61d6384fa175a0081604f6b6abb209942ef — class-loader hook signature/symbol validation and cleanup.
+- 9c1f0253b2491e6f32984cb6736d8c5f0178935a — safe JNI string duplication.
+- fb5ad668697fcdd72fdb82c2b6b66d06755e3b11 — thread-safe Android API-level capability cache.
+- 524d0f47b4e06329ab63ac1fb5c818670e6d2192 and acb1bc377038d021cf24049712a69c7298689002 — bounded/cancellable logcat process handling and reader-failure termination.
+- 902c44b44a6389208a350d9fb95380fa9c36faaf, 2c4c91445998b2344a7e78e12cff0ab2dc5d9e19, 41fa7cb4cdbba4b230b5de70b2055ad48dc299ec, 1bbc44d34f72f64ada1d5093be272bbb2592d86e — release JNI hook handles after JVM teardown.
+- 357bb8aa6d72b7cff3fb697a5641caa0e70353c7 — abort futex wakeup and exit-hook reentrancy fix.
+- 77490fc792ac8095952e2651502c021ebf58ced1 — bounded JNI byte-array length validation.
+
+### Files modified
+
+- app_void/src/main/jni/jre_launcher/elf_hinter.c
+- app_void/src/main/jni/jre_launcher/elf_hinter.h
+- app_void/src/main/jni/jre_launcher/native_library_hook.c
+- app_void/src/main/jni/jre_launcher/abort_wait.c
+- app_void/src/main/jni/jre_launcher/jre_launcher.c
+- app_void/src/main/jni/jvm_hooks/java_exec_hooks.c
+- app_void/src/main/jni/jvm_hooks/jvm_hooks.h
+- app_void/src/main/jni/utils.c
+- app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnvironment.java
+- docs/AGENT_6_PROGRESS.md
+
+### Validation
+
+- Static source review: performed against the current branch after edits.
+- Native compile, Java compile, and unit tests: not yet confirmed successful.
+- Integrated Android workflow runs were repeatedly cancelled by subsequent commits from concurrently active agents; the latest observed Android run for the runtime changes was queued, not completed.
+- No JNI execution, real JVM startup, Android device test, or Minecraft launch is claimed.
+
 ## Remaining risks and next tasks
 
 1. Trace `JavaRunner.startJvm` through the native implementation of `nativeTransferArguments`, `nativeLoadJVM`, `nativeSetupExit`, and every `DestroyJavaVM` call. Establish the exact ownership/state machine before changing lifecycle behavior.
