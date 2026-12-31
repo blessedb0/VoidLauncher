@@ -85,7 +85,9 @@ public class LocalLoginFragment extends Fragment {
             Tools.showError(context, new IllegalStateException("Authentication host is unavailable"));
             return;
         }
-        ((VoidAuthenticationHost) requireActivity()).onLocalAccountRequested(username);
+        if (!((VoidAuthenticationHost) requireActivity()).onLocalAccountRequested(username)) {
+            return;
+        }
         Tools.swapFragment(requireActivity(), VoidHomeFragment.class, VoidHomeFragment.TAG, null);
     }
 }
