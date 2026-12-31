@@ -3,6 +3,8 @@ package git.artdeell.voidlauncher.runtime;
 import android.content.Context;
 import android.os.Build;
 
+import androidx.annotation.Keep;
+
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.TimeZone;
 
 /** VOID-owned Java entry point for embedded JVM startup and JNI lifecycle control. */
+@Keep
 public final class VoidJvmController {
     static {
         System.loadLibrary("voidruntime");
