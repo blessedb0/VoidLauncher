@@ -68,19 +68,11 @@ char *void_runtime_resolve_library_override(const char *requested_name) {
     if(base_name[0] == '\0') return NULL;
 
     if(pthread_mutex_lock(&g_overrides_mutex) != 0) return NULL;
-    char *directory = g_override_directory != NULL ? strdup(g_override_directory) : NULL;
-    char *libraries = g_override_libraries != NULL ? strdup(g_override_libraries) : NULL;
-    (void)pthread_mutex_unlock(&g_overrides_mutex);
-
-    if(directory == NULL || libraries == NULL) {
-        free(directory);
-        free(libraries);
-        return NULL;
-    }
-
-    if(!is_override_token(libraries, base_name)) {
-        free(directory);
-        free(libraries);
+    const char *directory = g_override_directory;
+    const char *libraries = g_override_libraries;
+    if(directory == NULL || libraries == NULL ||
+       !is_override_token(libraries, base_name)) {
+        (void)pthread_mutex_unlock(&g_overrides_mutex);
         return NULL;
     }
 
@@ -88,8 +80,7 @@ char *void_runtime_resolve_library_override(const char *requested_name) {
     const size_t base_length = strlen(base_name);
     if(base_length > SIZE_MAX - 2 ||
        directory_length > SIZE_MAX - base_length - 2) {
-        free(directory);
-        free(libraries);
+        (void)pthread_mutex_unlock(&g_overrides_mutex);
         return NULL;
     }
 
@@ -104,7 +95,6 @@ char *void_runtime_resolve_library_override(const char *requested_name) {
         }
     }
 
-    free(directory);
-    free(libraries);
+    (void)pthread_mutex_unlock(&g_overrides_mutex);
     return resolved_path;
 }
