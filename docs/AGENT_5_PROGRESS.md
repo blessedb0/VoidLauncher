@@ -824,3 +824,13 @@ The Android and Mesa integration workflows both contained a catch-all push filte
 3. Run one integrated Android build on the final coherent source after Java/Mesa gates pass. Do not use an older artifact as the current branch APK.
 4. Finish Android 15 emulator validation of run `52977557762` and inspect its screenshot/logcat artifacts. This run is useful evidence for SHA `7598016c` only, not for later controls changes.
 5. Do not claim the launcher is fully functional or release the APK until the current artifact passes package audit and emulator smoke tests; physical RMX3834 validation remains outstanding.
+
+
+## Checkpoint 48 — Android 15 emulator evidence classification
+
+- Integrated Android run `52977557762` on SHA `7598016c3ac3ac7380054d66ff137e2fe61f83f5` completed the APK and no-runtime APK builds, manifest/version/signature/Mesa payload audit, checksums and APK artifact uploads successfully.
+- Its Android 15 install/upgrade QA step failed. The evidence artifact `18336282415` was downloaded and inspected. The screenshot shows Android's **“System UI isn't responding”** dialog. System log repeatedly reports ANRs in `com.android.phone`; ADB initially failed to connect to the emulator daemon. This is not evidence of a Java crash in VOID.
+- The app process did start and its log records `VoidApplication.onCreate` / bootstrap completion in approximately 1.5 seconds. The captured app log has no `FATAL EXCEPTION`, `UnsatisfiedLinkError` or `NoClassDefFoundError`. However, the resumed Activity snapshot still identifies `VoidStoragePermissionActivity`, not `VoidLauncherActivity`; the launcher navigation transition is therefore not validated.
+- The debug loading-preview Activity later became resumed, but its screenshot is obscured by the system ANR dialog. Do not mark the preview UI test as passed.
+- A focused handoff has been added to `docs/AGENT_7_PROGRESS.md` asking Agent 7 to inspect the Android 15 permission-gate/bootstrap transition, duplicate preference initialization and storage-path resolution. Agent 5 should harden the emulator runner to capture emulator boot/ADB readiness and separate host-system ANR from app failures, then rerun on a fresh runner.
+- Keep the APK build pass separate from emulator launch/functional validation. This run's artifacts are from SHA `7598016c` and are not the latest source after subsequent controls changes.
