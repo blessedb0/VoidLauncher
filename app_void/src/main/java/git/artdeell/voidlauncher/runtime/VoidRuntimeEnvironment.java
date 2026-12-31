@@ -115,7 +115,7 @@ public final class VoidRuntimeEnvironment {
                     process.getClass().getMethod("destroyForcibly");
             destroyForcibly.invoke(process);
             return true;
-        } catch (ReflectiveOperationException | SecurityException | RuntimeException failure) {
+        } catch (ReflectiveOperationException | RuntimeException failure) {
             return false;
         }
     }
