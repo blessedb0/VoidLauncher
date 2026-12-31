@@ -4,11 +4,11 @@ Evidence basis: current `void-launcher` source and CMake integration. "Implement
 
 | Component | Legacy responsibility | VOID implementation | Status | Remaining proof / dependency |
 |---|---|---|---|---|
-| EGL loader | Select and retain EGL module | `void_runtime_loader_api.c`, GLFW adapter and VOID Android namespace API | PARTIAL | App-namespace EGL uses the generic provider; isolated EGL uses the direct VOID namespace path and still has a MojoExec compatibility fallback in GLFW; Android ANGLE/LTW/GL4ES/Mesa device matrix |
+| EGL loader | Select and retain EGL module | `void_runtime_loader_api.c`, GLFW adapter and VOID Android namespace API | PARTIAL | App-namespace EGL uses the generic provider; isolated EGL uses the direct VOID namespace path and still has MojoExec compatibility fallbacks in GLFW and SDL; Android ANGLE/LTW/GL4ES/Mesa device matrix |
 | Android linker namespace | Isolated library resolution | `void_runtime_android_namespace.c` | IMPLEMENTED, NOT DEVICE-VALIDATED | API/OEM symbol availability and namespace behavior |
 | GLES client | Load selected GLES client | `void_runtime_gles_client.c` | IMPLEMENTED, NOT DEVICE-VALIDATED | Renderer/client matrix and repeated-session lifecycle |
 | Vulkan system loader | Load platform Vulkan | `void_runtime_vulkan_loader.c`, loader API | IMPLEMENTED, NOT DEVICE-VALIDATED | System Vulkan on supported Android devices |
-| Custom Vulkan driver | Isolated driver and hooks | `void_runtime_vulkan_loader.c`, `libvoidlinkerhook.so`, optional arm64 `libvoidfopenhook.so` | PARTIAL | VOID owns primary bootstrap and caller handles, but GLFW/LWJGL retain MojoExec fallback; Android Turnip/Zink/QGL device tests and injected failure cleanup |
+| Custom Vulkan driver | Isolated driver and hooks | `void_runtime_vulkan_loader.c`, `libvoidlinkerhook.so`, optional arm64 `libvoidfopenhook.so` | PARTIAL | VOID owns primary bootstrap and caller handles, but GLFW/SDL/LWJGL retain MojoExec fallback; Android Turnip/Zink/QGL device tests and injected failure cleanup |
 | Driver namespace | Restrict custom driver search | Android namespace module + Vulkan loader | IMPLEMENTED, NOT DEVICE-VALIDATED | OEM/API behavior and failure cleanup |
 | Linker hook | Interpose Android loader behavior | `libvoidlinkerhook.so` | IMPLEMENTED, NOT DEVICE-VALIDATED | Real ARM64 driver and symbol-resolution tests |
 | QGL/fopen hook | Redirect Adreno config reads | `libvoidfopenhook.so`, Vulkan loader | IMPLEMENTED, NOT DEVICE-VALIDATED | Adreno device tests; hook rollback after partial failure |
