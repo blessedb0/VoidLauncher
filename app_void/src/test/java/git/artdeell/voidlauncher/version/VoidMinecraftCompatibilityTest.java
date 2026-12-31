@@ -16,24 +16,24 @@ public class VoidMinecraftCompatibilityTest {
 
     @Test
     public void selectsLegacyOpenGlForVersionsBeforeThreshold() {
-        VoidMinecraftCompatibility.selectOpenGlVersion(null,
+        VoidMinecraftCompatibility.selectOpenGlVersion(
                 version("2011-07-07T22:00:00+00:00"));
         assertEquals("1", VoidExtraStore.getValue(VoidExtraKeys.OPEN_GL_VERSION));
     }
 
     @Test
     public void selectsModernOpenGlForVersionsAtOrAfterThreshold() {
-        VoidMinecraftCompatibility.selectOpenGlVersion(null,
+        VoidMinecraftCompatibility.selectOpenGlVersion(
                 version("2011-07-08T00:00:00+00:00"));
         assertEquals("2", VoidExtraStore.getValue(VoidExtraKeys.OPEN_GL_VERSION));
     }
 
     @Test
     public void fallsBackToModernOpenGlForMissingOrMalformedDates() {
-        VoidMinecraftCompatibility.selectOpenGlVersion(null, version(null));
+        VoidMinecraftCompatibility.selectOpenGlVersion( version(null));
         assertEquals("2", VoidExtraStore.getValue(VoidExtraKeys.OPEN_GL_VERSION));
 
-        VoidMinecraftCompatibility.selectOpenGlVersion(null, version("not-a-date"));
+        VoidMinecraftCompatibility.selectOpenGlVersion( version("not-a-date"));
         assertEquals("2", VoidExtraStore.getValue(VoidExtraKeys.OPEN_GL_VERSION));
     }
 
