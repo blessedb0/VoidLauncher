@@ -187,3 +187,10 @@
 
 - Added a 200-byte UTF-8 filename-stem cap in addition to the 64-code-point cap. This keeps supplementary-plane names from exceeding Android/Linux filename byte limits after the `.json` extension is appended.
 - Expanded the Unicode regression test to verify both code-point-safe truncation and the UTF-8 byte budget.
+
+## 2026-12-31 — runtime generic gamepad disconnect
+
+- Platform now records the Android device ID that owns its generic emulated Gamepad. A matching `InputDeviceListener` in `VoidGameView` tears down that Gamepad on disconnect, releasing mapped keys, mouse buttons, the grab listener and Choreographer callback.
+- The listener is registered/unregistered with the view attachment lifecycle. On reattachment, the Platform checks whether the recorded device still exists and clears stale state if it disconnected while detached.
+- Direct GLFW/SDL gamepad implementations are not replaced by this generic-device path; they retain their backend-specific ownership.
+- Physical controller disconnect/reconnect regression remains pending.
