@@ -37,6 +37,7 @@ public class VoidRemoteErrorActivity extends AppCompatActivity {
             finish();
             return;
         }
+        final String reportText = stackTrace;
 
         new AlertDialog.Builder(this)
                 .setTitle(R.string.mc_download_failed)
@@ -46,7 +47,7 @@ public class VoidRemoteErrorActivity extends AppCompatActivity {
                     ClipboardManager manager = (ClipboardManager)
                             getSystemService(Context.CLIPBOARD_SERVICE);
                     if (manager != null) {
-                        manager.setPrimaryClip(ClipData.newPlainText("error", stackTrace));
+                        manager.setPrimaryClip(ClipData.newPlainText("error", reportText));
                     }
                     finish();
                 })
