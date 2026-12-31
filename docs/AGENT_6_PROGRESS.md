@@ -485,6 +485,20 @@ Commit:
   - `033e67dd54f9799f6fa7498c2f9a7ded729f9b54` — `testability(runtime): expose bounded process cleanup to package tests`.
   - `bdffc2116a7398a68bd1340b78b2b72bdc3f3305` — `test(runtime): verify graceful timeout escalates to forced process exit`.
 
+## JVM system-property override matching — 2026-12-31
+
+### IMPLEMENTED
+
+- Found a prefix-collision defect in `VoidJavaArgumentBuilder`: a user property such as `-Djava.home.extra=/custom` incorrectly counted as an override for `-Djava.home=/runtime`, because the builder used `startsWith(propertyName)`.
+- Changed override detection to require an exact property key followed by `=`, or the exact key token without a value. Similar prefixes no longer suppress required JVM defaults.
+- Added regression coverage for `java.home.extra`, `user.languageX`, and a genuine `user.country` override.
+
+Commits:
+- `76e7764bf0c352c974aa8cb5c516de9ead8cbeb9` — `fix(runtime): match JVM property overrides by exact key`.
+- `17a2ee3e5e9ac8098d7a6ec5b144979b3086a967` — `test(runtime): cover exact JVM property override matching`.
+
+Validation: source and test are committed; latest Actions run `52984542682` was pending at the time this checkpoint was written. No pass is claimed.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
