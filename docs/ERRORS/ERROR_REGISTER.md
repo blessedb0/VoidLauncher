@@ -201,3 +201,14 @@ Agent 10 must search and classify at least:
 - ERR-004 and ERR-011 are therefore closed for the JVM unit-test scope. This does not imply Android framework/device behavior is validated.
 - ERR-005 and ERR-006 remain FIXED_UNVERIFIED: the Java workflow compiles the full-debug main Java source, but an integrated Android APK build on the corrected current source state is still required by their closure criteria.
 - Android, Mesa candidate and native provider workflows have not been run on this docs-only HEAD. No APK, native ABI, emulator UI, Minecraft launch or physical-device pass is claimed.
+
+
+### ERR-012 — APK JNI symbol audit omitted active VOID runtime bridge exports
+
+- Severity: P1 validation coverage gap
+- Status: FIXED_UNVERIFIED
+- Evidence: source audit of `.github/workflows/android.yml` against `VoidRuntimeBridge.java`, `JREUtils.java`, `void_runtime_environment_jni.c` and `utils.c`.
+- The APK audit already checked most `VoidRuntimeBridge` JNI exports in `libvoidruntime.so`, but omitted the active `updateLdLibraryPath(String)` JNI entry point. It also omitted the three legacy `JREUtils` native compatibility symbols (`chdir`, `setLdLibraryPath`, `setLibraryOverrides`) that are intentionally implemented in `utils.c` and linked into `libvoidruntime.so`.
+- Updated the Android workflow's `required_jni` ELF export list to include all four omitted exports. This makes the APK symbol check fail early if a future link/packaging change drops them.
+- Workflow change commit: `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`.
+- Closure: integrated Android workflow reaches APK validation and confirms all four exports for every supported ABI; do not close from source inspection alone.
