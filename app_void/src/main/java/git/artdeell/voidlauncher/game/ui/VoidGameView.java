@@ -15,6 +15,7 @@ import static git.artdeell.mojo.CallbackBridge.windowWidth;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.hardware.input.InputManager;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -60,6 +61,18 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
     private static WeakReference<VoidGameView> sActiveGameView = new WeakReference<>(null);
     private static WeakReference<VoidGameCursorView> sActiveCursorView = new WeakReference<>(null);
     private static boolean sGrabListenerRegistered;
+
+    private InputManager mInputDeviceManager;
+    private final InputManager.InputDeviceListener mGamepadDeviceListener =
+            new InputManager.InputDeviceListener() {
+                @Override public void onInputDeviceAdded(int deviceId) { }
+
+                @Override public void onInputDeviceChanged(int deviceId) { }
+
+                @Override public void onInputDeviceRemoved(int deviceId) {
+                    Platform.removeGenericGamepadForDevice(deviceId);
+                }
+            };
 
     private static final PlatformGrabListener GRAB_LISTENER = isGrabbing -> {
         VoidGameView activeView;
@@ -146,6 +159,14 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
             }
         }
         Platform.setCursorImplementor(CURSOR_PROXY);
+        if (mInputDeviceManager == null) {
+            mInputDeviceManager = (InputManager)
+                    getContext().getSystemService(Context.INPUT_SERVICE);
+            if (mInputDeviceManager != null) {
+                mInputDeviceManager.registerInputDeviceListener(mGamepadDeviceListener, null);
+            }
+        }
+        Platform.removeGenericGamepadIfDisconnected();
         if (Tools.isAndroid8OrHigher() && mCursorView != null) setUpPointerCapture();
         boolean grabbing = Platform.isGrabbing();
         if (mCursorView != null) mCursorView.onGrabState(grabbing);
@@ -158,6 +179,10 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
         if (mPointerCapture != null) {
             mPointerCapture.detach();
             mPointerCapture = null;
+        }
+        if (mInputDeviceManager != null) {
+            mInputDeviceManager.unregisterInputDeviceListener(mGamepadDeviceListener);
+            mInputDeviceManager = null;
         }
         synchronized (PLATFORM_VIEW_LOCK) {
             if (sActiveGameView.get() == this) sActiveGameView = new WeakReference<>(null);
