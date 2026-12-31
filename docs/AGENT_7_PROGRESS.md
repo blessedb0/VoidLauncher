@@ -332,3 +332,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Added legacy `fullBackupContent` and Android 12+ `dataExtractionRules` to exclude only `root/accounts/` from cloud backup and device-to-device transfer. Other app data (including game data and preferences) remains eligible for the platform's normal backup policy.
 - This avoids silently exporting plaintext account credentials while preserving unrelated user data. Restored/transferred installations will require the user to authenticate again; the source account files are not deleted or modified.
 - Manifest and rules are committed; the next Android build validates resource/manifest integration.
+
+- Migrated `VoidInstanceInstaller`'s task contract and dispatch from the deprecated Mojo `ContextExecutor` adapter to `VoidContextExecutorTask` / `VoidContextExecutor`. The legacy interface already delegates to VOID, so this removes a direct legacy lifecycle dependency without changing the activity/application fallback behavior.
