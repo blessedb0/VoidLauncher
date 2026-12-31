@@ -208,12 +208,18 @@ Java_git_artdeell_voidlauncher_diagnostics_VoidLogger_begin(
         int saved_stdout = -1;
         int saved_stderr = -1;
         if (pipe(descriptors) != 0) goto pipe_failure;
-        (void)fcntl(descriptors[0], F_SETFD, FD_CLOEXEC);
-        (void)fcntl(descriptors[1], F_SETFD, FD_CLOEXEC);
+        if (fcntl(descriptors[0], F_SETFD, FD_CLOEXEC) < 0
+                || fcntl(descriptors[1], F_SETFD, FD_CLOEXEC) < 0) {
+            close(descriptors[0]);
+            close(descriptors[1]);
+            goto pipe_failure;
+        }
 
         saved_stdout = dup(STDOUT_FILENO);
         saved_stderr = dup(STDERR_FILENO);
         if (saved_stdout < 0 || saved_stderr < 0
+                || fcntl(saved_stdout, F_SETFD, FD_CLOEXEC) < 0
+                || fcntl(saved_stderr, F_SETFD, FD_CLOEXEC) < 0
                 || dup2(descriptors[1], STDOUT_FILENO) < 0
                 || dup2(descriptors[1], STDERR_FILENO) < 0) {
             if (saved_stdout >= 0) (void)dup2(saved_stdout, STDOUT_FILENO);
