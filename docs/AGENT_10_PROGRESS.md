@@ -51,3 +51,13 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Source commit: `c26e0cda34a2e693ea290209e4d9cf364582626c`.
 - Updated ERR-011 to FIXED_UNVERIFIED. A new Java CI run is required before the issue can be closed; no test pass, Android emulator result, APK, or runtime result is claimed here.
 - Next audit work remains: refresh CI for the correction SHA; inspect all active agent progress reports and current workflow histories; continue ERR-001/002 AWT initialization isolation, runtime/library packaging audit, Play/version persistence and remaining P0/P1 issues. No release was created.
+
+
+## 2026-12-31 — Forensic follow-up: renderer path and CI history
+
+- Reviewed the full Agent 10 master prompt (556 lines), including the objective completion gates and first-cycle requirements.
+- Current LTW compatibility code uses VOID-owned `VoidRuntimeEnvironment` / `VoidGpuInfo`; the inspected compatibility path no longer calls the legacy `JREUtils` method that appeared in the historical crash stack. Current `JREUtils` static loads reference `voidruntime` and `voidawt`, not `mojoawt`. This is static evidence only; ERR-001/002 remain unclosed pending APK ABI inspection and Android 15 navigation evidence.
+- The newest 100 Actions runs sample contains 71 Java, 26 Android and 3 Mesa integration runs; cancellations dominate the Java/Android histories. Failures remain separately classified.
+- Run `52989843797` causal log confirms ERR-011 at test-source compilation. Correction commit `c26e0cda34a2e693ea290209e4d9cf364582626c` is under Java workflow `53030794355`; latest observed status was in progress, not pass.
+- Current branch HEAD at this documentation checkpoint: `a28356b2f92fe0550f34cacb7bea32533b0d6ca9`.
+- Matrix: static renderer-source review — inspected at HEAD; Java test compile/suite — pending run `53030794355` on source commit `c26e0cda`; native host — historical only; CMake/NDK/APK/ABI — not validated on current SHA; Android 15 UI/Play/renderer — not validated; JVM/Minecraft first frame — not validated; physical RMX3834 — not available to this session.
