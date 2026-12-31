@@ -193,6 +193,24 @@ public class VoidInstanceRepositoryTest {
         assertEquals(1, repository.loadAllInstanceModels().size());
     }
 
+
+    @Test
+    public void savingAnUnchangedInstanceNameDoesNotRenameItsDirectoryAgain() throws Exception {
+        File gameHome = temporaryDirectory("void-instance-same-name");
+        VoidInstanceRepository repository = new VoidInstanceRepository(
+                gameHome, new TestSharedPreferences());
+        Instance instance = repository.createDefaultInstance();
+
+        repository.renameInstanceDirectory(instance, "My World");
+        File renamedRoot = instance.getStorageRoot();
+        assertEquals("My_World", renamedRoot.getName());
+
+        repository.renameInstanceDirectory(instance, "My World");
+
+        assertEquals(renamedRoot.getAbsoluteFile(), instance.getStorageRoot().getAbsoluteFile());
+        assertEquals("My_World", instance.getStorageRoot().getName());
+    }
+
     private static File temporaryDirectory(String prefix) throws Exception {
         File directory = File.createTempFile(prefix, ".tmp");
         if (!directory.delete() || !directory.mkdir()) {
