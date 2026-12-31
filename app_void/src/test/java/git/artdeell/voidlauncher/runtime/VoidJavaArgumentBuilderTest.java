@@ -55,6 +55,28 @@ public class VoidJavaArgumentBuilderTest {
     }
 
     @Test
+    public void onlyExactJvmPropertyKeysOverrideDefaults() throws Exception {
+        File root = temporaryDirectory("void-jvm-property-prefix");
+        List<String> userArguments = new ArrayList<>(Arrays.asList(
+                "-Djava.home.extra=/custom",
+                "-Duser.languageX=fr",
+                "-Duser.country=CA"));
+
+        List<String> result = VoidJavaArgumentBuilder.build(
+                "/runtime", userArguments, 2048,
+                new File(root, "cache"), new File(root, "native"),
+                new File(root, "home"), new File(root, "game"),
+                new File(root, "accounts"), "15", "UTC", new File(root, "resolv.conf"));
+
+        assertTrue(result.contains("-Djava.home=/runtime"));
+        assertTrue(result.contains("-Djava.home.extra=/custom"));
+        assertTrue(result.contains("-Duser.language=en"));
+        assertTrue(result.contains("-Duser.languageX=fr"));
+        assertTrue(result.contains("-Duser.country=CA"));
+        assertFalse(result.contains("-Duser.country=US"));
+    }
+
+    @Test
     public void addsAllDefaultPropertiesWhenNoUserOverridesExist() throws Exception {
         File root = temporaryDirectory("void-jvm-defaults");
         List<String> result = VoidJavaArgumentBuilder.build(
