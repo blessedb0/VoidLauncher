@@ -68,9 +68,19 @@ do { \
         (*env)->ReleaseStringUTFChars(env, original_name, name_n); \
         FAILURE_RETURN; \
     } \
+    const char *resolved_name_n = name_n; \
+    if(name != original_name) { \
+        resolved_name_n = (*env)->GetStringUTFChars(env, name, NULL); \
+        if(resolved_name_n == NULL) { \
+            (*env)->ReleaseStringUTFChars(env, original_name, name_n); \
+            (*env)->DeleteLocalRef(env, name); \
+            FAILURE_RETURN; \
+        } \
+    } \
     const bool hints_required = apiRequiresHints(); \
     hinter_t hinter = {0}; \
-    if(hints_required) hinter_process(&hinter, name_n); \
+    if(hints_required) hinter_process(&hinter, resolved_name_n); \
+    if(name != original_name) (*env)->ReleaseStringUTFChars(env, name, resolved_name_n); \
     (*env)->ReleaseStringUTFChars(env, original_name, name_n); \
     RESULT CALLTHROUGH; \
     if(hints_required) hinter_free(&hinter); \
