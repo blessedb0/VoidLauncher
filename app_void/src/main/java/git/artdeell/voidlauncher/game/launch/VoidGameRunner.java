@@ -39,6 +39,7 @@ import git.artdeell.mojo.utils.JSONUtils;
 import git.artdeell.voidlauncher.minecraft.options.VoidMinecraftOptions;
 import git.artdeell.mojo.utils.OldVersionsUtils;
 import git.artdeell.voidlauncher.plugins.VoidLibraryPlugin;
+import git.artdeell.voidlauncher.version.VoidVersionInfoResolver;
 
 import java.io.File;
 import java.io.IOException;
@@ -222,7 +223,7 @@ public final class VoidGameRunner {
             }
         File gamedir = instance.getGameDirectory();
         ModCapabilities modCapabilities = detectModCapabilities(gamedir);
-        JVersionList.Version versionInfo = Tools.getVersionInfo(versionId);
+        JVersionList.Version versionInfo = VoidVersionInfoResolver.load(gamedir, versionId);
         // We don't need the library list, the asset index, client download info for the code below
         versionInfo.libraries = null;
         versionInfo.downloads = null;
@@ -355,7 +356,7 @@ public final class VoidGameRunner {
         addAuthlibInjectorArgs(javaArgList, account);
         addNoBlocklistArgs(javaArgList);
 
-        mergeMoJsonArgs(javaArgList, getMoJsonJvmArgs(versionId));
+        mergeMoJsonArgs(javaArgList, getMoJsonJvmArgs(gamedir, versionId));
 
         versionInfo.arguments = null;
         versionInfo.minecraftArguments = null;
@@ -482,8 +483,8 @@ public final class VoidGameRunner {
         }
     }
 
-    private static List<String> getMoJsonJvmArgs(String versionName) {
-        JVersionList.Version versionInfo = Tools.getVersionInfo(versionName, true);
+    private static List<String> getMoJsonJvmArgs(File gameDirectory, String versionName) throws IOException {
+        JVersionList.Version versionInfo = VoidVersionInfoResolver.load(gameDirectory, versionName, true);
         // Parse Forge 1.17+ additional JVM Arguments
         if (versionInfo.arguments == null || versionInfo.arguments.jvm == null) {
             return Collections.emptyList();
