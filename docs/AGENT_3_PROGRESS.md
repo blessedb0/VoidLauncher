@@ -154,3 +154,7 @@
 
 - Filename length enforcement now counts Unicode code points and truncates only at code-point boundaries. Supplementary-plane letters can no longer be split into invalid surrogate pairs by the 64-character cap.
 - Added coverage using supplementary-plane alphabetic characters.
+
+## 2026-12-31 — first captured-device initialization
+
+- Pointer capture now uses an impossible initial device-ID sentinel so the first captured MotionEvent always initializes relative-axis capability. Device ID zero can no longer accidentally skip capability detection.
