@@ -39,7 +39,8 @@ public class ControlData {
 
     static {
         buildExpressionBuilder();
-        buildConversionMap();
+        // The conversion map reads Android display preferences; create it only
+        // when a control is actually laid out, not while a saved model is parsed.
     }
 
     // Internal usage only
