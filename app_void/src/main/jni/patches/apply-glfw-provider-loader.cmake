@@ -131,6 +131,7 @@ string(REPLACE
 #endif]=]
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
+if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_EGL_RELEASE")
 string(REPLACE
     [=[        _glfwPlatformFreeModule(_glfw.egl.handle);
         _glfw.egl.handle = NULL;]=]
@@ -143,6 +144,7 @@ string(REPLACE
         _glfw.egl.handle = NULL;]=]
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
+endif()
 set(VOID_EGL_MARKERS_OK TRUE)
 foreach(VOID_MARKER IN ITEMS
         "VOID_PROVIDER_GLES_CLIENT_HEADER"
@@ -189,6 +191,7 @@ string(REPLACE
             return GLFW_FALSE; /* VOID_PROVIDER_VULKAN_NO_FALLBACK */]=]
     VOID_VULKAN
     "${VOID_VULKAN}")
+if(NOT VOID_VULKAN MATCHES "VOID_PROVIDER_VULKAN_RELEASE")
 string(REPLACE
     [=[    _glfwPlatformFreeModule(_glfw.vk.handle);]=]
     [=[#if defined(__ANDROID__)
@@ -199,6 +202,7 @@ string(REPLACE
 #endif]=]
     VOID_VULKAN
     "${VOID_VULKAN}")
+endif()
 if(NOT VOID_VULKAN MATCHES "VOID_PROVIDER_RELEASE_VULKAN_DECL" OR
    NOT VOID_VULKAN MATCHES "VOID_PROVIDER_VULKAN_RELEASE" OR
    NOT VOID_VULKAN MATCHES "VOID_PROVIDER_VULKAN_NO_FALLBACK")
