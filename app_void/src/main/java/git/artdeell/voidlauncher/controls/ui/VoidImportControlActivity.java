@@ -50,18 +50,27 @@ public class VoidImportControlActivity extends Activity {
     private CancellationSignal mImportCancellationSignal;
 
     private EditText mEditText;
+    private boolean mUiInitialized;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (Tools.checkStorageInteractive(this)) {
-            Tools.initStorageConstants(getApplicationContext());
-        } else {
-            return;
-        }
+        ensureUiInitialized();
+    }
 
+    /**
+     * Storage permission may require a round trip to Settings. Re-run this from
+     * onPostResume so a cold-start import can finish initialization after grant.
+     */
+    private boolean ensureUiInitialized() {
+        if (mUiInitialized) return true;
+        if (!Tools.checkStorageInteractive(this)) return false;
+
+        Tools.initStorageConstants(getApplicationContext());
         setContentView(R.layout.activity_import_control);
         mEditText = findViewById(R.id.editText_import_control_file_name);
+        mUiInitialized = mEditText != null;
+        return mUiInitialized;
     }
 
     @Override
@@ -79,7 +88,7 @@ public class VoidImportControlActivity extends Activity {
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        if (!Tools.checkStorageInteractive(this)) return;
+        if (!ensureUiInitialized()) return;
         if (!mHasIntentChanged) return;
 
         mIsFileVerified = false;
