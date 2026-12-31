@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Account JSON contains Microsoft access/refresh tokens; require reauthentication after restore. -->
+    <exclude domain="root" path="accounts/" />
+</full-backup-content>
