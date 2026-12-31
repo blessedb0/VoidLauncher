@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.os.Build;
 import android.util.DisplayMetrics;
 
 import androidx.annotation.NonNull;
@@ -14,6 +15,8 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.storage.ui.VoidMissingStorageActivity;
 import git.artdeell.voidlauncher.locale.VoidLocaleManager;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
+import git.artdeell.voidlauncher.storage.VoidStoragePermissionPolicy;
+import git.artdeell.voidlauncher.storage.ui.VoidStoragePermissionActivity;
 
 import static git.artdeell.voidlauncher.preferences.VoidLauncherPreferences.PREF_IGNORE_NOTCH;
 
@@ -51,6 +54,14 @@ public abstract class VoidBaseActivity extends AppCompatActivity {
     }
 
     private boolean ensureStorageAvailable() {
+        boolean permissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                || VoidStoragePermissionActivity.isStorageAllowed(this);
+        if (VoidStoragePermissionPolicy.requiresLegacyPermission(Build.VERSION.SDK_INT, permissionGranted)) {
+            startActivity(new Intent(this, VoidStoragePermissionActivity.class));
+            finish();
+            return false;
+        }
         if (VoidStoragePaths.getGameStorageRoot(this) == null) {
             startActivity(new Intent(this, VoidMissingStorageActivity.class));
             finish();
