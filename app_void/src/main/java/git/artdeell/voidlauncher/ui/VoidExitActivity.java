@@ -8,6 +8,7 @@ import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.Keep;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -19,6 +20,7 @@ import git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity;
 import java.util.concurrent.CountDownLatch;
 
 /** VOID-owned presentation and dispatch for Minecraft process exit results. */
+@Keep
 public class VoidExitActivity extends AppCompatActivity {
     @SuppressLint("StringFormatInvalid")
     @Override
@@ -44,6 +46,7 @@ public class VoidExitActivity extends AppCompatActivity {
     }
 
     /** Kept as the single native-facing exit contract; the legacy class delegates here. */
+    @Keep
     public static void showExitMessage(Context context, int code, boolean isSignal) {
         if (!isSignal && code == 0) {
             if (context != null) {
