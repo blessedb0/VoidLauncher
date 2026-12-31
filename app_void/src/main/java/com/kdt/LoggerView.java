@@ -17,7 +17,7 @@ import git.artdeell.mojo.R;
 
 /**
  * A class able to display logs to the user.
- * It has support for the Logger class
+ * It receives events from the VOID-owned process logger
  */
 public class LoggerView extends ConstraintLayout {
     private VoidLogger.EventLogListener mLogListener;
@@ -63,7 +63,7 @@ public class LoggerView extends ConstraintLayout {
                         VoidLogger.setListener(mLogListener);
                     }else{
                         mLogTextView.setText("");
-                        Logger.setLogListener(null); // Makes the JNI code be able to skip expensive logger callbacks
+                        VoidLogger.setListener(null); // Makes the JNI code be able to skip expensive logger callbacks
                         // NOTE: was tested by rapidly smashing the log on/off button, no sync issues found :)
                     }
                 });
