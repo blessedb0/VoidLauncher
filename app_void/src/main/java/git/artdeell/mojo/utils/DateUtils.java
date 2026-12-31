@@ -6,6 +6,8 @@ import git.artdeell.mojo.JVersionList;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.version.VoidVersionDate;
+import git.artdeell.voidlauncher.version.VoidVersionInfoResolver;
+import git.artdeell.voidlauncher.version.VoidMinecraftVersion;
 
 import java.io.IOException;
 import java.text.ParseException;
@@ -27,9 +29,17 @@ public final class DateUtils {
 
     public static Date getOriginalReleaseDate(JVersionList.Version gameVersion)
             throws ParseException {
+        if (gameVersion == null) return null;
+        String originalVersionId = gameVersion.inheritsFrom;
+        if (originalVersionId == null || originalVersionId.trim().isEmpty()) {
+            originalVersionId = gameVersion.id;
+        }
+        if (originalVersionId == null || originalVersionId.trim().isEmpty()) return null;
         try {
-            return VoidVersionDate.getOriginalReleaseDate(
-                    VoidRuntimePaths.getGameDirectory(VoidApplication.getInstance()), gameVersion);
+            VoidMinecraftVersion originalVersion = VoidVersionInfoResolver.loadVoid(
+                    VoidRuntimePaths.getGameDirectory(VoidApplication.getInstance()),
+                    originalVersionId, true);
+            return VoidVersionDate.parseReleaseDate(originalVersion.releaseTime);
         } catch (IOException exception) {
             ParseException wrapped = new ParseException(
                     "Unable to resolve original Minecraft version metadata", 0);
