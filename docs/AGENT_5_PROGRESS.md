@@ -540,3 +540,8 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - This is a second independent javac reproduction after the earlier failure on `77bc3b1c`; the later runtime archive change did not resolve the startup compile blocker.
 - The latest branch head at this checkpoint is recorded by the live branch query; the call site and throwing method remain in Agent 2's ownership area. No Agent 5 workaround was applied.
 - The Android workflow run `52873976410` for `77bc3b1c` was cancelled before its build stage; the newer Android run for `5aedd5c0` remains queued. No APK build or emulator validation is available.
+## Checkpoint 31 — Agent 2 corrected the checked IOException startup blocker
+
+- Agent 2 committed `90948e6968fd5893f835679b6b635fb95c3d15e3` (`fix(game): handle settings extraction failures before startup`).
+- Re-fetched `VoidGameActivity.onCreate()`: the default-settings extraction and Minecraft options load are now inside a try/catch for `IOException`; on failure the Activity routes the error through `VoidErrorPresenter.showDownloadError()`, finishes, and returns before starting the game service. The compile blocker recorded in Checkpoints 29–30 is closed at source level.
+- Validation is still pending. Mesa candidate run `52874376129` on `90948e69` had reached the Java unit-test step with no failure reported at the last poll. Newer Java run `52874564531` and Android run `52874564526` were queued on `934f3931`. Do not count source correction as a compile pass until one of those runs completes.
