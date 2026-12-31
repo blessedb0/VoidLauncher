@@ -30,7 +30,10 @@ if ! git -C "$MOJOEXEC" apply "$MMAP_PATCH"; then
     echo "Failed to apply VOID nsbypass MAP_FAILED patch" >&2
     exit 1
 fi
-require_contains "$MOJOEXEC/driver_helper/nsbypass.c" "target == MAP_FAILED"
+if ! grep -q "target == MAP_FAILED" "$MOJOEXEC/driver_helper/nsbypass.c"; then
+    echo "MAP_FAILED guard missing from patched nsbypass.c" >&2
+    exit 1
+fi
 
 if ! git -C "$MOJOEXEC" diff --check; then
     echo "VOID MojoExec patch introduces whitespace errors" >&2
