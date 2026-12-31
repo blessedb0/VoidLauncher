@@ -43,6 +43,7 @@ public class VoidRemoteErrorActivity extends AppCompatActivity {
             finish();
             return;
         }
+        message = VoidCrashReportText.limitSummary(message);
         final int maxStackChars = 64 * 1024;
         if (stackTrace.length() > maxStackChars) {
             stackTrace = stackTrace.substring(0, maxStackChars) + "\n[Error report truncated]";
