@@ -534,3 +534,9 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Re-fetched the current source at HEAD `5a7d6af2`: `VoidAssetManager.extractDefaultSettings(Context, File)` still declares `throws IOException`, while the game Activity call remains outside a try/catch and `onCreate()` does not declare it. This is a confirmed current source-level compile blocker, not merely an old log finding.
 - Owner: Agent 2 (Android/game startup integration). Agent 5 did not edit the protected Activity or asset-manager implementation.
 - Java run `52874265910` on the subsequent source commit `5aedd5c0` was in progress at the last poll. A successful post-fix compile is not available; the current source recheck means this specific call still needs correction.
+## Checkpoint 30 — IOException blocker reproduced on the next source revision
+
+- Java run `52874265910` on commit `5aedd5c0` completed its Gradle compile phase and failed again at `VoidGameActivity.java:149` with `unreported exception IOException` from `VoidAssetManager.extractDefaultSettings(...)`.
+- This is a second independent javac reproduction after the earlier failure on `77bc3b1c`; the later runtime archive change did not resolve the startup compile blocker.
+- The latest branch head at this checkpoint is recorded by the live branch query; the call site and throwing method remain in Agent 2's ownership area. No Agent 5 workaround was applied.
+- The Android workflow run `52873976410` for `77bc3b1c` was cancelled before its build stage; the newer Android run for `5aedd5c0` remains queued. No APK build or emulator validation is available.
