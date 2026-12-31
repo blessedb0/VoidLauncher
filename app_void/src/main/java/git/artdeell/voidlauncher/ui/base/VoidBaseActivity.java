@@ -8,7 +8,7 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.ui.window.VoidWindowController;
 import git.artdeell.voidlauncher.storage.ui.VoidMissingStorageActivity;
 import git.artdeell.voidlauncher.locale.VoidLocaleManager;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
@@ -27,8 +27,8 @@ public abstract class VoidBaseActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         VoidLocaleManager.setLocale(this);
-        Tools.setInsetsMode(this, setFullscreen(), shouldIgnoreNotch());
-        Tools.getDisplayMetrics(this);
+        VoidWindowController.setInsetsMode(this, setFullscreen(), shouldIgnoreNotch());
+        VoidWindowController.getDisplayMetrics(this);
     }
 
     /** @return Whether the activity should be set as a fullscreen one */
@@ -78,7 +78,7 @@ public abstract class VoidBaseActivity extends AppCompatActivity {
     private void onMultiWindowModeChangedInner() {
         boolean wantsFullscreen = setFullscreen();
         if (wantsFullscreen) {
-            Tools.setInsetsMode(this, true, shouldIgnoreNotch());
+            VoidWindowController.setInsetsMode(this, true, shouldIgnoreNotch());
         }
     }
 
