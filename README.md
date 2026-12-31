@@ -1,55 +1,59 @@
 <div align="center">
 
-<img src="assets/void-mark.svg" width="88" alt="Void Laucher">
+<img src="assets/void-banner.svg" width="100%" alt="VOID Laucher — Minecraft Java on Android">
 
-# Void Laucher
+[![Android CI](https://img.shields.io/github/actions/workflow/status/blessedb0/VoidLauncher/android.yml?branch=void-launcher&style=flat-square&label=Android%20CI)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
+[![Java tests](https://img.shields.io/github/actions/workflow/status/blessedb0/VoidLauncher/void-java-tests.yml?branch=void-launcher&style=flat-square&label=Java%20tests)](https://github.com/blessedb0/VoidLauncher/actions/workflows/void-java-tests.yml)
+[![Stars](https://img.shields.io/github/stars/blessedb0/VoidLauncher?style=flat-square&label=stars)](https://github.com/blessedb0/VoidLauncher/stargazers)
+[![License](https://img.shields.io/badge/license-LGPL--3.0-lightgrey?style=flat-square)](LICENSE)
+[![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/XZqdSvHgx6)
 
-**Minecraft: Java Edition • Android**
+**Minecraft: Java Edition • Android • Open source**
 
-Um launcher Android para Minecraft Java, com identidade visual própria, gerenciamento de instâncias e uma experiência construída para dispositivos móveis.
-
-[English](README_EN.md) · [Documentação](docs/README.md) · [Downloads](#downloads) · [Compilar](#desenvolvimento) · [Licenças](#licenças) · [Independência](docs/INDEPENDENCE_STATUS.md) · [Desempenho](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md) · [Contribuir](CONTRIBUTING.md) · [Comunidade](docs/COMMUNITY_OUTREACH.md)
-
-[![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
-[![Branch principal](https://img.shields.io/badge/branch-void--launcher-white)](https://github.com/blessedb0/VoidLauncher/tree/void-launcher)
-[![Licença](https://img.shields.io/badge/license-LGPL--3.0-lightgrey.svg)](LICENSE)
+[English](README_EN.md) · [Русский](README_RU.md) · [Downloads](https://github.com/blessedb0/VoidLauncher/releases) · [Discord](https://discord.gg/XZqdSvHgx6) · [Documentation](docs/README.md)
 
 </div>
 
 ---
 
-## Visão geral
+## Sobre o projeto
 
-O **Void Laucher** é um projeto Android para instalar, organizar e executar Minecraft: Java Edition em dispositivos móveis. A interface segue uma linguagem visual monocromática, com foco em clareza, navegação rápida e personalização.
+**VOID Laucher** é um projeto open source para instalar, organizar e executar Minecraft: Java Edition em dispositivos Android. O projeto combina uma interface monocromática própria com ferramentas de gerenciamento de instâncias e integração de componentes necessários para a experiência Java no mobile.
 
-O código combina implementações próprias do VOID, código adaptado de projetos anteriores e bibliotecas de terceiros. A independência técnica está em andamento; cada componente mantém seus créditos e obrigações de licença.
+A identidade VOID é minimalista: preto, branco, tons neutros e foco na legibilidade. O objetivo técnico é desenvolver implementações e arquitetura próprias sempre que possível, sem remover dependências necessárias nem ignorar licenças.
 
-## Recursos
+> **Estado do projeto:** desenvolvimento ativo. A independência técnica está em andamento e a compatibilidade varia conforme aparelho, GPU, drivers, Android, versão do Minecraft e componentes selecionados. Uma build de CI ou teste unitário não equivale a uma validação completa em dispositivo.
 
-- Gerenciamento de instâncias e versões do Minecraft.
-- Instalação de loaders compatíveis, como Fabric, Quilt e Forge.
-- Catálogo integrado de mods, modpacks, shaders e texturas.
-- Gerenciamento de conteúdo instalado por instância.
-- Controles de toque personalizáveis.
-- Integração com renderizadores e runtimes Android.
+## O que o projeto oferece
 
-A compatibilidade depende da versão do Minecraft, do dispositivo, da GPU, dos drivers e dos componentes selecionados. Nem toda combinação é suportada.
+| Área | Recursos |
+| --- | --- |
+| Instâncias | Gerenciamento de instâncias e versões do Minecraft |
+| Mod loaders | Fluxos de instalação para loaders compatíveis, incluindo Fabric, Quilt e Forge |
+| Conteúdo | Catálogo e gerenciamento por instância de mods, modpacks, shaders e pacotes de recursos |
+| Controles | Controles de toque personalizáveis |
+| Plataforma | Integração Android com runtimes e renderizadores |
 
-## Downloads
+A disponibilidade de cada combinação depende da versão do jogo, do dispositivo e dos componentes utilizados. Consulte as notas da versão antes de instalar.
 
-**Versões publicadas:** acesse [Releases](https://github.com/blessedb0/VoidLauncher/releases) e escolha o APK da versão desejada.
+## Downloads e instalação
 
-**Builds de teste:**
-1. Abra [GitHub Actions](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml?query=branch%3Avoid-launcher).
-2. Escolha a execução mais recente com resultado **Success** na branch `void-launcher`.
-3. Em **Artifacts**, baixe `app-debug` para obter o APK completo.
-4. Extraia o ZIP e instale o APK no Android.
+### Versões publicadas
+
+Acesse **[GitHub Releases](https://github.com/blessedb0/VoidLauncher/releases)** e leia as notas da versão antes de instalar. Não presuma que a versão numericamente mais recente seja adequada para todos os dispositivos.
+
+### Builds de desenvolvimento
+
+1. Abra [Android CI no GitHub Actions](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml?query=branch%3Avoid-launcher).
+2. Selecione uma execução concluída com sucesso na branch `void-launcher`.
+3. Abra a seção **Artifacts** e baixe `app-debug` para obter a variante completa.
+4. Extraia o arquivo ZIP e instale o APK no Android.
 
 A variante `app-debug-noruntime` não inclui o runtime Java e não é indicada para a maioria das instalações. Artefatos do Actions são temporários e podem expirar.
 
-Instale APKs somente das publicações deste repositório. Builds de teste podem conter erros e não devem ser consideradas versões estáveis.
+**Atenção:** builds de desenvolvimento podem conter regressões. Use-as para testes, não como garantia de estabilidade. Instale arquivos somente das publicações oficiais deste repositório.
 
-## Desenvolvimento
+## Compilar a partir do código-fonte
 
 ### Requisitos
 
@@ -59,7 +63,7 @@ Instale APKs somente das publicações deste repositório. Builds de teste podem
 - Android NDK 29.0.14206865.
 - Gradle Wrapper incluído no repositório.
 
-### Clonar o projeto
+### Obter o código
 
 ```bash
 git clone --recurse-submodules https://github.com/blessedb0/VoidLauncher.git
@@ -68,7 +72,7 @@ git checkout void-launcher
 git submodule update --init --recursive
 ```
 
-### Compilar APK de desenvolvimento
+### Gerar APK de desenvolvimento
 
 Linux/macOS:
 
@@ -82,59 +86,86 @@ Windows:
 .\gradlew.bat :app_void:assembleFullDebug
 ```
 
-Saída:
+APK esperado:
 
 ```
 app_void/build/outputs/apk/full/debug/app_void-full-debug.apk
 ```
 
-Para compilar sem o runtime:
+Para compilar sem o runtime incluído:
 
 ```bash
 ./gradlew :app_void:assembleNoruntimeDebug
 ```
 
+## Capturas de tela
+
+As capturas oficiais serão adicionadas quando houver imagens recentes obtidas de uma build identificada e validada. O projeto evita publicar mockups como se fossem telas reais do aplicativo.
+
+## Comunidade
+
+<div align="center">
+
+### Entre para a comunidade VOID
+
+Converse, tire dúvidas, compartilhe experiências e acompanhe o desenvolvimento.
+
+[**ENTRAR NO DISCORD OFICIAL**](https://discord.gg/XZqdSvHgx6)
+
+</div>
+
+- [Guia da comunidade](docs/COMMUNITY_GUIDE.md)
+- [Suporte e solução de problemas](SUPPORT.md)
+- [Roadmap de desenvolvimento](docs/ROADMAP.md)
+- [Como contribuir](CONTRIBUTING.md)
+- [Código de conduta](CODE_OF_CONDUCT.md)
+- [Política de segurança](SECURITY.md)
+
+Se o VOID for útil para você, considere deixar uma estrela no GitHub. Isso ajuda outras pessoas a descobrir o projeto; feedback honesto e contribuições são ainda mais importantes.
+
+## Documentação técnica
+
+A documentação foi separada por assunto para facilitar a navegação:
+
+- [Índice técnico completo](docs/README.md)
+- [Status de independência](docs/INDEPENDENCE_STATUS.md)
+- [Auditoria de independência](docs/INDEPENDENCE_AUDIT.md)
+- [Mapa da arquitetura nativa](docs/NATIVE_INDEPENDENCE_MAP.md)
+- [Inventário de dependências externas](docs/EXTERNAL_DEPENDENCIES.md)
+- [Procedência e licenças de terceiros](docs/THIRD_PARTY_PROVENANCE.md)
+- [Auditoria de desempenho](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md)
+- [Registro técnico de erros e validações](docs/ERRORS/README.md)
+
+Os documentos de engenharia podem conter hipóteses, problemas em investigação e registros históricos. Consulte sempre a data, o commit e o resultado de validação antes de interpretar uma anotação como estado atual.
+
 ## Estrutura do repositório
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| `.github/` | Workflows, modelos de issues e scripts de automação |
 | `app_void/` | Aplicativo Android e integração principal |
-| `assets/` | Identidade visual e recursos do projeto |
+| `assets/` | Identidade visual e recursos públicos |
 | `caciocavallo8/`, `caciocavallo17/` | Módulos Gradle de compatibilidade Java |
 | `forge_installer/` | Módulo auxiliar de instalação do Forge |
-| `openal_android/` | Integração Android de áudio; contém submódulos OpenAL Soft e Oboe |
-| `glfw/`, `mojoexec/`, `sdl/` | Submódulos Git de componentes nativos e de plataforma |
-| `third_party/` | Submódulos upstream adicionais, mantidos com revisões fixadas |
-| `gradle/`, `gradlew*` | Gradle Wrapper |
-| `docs/` | Arquitetura, auditorias, migrações, desempenho e guias de desenvolvimento |
+| `openal_android/` | Integração Android de áudio |
+| `glfw/`, `mojoexec/`, `sdl/` | Submódulos de componentes nativos e de plataforma |
+| `third_party/` | Dependências externas fixadas em revisões específicas |
+| `.github/` | Workflows, modelos de issues, agentes e automações |
+| `docs/` | Arquitetura, auditorias, migrações e guias |
 
-Os diretórios de submódulos são dependências versionadas separadamente. Não os mova, renomeie ou substitua sem atualizar `.gitmodules`, `settings.gradle`, scripts nativos e workflows em conjunto. A presença de um componente upstream não significa que ele já tenha sido substituído por uma implementação própria do VOID.
+Submódulos são dependências versionadas separadamente. Não os mova, renomeie ou substitua sem atualizar e validar referências em Git, Gradle, CMake e CI.
 
-Para encontrar a documentação certa, comece pelo [índice técnico](docs/README.md).
+## Relatar um problema
 
-## Relatar problemas
+Quando o issue tracker estiver habilitado, use os [formulários de Issues](https://github.com/blessedb0/VoidLauncher/issues/new/choose). Se estiver indisponível, procure suporte no [Discord oficial](https://discord.gg/XZqdSvHgx6).
 
-Abra uma [Issue](https://github.com/blessedb0/VoidLauncher/issues) com:
-- Modelo do dispositivo e versão do Android.
-- Versão do VOID e build instalada.
-- Versão do Minecraft e loader.
-- Passos para reproduzir e logs relevantes.
+Inclua versão/build do VOID, modelo do aparelho, versão do Android, versão do Minecraft, loader, renderer e passos reproduzíveis. Remova tokens, senhas, dados de conta e informações pessoais dos logs.
 
-Remova tokens, senhas, e-mails e dados pessoais antes de anexar logs.
+## Licenças, créditos e marcas
 
-## Comunidade e contribuições
-
-Quer ajudar? Leia o [guia de contribuição](CONTRIBUTING.md), consulte as [Issues](https://github.com/blessedb0/VoidLauncher/issues) quando estiverem habilitadas e veja o [kit de divulgação e participação da comunidade](docs/COMMUNITY_OUTREACH.md). Relatos técnicos claros e contribuições revisadas são mais valiosos que métricas artificiais.
-
-## Licenças e créditos
-
-O projeto mantém componentes derivados e dependências externas. Os avisos de copyright, textos de licença e atribuições aplicáveis devem permanecer junto aos respectivos componentes.
+O código contém implementações próprias, componentes adaptados e bibliotecas de terceiros. Avisos de copyright, textos de licença e atribuições aplicáveis devem permanecer junto aos respectivos componentes.
 
 Consulte [LICENSE](LICENSE), os avisos em `app_void/src/main/assets/licenses`, a [auditoria de independência](docs/INDEPENDENCE_AUDIT.md) e o [inventário de dependências](docs/EXTERNAL_DEPENDENCIES.md).
 
-Projetos de origem e referências:
-- [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher)
-- [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)
+Projetos de origem e referências incluem [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher) e [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher). A presença dessas referências reconhece a origem e componentes adaptados; não representa afiliação.
 
-Minecraft é uma marca da Mojang Studios. O Void Laucher não é afiliado, associado ou endossado pela Mojang Studios ou Microsoft.
+Minecraft é uma marca da Mojang Studios. VOID Laucher não é afiliado, associado ou endossado pela Mojang Studios ou Microsoft.
