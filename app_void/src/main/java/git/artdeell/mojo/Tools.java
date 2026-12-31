@@ -204,14 +204,16 @@ public final class Tools {
     // Note: this should *NOT* be used for positioning and sizing things on the screen
     public static DisplayMetrics currentDisplayMetrics;
 
+    /** @deprecated Use VOID-owned display conversion. */
+    @Deprecated
     public static float dpToPx(float dp) {
-        //Better hope for the currentDisplayMetrics to be good
-        return dp * currentDisplayMetrics.density;
+        return git.artdeell.voidlauncher.ui.window.VoidWindowController.dpToPx(dp);
     }
 
-    public static float pxToDp(float px){
-        //Better hope for the currentDisplayMetrics to be good
-        return px / currentDisplayMetrics.density;
+    /** @deprecated Use VOID-owned display conversion. */
+    @Deprecated
+    public static float pxToDp(float px) {
+        return git.artdeell.voidlauncher.ui.window.VoidWindowController.pxToDp(px);
     }
 
     /** @deprecated Use VOID-owned asset extraction. */
