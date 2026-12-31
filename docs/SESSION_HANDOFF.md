@@ -767,3 +767,11 @@ Still inherited runtime/model dependencies (not rewritten yet): `ControlLayout`,
 - O workflow Android `52977557762` compilou os APKs full e no-runtime, validou assinatura/manifesto/payload Mesa e instalou ambos no Android 15 emulator. A etapa final falhou no teste de loading preview: ActivityManager indicou a Activity como resumed, mas o processo ainda estava attachando; a captura ficou no splash e o marcador `VOID_LOADING_QA_READY` ainda não existia. A falha observada é uma condição de corrida no teste de prontidão, não evidência isolada de crash do launcher. Artefato `void-android-emulator-evidence` contém logs e capturas.
 - O teste nativo anterior falhou ao compilar patch GLFW por `EGL_TRUE` não declarado; o run nativo `52977557672` posterior passou. Falhas nativas ficam sob os Agentes 01/02 e não foram editadas pelo Agente 03.
 - Continuar: confirmar o Java run mais recente; depois auditar mais o caminho de layouts e controles físicos, preservar alterações dos Agentes 01/02, e manter a lista de dependências herdadas honesta. Sem release ou alteração de versão.
+
+## Agent 03 — atualização adicional (2026-12-31)
+
+- Correção do teste de parser: run `52980901874` falhou por barras invertidas duplicadas nas strings JSON de teste; o código fonte atual foi corrigido em `b13e582cd6acf50ac1d2fcfa4db74038ac36889b` e o run de falha pertence ao SHA anterior `b513477c`.
+- O repositório de gamepad agora rejeita salvamento de mapas incompletos e destinos que sejam diretórios; testes adicionados nos commits `ec7fed81faf13863b2fa22209f201b6e9a16f329` e `b5c36b9efb14f533c53d4f9491cbc7f10b212dda`.
+- O editor de controles aguarda `ControlLayout` ter largura e altura medidas antes de carregar o layout inicial, pois conversão v1/v2 depende do viewport. O carregamento é one-shot e remove o listener após execução/destruição. Commits `e077c7edefeafb1bf9b45a3a74ae01c3bd876c60` e `9f0afcea6eedc050372023660fbebc74516e02c4`.
+- Java run `52981028835` (SHA `b5c36b9e`) ainda estava executando `Run app unit tests` na última consulta; run `52981239172` (SHA `9f0afcea`) estava pendente. Confirmar o run mais novo antes de declarar essas alterações aprovadas.
+- HEAD conhecido no momento desta atualização: `fe169c333be9f69a85e0a93391857a66c2695d81`. Não criar release nem alterar versão.
