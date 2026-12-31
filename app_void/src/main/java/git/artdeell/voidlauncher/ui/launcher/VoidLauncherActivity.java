@@ -290,7 +290,9 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         VoidProgressManager.addTaskCountListener((mProgressServiceKeeper = new VoidProgressServiceKeeper(this)));
 
         mSettingsButton.setOnClickListener(mSettingButtonListener);
+        long navigationStartedAt = VoidStartupDiagnostics.begin("LauncherActivity.bindNavigation");
         bindVoidNavigation();
+        VoidStartupDiagnostics.end("LauncherActivity.bindNavigation", navigationStartedAt);
         VoidProgressManager.addTaskCountListener(mProgressLayout);
 
         VoidExtraStore.addListener(VoidExtraKeys.LAUNCH_GAME, mLaunchGameListener);
@@ -311,10 +313,17 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
 
     @Override
     protected void onResume() {
+        long resumeStartedAt = VoidStartupDiagnostics.begin("LauncherActivity.onResume");
         super.onResume();
-        if (isFinishing()) return;
+        if (isFinishing()) {
+            VoidStartupDiagnostics.end("LauncherActivity.onResume.finishing", resumeStartedAt);
+            return;
+        }
         VoidContextExecutor.setActivity(this);
+        long installCheckStartedAt = VoidStartupDiagnostics.begin("LauncherActivity.postInstallCheck");
         VoidInstanceInstaller.postInstallCheck(this);
+        VoidStartupDiagnostics.end("LauncherActivity.postInstallCheck", installCheckStartedAt);
+        VoidStartupDiagnostics.end("LauncherActivity.onResume", resumeStartedAt);
     }
 
     @Override
