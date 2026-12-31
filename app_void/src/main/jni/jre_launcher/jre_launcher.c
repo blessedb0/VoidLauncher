@@ -10,6 +10,7 @@
 #include <limits.h>
 #include <pthread.h>
 #include <unistd.h>
+#include <signal.h>
 #include <linux/futex.h>
 #include "../jvm_hooks/jvm_hooks.h"
 #include "utils.h"
@@ -279,25 +280,59 @@ static jint unloadJavaVM(java_vm_t* java_vm) {
 
     releaseClassLoaderHooks();
     releaseExecHooks();
+    restoreSignalHandlers();
     dlclose(java_vm->handle);
     java_vm->handle = NULL;
     java_vm->JNI_CreateJavaVM = NULL;
     return JNI_OK;
 }
 
-static void prepareSignalHandlers() {
-    // Unset all signal handlers to create a good slate for JVM signal detection.
-    struct sigaction clean_sa;
-    memset(&clean_sa, 0, sizeof (struct sigaction));
-    for(int sigid = SIGHUP; sigid < NSIG; sigid++) {
-        // For some reason Android specifically checks if you set SIGSEGV to SIG_DFL.
-        // There's probably a good reason for that but the signal handler here is
-        // temporary and will be replaced by the Java VM's signal/crash handler.
-        // Work around the warning by using SIG_IGN for SIGSEGV
-        if(sigid == SIGSEGV) clean_sa.sa_handler = SIG_IGN;
-        else clean_sa.sa_handler = SIG_DFL;
-        sigaction(sigid, &clean_sa, NULL);
+static struct sigaction g_original_signal_actions[NSIG];
+static bool g_original_signal_action_valid[NSIG];
+static bool g_signal_handlers_prepared;
+static pthread_mutex_t g_signal_handlers_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+static void prepareSignalHandlers(void) {
+    pthread_mutex_lock(&g_signal_handlers_mutex);
+    if(g_signal_handlers_prepared) {
+        pthread_mutex_unlock(&g_signal_handlers_mutex);
+        return;
     }
+
+    memset(g_original_signal_action_valid, 0, sizeof(g_original_signal_action_valid));
+    for(int sigid = SIGHUP; sigid < NSIG; sigid++) {
+        struct sigaction original_action;
+        if(sigaction(sigid, NULL, &original_action) != 0) continue;
+
+        struct sigaction clean_action;
+        memset(&clean_action, 0, sizeof(clean_action));
+        clean_action.sa_handler = sigid == SIGSEGV ? SIG_IGN : SIG_DFL;
+        sigemptyset(&clean_action.sa_mask);
+
+        if(sigaction(sigid, &clean_action, NULL) == 0) {
+            g_original_signal_actions[sigid] = original_action;
+            g_original_signal_action_valid[sigid] = true;
+        }
+    }
+    g_signal_handlers_prepared = true;
+    pthread_mutex_unlock(&g_signal_handlers_mutex);
+}
+
+static void restoreSignalHandlers(void) {
+    pthread_mutex_lock(&g_signal_handlers_mutex);
+    if(!g_signal_handlers_prepared) {
+        pthread_mutex_unlock(&g_signal_handlers_mutex);
+        return;
+    }
+
+    for(int sigid = SIGHUP; sigid < NSIG; sigid++) {
+        if(g_original_signal_action_valid[sigid]) {
+            (void)sigaction(sigid, &g_original_signal_actions[sigid], NULL);
+            g_original_signal_action_valid[sigid] = false;
+        }
+    }
+    g_signal_handlers_prepared = false;
+    pthread_mutex_unlock(&g_signal_handlers_mutex);
 }
 
 extern bool installClassLoaderHooks(JNIEnv *env, JNIEnv* vm_env);
@@ -317,6 +352,7 @@ Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass cl
     setup_abort_wait();
     prepareSignalHandlers();
     if(!initializeJavaVM(&java_vm, env, &vmpath, vmArgs, hasJavaAgents)) {
+        restoreSignalHandlers();
         hstr_free(appArgs);
         return JNI_FALSE;
     }
