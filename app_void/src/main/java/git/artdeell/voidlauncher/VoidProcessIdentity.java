@@ -11,6 +11,12 @@ public final class VoidProcessIdentity {
         return isProcess(packageName, processName, CRASH_PROCESS_SUFFIX);
     }
 
+    public static boolean isLauncherProcess(String packageName, String processName) {
+        return processName != null && packageName != null
+                && (processName.equals(packageName)
+                || processName.equals(packageName + ":launcher"));
+    }
+
     public static boolean isSecondaryRuntimeProcess(String packageName, String processName) {
         return isProcess(packageName, processName, ":game")
                 || isProcess(packageName, processName, ":gui_installer");
