@@ -16,7 +16,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
-import git.artdeell.mojo.game.renderer.RendererCache;
+import git.artdeell.voidlauncher.game.renderer.spec.VoidRendererCache;
 import git.artdeell.mojo.game.renderer.extra.GLESProvider;
 import git.artdeell.voidlauncher.ui.preferences.widgets.VoidSeekBarPreference;
 import git.artdeell.mojo.prefs.LauncherPreferences;
@@ -75,7 +75,7 @@ public class VoidVideoPreferences extends VoidPreferenceFragment {
 
         ListPreference rendererListPreference = requirePreference("renderer",
                 ListPreference.class);
-        RendererCache list = RendererCache.getCompatibleRenderers(getContext());
+        VoidRendererCache list = VoidRendererCache.getCompatibleRenderers(getContext());
         rendererListPreference.setEntries(list.rendererDisplayNames);
         rendererListPreference.setEntryValues(list.rendererIds.toArray(new String[0]));
 
