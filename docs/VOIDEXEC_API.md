@@ -36,6 +36,7 @@ Header: `voidruntime/void_runtime_loader_api.h`
 - `void_runtime_loader_open_egl`: returns a caller-owned module reference.
 - `void_runtime_loader_open_isolated_client`: requires isolated EGL mode and returns a caller-owned module reference.
 - `void_runtime_loader_open_vulkan`: returns the selected system/custom Vulkan loader reference.
+- The lower-level `void_runtime_vulkan_preload_driver` and `void_runtime_vulkan_acquire_handle` entry points also clear a supplied diagnostic buffer before each call.
 - Caller-owned references must be released exactly once by the documented consumer.
 
 ## Important current limitation
