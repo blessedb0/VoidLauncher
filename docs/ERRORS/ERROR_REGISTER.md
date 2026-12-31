@@ -179,3 +179,14 @@ Agent 10 must search and classify at least:
 - Regression-test source commit: `c26e0cda34a2e693ea290209e4d9cf364582626c`.
 - The prior failing Java workflow `52989843797` was on SHA `ff4a5609ffd4776962213dccecf6c2d787939d33`, job `164069849624`; its `Run app unit tests` step failed. This is historical evidence, not validation of the correction.
 - Status remains FIXED_UNVERIFIED until a fresh Java workflow passes on the correction SHA. Android build and runtime gates remain separate.
+
+
+### 2026-12-31 — Current-source forensic recheck and CI history sample
+
+- Refreshed official branch HEAD after the ERR-011 correction/documentation batch: `a28356b2f92fe0550f34cacb7bea32533b0d6ca9`.
+- Reviewed the complete 556-line Agent 10 master prompt and confirmed its 16-section acceptance contract.
+- Reviewed the current renderer path. `VoidGLESRenderSpec.LTWRenderSpec.compatibleDevice()` now calls `VoidRuntimeEnvironment.getDetectedOpenGlesVersion()`; `VoidRuntimeEnvironment` delegates to VOID-owned `VoidGpuInfo`, and the inspected path no longer calls `JREUtils.getDetectedVersion()`. Current `JREUtils` static initialization loads `voidruntime` and `voidawt`, not the historical `mojoawt`. This is source evidence of migration, not device validation; ERR-001/002 remain FIXED_UNVERIFIED until Android 15 navigation and native packaging are tested.
+- Current CMake declares `voidawt` as a shared target. APK ABI inventory, ELF/load verification and actual renderer menu interaction remain unverified.
+- Sampled the newest 100 Actions runs on `void-launcher`: Java unit tests 71 (14 failure, 56 cancelled, 1 nonterminal); Android 26 (2 failure, 24 cancelled); Mesa integration candidate 3 (3 failure). This sample confirms substantial CI churn, but is not a complete all-history audit. Failures and cancellations are kept separate.
+- Retrieved the causal log for run `52989843797`: job `164069849624`, step `Run app unit tests`, test compilation failed exactly at `VoidVersionDateTest.java:38` with `Version cannot be converted to VoidMinecraftVersion`. The corrected source commit is `c26e0cda34a2e693ea290209e4d9cf364582626c`.
+- Java validation run `53030794355` was observed in progress on the correction source SHA at the latest poll; no pass is claimed until it completes and its JUnit artifact is inspected.
