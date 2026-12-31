@@ -1,5 +1,7 @@
 package git.artdeell.voidlauncher.version;
 
+import git.artdeell.voidlauncher.version.compat.VoidLegacyVersionInfoAdapter;
+
 import git.artdeell.mojo.JVersionList;
 
 import org.junit.Test;
@@ -31,7 +33,7 @@ public class VoidVersionDateTest {
         writeVersion(gameDirectory, "child",
                 "{\"id\":\"child\",\"inheritsFrom\":\"base\","
                         + "\"releaseTime\":\"2026-01-02T10:00:00+00:00\"}");
-        JVersionList.Version child = VoidVersionInfoResolver.load(gameDirectory, "child", true);
+        JVersionList.Version child = VoidLegacyVersionInfoAdapter.load(gameDirectory, "child", true);
 
         Date originalDate = VoidVersionDate.getOriginalReleaseDate(gameDirectory, child);
 
