@@ -244,3 +244,11 @@ Updated: 2026-12-31.
 - Added `-Wl,--wrap=dlopen` to the native host-test command in commit `cf727f5bfff5498836ef5472f24afb4f8b41ecc5`.
 - The complete native workflow `52897276599` then passed, including compilation and execution of the injected system Vulkan failure case and all provider/adapter, GLFW, EGL, SDL and MojoExec patch checks.
 - Updated the migration matrix in commits `564b2db07b54604e1ee4ac7bc75987faf80cf70`, `9e1bea987febfcee7ff1c0e7d23eef13913e1bef` and `d9c3e62c03a499702ede01298521dd9560ba330a` to identify the remaining GLFW, SDL, LWJGL and JVM compatibility consumers and preserve their ownership boundaries.
+
+
+## Extended Vulkan failure regression
+
+- Expanded the host fault-injection test to exercise both `void_runtime_loader_open_vulkan()` and the direct `void_runtime_vulkan_acquire_handle()` when the system loader fails.
+- Each path starts with a stale diagnostic string and must return null with a fresh non-empty error.
+- Test commit: `be2396f16bd35a87a6bb1f7f606d3a4f9fab3c17`.
+- The earlier complete native workflow passed the direct-call case; this additional wrapper assertion awaits its own workflow result.
