@@ -375,6 +375,9 @@ public class VoidFolderProvider extends DocumentsProvider {
         File file = new File(documentId);
         if (!file.exists()) throw new FileNotFoundException(file.getAbsolutePath() + " not found");
         ensureWithinBase(file);
+        if (isSymbolicLink(file)) {
+            throw new FileNotFoundException("Symbolic-link documents are not supported");
+        }
         return file;
     }
 
