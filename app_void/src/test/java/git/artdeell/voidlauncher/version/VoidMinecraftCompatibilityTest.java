@@ -37,9 +37,8 @@ public class VoidMinecraftCompatibilityTest {
         assertEquals("2", VoidExtraStore.getValue(VoidExtraKeys.OPEN_GL_VERSION));
     }
 
-    private static git.artdeell.mojo.JVersionList.Version version(String time) {
-        git.artdeell.mojo.JVersionList.Version version =
-                new git.artdeell.mojo.JVersionList.Version();
+    private static VoidMinecraftVersion version(String time) {
+        VoidMinecraftVersion version = new VoidMinecraftVersion();
         version.time = time;
         return version;
     }
