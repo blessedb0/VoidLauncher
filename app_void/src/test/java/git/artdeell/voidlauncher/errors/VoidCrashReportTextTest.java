@@ -41,6 +41,17 @@ public class VoidCrashReportTextTest {
     }
 
     @Test
+    public void handlesThrowableWhoseMessageAccessorFails() {
+        Throwable unusual = new RuntimeException() {
+            @Override
+            public String getMessage() {
+                throw new IllegalStateException("message unavailable");
+            }
+        };
+        assertEquals(RuntimeException.class.getName(), VoidCrashReportText.summarize(unusual));
+    }
+
+    @Test
     public void boundsFallbackSummaryIncludingEllipsis() {
         String fallback = new String(new char[4096]).replace((char) 0, 'f');
         String loaded = VoidCrashReportText.read(new File("missing-crash-report"), fallback);
