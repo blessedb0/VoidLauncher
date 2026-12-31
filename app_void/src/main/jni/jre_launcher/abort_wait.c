@@ -1,7 +1,3 @@
-//
-// Created by maks on 28.09.2025.
-//
-
 #include <stdint.h>
 #include <unistd.h>
 #include <linux/futex.h>
@@ -10,68 +6,162 @@
 #include <stdbool.h>
 #include <jni.h>
 #include <stdlib.h>
+#include <errno.h>
+#include <signal.h>
 
 static uint32_t futex_word = 1;
+static uint32_t abort_caller_wait_word = 0;
+static bool abort_wait_started = false;
+static bool exit_in_progress = false;
+static pthread_mutex_t vm_exit_mutex = PTHREAD_MUTEX_INITIALIZER;
 
-struct {
+static struct {
     int code;
     bool is_signal;
 } abort_info = {0, false};
 
-struct {
+static struct {
     JavaVM *vm;
     jmethodID exit_method;
     jclass exit_class;
     jobject context;
 } vm_exit_data = {NULL, NULL, NULL, NULL};
 
-_Noreturn static void callExit() {
+_Noreturn static void callExit(void) {
+    pthread_mutex_lock(&vm_exit_mutex);
+
     JavaVM *vm = vm_exit_data.vm;
-    JNIEnv *env;
+    jclass exit_class = vm_exit_data.exit_class;
+    jmethodID exit_method = vm_exit_data.exit_method;
+    jobject context = vm_exit_data.context;
+    const int code = __atomic_load_n(&abort_info.code, __ATOMIC_RELAXED);
+    const bool is_signal = __atomic_load_n(&abort_info.is_signal, __ATOMIC_RELAXED);
+
+    if(vm == NULL || exit_class == NULL || exit_method == NULL || context == NULL) {
+        pthread_mutex_unlock(&vm_exit_mutex);
+        _exit(code);
+    }
+
+    JNIEnv *env = NULL;
     jint result = (*vm)->GetEnv(vm, (void**)&env, JNI_VERSION_1_6);
     if(result == JNI_EDETACHED) {
         result = (*vm)->AttachCurrentThread(vm, &env, NULL);
     }
-    if(result != JNI_OK) {
-        abort();
+    if(result != JNI_OK || env == NULL) {
+        pthread_mutex_unlock(&vm_exit_mutex);
+        _exit(code);
     }
-    // This will call System.exit()
-    (*env)->CallStaticVoidMethod(env, vm_exit_data.exit_class, vm_exit_data.exit_method,
-                                 vm_exit_data.context, abort_info.code, abort_info.is_signal);
-    while (true) {}
+
+    (*env)->CallStaticVoidMethod(
+            env, exit_class, exit_method, context, code, is_signal);
+    if((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionDescribe(env);
+        (*env)->ExceptionClear(env);
+    }
+    pthread_mutex_unlock(&vm_exit_mutex);
+
+    // The Java exit callback normally terminates the process. Keep a native
+    // fallback so a failed callback cannot leave the launcher permanently hung.
+    if(is_signal) abort();
+    _exit(code);
 }
 
 static void* abort_wait(void* unused) {
-    syscall(SYS_futex, &futex_word, FUTEX_WAIT, 1, NULL);
+    (void)unused;
+    while(__atomic_load_n(&futex_word, __ATOMIC_ACQUIRE) != 0) {
+        const long result = syscall(
+                SYS_futex, &futex_word, FUTEX_WAIT, 1, NULL, NULL, 0);
+        if(result == -1 && errno != EINTR && errno != EAGAIN) _exit(127);
+    }
     callExit();
     return NULL;
 }
 
-void setup_abort_wait() {
-    pthread_t abort_thread;
-    pthread_create(&abort_thread, NULL, abort_wait, NULL);
+void setup_abort_wait(void) {
+    bool expected = false;
+    if(!__atomic_compare_exchange_n(
+            &abort_wait_started, &expected, true, false,
+            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) return;
+
+    pthread_t thread;
+    const int result = pthread_create(&thread, NULL, abort_wait, NULL);
+    if(result != 0) {
+        __atomic_store_n(&abort_wait_started, false, __ATOMIC_RELEASE);
+        return;
+    }
+    (void)pthread_detach(thread);
 }
 
 _Noreturn void abort_call(int code, bool is_signal) {
-    abort_info.code = code;
-    abort_info.is_signal = is_signal;
-    futex_word = 0;
-    syscall(SYS_futex, &futex_word, FUTEX_WAKE, NULL);
-    while(true) {}
+    if(__atomic_exchange_n(&exit_in_progress, true, __ATOMIC_ACQ_REL)) {
+        // System.exit() from the Java exit callback can re-enter this hook.
+        // The second invocation must terminate instead of waiting on itself.
+        if(is_signal) abort();
+        _exit(code);
+    }
+
+    __atomic_store_n(&abort_info.code, code, __ATOMIC_RELAXED);
+    __atomic_store_n(&abort_info.is_signal, is_signal, __ATOMIC_RELAXED);
+    __atomic_store_n(&futex_word, 0, __ATOMIC_RELEASE);
+
+    if(!__atomic_load_n(&abort_wait_started, __ATOMIC_ACQUIRE)) {
+        if(is_signal) abort();
+        _exit(code);
+    }
+
+    const long wake_result = syscall(
+            SYS_futex, &futex_word, FUTEX_WAKE, 1, NULL, NULL, 0);
+    if(wake_result < 0) {
+        if(is_signal) abort();
+        _exit(code);
+    }
+
+    // Do not return into a JVM whose exit/abort hook has already fired.
+    while(true) {
+        (void)syscall(SYS_futex, &abort_caller_wait_word,
+                      FUTEX_WAIT, 0, NULL, NULL, 0);
+    }
 }
 
 JNIEXPORT void JNICALL
-Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeSetupExit(JNIEnv *env, jclass clazz,
-                                                              jobject context) {
-    (*env)->GetJavaVM(env, &vm_exit_data.vm);
-    jclass class = (*env)->FindClass(env, "git/artdeell/mojo/ExitActivity");
-    vm_exit_data.exit_class  = (*env)->NewGlobalRef(env, class);
-    vm_exit_data.exit_method = (*env)->GetStaticMethodID(env, class, "showExitMessage", "(Landroid/content/Context;IZ)V");
-    if(vm_exit_data.context != NULL) {
-        jobject oldRef = vm_exit_data.context;
-        vm_exit_data.context = (*env)->NewGlobalRef(env, context);
-        (*env)->DeleteGlobalRef(env, oldRef);
-    }else {
-        vm_exit_data.context = (*env)->NewGlobalRef(env, context);
+Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeSetupExit(
+        JNIEnv *env, jclass clazz, jobject context) {
+    (void)clazz;
+    if(env == NULL || context == NULL) return;
+
+    JavaVM *vm = NULL;
+    if((*env)->GetJavaVM(env, &vm) != JNI_OK || vm == NULL) return;
+
+    jclass local_class = (*env)->FindClass(
+            env, "git/artdeell/mojo/ExitActivity");
+    if(local_class == NULL || (*env)->ExceptionCheck(env)) return;
+
+    jmethodID method = (*env)->GetStaticMethodID(
+            env, local_class, "showExitMessage",
+            "(Landroid/content/Context;IZ)V");
+    if(method == NULL || (*env)->ExceptionCheck(env)) {
+        (*env)->DeleteLocalRef(env, local_class);
+        return;
     }
+
+    jclass global_class = (jclass)(*env)->NewGlobalRef(env, local_class);
+    jobject global_context = (*env)->NewGlobalRef(env, context);
+    (*env)->DeleteLocalRef(env, local_class);
+    if(global_class == NULL || global_context == NULL || (*env)->ExceptionCheck(env)) {
+        if(global_class != NULL) (*env)->DeleteGlobalRef(env, global_class);
+        if(global_context != NULL) (*env)->DeleteGlobalRef(env, global_context);
+        return;
+    }
+
+    pthread_mutex_lock(&vm_exit_mutex);
+    jclass old_class = vm_exit_data.exit_class;
+    jobject old_context = vm_exit_data.context;
+    vm_exit_data.vm = vm;
+    vm_exit_data.exit_class = global_class;
+    vm_exit_data.exit_method = method;
+    vm_exit_data.context = global_context;
+    pthread_mutex_unlock(&vm_exit_mutex);
+
+    if(old_class != NULL) (*env)->DeleteGlobalRef(env, old_class);
+    if(old_context != NULL) (*env)->DeleteGlobalRef(env, old_context);
 }
