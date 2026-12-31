@@ -23,7 +23,7 @@ public class VoidAndroidPointerCapture implements ViewTreeObserver.OnWindowFocus
     private final VoidScroller mScroller = new VoidScroller(TOUCHPAD_SCROLL_THRESHOLD, CallbackBridge::sendScroll);
     private final float[] mVector = mPointerTracker.getMotionVector();
 
-    private int mInputDeviceIdentifier;
+    private int mInputDeviceIdentifier = Integer.MIN_VALUE;
     private boolean mDeviceSupportsRelativeAxis;
 
     public VoidAndroidPointerCapture(View touchpad, View hostView) {
