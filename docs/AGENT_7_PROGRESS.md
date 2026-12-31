@@ -290,3 +290,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Migrated the VOID-owned background error notification path to bounded string extras (`void.remote.error.message` and `void.remote.error.stack`, capped at 64 Ki characters) instead of serializing a `Throwable` object through Binder. `VoidRemoteErrorActivity` still accepts the old serialized extra as a compatibility fallback for notifications created by earlier builds.
 
 - Registered `VoidRemoteErrorActivity` in the existing lightweight `:crash` process. Its new text-only notification contract does not require launcher repositories, runtime extraction or the main process's fatal handler, so opening a background error no longer has to bootstrap the full launcher process.
+
+- The legacy serialized-error fallback in `VoidRemoteErrorActivity` now catches malformed/unparcelable extras and closes safely instead of crashing the lightweight error process.
