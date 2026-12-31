@@ -65,13 +65,16 @@ int void_runtime_prepare_gles_client(const char *library_path)
      */
 
     /* Replace the process-owned reference only after the new DSO is ready. */
-    void *previous_handle = g_gles_client_handle;
+    /*
+     * Keep every previously selected renderer DSO pinned for process lifetime.
+     * LWJGL/GLFW and renderer code may retain resolved function pointers after
+     * a context is torn down; dropping the old process reference here could
+     * unload the DSO while those pointers are still reachable.
+     */
     char *previous_path = g_gles_client_path;
     g_gles_client_path = path_snapshot;
     g_gles_client_handle = handle;
     g_gles_client_isolated_namespace = 0;
-    if (previous_handle != NULL)
-        (void) dlclose(previous_handle);
     free(previous_path);
 
     pthread_mutex_unlock(&g_gles_client_mutex);
@@ -116,13 +119,14 @@ int void_runtime_prepare_isolated_gles_client(const char *library_path)
         return 0;
     }
 
-    void *previous_handle = g_gles_client_handle;
+    /*
+     * As in the app namespace path, retain superseded isolated renderer
+     * modules for process lifetime so cached GL entry points cannot dangle.
+     */
     char *previous_path = g_gles_client_path;
     g_gles_client_path = path_snapshot;
     g_gles_client_handle = handle;
     g_gles_client_isolated_namespace = 1;
-    if (previous_handle != NULL)
-        (void) dlclose(previous_handle);
     free(previous_path);
 
     pthread_mutex_unlock(&g_gles_client_mutex);
