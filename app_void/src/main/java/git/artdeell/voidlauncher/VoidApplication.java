@@ -199,6 +199,7 @@ public class VoidApplication extends Application {
             }
             VoidStartupDiagnostics.end("Application.scheduleRuntimeInstall", runtimeScheduleStartedAt);
             VoidStartupDiagnostics.end("Application.bootstrap", bootstrapStartedAt);
+            VoidStartupDiagnostics.end("Application.onCreate", startupStartedAt);
         } catch (Throwable throwable) {
             VoidStartupDiagnostics.end("Application.onCreate.failed", startupStartedAt);
             try {
