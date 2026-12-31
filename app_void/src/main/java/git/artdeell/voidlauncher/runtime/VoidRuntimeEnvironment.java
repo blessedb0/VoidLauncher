@@ -106,22 +106,53 @@ public final class VoidRuntimeEnvironment {
         }
     }
 
+    static boolean forceDestroyProcess(Process process) {
+        if (process == null) return false;
+        try {
+            // Reflection keeps the launcher compatible with Android releases whose
+            // java.lang.Process does not expose destroyForcibly().
+            java.lang.reflect.Method destroyForcibly =
+                    process.getClass().getMethod("destroyForcibly");
+            destroyForcibly.invoke(process);
+            return true;
+        } catch (ReflectiveOperationException | SecurityException | RuntimeException failure) {
+            return false;
+        }
+    }
+
     private static void stopProcess(Process process, Thread reader) {
+        boolean interrupted = false;
         if (process != null) {
             process.destroy();
+            boolean exited = false;
             try {
-                waitForProcess(process, 1500);
+                exited = waitForProcess(process, 1500) != null;
             } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
+                interrupted = true;
+            }
+
+            if (!exited) {
+                if (forceDestroyProcess(process)) {
+                    try {
+                        exited = waitForProcess(process, 1500) != null;
+                    } catch (InterruptedException exception) {
+                        interrupted = true;
+                    }
+                }
+                if (!exited) {
+                    Log.w("VoidRuntimeEnvironment",
+                            "A helper process did not exit after termination was requested");
+                }
             }
         }
         if (reader != null) {
             try {
                 reader.join(1000);
             } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
+                interrupted = true;
             }
         }
+        if (interrupted) Thread.currentThread().interrupt();
     }
 
     public static void redirectAndPrintJreLog() {
