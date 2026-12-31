@@ -220,3 +220,15 @@
 - `Tools.currentDisplayMetrics` remains a temporary compatibility field. Window/insets behavior is VOID-owned, but remaining callers of legacy density helpers should be migrated before the field can be removed.
 - The DocumentsProvider authority and absolute-path document IDs remain unchanged by design. Application ID/authority migration must preserve existing URI grants and stored document references.
 - Native-facing `ExitActivity.showExitMessage(Context,int,boolean)` remains an intentional JNI adapter until native lookup and game-exit behavior are validated against a real runtime.
+
+
+## Validation checkpoint — cross-agent Java compile failures
+
+The latest `VOID Java Unit Tests` run (`52871067343`) reached Java compilation but did not execute tests. The compiler reported independent source errors outside Agent 7's ownership:
+
+- Agent 2 instance migration: unresolved `Tools` / `LauncherPreferences` symbols in `VoidInstance.java` and `VoidInstanceAdapter.java`.
+- Agent 3 controls migration: `short` GLFW key constants used as `Integer` map keys in `VoidControlLayoutConverter.java`; `InputDevice.INVALID_DEVICE_ID` is unavailable in `VoidGamepadMapperFragment.java`.
+- Agent 6 diagnostics migration: unresolved `git.artdeell.mojo.game.platform.RenderSpec` type in `VoidLauncherDiagnostics.java`.
+- Launcher callback integration: `VoidContextAwareDoneListener.java` has unresolved `R.string` references, indicating its generated-resource import/namespace bridge is incomplete.
+
+Agent 7 did not modify these files. Their owners need to restore the relevant imports/types or complete the in-progress migrations before the shared branch can compile and execute the new Agent 7 tests.
