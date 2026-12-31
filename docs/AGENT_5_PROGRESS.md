@@ -357,3 +357,21 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - Current component-checker suite contains 4 test cases.
 - The suite remains pending execution in GitHub Actions; this checkpoint records source changes only.
 - Branch HEAD before this documentation update: `a2a482fcabd7cfa48bdff30a59eb475f6d2349a0`.
+
+
+## Checkpoint 17 — manifest/source consistency guard expanded
+
+- Expanded `.github/scripts/check_activity_references.py` to inspect manifest-declared VOID application components even when no explicit Java Intent references them.
+- Added manifest provider coverage and validation of the application class itself.
+- Added a regression case for a manifest component that has no Java source class and is not referenced by an Intent.
+- Corrected the imported-component fixture's escaped newline so the test compiles as a real Java source file rather than containing literal backslash-n text.
+- Changes are on `void-launcher`; the checker test suite now contains 5 cases.
+- Android workflow run `52867235628` (head `412a2ed293ccbf97e045ac864f8ad625515ba6e3`) was created and remains queued with no runner/job steps assigned. No test, APK build, emulator or launch pass is claimed.
+
+## Checkpoint 18 — additional source-level Android issue identified
+
+- Latest source commit `c9152ae8b833d0932b5b6725e240724d7e4496be` adds `VoidShowErrorActivity` but the current `AndroidManifest.xml` does not declare that Activity.
+- This is a source-level registration gap. The class is not yet referenced by an explicit Intent in the inspected commit, so the current explicit-Intent guard does not detect it; the manifest/source consistency guard checks the opposite direction (manifest entries without source).
+- Owner: Agent 2 (Android application architecture/manifest). Agent 5 did not edit the Activity or manifest.
+- Required follow-up: either register the Activity if it is part of the active launch/error path, or remove the unused class after confirming no in-flight caller depends on it. Do not register it blindly without checking its process, export and lifecycle requirements.
+- The latest Android workflow is still queued; no integrated build or runtime behavior is verified.
