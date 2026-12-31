@@ -1957,3 +1957,13 @@ The manifest sets the `<application>` default process to `:launcher`. `VoidFatal
 Run the fatal-error presentation in a dedicated process that is not the crashing process, or redesign the handoff so the source process exits only after the separate UI process has safely taken ownership. If adding a `:crash` process, first add process-aware initialization to `VoidApplication` so that this process does not also schedule the internal runtime installation or other launcher-only startup work. Add tests for crashes originating in `:launcher`, `:game` and `:gui_installer` and verify the dialog survives in every case.
 
 Sources: `AndroidManifest.xml` (`<application android:process=":launcher">`, `VoidFatalErrorActivity` without process override) and `VoidApplication.java` (`installFatalErrorHandler()`, `Process.killProcess()`). Agent 4 did not modify the protected application process topology or fatal-error handoff.
+
+
+## 2026-12-31 — status update for fatal-error findings 111–112
+
+Rechecked the current branch source after the original findings:
+
+- Finding 111 (oversized Throwable Binder payload): current `VoidFatalErrorActivity.showError()` passes only a bounded summary string, report path and boolean; `VoidCrashReportText` caps summary and report text. The earlier recommendation is implemented in source.
+- Finding 112 (fatal UI killed with launcher process): current manifest declares `VoidFatalErrorActivity` in `:crash`; `VoidApplication.onCreate()` detects that process and exits before launcher-only startup. The earlier architectural mitigation is implemented in source.
+
+These are **source-level mitigations, not closed QA findings**. Agent 2 has been asked to add/run process identity, process startup, multi-origin crash delivery, Binder-size and merged-manifest regression checks. Keep both findings open until the checks pass on a current integrated Android build and emulator. Do not continue reporting the old code as if the fixes are absent.
