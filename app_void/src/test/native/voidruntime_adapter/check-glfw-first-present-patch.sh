@@ -53,7 +53,10 @@ void swapBuffersEGL(void)
         static unsigned long void_fps_frames = 0;
         struct timespec void_fps_now;
         if (clock_gettime(CLOCK_MONOTONIC, &void_fps_now) == 0) {
-            void_fps_window_start = void_fps_now;
+            if (void_fps_window_start.tv_sec == 0 &&
+                void_fps_window_start.tv_nsec == 0) {
+                void_fps_window_start = void_fps_now;
+            }
             ++void_fps_frames;
         }
     }
