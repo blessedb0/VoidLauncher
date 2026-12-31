@@ -519,18 +519,10 @@ public final class Tools {
                 displaySideRes, scaling);
     }
 
+    /** @deprecated Use VOID-owned content URI file metadata. */
+    @Deprecated
     public static String getFileName(Context ctx, Uri uri) {
-        try(Cursor c = ctx.getContentResolver().query(uri, null, null, null, null)) {
-            if(c == null) return uri.getLastPathSegment(); // idk myself but it happens on asus file manager
-            if(!c.moveToFirst()) return uri.getLastPathSegment();
-            int columnIndex = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-            if(columnIndex == -1) return uri.getLastPathSegment();
-            return c.getString(columnIndex);
-        } catch (Exception e) {
-            // Turns out that the content resolver can throw you literally anything if the underlying provider crashes
-            // Fall back in that case
-            return uri.getLastPathSegment();
-        }
+        return git.artdeell.voidlauncher.io.VoidContentUriFiles.getFileName(ctx, uri);
     }
 
     /** @deprecated Use VOID-owned fragment navigation. */
@@ -564,19 +556,10 @@ public final class Tools {
     }
 
 
-    public static void installRuntimeFromUri(Context context, Uri uri){
-        sExecutorService.execute(() -> {
-            try {
-                String name = getFileName(context, uri);
-                File runtimeRoot = new File(MULTIRT_HOME);
-                VoidRuntimeManager.installRuntimeNamed(
-                        runtimeRoot, NATIVE_LIB_DIR,
-                        context.getContentResolver().openInputStream(uri),
-                        name);
-            } catch (IOException e) {
-                Tools.showError(context, e);
-            }
-        });
+    /** @deprecated Use VOID-owned runtime import coordination. */
+    @Deprecated
+    public static void installRuntimeFromUri(Context context, Uri uri) {
+        git.artdeell.voidlauncher.runtime.VoidRuntimeImportCoordinator.importFromUri(context, uri);
     }
 
     /** @deprecated Use the VOID-owned text utilities. */
