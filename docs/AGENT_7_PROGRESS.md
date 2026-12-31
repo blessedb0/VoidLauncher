@@ -311,3 +311,11 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Full-debug Java source and test compilation succeeded, then 270 unit tests executed.
 - The same three cross-agent tests failed: two Agent 2 repository tests and one Agent 6 Java-argument-preprocessor test. All Agent 7 tests, including the new streaming bounded-error formatter tests, passed.
 - No APK build was attempted by this unit-only workflow. The failure is isolated to the three named tests, not Java compilation.
+
+
+## Crash-report persistence hardening — 2026-12-30
+
+- Replaced unbounded `Log.getStackTraceString()` in the crash-report writer with the bounded VOID formatter (maximum 256 Ki characters), so an oversized exception graph cannot produce an unbounded in-memory report string.
+- Added a process-local synchronized write boundary and an OS-level lock file around the `AtomicFile` replacement. This addresses the documented race where launcher, game and GUI-installer processes could concurrently write the shared `latestcrash.txt` and interfere with AtomicFile's backup/rename sequence.
+- Crash-report storage failures now log only a bounded exception summary rather than formatting the original exception graph into logcat a second time.
+- Source change is committed; the integrated Android build and crash-path behavior still require CI/device validation.
