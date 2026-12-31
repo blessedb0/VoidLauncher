@@ -61,7 +61,7 @@ public final class VoidRuntimeUpdateCoordinator {
                 .getInstanceRepository().loadSelectedInstanceModel();
         if (instance == null) {
             throw new VoidRuntimeSelectionException(
-                    VoidVoidRuntimeSelectionException.RUNTIME_STATE_SELECTION_FAILED, requiredVersion);
+                    VoidRuntimeSelectionException.RUNTIME_STATE_SELECTION_FAILED, requiredVersion);
         }
         String selectedName = VoidRuntimeManager.resolveSelectedRuntime(
                 runtimeRoot, instance.selectedRuntime, VoidLauncherPreferences.PREF_DEFAULT_RUNTIME);
@@ -142,7 +142,7 @@ public final class VoidRuntimeUpdateCoordinator {
             Log.i("VoidRuntimeUpdate", "Unable to query the runtime feed", e);
             if (installedVersion == null) {
                 throw new VoidRuntimeSelectionException(
-                        RuntimeSelectionException.RUNTIME_STATE_INTERNAL_RUNTIME_MISSING,
+                        VoidRuntimeSelectionException.RUNTIME_STATE_INTERNAL_RUNTIME_MISSING,
                         runtime.majorVersion);
             }
             return;
@@ -156,7 +156,7 @@ public final class VoidRuntimeUpdateCoordinator {
 
     private static void unpackInternalRuntime(AssetManager assets, File runtimeRoot,
                                               InternalRuntime runtime, String signedManifest)
-            throws RuntimeSelectionException {
+            throws VoidRuntimeSelectionException {
         Map<String, byte[]> signatures =
                 VoidRuntimeSignatureVerifier.decodeSignatureBundle(signedManifest);
         String platformArchive = "bin-" + VoidArchitecture.archAsString(
@@ -207,9 +207,9 @@ public final class VoidRuntimeUpdateCoordinator {
     }
 
     private static void throwInstallFailure(InternalRuntime runtime, Throwable cause)
-            throws RuntimeSelectionException {
+            throws VoidRuntimeSelectionException {
         RuntimeSelectionException exception = new RuntimeSelectionException(
-                RuntimeSelectionException.RUNTIME_STATE_INSTALLATION_FAILED, runtime.majorVersion);
+                VoidRuntimeSelectionException.RUNTIME_STATE_INSTALLATION_FAILED, runtime.majorVersion);
         if (cause != null) exception.initCause(cause);
         throw exception;
     }
