@@ -368,7 +368,7 @@ public final class VoidGameRunner {
         try {
             Log.i("VOID-BOOT", "Entering JVM bootstrap for " + versionId
                     + " with main class " + mainClass + " and runtime " + runtime.name);
-            Logger.appendToLog("[VOID-BOOT] Entering JVM bootstrap: " + versionId
+            VoidLogger.append("[VOID-BOOT] Entering JVM bootstrap: " + versionId
                     + ", mainClass=" + mainClass + ", runtime=" + runtime.name);
             JavaRunner.nativeSetupExit(activity.getApplicationContext());
             JavaRunner.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
@@ -409,9 +409,9 @@ public final class VoidGameRunner {
     private static boolean performAuthPing(Context context, Account account) {
         String injectorUrl = account.authType.injectorUrl;
         if(injectorUrl == null) return true;
-        Logger.appendToLog("Pinging authentication service...");
+        VoidLogger.append("Pinging authentication service...");
         if(DownloadUtils.pingInjectorUrl(injectorUrl)) return true;
-        Logger.appendToLog("Authentication service did not respond, disabling");
+        VoidLogger.append("Authentication service did not respond, disabling");
         Tools.runOnUiThread(()-> Toast.makeText(context, context.getString(R.string.warn_auth_type_missing, injectorUrl), Toast.LENGTH_SHORT).show());
         return false;
     }
