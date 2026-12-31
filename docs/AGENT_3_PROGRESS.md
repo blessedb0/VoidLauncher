@@ -131,3 +131,9 @@
 - Gamepad mapping JSON reads are now capped at 256 KiB before Gson parsing. Oversized or malformed local files follow the existing warning/default-recovery path rather than allowing unbounded deserialization.
 - Added a repository test that writes an oversized map file and confirms both game/menu maps recover to usable defaults.
 - CI and physical-controller validation remain pending.
+
+## 2026-12-31 — gamepad frame callback teardown
+
+- Gamepad removal now removes its pending Choreographer callback instead of waiting for one final frame to observe the removed flag.
+- The removal flag is volatile, and grab/input callbacks ignore events after removal. This closes the remaining one-frame race after the listener is detached.
+- CI and physical-controller testing remain pending.
