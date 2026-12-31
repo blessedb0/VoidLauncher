@@ -134,6 +134,11 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         mLoadingSessionGeneration = VoidRuntimeBridge.beginGameSession(this);
         if (mLoadingSessionGeneration <= 0) {
             Log.e("VoidGameActivity", "Unable to register the first-frame presentation callback");
+            Toast.makeText(this,
+                    "VOID could not initialize first-frame detection. Please restart the game.",
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
         }
         instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstanceModel();
         account = VoidApplication.getInstance().getAccountRepository().getCurrent();
