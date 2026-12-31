@@ -4,7 +4,7 @@ import android.content.Context;
 import android.os.Build;
 
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
-import git.artdeell.mojo.game.platform.RenderSpec;
+import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.voidlauncher.graphics.VoidGpuInfo;
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.voidlauncher.VoidBuildInfo;
