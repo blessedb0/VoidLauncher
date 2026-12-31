@@ -74,20 +74,19 @@ public class Gamepad implements PlatformGrabListener, GamepadHandler {
 
     private final View mTouchpadView;
 
-    private boolean mRemoved = false;
+    private volatile boolean mRemoved = false;
+    private final Choreographer.FrameCallback mFrameCallback;
 
     public Gamepad(InputDevice inputDevice, GamepadDataProvider mapProvider, View touchpadView){
         Settings.setDeadzoneScale(PREF_DEADZONE_SCALE);
 
         mScreenChoreographer = Choreographer.getInstance();
-        Choreographer.FrameCallback frameCallback = new Choreographer.FrameCallback() {
-            @Override
-            public void doFrame(long frameTimeNanos) {
-                tick(frameTimeNanos);
-                if(!mRemoved) mScreenChoreographer.postFrameCallback(this);
-            }
+        mFrameCallback = frameTimeNanos -> {
+            if (mRemoved) return;
+            tick(frameTimeNanos);
+            if (!mRemoved) mScreenChoreographer.postFrameCallback(mFrameCallback);
         };
-        mScreenChoreographer.postFrameCallback(frameCallback);
+        mScreenChoreographer.postFrameCallback(mFrameCallback);
         mLastFrameTime = System.nanoTime();
 
         mLeftJoystick = new GamepadJoystick(AXIS_X, AXIS_Y, inputDevice);
@@ -277,6 +276,7 @@ public class Gamepad implements PlatformGrabListener, GamepadHandler {
     /** Update the grabbing state, and change the currentMap, mouse position and sensibility */
     @Override
     public void onGrabState(boolean isGrabbing) {
+        if (mRemoved) return;
         boolean lastGrabbingValue = this.isGrabbing;
         this.isGrabbing = isGrabbing;
         if(lastGrabbingValue == isGrabbing) return;
@@ -298,6 +298,7 @@ public class Gamepad implements PlatformGrabListener, GamepadHandler {
 
     @Override
     public void handleGamepadInput(int keycode, float value) {
+        if (mRemoved) return;
         enableTouchpadIfNecessary();
         boolean isKeyEventDown = value == 1f;
         switch (keycode){
@@ -418,6 +419,7 @@ public class Gamepad implements PlatformGrabListener, GamepadHandler {
     public void removeSelf() {
         if (mRemoved) return;
         mRemoved = true;
+        mScreenChoreographer.removeFrameCallback(mFrameCallback);
         mMapProvider.detachGrabListener(this);
         if (mCurrentMap != null) {
             sendDirectionalKeycode(mCurrentJoystickDirection, false, mCurrentMap);
