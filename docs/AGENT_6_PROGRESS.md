@@ -290,6 +290,13 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 - Native override host tests passed in the host-test workflow before later workflow cancellation; this includes exact token matching, no partial filename matches, and configuration replacement.
 - The combined Android build and Java unit-test workflows are still being rerun against the current branch after concurrent commits. No Android build, JNI execution, device, or Minecraft success is claimed.
 
+## JNI compatibility library boundary — 2026-12-30
+
+- The shared JNI utility source (utils.c) is now compiled into libvoidruntime rather than mojort. This moves JNI argument conversion/freeing and the historical JREUtils compatibility adapters into the VOID library.
+- JREUtils explicitly loads voidruntime before mojort/mojoawt so its legacy JNI method signatures resolve to the VOID implementations.
+- The JREUtils chdir, setLdLibraryPath, and setLibraryOverrides methods remain compatibility signatures only; each delegates to VoidRuntimeBridge, where the actual operation/state is implemented.
+- JavaRunner continues to own the remaining VM lifecycle JNI entry points in mojort. Those are the next major migration boundary.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
