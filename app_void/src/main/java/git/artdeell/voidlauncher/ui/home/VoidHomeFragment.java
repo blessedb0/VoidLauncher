@@ -17,7 +17,7 @@ import androidx.fragment.app.Fragment;
 
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceSpinner;
 
-import git.artdeell.mojo.CustomControlsActivity;
+import git.artdeell.voidlauncher.controls.ui.VoidCustomControlsActivity;
 import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.Tools;
@@ -48,7 +48,7 @@ public class VoidHomeFragment extends Fragment {
         Button mPlayButton = view.findViewById(R.id.play_button);
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
 
-        mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
+        mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), VoidCustomControlsActivity.class)));
         mInstallJarButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
         mEditProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
 
