@@ -409,3 +409,20 @@ GitHub Actions remains queued/pending. No Android build or physical-device valid
 Commits: `25161362cf5cf6da80902be4bb3223031a679f67`, `5a951d456b0c8686d3f9679c59710bb5ee1109e4`, `c478e7dd753857962c814d67bc29df4f41fd977f`, `f9e0eefbf95ff783b108b1927eb2b5abb53a3765` (VOID asset manager), `dd6650010b1177712db27623aad7ac808a8372cb`, `314999a2d65d48207e458f0e35dd4d8205401fe6`, `0a16659f0e991894385ee6b5fee7e0498b6b5391`, `71dfd462ad45bbcb7beac60d92604ecb2f89ceaa`, `eb995ede77d872a577e59fea596bd5fb0b778d09`, `016a5cb0c4ce50e1482851e1eea81f20666f1baf`, `37ded12284e8f070e82c520e47090319daf2a2e9`, `1662932ab8d495a39f710cb7be49a11e35820a6b` (VOID context execution), `1f5ac2dad786b8a75d7534beb88eacbcf5aaa1c8`, `b9e0338bc4eb3e4ff1bb569f499e707579ea7198`, `5cf806424db3247a0741ce8950ed8c1da22f0a28`, `8c9529753339a2defd6d7bdc956e244335cdddb6` (VOID locale), `e84717331fc0685f70aa1b8ade50527c52c819d7`, `e5cc3084e45400821c4efbaa6409b7368339abd9`, `37a042cfe0f5403491dd93aa5cae45b3c15d102f`, `c8bb15fef9bed6f3fcf849e8046edc168f75874b` (VOID fatal activity), `b70196646145f9693524214b6de1b38e66d4b7a7`, `a250b938fe5f42b110733708891f5341d2cda01d`, `2782c5a9a21f692ae3c94987d5844288f5871797`, `af3a6b3b2dff86223c62ce745d57bf8396f61fd9`, `9202831264f63942d405fb80d37f1035dfe210b6`, `e3654eafbec5a84c077facc76d46b63827e91ca1` (build/crash identity), `9b346f9bd2016fe2e4b9cf149d65b6dfd1706e4e`, `c2486629078f0c0d06960cfc879f10d8c23d93f1`, `63e22a78a1fe8825e3376067d1a0e77ef0950bc3`, `24f551134c4079b600dc17bc530f73f47cb585b6` (VOID filesystem), `1568fa266a1d9c4c85798e9be7ee07017cbd85be`, `39bc9be91464e2db343e37386af519b144fa2fc6` (compatibility constructors).
 
 GitHub Actions remains queued/pending; this batch has not been validated by an Android build or device test.
+
+
+## 2026-12-31 — fatal-error process isolation and Binder payload verification handoff
+
+A QA audit found two historical crash-path hazards. The current source already appears to contain the corresponding mitigations, but they are not yet backed by focused regression evidence:
+
+- `VoidFatalErrorActivity` is declared with `android:process=":crash"` in the manifest. `VoidApplication.onCreate()` detects `:crash` using `VoidProcessIdentity.isCrashProcess()` and returns before installing the launcher fatal handler, scheduling runtime extraction or initializing launcher repositories. This addresses the former same-process kill race, provided the process identity check and manifest merge remain correct.
+- The fatal-error intent now carries only a bounded summary, report path and saved flag. `VoidCrashReportText.summarize/limitSummary/read` cap Binder summary and report text; no Throwable object is serialized by `VoidFatalErrorActivity.showError()`. This addresses the former oversized Binder transaction risk.
+
+Please add or run focused validation for:
+1. Process identity: exact package `:crash` is detected; launcher/game/gui-installer are not; null/empty process names are safe.
+2. Crash-process startup: no runtime extraction, preference bootstrap, repositories or nested fatal-handler installation are started in `:crash`.
+3. Fatal UI delivery from launcher, game and gui-installer process contexts; verify the dialog survives source-process termination.
+4. Bounded summary/report behavior with huge messages, nested causes and suppressed exceptions; verify no Throwable extra is sent through Binder.
+5. Manifest merger output preserves `android:process=":crash"` on `VoidFatalErrorActivity` in both full-debug and no-runtime APKs.
+
+Do not claim these mitigations validated from source inspection alone. Coordinate with Agent 5 for emulator instrumentation and preserve existing app/process ownership.
