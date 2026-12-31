@@ -29,6 +29,14 @@ public class VoidMinecraftOptionsTest {
     }
 
     @Test
+    public void reloadsOnlyForOptionsFileEvents() {
+        assertEquals(true, VoidMinecraftOptions.shouldReloadForFileEvent("options.txt"));
+        assertEquals(false, VoidMinecraftOptions.shouldReloadForFileEvent("options.txt.tmp"));
+        assertEquals(false, VoidMinecraftOptions.shouldReloadForFileEvent("other.txt"));
+        assertEquals(false, VoidMinecraftOptions.shouldReloadForFileEvent(null));
+    }
+
+    @Test
     public void keepsEmbeddedCommasAsLegacySeparateEntries() {
         List<String> parsed = VoidMinecraftOptions.parseListValue("[one,two,three]");
         assertEquals(Arrays.asList("one", "two", "three"), parsed);
