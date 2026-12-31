@@ -10,6 +10,6 @@ public final class OldVersionsUtils {
     }
 
     public static void selectOpenGlVersion(JVersionList.Version version) {
-        VoidMinecraftCompatibility.selectOpenGlVersion(version);
+        VoidMinecraftCompatibility.selectOpenGlVersion(version == null ? null : version.time);
     }
 }
