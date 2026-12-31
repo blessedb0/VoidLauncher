@@ -8,6 +8,7 @@ import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.VoidArchitecture;
+import git.artdeell.voidlauncher.diagnostics.VoidStartupDiagnostics;
 import git.artdeell.voidlauncher.io.VoidAssetFiles;
 import git.artdeell.voidlauncher.io.VoidFileIO;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
@@ -42,6 +43,7 @@ public final class VoidAssetManager {
 
         final String versionToInstall = bundledVersion;
         VoidApplication.sExecutorService.execute(() -> {
+            long installStartedAt = VoidStartupDiagnostics.begin("AssetManager.runtimeInstall.worker");
             try (InputStream universalArchive = assets.open("components/jre/universal.tar.xz");
                  InputStream architectureArchive = assets.open(
                          "components/jre/bin-" + VoidArchitecture.archAsString(
@@ -56,6 +58,8 @@ public final class VoidAssetManager {
                 );
             } catch (IOException exception) {
                 Log.e("JREAuto", "Internal JRE unpack failed", exception);
+            } finally {
+                VoidStartupDiagnostics.end("AssetManager.runtimeInstall.worker", installStartedAt);
             }
         });
     }
@@ -64,6 +68,7 @@ public final class VoidAssetManager {
     public static void unpackSingleFiles(Context context) {
         ProgressLayout.setProgress(ProgressLayout.EXTRACT_SINGLE_FILES, 0);
         VoidApplication.sExecutorService.execute(() -> {
+            long singleFilesStartedAt = VoidStartupDiagnostics.begin("AssetManager.singleFiles.worker");
             try {
                 VoidRuntimePaths.GameLayout layout = VoidRuntimePaths.resolveGameLayout(context);
                 VoidAssetFiles.copy(context.getAssets(), "default.json",
@@ -76,6 +81,7 @@ public final class VoidAssetManager {
                 Log.e(TAG, "Failed to unpack critical components", exception);
             } finally {
                 ProgressLayout.clearProgress(ProgressLayout.EXTRACT_SINGLE_FILES);
+                VoidStartupDiagnostics.end("AssetManager.singleFiles.worker", singleFilesStartedAt);
             }
         });
     }
@@ -83,6 +89,7 @@ public final class VoidAssetManager {
     public static void unpackComponents(Context context) {
         ProgressLayout.setProgress(ProgressLayout.EXTRACT_COMPONENTS, 0);
         VoidApplication.sExecutorService.execute(() -> {
+            long componentsStartedAt = VoidStartupDiagnostics.begin("AssetManager.components.worker");
             try {
                 tryUnpackComponent(context, "caciocavallo", false);
                 tryUnpackComponent(context, "caciocavallo17", false);
@@ -92,6 +99,7 @@ public final class VoidAssetManager {
                 tryUnpackComponent(context, "noblocklist", true);
             } finally {
                 ProgressLayout.clearProgress(ProgressLayout.EXTRACT_COMPONENTS);
+                VoidStartupDiagnostics.end("AssetManager.components.worker", componentsStartedAt);
             }
         });
     }
