@@ -1,15 +1,22 @@
-# Remove MojoLauncher account data
-MojoLauncher uses two types of accounts:
-- Local accounts
-- Microsoft accounts
+# Remover dados da conta do Void Launcher
+O Void Launcher usa dois tipos de contas:
+- Contas locais
+- Contas da Microsoft
 <br>
 
-If you wish to remove a local account or a Microsoft account from the launcher:<br>
-1. Select the account that you wish to remove in the account selector
-2. Press the trash bin button
-3. All account data stored in the launcher will be removed immediately.
+# Remover dados da conta do Void Launcher
+O Void Launcher usa dois tipos de contas
+- Contas da Microsoft
 <br>
 
-Your account data is not shared with any third parties (except Microsoft, of course)<br>
-If you need to remove all of your Microsoft account data, go to:<br>
+Se você deseja remover uma conta local ou uma conta Microsoft do launcher:<br>
+1. Selecione a conta que deseja remover no seletor de contas
+2. Pressione o botão da lixeira
+Se você deseja remover uma conta local ou uma conta Microsoft do launcher:<br>
+1. Selecione a conta que deseja remover no seletor de contas
+2. Pressione o botão da lixeira
+3. Todas as contas serão removidas 
+
+Os dados da sua conta não são compartilhados com terceiros (exceto com a Microsoft, é claro).<br>Os dados da sua conta não são compartilhados com terceiros (exceto com a Microsoft, é claro).<br>
+Se precisar remover todos os dados da sua conta Microsoft, acesse:<br>
 https://aka.ms/CloseAccount
