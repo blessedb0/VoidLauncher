@@ -46,19 +46,21 @@ The screen currently uses an indeterminate indicator and a conservative initial 
 5. Validate slow startup, graphics failure, normal launch, orientation changes and all supported surface providers.
 
 
-## Proposed first-presentation event contract
+## First-presentation event contract — implemented in the VOID branch
 
-This is an integration contract for the renderer/Activity owners; it is not implemented by the current branch.
+The branch now implements this contract through the VOID runtime JNI bridge and an idempotent GLFW EGL swap patch.
 
-- The native side emits one event per game-window generation, only after the renderer's first successful presentation on the current GLFW Android window surface. A failed swap must never emit readiness.
-- The event is one-shot and must not run a Java/JNI callback on every frame. The render thread must not wait for UI work.
-- The event carries a monotonically increasing game-window/session generation so Java can ignore callbacks from a destroyed or superseded surface.
-- The JNI bridge uses the process JavaVM and a weak/cleared Activity reference or an existing lifecycle-safe callback owner. Any thread attachment is paired correctly; Java UI mutation is posted to the main thread.
-- Java accepts the event only for the active session, and only while the Activity is not finishing/destroyed. If presentation occurs before the Activity is resumed, retain the event for that same generation and consume it when the Activity is resumed.
-- Surface recreation invalidates readiness from the previous generation. A new generation requires its own successful presentation.
+- `VoidGameActivity` registers a new native game-session generation before initializing the GLFW surface. The native side emits one event for that generation only after a successful `eglSwapBuffers` on the current GLFW Android window surface. A failed swap never emits readiness.
+- The event is one-shot. After delivery, the render hot path performs only an atomic pending-state read; it does not allocate, log, attach to JNI, or dispatch Java on subsequent frames. The first callback does not wait for UI work.
+- The event carries a monotonically increasing game-window/session generation so Java ignores callbacks from a destroyed or superseded Activity.
+- The JNI bridge uses the process JavaVM and a weak Activity reference. Render-thread attachment is paired with detachment, and Java UI mutation is posted to the main thread.
+- Java accepts the event only for the active session and while the Activity is not finishing/destroyed. If presentation occurs before the Activity is resumed, it retains the delivered state and dismisses the overlay from the resume lifecycle.
+- A new Activity/game-window session receives a new generation and requires its own successful presentation.
 - Launch failure and Activity teardown remain separate terminal paths. They must dismiss/replace the overlay and release references without waiting for a first-frame event that can no longer arrive.
 - A successful EGL swap is the native presentation milestone; Java lifecycle/session checks establish that it belongs to the current visible game session. Do not treat EGL initialization, context creation, eglMakeCurrent, attempted swap, or process liveness as readiness.
 
-### Current native integration constraint
+### Native integration and validation boundary
 
-The current VOID GLFW swap instrumentation stores the EGLBoolean result only inside the opt-in FPS profiling branch. Normal builds still call eglSwapBuffers and discard its result. A production first-presentation signal therefore needs a narrowly scoped renderer-owner change that captures the return value without adding per-frame clock reads, logging, allocation, or JNI traffic. Keep the existing profiling option and its timing overhead isolated from normal builds.
+The independent `apply-glfw-first-present.cmake` patch runs after the existing EGL profiler patch. It captures the successful swap result in normal builds and reuses the profiler's existing success gate when profiling is enabled. The patch is marker-checked and idempotent, and it is covered by `check-glfw-first-present-patch.sh`. The GLFW target already links against `voidruntime`, so the callback does not introduce a new runtime dependency.
+
+The native host patch test passed in workflow `52972722032` for commit `453d5adb3bb8ba199ee722a2d40c4b42490b3540`. The integrated Android build that compiles the new JNI bridge and exercises a real Minecraft frame is still required. The emulator preview fixture validates the visual layer, not actual game rendering.
