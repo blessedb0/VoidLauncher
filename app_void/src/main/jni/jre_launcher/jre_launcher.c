@@ -390,7 +390,7 @@ static void restoreSignalHandlers(void) {
 extern bool installClassLoaderHooks(JNIEnv *env, JNIEnv* vm_env);
 
 JNIEXPORT jboolean JNICALL
-Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass clazz, jstring vmpath, jlong vmArgsL, jstring mainClass, jlong appArgsL, jboolean hasJavaAgents) {
+Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeLoadJVM(JNIEnv *env, jclass clazz, jstring vmpath, jlong vmArgsL, jstring mainClass, jlong appArgsL, jboolean hasJavaAgents) {
     heap_str_array* vmArgs = (heap_str_array*)vmArgsL;
     heap_str_array* appArgs = (heap_str_array*)appArgsL;
     java_vm_t java_vm = {0};
@@ -476,13 +476,13 @@ Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass cl
 }
 
 JNIEXPORT jlong JNICALL
-Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeTransferArguments(JNIEnv *env, jclass clazz,
+Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeTransferArguments(JNIEnv *env, jclass clazz,
                                                                       jobjectArray args) {
     return (jlong) hstr_from_jni(env, args);
 }
 
 JNIEXPORT void JNICALL
-Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeFreeArguments(JNIEnv *env, jclass clazz,
+Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeFreeArguments(JNIEnv *env, jclass clazz,
                                                                  jlong argsL) {
     hstr_free((heap_str_array*)argsL);
 }
