@@ -80,6 +80,7 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 - Replaced the stack-sized, partially uninitialized `JavaVMOption` VLA with a zero-initialized heap allocation, bounded argument-count validation, and deterministic cleanup.
 - Made VM teardown single-owner: removed the explicit `DestroyJavaVM` followed by a second destroy inside `unloadJavaVM`. The cleanup routine now owns the single destroy call.
 - Kept the calling thread attached when calling `DestroyJavaVM`; the JNI invocation API requires the caller to be attached.
+- Saved the Android process's original signal dispositions before preparing the embedded JVM and restored them after successful VM teardown or failed initialization, preventing the embedded JVM's signal setup from permanently replacing ART's handlers.
 - Added cleanup of the embedded VM and its library handle when class-loader hook installation fails.
 - If `DestroyJavaVM` fails, the JVM shared-library handle is deliberately retained rather than unloading code that may still be in use.
 - Hardened main-class conversion and JNI local-reference cleanup; removed a one-byte over-read in the previous `strncpy`/VLA conversion.
@@ -92,6 +93,7 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 ### Commits
 
 - `96a3274e26b988388ad9e415991c466ca6a18ba6` — single-owner JVM teardown and failure-safe cleanup.
+- `2686eeaf1ed3a0074605d9adf9d80509e1b7ebbc` — preserve and restore Android signal handlers around the embedded JVM lifecycle.
 - `ad6303b48ca928852fab1971e316e31a4f575f57` — aligned standard flexible-array declaration.
 - `640ad190a5cff0adda677c7cab55e2b1442e1466` — JNI argument allocation and ownership hardening.
 - `10a0bc3a4745dd4e5d85cc51adba2a9d207006b3` — native argument cleanup JNI entry point.
