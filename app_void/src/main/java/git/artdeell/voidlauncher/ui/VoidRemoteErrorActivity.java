@@ -50,6 +50,16 @@ public class VoidRemoteErrorActivity extends AppCompatActivity {
         }
         final String reportText = stackTrace;
 
+        // PendingIntent extras are an IPC boundary; never let an invalid resource ID
+        // crash the isolated error process while it is trying to display a report.
+        try {
+            if (!"string".equals(getResources().getResourceTypeName(titleResource))) {
+                titleResource = R.string.mc_download_failed;
+            }
+        } catch (android.content.res.Resources.NotFoundException ignored) {
+            titleResource = R.string.mc_download_failed;
+        }
+
         new AlertDialog.Builder(this)
                 .setTitle(titleResource)
                 .setMessage(message)
