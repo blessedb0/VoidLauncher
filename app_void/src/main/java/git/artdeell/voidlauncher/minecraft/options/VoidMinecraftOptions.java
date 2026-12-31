@@ -25,6 +25,10 @@ import java.util.Map;
 
 /** VOID-owned parser, writer and change observer for Minecraft options.txt. */
 public final class VoidMinecraftOptions {
+    private static final String OPTIONS_FILE_NAME = "options.txt";
+    private static final int OBSERVED_EVENTS = FileObserver.MODIFY
+            | FileObserver.CLOSE_WRITE | FileObserver.MOVED_TO
+            | FileObserver.CREATE | FileObserver.DELETE;
     private static final Map<String, String> VALUES = new LinkedHashMap<>();
     private static final ArrayList<WeakReference<MCOptionListener>> LISTENERS = new ArrayList<>();
     private static FileObserver fileObserver;
@@ -36,7 +40,7 @@ public final class VoidMinecraftOptions {
 
     public static synchronized void load(@NonNull File gameDirectory) {
         optionDirectory = gameDirectory;
-        File optionFile = new File(gameDirectory, "options.txt");
+        File optionFile = new File(gameDirectory, OPTIONS_FILE_NAME);
         if (!optionFile.isFile()) {
             try {
                 VoidFileIO.write(optionFile, "");
@@ -100,7 +104,7 @@ public final class VoidMinecraftOptions {
 
         stopObserver();
         try {
-            VoidFileIO.write(new File(optionDirectory, "options.txt"), output.toString());
+            VoidFileIO.write(new File(optionDirectory, OPTIONS_FILE_NAME), output.toString());
         } catch (IOException exception) {
             Log.w(VoidAppInfo.APP_NAME, "Unable to save options.txt", exception);
         } finally {
@@ -158,13 +162,21 @@ public final class VoidMinecraftOptions {
         }
     }
 
+    static boolean shouldReloadForFileEvent(String path) {
+        return OPTIONS_FILE_NAME.equals(path);
+    }
+
     private static void setupFileObserver(File optionFile) {
         if (optionFile == null) return;
+        File parent = optionFile.getParentFile();
+        if (parent == null || !parent.isDirectory()) return;
+
         FileObserver observer;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            observer = new FileObserver(optionFile, FileObserver.MODIFY) {
+            observer = new FileObserver(parent, OBSERVED_EVENTS) {
                 @Override
                 public void onEvent(int event, @Nullable String path) {
+                    if (!shouldReloadForFileEvent(path)) return;
                     File directory;
                     synchronized (VoidMinecraftOptions.class) {
                         directory = optionDirectory;
@@ -176,9 +188,10 @@ public final class VoidMinecraftOptions {
                 }
             };
         } else {
-            observer = new FileObserver(optionFile.getAbsolutePath(), FileObserver.MODIFY) {
+            observer = new FileObserver(parent.getAbsolutePath(), OBSERVED_EVENTS) {
                 @Override
                 public void onEvent(int event, @Nullable String path) {
+                    if (!shouldReloadForFileEvent(path)) return;
                     File directory;
                     synchronized (VoidMinecraftOptions.class) {
                         directory = optionDirectory;
