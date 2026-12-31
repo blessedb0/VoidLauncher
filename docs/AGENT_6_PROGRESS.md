@@ -210,6 +210,57 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 - Integrated Android workflow runs were repeatedly cancelled by subsequent commits from concurrently active agents; the latest observed Android run for the runtime changes was queued, not completed.
 - No JNI execution, real JVM startup, Android device test, or Minecraft launch is claimed.
 
+## VOID-owned native-library overrides and process environment — 2026-12-30
+
+### IMPLEMENTED
+
+- Moved native-library override configuration storage out of the Mojo JNI hook and into a thread-safe VOID-owned component in libvoidruntime.
+- Added exact filename-token matching for plugin override lists; the previous substring match could redirect similarly named libraries accidentally.
+- Added safe dynamic construction of override paths and copy-under-lock semantics so concurrent configuration changes cannot invalidate pointers used by the loader.
+- Migrated VoidGameRunner to configure overrides through VoidRuntimeBridge; retained JREUtils.setLibraryOverrides as a compatibility adapter to the VOID API.
+- Updated the class-loader hook and ELF dependency hinter to resolve both the requested library and its DT_NEEDED dependencies through the VOID override resolver before falling back to LD_LIBRARY_PATH.
+- Added a VOID-owned working-directory JNI operation and migrated the legacy JREUtils.chdir entry point to a compatibility adapter.
+- Centralized environment application in VoidRuntimeEnvironment.applyEnvironment; the environment map is validated completely before any Os.setenv call, and JavaRunner now uses the shared path for LD_LIBRARY_PATH and immutable JVM variables.
+- Added unit coverage for valid environment keys, invalid names, null values, and embedded NUL characters.
+- The environment logger continues to redact custom values by default.
+
+### Commits
+
+- 0dd68b5ece9596c6f005454b13028754893c9082 — define VOID library override API.
+- ebced021c5b29978a58a2a0f5ea586260d77926c — implement thread-safe override state and exact token matching.
+- e96d66b6961ecd24d4e8bae42df423600d2cf09e — add JNI setter to the VOID bridge.
+- 59a1ebd1569047eb6d04aae145c64acdf1e77be3 — add override state to libvoidruntime.
+- c8465539f7e910494f38d7373dc46b6409d7cf1f — expose override configuration in VoidRuntimeBridge.
+- 64291de093d3e20f1f07496df92d8c2bde0b198f — make native library hook consume VOID override state.
+- aa592ce97cc97e63ed02c0dfd28d0a106e34e402 — retain JREUtils.setLibraryOverrides as a VOID compatibility adapter.
+- d38b620c7ed64e7d6f5fcbb7957113cdd979adcd and 95d92e0d0000b3939076363f8fce27bd868e5fe2 — migrate VoidGameRunner and handle inaccessible plugin directories.
+- ef18b41f9b56007657c39d64347ed2b1e1ec4c84 — scan dependencies from the redirected native path.
+- 9192c8228d4895b020851824964f87d75c3bbf05 — resolve ELF dependencies through VOID plugin overrides.
+- 33affb6e3268c3f3450770a4a4404feb1a71515b, e008aec035e77caf9c605348d96181994f955a01, and 61dc132ab50712b7a98b9de936d67342ca4f68a3 — move chdir implementation to VOID and preserve the old JNI entry point as an adapter.
+- 7e7ac6b71db705757b9be797209757e73a18a230 and 15ea2b21ef4a64155f038fb759fb8d4faaa8bb2f — validate environment keys/values and add unit tests.
+- 6dc2110daa47f8c7b7b82fe8f46835af413947bd and c25441a03dd6e8769fada6c9a389731e5e970b7d — centralize and route JavaRunner environment setup through VOID.
+
+### Files modified
+
+- app_void/src/main/jni/voidruntime/void_runtime_library_overrides.h
+- app_void/src/main/jni/voidruntime/void_runtime_library_overrides.c
+- app_void/src/main/jni/voidruntime/void_runtime_environment_jni.c
+- app_void/src/main/jni/jre_launcher/native_library_hook.c
+- app_void/src/main/jni/jre_launcher/elf_hinter.c
+- app_void/src/main/jni/utils.c
+- app_void/src/main/jni/CMakeLists.txt
+- app_void/src/main/java/git/artdeell/voidruntime/VoidRuntimeBridge.java
+- app_void/src/main/java/git/artdeell/voidlauncher/game/launch/VoidGameRunner.java
+- app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnvironment.java
+- app_void/src/main/java/git/artdeell/mojo/utils/jre/JavaRunner.java
+- app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnvironmentTest.java
+
+### Validation
+
+- Source review: performed.
+- Java unit tests and Android build: the workflow runs for the current branch are being repeatedly superseded/cancelled by concurrent commits; no successful result is claimed yet.
+- JNI execution, Android device test, real JVM startup, and Minecraft launch: not performed.
+
 ## Remaining risks and next tasks
 
 1. Trace `JavaRunner.startJvm` through the native implementation of `nativeTransferArguments`, `nativeLoadJVM`, `nativeSetupExit`, and every `DestroyJavaVM` call. Establish the exact ownership/state machine before changing lifecycle behavior.
