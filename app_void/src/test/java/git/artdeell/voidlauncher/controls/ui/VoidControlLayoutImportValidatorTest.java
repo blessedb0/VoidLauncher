@@ -5,6 +5,8 @@ import org.junit.Test;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -20,6 +22,24 @@ public class VoidControlLayoutImportValidatorTest {
         });
         VoidControlLayoutImportValidator.validateArchive(
                 new ByteArrayInputStream(archive), 1024, 512, 512, 8);
+    }
+
+    @Test
+    public void rejectsOversizedRawJsonBeforeParsing() throws Exception {
+        File file = File.createTempFile("void-layout", ".json");
+        try {
+            try (FileOutputStream output = new FileOutputStream(file)) {
+                output.write(new byte[1024 * 1024 + 1]);
+            }
+            try {
+                VoidControlLayoutImportValidator.validate(file);
+                fail("Expected oversized raw JSON to be rejected");
+            } catch (IOException expected) {
+                // Expected validation failure.
+            }
+        } finally {
+            file.delete();
+        }
     }
 
     @Test
