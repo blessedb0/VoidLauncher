@@ -8,7 +8,7 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.mojo.game.renderer.extra.GLESProvider;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
-import git.artdeell.mojo.utils.JREUtils;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment;
 
 import java.io.File;
 import java.util.Map;
@@ -102,7 +102,7 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
 
     public static class LTWRenderSpec extends VoidGLESRenderSpec {
         public boolean compatibleDevice(Context context) {
-            return JREUtils.getDetectedVersion() >= 3 && new File(Tools.NATIVE_LIB_DIR, this.library()).exists();
+            return VoidRuntimeEnvironment.getDetectedOpenGlesVersion() >= 3 && new File(Tools.NATIVE_LIB_DIR, this.library()).exists();
         }
         public String name() {
             return "OpenLTW";
