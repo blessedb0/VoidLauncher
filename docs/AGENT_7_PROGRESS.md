@@ -274,3 +274,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The storage gate now rechecks legacy read/write grants on every foreground resume. If the user grants them externally in Android Settings, the Activity continues to the launcher rather than showing a stale denial dialog.
 
 - The permission-result callback now drops late results after the Activity has entered finishing/destroyed state, preventing a stale grant callback from launching the launcher after teardown.
+
+- Corrected the missing-storage screen reference after the next compile showed that `VoidMissingStorageActivity` lives in the same `storage.ui` package, not `ui`; the erroneous import was removed.
