@@ -80,12 +80,15 @@ public final class VoidMinecraftOptions {
         return VALUES.get(key);
     }
 
-    public static synchronized List<String> getAsList(String key) {
-        String value = VALUES.get(key);
-        if (value == null || value.length() < 2) return new ArrayList<>();
-        String contents = value.substring(1, value.length() - 1);
+    public static List<String> parseListValue(String value) {
+        if (value == null) return new ArrayList<>();
+        String contents = value.replace("[", "").replace("]", "");
         if (contents.isEmpty()) return new ArrayList<>();
         return Arrays.asList(contents.split(","));
+    }
+
+    public static synchronized List<String> getAsList(String key) {
+        return parseListValue(VALUES.get(key));
     }
 
     public static synchronized void save() {
