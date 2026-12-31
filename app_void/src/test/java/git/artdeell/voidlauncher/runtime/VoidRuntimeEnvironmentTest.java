@@ -115,8 +115,8 @@ public class VoidRuntimeEnvironmentTest {
         File root = temporaryDirectory("void-custom-env");
         File file = new File(root, "custom_env.txt");
         try (FileOutputStream output = new FileOutputStream(file)) {
-            output.write(("JAVA_HOME=/runtime\\nCUSTOM_VALUE=left=middle=right\\n"
-                    + "INVALID_LINE\\n EMPTY_KEY = value with spaces \\n")
+            output.write(("JAVA_HOME=/runtime\nCUSTOM_VALUE=left=middle=right\n"
+                    + "INVALID_LINE\n EMPTY_KEY = value with spaces \n")
                     .getBytes(StandardCharsets.UTF_8));
         }
 
