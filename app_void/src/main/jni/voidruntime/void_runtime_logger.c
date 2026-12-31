@@ -42,15 +42,6 @@ static bool write_all(int fd, const char *data, size_t length) {
     return true;
 }
 
-static void record_bytes(const char *data, size_t length) {
-    if (data == NULL || length == 0) return;
-    pthread_mutex_lock(&g_logger_mutex);
-    if (g_latest_log_fd >= 0) {
-        (void)write_all(g_latest_log_fd, data, length);
-    }
-    pthread_mutex_unlock(&g_logger_mutex);
-}
-
 static void notify_listener(JNIEnv *env, const char *text) {
     if (env == NULL || text == NULL) return;
 
@@ -81,10 +72,16 @@ static void record_line(JNIEnv *env, const char *line, size_t length,
                         bool include_newline) {
     if (line == NULL || length > VOID_LOG_MAX_LINE_BYTES
             || !should_record(line, length)) return;
-    if (length > 0) record_bytes(line, length);
-    if (include_newline) record_bytes("\n", 1);
 
-    if (env != NULL) {
+    pthread_mutex_lock(&g_logger_mutex);
+    if (g_latest_log_fd >= 0) {
+        if (length > 0) (void)write_all(g_latest_log_fd, line, length);
+        if (include_newline) (void)write_all(g_latest_log_fd, "\n", 1);
+    }
+    const bool has_listener = g_log_listener != NULL && g_log_listener_method != NULL;
+    pthread_mutex_unlock(&g_logger_mutex);
+
+    if (env != NULL && has_listener) {
         char *copy = malloc(length + 1);
         if (copy == NULL) return;
         if (length > 0) memcpy(copy, line, length);
