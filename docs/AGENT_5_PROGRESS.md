@@ -375,3 +375,32 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - Owner: Agent 2 (Android application architecture/manifest). Agent 5 did not edit the Activity or manifest.
 - Required follow-up: either register the Activity if it is part of the active launch/error path, or remove the unused class after confirming no in-flight caller depends on it. Do not register it blindly without checking its process, export and lifecycle requirements.
 - The latest Android workflow is still queued; no integrated build or runtime behavior is verified.
+
+
+## Checkpoint 19 — re-audit of earlier runtime findings against current source
+
+The current branch was re-fetched after the latest Agent 1/2 commits. The initial Agent 4 findings are not all still present; status is corrected below.
+
+### Confirmed fixed in current source
+
+- `jre_launcher.c`: the previous duplicate `DestroyJavaVM()` path is no longer present. Current code centralizes destruction in `unloadJavaVM()`, nulls the VM pointers after successful destruction, and retains the shared-library handle if shutdown fails.
+- `jre_launcher.c`: failure of `installClassLoaderHooks()` now calls `unloadJavaVM()` before returning, addressing the previously identified VM/handle leak on that path.
+- `java_exec_hooks.c`: the previous `basename_len + 1` copy overflow pattern is absent; the current helper allocates the copied byte-array length plus its NUL terminator.
+- `java_exec_hooks.c`: the previous fixed 1024-byte environment formatting buffer/read-past-end pattern is absent; current replacement uses a dynamically sized allocation with checked size arithmetic.
+- `VoidRuntimeEnvironment.java`: custom environment values are now redacted by default in the launcher log, with only a narrow diagnostic allowlist.
+- `VoidLauncherPreferences.java`: fresh-install default for `PREF_DISABLE_BLOCKLIST` is now `false`, so the missing NoBlocklist agent is not appended by default.
+- `AndroidManifest.xml`: `VoidFatalErrorActivity` is now assigned to the separate `:crash` process, addressing the earlier same-process crash-UI termination finding.
+
+### Still open in current source
+
+1. **Likely Java compile blocker — checked Android exception not handled.** `VoidRuntimeEnvironment.setGameEnvironment()` invokes `android.system.Os.setenv()`, but catches only `NullPointerException` and declares `IOException`. The checked `android.system.ErrnoException` is neither caught nor declared. This requires an Android compile to confirm, but the current source signature is inconsistent with the Android API contract. Owner: Agent 2.
+2. **Futex wake count is zero.** `abort_wait.c` calls `syscall(SYS_futex, &futex_word, FUTEX_WAKE, NULL)`; the fourth syscall argument is the wake count, so NULL/zero does not request waking the waiter. Owner: Agent 2.
+3. **Child environment compatibility regression.** `replaceLibPathInEnvBlock()` still explicitly replaces the full child environment with only `LD_LIBRARY_PATH` and `PATH`. This drops unrelated variables required by some child processes/mods. The fixed-size buffer overflow is gone, but environment preservation is not fixed. Owner: Agent 2.
+4. **Conditional missing Java agent.** The NoBlocklist preference defaults safely to false, but setting it true still appends `NoBlocklist-1.0-SNAPSHOT-all.jar`; the repository does not contain the artifact or a verified build/download source. Enabling the preference can therefore break JVM startup. Owner: Agent 2.
+5. **Unregistered new Activity.** Commit `c9152ae8b833d0932b5b6725e240724d7e4496be` adds `VoidShowErrorActivity`, but the current manifest has no declaration for it. It is not yet proven to be an active launch target; either register it with the correct lifecycle/process attributes or remove it after checking in-flight callers. Owner: Agent 2.
+
+### CI status
+
+- Android workflow run `52867235628` for the checker changes was queued, then cancelled when later commits arrived on the shared branch. It did not start a runner and produced no test result.
+- The checker suite is configured as the first Android workflow step, but its five cases have not yet executed in CI.
+- No Android Gradle compile, APK build, emulator launch, UI interaction, native test, controller test or Minecraft session is claimed as passed.
