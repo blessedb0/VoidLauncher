@@ -524,6 +524,33 @@ Validation: native source was reviewed remotely. Android workflow `52985504415`,
 - The preceding run `52984542682` failed only because the custom-environment test fixture encoded literal backslash-n sequences rather than newline delimiters. Commit `116e4cca5bc5897429725fda548d888e426771b3` corrected the fixture. The production parser was not changed to accommodate the malformed fixture.
 - Java test success does not prove native compilation, Android packaging, JNI invocation, real JVM startup, or Minecraft launch.
 
+## VOID-owned JVM Java/JNI API migration — 2026-12-31
+
+### IMPLEMENTED
+
+- Added `VoidJvmController` in the VOID runtime package as the active Java owner for runtime discovery, argument assembly, environment preparation, native argument ownership, JVM startup and exit setup.
+- Migrated the active game launch path in `VoidGameRunner` from `JavaRunner` to `VoidJvmController`.
+- Moved the JNI symbol contract for `nativeTransferArguments`, `nativeFreeArguments`, `nativeLoadJVM` and `nativeSetupExit` from the historical `git.artdeell.mojo.utils.jre.JavaRunner` class to `git.artdeell.voidlauncher.runtime.VoidJvmController`; updated the corresponding C exports.
+- Retained `JavaRunner` as a deprecated source-compatible Java adapter. Its public methods now delegate to VOID and no longer declare native methods.
+- The new controller loads `voidruntime`, `mojort` and `voidawt` in the established order. This deliberately preserves the current native ABI/load graph; `mojort` is still a real dependency for JVM creation, class-loader and process hooks.
+- Added `@Keep` and explicit ProGuard rules for the new JNI controller and the exception class looked up by native code. Kept the legacy `JREUtils` JNI adapter symbols during shrinking.
+
+### Commits
+
+- `ba6405fa03f7a531dfbe3041b3afafe0f2feebc5` — `feat(runtime): add VOID-owned JVM controller API`.
+- `30336697b011941cdf05ebc680c9907027b80fb6` — `refactor(runtime): retain JavaRunner as VOID controller adapter`.
+- `428c36580b66bb6d9b1f8e849a51d3f95249d3a7` — `refactor(runtime): route game startup through VoidJvmController`.
+- `8268345006238a914b5910e1799f5eb6d80e2d56` and `3bae61e987123aada7ad3d0d28045cb92bcf0c59` — migrate the JVM JNI exports.
+- `d695d869ac20f560e2f63d1cafa248f64325a562` — preserve AWT native-library bootstrap order.
+- `523b8ac0afd2db676e263624340285ba77069d21` and `f19af10edfd5cdf2129de556760aa57f05234f8c` — preserve JNI names under shrinking.
+
+### Validation state
+
+- Source-level consistency check confirms all four JNI exports use the new VOID class name and the old native symbol names are absent from the two owning C files.
+- Java unit workflow attempts `52986781228` / `52986913483` and Android workflow attempts `52986781208` / `52986913468` were cancelled before build jobs started while concurrent branch pushes were active.
+- No compilation, JNI symbol resolution, APK packaging, JVM startup or Minecraft launch is claimed for this migration.
+- The prior clean 314-test Java report applies to commit `a072abcd`, before this API migration.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
