@@ -24,9 +24,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Builds the process environment required by an Android-hosted JVM. */
 public final class VoidRuntimeEnvironment {
+    private static final AtomicBoolean JRE_LOG_CAPTURE_STARTED = new AtomicBoolean(false);
+
     private VoidRuntimeEnvironment() {
     }
 
@@ -120,9 +123,12 @@ public final class VoidRuntimeEnvironment {
     }
 
     public static void redirectAndPrintJreLog() {
-        Log.v("jrelog", "VOID JRE log capture starting");
-        Thread thread = new Thread(() -> {
-            ProcessBuilder logcat = new ProcessBuilder()
+        if (!JRE_LOG_CAPTURE_STARTED.compareAndSet(false, true)) return;
+        try {
+            Log.v("jrelog", "VOID JRE log capture starting");
+            Thread thread = new Thread(() -> {
+                try {
+                    ProcessBuilder logcat = new ProcessBuilder()
                     .command("logcat", "-v", "brief", "-s",
                             "jrelog", "LIBGL", "NativeInput", "AndroidRuntime", "DEBUG",
                             "libc", "EGL", "GLFW", "Renderer", "VOID-BOOT")
@@ -176,10 +182,17 @@ public final class VoidRuntimeEnvironment {
                             + Log.getStackTraceString(exception));
                 }
             }
-            VoidLogger.append("ERROR: Unable to capture additional JRE log output.\\n");
-        }, "VoidJreLogcat");
-        thread.setDaemon(true);
-        thread.start();
+                    VoidLogger.append("ERROR: Unable to capture additional JRE log output.\\n");
+                } finally {
+                    JRE_LOG_CAPTURE_STARTED.set(false);
+                }
+            }, "VoidJreLogcat");
+            thread.setDaemon(true);
+            thread.start();
+        } catch (RuntimeException | Error failure) {
+            JRE_LOG_CAPTURE_STARTED.set(false);
+            throw failure;
+        }
     }
 
     static String formatEnvironmentEntryForLog(String key, String value) {
