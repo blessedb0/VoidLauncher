@@ -96,6 +96,32 @@ class ActivityReferenceCheckerTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Validated 5 explicit Intent", result.stdout)
 
+    def test_resolves_imported_void_component_name(self) -> None:
+        package_dir = self.root / "app_void/src/main/java/git/artdeell/voidlauncher/ui"
+        package_dir.mkdir(parents=True)
+        (package_dir / "ImportedActivity.java").write_text(
+            "package git.artdeell.voidlauncher.ui; "
+            "public class ImportedActivity extends android.app.Activity {}",
+            encoding="utf-8",
+        )
+        manifest = self.root / "app_void/src/main/AndroidManifest.xml"
+        xml = manifest.read_text(encoding="utf-8").replace(
+            "</application>",
+            '<activity android:name="git.artdeell.voidlauncher.ui.ImportedActivity" />'
+            "</application>",
+        )
+        manifest.write_text(xml, encoding="utf-8")
+        caller = self.root / "app_void/src/main/java/git/artdeell/mojo/Caller.java"
+        caller.write_text(
+            "package git.artdeell.mojo;\\n"
+            "import git.artdeell.voidlauncher.ui.ImportedActivity;\\n"
+            "public class Caller { void launch() { "
+            "new android.content.Intent(this, ImportedActivity.class); } }",
+            encoding="utf-8",
+        )
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Validated 1 explicit Intent", result.stdout)
     def test_rejects_void_source_component_missing_from_manifest(self) -> None:
         self.write_java("UnregisteredActivity.java", "public class UnregisteredActivity extends android.app.Activity {}")
         caller = self.root / "app_void/src/main/java/git/artdeell/mojo/Caller.java"
