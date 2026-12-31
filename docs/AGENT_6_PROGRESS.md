@@ -374,7 +374,7 @@ Commits:
 
 ## Dependency and compatibility statement
 
-No runtime archive, trust root, native submodule, renderer path, Android application identity, package version or release was changed. The linker-path update, working-directory change, and native-library override state are now VOID-owned; their old JREUtils JNI names remain compatibility adapters. MojoExec, `mojort` for JavaRunner/JNI startup and Logger, `mojoawt`, the Mojo Logger JNI boundary, Java 8 runtime distribution, and the external runtime feed remain explicit dependencies. Runtime independence is incomplete.
+No runtime archive, trust root, native submodule, renderer path, Android application identity, package version or release was changed. The linker-path update, working-directory change, native-library override state, JNI utility bridge and process logger are now VOID-owned. `JREUtils` keeps its historical Java method descriptors as compatibility adapters, but `utils.c` and its JNI implementations are compiled into `libvoidruntime.so`. MojoExec, `mojort` for JavaRunner/JVM lifecycle hooks, `mojoawt`, Java 8 runtime distribution, and the external runtime feed remain explicit dependencies. Runtime independence is incomplete.
 
 
 ## VOID-owned native process logger — 2026-12-31
@@ -398,3 +398,18 @@ No runtime archive, trust root, native submodule, renderer path, Android applica
 - `mojort` still contains the JVM launcher, class-loader and process hooks, LWJGL hooks, callback bridge and compatibility entry points.
 - The Java runtime feed and Java 8 runtime binary remain external Mojo-hosted dependencies.
 - The new logger needs regression checks for repeated begin calls, pipe failure, listener replacement and concurrent append/stdio writes.
+
+
+## JNI utility bridge migration — 2026-12-31
+
+- Moved `utils.c` from the `mojort` target into `libvoidruntime.so`. This transfers the JNI implementations for the legacy `JREUtils` path, library-override and working-directory methods, plus the shared native argument/string helpers, to the VOID runtime library.
+- `JREUtils` now explicitly loads `voidruntime` before legacy runtime libraries so its compatibility JNI symbols resolve from the VOID-owned DSO.
+- The launcher game runner resolves the selected Java runtime directly through `VoidRuntimeManager` and `VoidRuntimePaths`, rather than the legacy `Tools.getSelectedRuntime(Instance)` bridge.
+- Remaining JNI boundary: `JavaRunner` lifecycle entry points and class-loader/process hooks still reside in `mojort`; these are not yet migrated.
+
+## Integrated Android validation — run 52873567734
+
+- Android native/Java build, APK packaging, emulator installation and launcher Activity startup completed far enough to collect emulator evidence.
+- The final manifest-reference checker failed because `VoidInstanceInstaller` still targeted the legacy `git.artdeell.mojo.LauncherActivity`. Agent 7 changed the target to `VoidLauncherActivity` on the branch; a new integrated run is required to validate that correction.
+- The emulator check validates launcher startup only. It does not prove Minecraft JVM startup, renderer initialization or gameplay.
+- No release step ran and no APK was published.
