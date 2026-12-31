@@ -395,6 +395,33 @@ Recent Agent 6 implementation commits:
 - `cad7e1cb42f30e9900ec9e1ba9c0ee8edb9b87b3` — preserve JVM argument order and quoted values.
 - `2a68c9d776a2dbc97eda87aa53746e5d10f86568` — resolve JVM argument preprocessor compile collision.
 
+## Additional process-lifecycle hardening — 2026-12-31
+
+### IMPLEMENTED
+
+- Confirmed that the JRE logcat helper cleanup path called `Process.destroy()` and waited up to 1.5 seconds, but did not escalate if the child remained alive.
+- Added `forceDestroyProcess`, which invokes the platform's `destroyForcibly()` API reflectively. Reflection avoids a hard API-level method reference on Android 21 devices where the method may be absent.
+- Updated `stopProcess` to wait for graceful termination, request forced termination when the graceful timeout expires or the wait is interrupted, perform a bounded second wait, and preserve the caller's interrupt status.
+- Added unit tests for successful forced-termination dispatch and null-process handling.
+
+### Commits
+
+- `b723ee7cf5924ca66a693b0a6665d094e7621bef` — `fix(runtime): escalate stuck helper process termination`.
+- `ec7513aa5c6ea835fbd64a5902724dcb5a414c29` — `fix(runtime): correct reflective process cleanup catch`.
+- `2b8d2df8977ae6382df35126fba2812bfc0a158c` — `test(runtime): cover forced helper process termination`.
+
+### Files additionally modified
+
+- `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnvironment.java`
+- `app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeEnvironmentTest.java`
+
+### Validation
+
+- Source and test changes reviewed through GitHub.
+- Unit tests added but NOT RUN.
+- No Gradle compilation, Android build, process integration test, device test, JVM startup or Minecraft launch was performed.
+- On Android versions without a reflectively available `destroyForcibly()`, cleanup remains best-effort after `destroy()`; this limitation is logged rather than hidden.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
