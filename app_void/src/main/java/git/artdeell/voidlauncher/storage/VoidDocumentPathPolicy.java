@@ -23,15 +23,6 @@ public final class VoidDocumentPathPolicy {
         return childPath.startsWith(parentPath + File.separator);
     }
 
-    public static boolean isSymbolicLink(File file) {
-        if (file == null) return false;
-        try {
-            return !file.getCanonicalFile().equals(file.getAbsoluteFile());
-        } catch (IOException | SecurityException exception) {
-            return true;
-        }
-    }
-
     public static boolean isValidDisplayName(String name) {
         return name != null && !name.isEmpty()
                 && !".".equals(name) && !"..".equals(name)
