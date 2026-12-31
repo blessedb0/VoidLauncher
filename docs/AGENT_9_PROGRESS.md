@@ -275,3 +275,10 @@ Updated: 2026-12-31.
 - Java unit tests passed, the launcher APK was built with the VOID Mesa candidate, the AAR payload audit passed, and the candidate APK/audit artifacts were uploaded.
 - This validates the integrated Android APK build and payload audit at that source revision. It does not validate the later Vulkan namespace allocation/diagnostic changes (`eec1f63`, `b3d747b`), Android emulator install, JVM launch, Minecraft first frame, or physical-device rendering.
 - No release was published by this candidate workflow.
+
+
+## Dependency graph documentation correction
+
+- Rechecked the live `app_void/src/main/jni/CMakeLists.txt` target edges and corrected the architecture/progress documentation: `mojort` and `SDL3-shared` link to the MojoExec compatibility target; MojoExec itself links to `voidruntime`; `voidruntime` does not link back to MojoExec.
+- The MojoExec subdirectory, pinned-source patching and compatibility target remain active, so overall independence is still incomplete.
+- Documentation commits: `def66f0de291e6288c9d0c0da0d406ea93eab9d3` and `2b2bc4e73dbce526c7fe2d8c00a3ad543caf4595`.
