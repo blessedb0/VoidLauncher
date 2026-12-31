@@ -41,9 +41,8 @@ public class VoidStoragePermissionActivity extends Activity {
                 this::onStoragePermissionResult
         );
 
-        permissionsRequired = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
-                && !isStorageAllowed(this);
+        permissionsRequired = VoidStoragePermissionPolicy.requiresLegacyPermission(
+                Build.VERSION.SDK_INT, isStorageAllowed(this));
         if (!permissionsRequired) continueToLauncher();
     }
 
