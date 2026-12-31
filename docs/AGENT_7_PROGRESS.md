@@ -266,7 +266,7 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 
 - Fixed `VoidStoragePermissionActivity` to extend AndroidX `ComponentActivity`, which owns `registerForActivityResult`, and imported the VOID missing-storage Activity used by its fallback path.
 - Fixed `VoidLogSharing` Intent construction: `Intent.setClipData()` returns `void` and cannot be chained. The stream, ClipData grant and activity flags are now applied as separate operations.
-- Fixed `VoidGameActivity` to register with `VoidContextExecutor` (removing the nonexistent doubled class name) and pass the resolved control-layout path as a string to the existing `ControlLayout.loadLayout(String)` contract.
+- Fixed `VoidGameActivity` to register with `VoidContextExecutor` (removing the nonexistent doubled class name). The control-layout loader's actual contract accepts a `File`, so the resolved `defaultControlLayout` is passed through unchanged.
 - The same workflow exposed remaining integration blockers in the downloader and the `VoidInstance` to legacy `Instance` runtime boundary. Those files are owned by the runtime/instance agents; Agent 7 did not alter their contracts.
 
 - Made the storage-permission retry dialog non-cancelable so the pre-launch gate cannot be dismissed into a dead-end state while required legacy storage access remains denied.
