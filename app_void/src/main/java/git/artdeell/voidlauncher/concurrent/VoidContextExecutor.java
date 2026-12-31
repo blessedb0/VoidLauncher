@@ -78,12 +78,14 @@ public final class VoidContextExecutor {
         }
     }
 
-    public static void setApplication(Application application) {
+    public static synchronized void setApplication(Application application) {
+        if (application == null) throw new IllegalArgumentException("application == null");
         sApplication = new WeakReference<>(application);
     }
 
-    public static void clearApplication() {
+    public static synchronized void clearApplication() {
         WeakReference<Application> reference = sApplication;
         if (reference != null) reference.clear();
+        sApplication = null;
     }
 }
