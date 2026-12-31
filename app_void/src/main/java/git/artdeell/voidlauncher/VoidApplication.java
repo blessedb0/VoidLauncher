@@ -23,6 +23,7 @@ import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 import git.artdeell.voidlauncher.ui.VoidFatalErrorActivity;
 import git.artdeell.voidlauncher.errors.VoidCrashReporter;
 import git.artdeell.voidlauncher.errors.VoidCrashReportText;
+import git.artdeell.voidlauncher.diagnostics.VoidStartupDiagnostics;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.locale.VoidLocaleManager;
 import git.artdeell.voidlauncher.assets.VoidAssetManager;
@@ -154,23 +155,31 @@ public class VoidApplication extends Application {
 
     @Override
     public void onCreate() {
+        long startupStartedAt = VoidStartupDiagnostics.begin("Application.onCreate");
         super.onCreate();
         sInstance = this;
 
         // The crash UI runs in a dedicated lightweight process. Do not unpack runtimes,
         // initialize launcher repositories, or install another fatal-error handler there.
         String processName = getCurrentProcessName();
-        if (VoidProcessIdentity.isCrashProcess(getPackageName(), processName)) return;
+        if (VoidProcessIdentity.isCrashProcess(getPackageName(), processName)) {
+            VoidStartupDiagnostics.end("Application.onCreate.crashProcess", startupStartedAt);
+            return;
+        }
+        VoidStartupDiagnostics.end("Application.processIdentity", startupStartedAt);
 
+        long preferencesStartedAt = VoidStartupDiagnostics.begin("Application.preferences");
         if (VoidLauncherPreferences.DEFAULT_PREF == null) {
             VoidLauncherPreferences.DEFAULT_PREF = PreferenceManager.getDefaultSharedPreferences(this);
         }
+        VoidStartupDiagnostics.end("Application.preferences", preferencesStartedAt);
         VoidContextExecutor.setApplication(this);
         // Disable fatal errors on gplay so the platform can collect crash data.
         //noinspection ConstantValue
         if (!VoidBuildInfo.BUILD_TYPE.equals("gplay")) installFatalErrorHandler();
 
         try {
+            long bootstrapStartedAt = VoidStartupDiagnostics.begin("Application.bootstrap");
             if (VoidStoragePaths.getGameStorageRoot(this) != null) {
                 VoidLauncherPreferences.loadPreferences(this);
             }
@@ -187,7 +196,9 @@ public class VoidApplication extends Application {
             if (VoidProcessIdentity.isLauncherProcess(getPackageName(), processName)) {
                 VoidAssetManager.unpackRuntime(getAssets());
             }
+            VoidStartupDiagnostics.end("Application.bootstrap", bootstrapStartedAt);
         } catch (Throwable throwable) {
+            VoidStartupDiagnostics.end("Application.onCreate.failed", startupStartedAt);
             try {
                 VoidCrashReporter.CrashReport report = VoidCrashReporter.save(this, throwable);
                 Intent ferrorIntent = new Intent(this, VoidFatalErrorActivity.class);
