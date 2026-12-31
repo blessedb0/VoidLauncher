@@ -263,15 +263,15 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 
 ## Remaining risks and next tasks
 
-1. Trace `JavaRunner.startJvm` through the native implementation of `nativeTransferArguments`, `nativeLoadJVM`, `nativeSetupExit`, and every `DestroyJavaVM` call. Establish the exact ownership/state machine before changing lifecycle behavior.
-2. Trace the JNI symbols and shared-library load order behind `JREUtils` and `Logger`; coordinate a VOID-owned JNI bridge with Agent 2 and Agent 1. Do not rename symbols or remove `mojort` / `mojoawt` before every consumer is migrated and validated.
-3. Audit `VoidRuntimeEnvironment.setGameEnvironment` error semantics and environment-key validation. Ensure failures from Android `Os.setenv` are not silently hidden and custom environment values are not exposed in logs.
-4. Inspect native argument ownership and release paths for `nativeTransferArguments`; verify failure cleanup when one argument transfer succeeds and the other fails.
-5. Audit process handling in `redirectAndPrintJreLog`: cancellation, child-process termination, stream closure and bounded restart behavior.
-6. Add JVM lifecycle and JNI failure tests at the narrowest testable boundaries; separate host-testable logic from Android-only integration.
-7. Run the dedicated Java unit-test workflow and integrated Android build after the coherent runtime batch is ready. Device/JVM/Minecraft validation remains a separate gate.
-8. Re-check the branch HEAD before every subsequent write and preserve commits from other agents.
+1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
+2. Migrate the remaining JavaRunner JNI entry points (nativeTransferArguments, nativeLoadJVM, nativeSetupExit) and Logger away from the Mojo-hosted native library. This is the next major independence boundary and requires coordinated CMake/library ownership changes with Agent 1 and Agent 2.
+3. Environment key/value validation, Os.setenv failure propagation, default-deny environment log redaction, and logcat child-process/pipe handling are implemented. Add integration tests and confirm behavior on Android.
+4. Native argument ownership now handles partial transfer and conversion failures, but needs dedicated unit/integration tests for all allocation and JNI failure points.
+5. ELF dependency scanning, native-library hook registration, plugin override resolution, and hook handle release have source-level hardening; validate Java 8, 17, and 21 runtime variants to confirm the exact JNI signatures and dependency behavior.
+6. Add JVM lifecycle tests around CreateJavaVM failure, class-loader hook failure, main-class lookup failure, DestroyJavaVM failure, and attached-thread behavior. Do not simulate success when JNI operations fail.
+7. Obtain a successful Java unit-test run and integrated Android build for the current combined native changes. Then execute JNI, real JVM startup, and Minecraft launch validation as separate gates.
+8. Re-check branch HEAD before every subsequent write and preserve commits from other agents.
 
 ## Dependency and compatibility statement
 
-No runtime archive, trust root, native submodule, renderer path, Android application identity, package version or release was changed in this checkpoint. MojoExec, `mojort`, `mojoawt`, the Mojo Logger JNI boundary, Java 8 runtime distribution and the external runtime feed remain explicit dependencies. Runtime independence is incomplete.
+No runtime archive, trust root, native submodule, renderer path, Android application identity, package version or release was changed. The linker-path update, working-directory change, and native-library override state are now VOID-owned; their old JREUtils JNI names remain compatibility adapters. MojoExec, `mojort` for JavaRunner/JNI startup and Logger, `mojoawt`, the Mojo Logger JNI boundary, Java 8 runtime distribution, and the external runtime feed remain explicit dependencies. Runtime independence is incomplete.
