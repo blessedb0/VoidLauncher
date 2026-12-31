@@ -101,16 +101,23 @@ public class VoidApplication extends Application {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             return Application.getProcessName();
         }
+
         ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-        if (manager == null) return null;
-        int pid = android.os.Process.myPid();
-        java.util.List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
-        if (processes == null) return null;
-        for (ActivityManager.RunningAppProcessInfo process : processes) {
-            if (process.pid == pid) return process.processName;
+        if (manager != null) {
+            try {
+                int pid = android.os.Process.myPid();
+                java.util.List<ActivityManager.RunningAppProcessInfo> processes =
+                        manager.getRunningAppProcesses();
+                if (processes != null) {
+                    for (ActivityManager.RunningAppProcessInfo process : processes) {
+                        if (process.pid == pid) return process.processName;
+                    }
+                }
+            } catch (SecurityException ignored) {
+                // Fall through to the per-process procfs source.
+            }
         }
-        // ActivityManager may omit this process on older Android releases. /proc/self/cmdline
-        // provides the current process name without relying on package-wide process enumeration.
+
         try (FileInputStream input = new FileInputStream("/proc/self/cmdline")) {
             byte[] buffer = new byte[256];
             int count = input.read(buffer);
@@ -119,7 +126,7 @@ public class VoidApplication extends Application {
                 while (length < count && buffer[length] != 0) length++;
                 if (length > 0) return new String(buffer, 0, length, StandardCharsets.UTF_8);
             }
-        } catch (IOException ignored) {
+        } catch (IOException | SecurityException ignored) {
         }
         return null;
     }
