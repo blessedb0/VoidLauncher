@@ -274,4 +274,4 @@ Remaining acceptance work: finish the latest Java unit-test workflow after the p
 ## 2026-12-31 — Java CI confirmation
 
 - GitHub Actions run **52975616976** (`VOID Java Unit Tests`) completed with **success** on commit `3dac029a688a1e6314c198bf7c01abaf2f32bd9f`. The unit-test task and report upload both passed.
-- This validates the converter/sanitizer test-harness corrections and the controls tests present at that commit. The later 128→? follow-on stroke-width bound and its test were committed after this run and still require the newest queued Java run.
+- This validates the converter/sanitizer test-harness corrections and the controls tests present at that commit. The later 128 dp stroke-width bound and its test were committed after this run and still require the newest queued Java run.
