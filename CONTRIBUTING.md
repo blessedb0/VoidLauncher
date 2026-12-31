@@ -1,12 +1,13 @@
 # Contribuindo com o Void Laucher
 
-Obrigado por considerar uma contribuição.
+Obrigado por considerar uma contribuição. O projeto recebe relatos reproduzíveis, documentação, testes e pull requests focados.
 
 ## Antes de começar
 
-- Consulte as [Issues abertas](https://github.com/blessedb0/VoidLauncher/issues).
-- Para mudanças grandes, descreva a proposta em uma Issue antes de começar.
+- Consulte as Issues quando o rastreador estiver habilitado; se estiver indisponível, use o [Discord oficial](https://discord.gg/XZqdSvHgx6) para conversar com a comunidade.
+- Para mudanças grandes, apresente a proposta aos mantenedores antes de começar.
 - Mantenha cada pull request focado em um objetivo.
+- Leia o [Código de Conduta](CODE_OF_CONDUCT.md).
 - Preserve avisos de copyright, atribuições e licenças de todos os componentes.
 
 ## Diretrizes técnicas
@@ -21,15 +22,21 @@ Obrigado por considerar uma contribuição.
 ## Pull requests
 
 Inclua:
+
 1. Resumo da mudança e motivação.
 2. Arquivos ou módulos afetados.
 3. Comandos de build/teste executados e resultados.
 4. Dispositivo/Android/Minecraft usados nos testes, quando aplicável.
 5. Capturas de tela para alterações visuais.
+6. Limitações conhecidas e riscos de compatibilidade.
+
+Use o [modelo de Pull Request](.github/PULL_REQUEST_TEMPLATE.md). Diferencie claramente testes aprovados de testes que não foram executados.
 
 ## Relatos de bugs
 
-Informe dispositivo, versão do Android, build do Void Laucher, versão do Minecraft, loader, passos para reproduzir e logs sem dados pessoais.
+Informe dispositivo, versão do Android, build do Void Laucher, versão do Minecraft, loader, passos para reproduzir e logs sem dados pessoais. Nunca publique tokens, senhas, dados de conta ou chaves privadas.
+
+O formulário de Issues está preparado no repositório, mas a disponibilidade do rastreador depende das configurações do GitHub. Se estiver indisponível, procure suporte no [Discord oficial](https://discord.gg/XZqdSvHgx6). Uma mensagem no Discord não é automaticamente um ticket de engenharia.
 
 ## Licença
 
