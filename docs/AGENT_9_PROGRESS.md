@@ -368,3 +368,11 @@ Updated: 2026-12-31.
 - The previous Android 15 emulator evidence showed system-server and Google Play Services startup timeouts under QEMU TCG, followed by an `am start -W` timeout even though the preview Activity process became visible.
 - The emulator QA now uses the lean AOSP `default` system image instead of `google_apis`; the launcher loading-preview check does not require Google Play Services. This reduces unrelated background services and avoids making the test depend on UI idle state.
 - The new nonblocking Activity start/resume poll and logcat readiness marker remain in place. A fresh run is still required to confirm the emulator can boot and complete the screenshot check on the hosted runner.
+
+
+### Full JVM unit-test gate restored
+
+- The integrated Android workflow initially stopped before APK compilation because `ControlData` eagerly built an Android display-dependent `ArrayMap` during class initialization, even when a saved controls model was only being deserialized.
+- Removed eager initialization of the expression/conversion helpers. They are now created on first actual layout evaluation, which avoids Android display access during pure model parsing and removes unnecessary startup work.
+- Added `VoidControlDataLazyInitializationTest` to lock in the behavior.
+- Full `VOID Java Unit Tests` workflow `52976344742` passed on the commit containing the regression test. The prior Android workflow failure on `ControlData` initialization is therefore addressed; the current isolated Android build is validating the complete native/Java APK integration.
