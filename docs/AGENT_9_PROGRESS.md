@@ -77,7 +77,7 @@ These are functional dependencies, not cosmetic strings. They must not be remove
 
 ## Mission B — Dynamic Loading Experience audit
 
-No source change has been made to the loading UI in this checkpoint.
+The initial audit below records the pre-integration state. It is superseded by the first-frame implementation record near the end of this document.
 
 The exact Android launcher/GameActivity/renderer source paths and current window-readiness callback have not yet been established from the available remote file lookups. A decorative Activity or timer-driven progress screen would violate the mission contract, so no such implementation was added.
 
@@ -158,7 +158,7 @@ The VOID loading visual layer is present in the live branch:
 - `drawable/void_loading_city.xml` is a local vector backdrop sized for landscape composition.
 - `docs/VOID_DYNAMIC_LOADING_SCREEN.md` documents the lifecycle boundary.
 
-The existing Activity still dismisses the overlay in `onPostResume()` when the platform is no longer a `DummyBackend`. This is not a first-visible-Minecraft-frame signal. The condition remains unchanged to avoid an unbounded overlay regression. The visual feature is therefore integrated but its strict completion criterion is NOT MET.
+At the time of this earlier audit snapshot, the Activity still used the `DummyBackend` heuristic. That behavior has since been removed and replaced by the first-successful-EGL-presentation callback described in the later implementation record. Android/game-frame validation remains pending.
 
 VOIDExec architecture findings:
 - The existing provider and GLFW adapter contracts are implemented in source.
@@ -189,7 +189,7 @@ Updated: 2026-12-31.
 - Native host workflow is expected to run from the test-source push. Its result is not yet claimed here.
 - This change does not alter renderer selection, Android namespace fallback behavior, graphics settings, version, release, or APK packaging.
 
-Mission A remains IN PROGRESS: this closes one diagnostic-contract defect, not MojoExec dependency removal. Mission B remains IN PROGRESS: no first-visible-Minecraft-frame signal has been integrated.
+Mission A remains IN PROGRESS: the diagnostic fixes do not remove the remaining MojoExec compatibility dependencies. Mission B now has an implemented first-successful-EGL-presentation signal; integrated Android and real Minecraft-frame validation remain pending.
 
 
 ## Follow-up implementation — Vulkan namespace allocation failure safety
