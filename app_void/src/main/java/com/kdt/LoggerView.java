@@ -2,6 +2,7 @@ package com.kdt;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.text.Editable;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.ImageButton;
@@ -20,6 +21,7 @@ import git.artdeell.mojo.R;
  * It receives events from the VOID-owned process logger
  */
 public class LoggerView extends ConstraintLayout {
+    private static final int MAX_LOG_CHARACTERS = 250_000;
     private VoidLogger.EventLogListener mLogListener;
     private ToggleButton mLogToggle;
     private DefocusableScrollView mScrollView;
@@ -48,9 +50,9 @@ public class LoggerView extends ConstraintLayout {
     private void init(){
         inflate(getContext(), R.layout.view_logger, this);
         mLogTextView = findViewById(R.id.content_log_view);
+        mLogTextView.setText("", TextView.BufferType.EDITABLE);
         mLogTextView.setTypeface(Typeface.MONOSPACE);
-        //TODO clamp the max text so it doesn't go oob
-        mLogTextView.setMaxLines(Integer.MAX_VALUE);
+        mLogTextView.setMaxLines(4000);
         mLogTextView.setEllipsize(null);
         mLogTextView.setVisibility(GONE);
 
@@ -62,7 +64,7 @@ public class LoggerView extends ConstraintLayout {
                     if(isChecked) {
                         VoidLogger.setListener(mLogListener);
                     }else{
-                        mLogTextView.setText("");
+                        mLogTextView.setText("", TextView.BufferType.EDITABLE);
                         VoidLogger.setListener(null); // Makes the JNI code be able to skip expensive logger callbacks
                         // NOTE: was tested by rapidly smashing the log on/off button, no sync issues found :)
                     }
