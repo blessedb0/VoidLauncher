@@ -373,6 +373,13 @@ Commits:
 - If DestroyJavaVM fails, the process is marked as requiring a launcher restart; subsequent launch attempts are rejected instead of risking a second VM over a still-live runtime.
 - Added process helper coverage for interruption and guaranteed cleanup of the output-drain test child process.
 
+## JVM argument tokenizer hardening — 2026-12-30
+
+- Replaced prefix-by-prefix extraction (which reordered options and removed all spaces) with a single-pass tokenizer.
+- Original argument order and duplicates are preserved; quoted and escaped whitespace remains inside its argument; concatenated recognized options are split without sorting.
+- Multiple equals signs in `-D` and module options are retained instead of being discarded.
+- Added unit coverage for ordering, adjacent options, repeated options, quoted paths and multiple equals signs.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.

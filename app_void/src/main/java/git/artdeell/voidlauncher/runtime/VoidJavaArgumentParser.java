@@ -2,10 +2,10 @@ package git.artdeell.voidlauncher.runtime;
 
 import java.util.ArrayList;
 
-/** VOID-owned parser for user-supplied JVM arguments. */
+/** VOID-owned tokenizer for user-supplied JVM arguments. */
 public final class VoidJavaArgumentParser {
-    private static final String[] SEPARATORS = {
-            "-XX:-", "-XX:+", "-XX:", "--", "-D", "-X", "-javaagent:", "-verbose"
+    private static final String[] OPTION_PREFIXES = {
+            "-javaagent:", "-XX:-", "-XX:+", "-XX:", "--", "-D", "-X", "-verbose"
     };
 
     private VoidJavaArgumentParser() {
@@ -14,39 +14,63 @@ public final class VoidJavaArgumentParser {
     public static ArrayList<String> parse(String arguments) {
         ArrayList<String> parsedArguments = new ArrayList<>();
         if (arguments == null || arguments.trim().isEmpty()) return parsedArguments;
-        arguments = arguments.trim().replace(" ", "");
 
-        for (String prefix : SEPARATORS) {
-            while (true) {
-                int start = arguments.indexOf(prefix);
-                if (start == -1) break;
+        StringBuilder current = new StringBuilder();
+        char quote = 0;
+        boolean escaped = false;
 
-                int end = -1;
-                for (String separator : SEPARATORS) {
-                    int candidate = arguments.indexOf(separator, start + prefix.length());
-                    if (candidate == -1) continue;
-                    if (end == -1 || candidate < end) end = candidate;
-                }
-                if (end == -1) end = arguments.length();
+        for (int i = 0; i < arguments.length(); i++) {
+            char character = arguments.charAt(i);
 
-                String parsed = arguments.substring(start, end);
-                arguments = arguments.substring(0, start) + arguments.substring(end);
-
-                if (parsed.indexOf('=') == parsed.lastIndexOf('=')) {
-                    int size = parsedArguments.size();
-                    if (size > 0) {
-                        String previous = parsedArguments.get(size - 1);
-                        if (previous.endsWith(",") || parsed.contains(",")) {
-                            parsedArguments.set(size - 1, previous + parsed);
-                            continue;
-                        }
-                    }
-                    parsedArguments.add(parsed);
-                } else if (parsed.startsWith("--") && parsed.indexOf('=') != -1) {
-                    parsedArguments.add(parsed);
-                }
+            if (escaped) {
+                current.append(character);
+                escaped = false;
+                continue;
             }
+            if (character == '\\') {
+                current.append(character);
+                escaped = true;
+                continue;
+            }
+            if (quote != 0) {
+                current.append(character);
+                if (character == quote) quote = 0;
+                continue;
+            }
+            if (character == '"' || character == 39) {
+                quote = character;
+                current.append(character);
+                continue;
+            }
+            if (Character.isWhitespace(character)) {
+                appendArgument(parsedArguments, current);
+                continue;
+            }
+            if (current.length() > 0 && beginsNewOption(arguments, i)) {
+                appendArgument(parsedArguments, current);
+            }
+            current.append(character);
         }
+
+        appendArgument(parsedArguments, current);
         return parsedArguments;
+    }
+
+    private static boolean beginsNewOption(String input, int index) {
+        char previous = input.charAt(index - 1);
+        if (previous == '/' || previous == '\\' || previous == ':'
+                || previous == '=' || previous == '?' || previous == '&') {
+            return false;
+        }
+        for (String prefix : OPTION_PREFIXES) {
+            if (input.startsWith(prefix, index)) return true;
+        }
+        return false;
+    }
+
+    private static void appendArgument(ArrayList<String> destination, StringBuilder current) {
+        if (current.length() == 0) return;
+        destination.add(current.toString());
+        current.setLength(0);
     }
 }

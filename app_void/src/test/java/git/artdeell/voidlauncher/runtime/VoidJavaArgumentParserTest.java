@@ -31,6 +31,40 @@ public class VoidJavaArgumentParserTest {
     }
 
     @Test
+    public void preservesOriginalArgumentOrder() {
+        ArrayList<String> parsed = VoidJavaArgumentParser.parse(
+                "-Xmx2G -Dfirst=1 -XX:+UseG1GC -Dsecond=2");
+
+        assertEquals(4, parsed.size());
+        assertEquals("-Xmx2G", parsed.get(0));
+        assertEquals("-Dfirst=1", parsed.get(1));
+        assertEquals("-XX:+UseG1GC", parsed.get(2));
+        assertEquals("-Dsecond=2", parsed.get(3));
+    }
+
+    @Test
+    public void splitsAdjacentOptionsWithoutReorderingThem() {
+        ArrayList<String> parsed = VoidJavaArgumentParser.parse(
+                "-Xmx2G-Dfoo=bar-XX:+UseG1GC");
+
+        assertEquals(3, parsed.size());
+        assertEquals("-Xmx2G", parsed.get(0));
+        assertEquals("-Dfoo=bar", parsed.get(1));
+        assertEquals("-XX:+UseG1GC", parsed.get(2));
+    }
+
+    @Test
+    public void preservesMultipleEqualsAndQuotedWhitespace() {
+        String quotedPath = "-Dpath=" + '"' + "/data/with space/-Xmx1G" + '"';
+        ArrayList<String> parsed = VoidJavaArgumentParser.parse(
+                "-Dfoo=bar=baz " + quotedPath);
+
+        assertEquals(2, parsed.size());
+        assertEquals("-Dfoo=bar=baz", parsed.get(0));
+        assertEquals(quotedPath, parsed.get(1));
+    }
+
+    @Test
     public void handlesNullAndBlankInput() {
         assertTrue(VoidJavaArgumentParser.parse(null).isEmpty());
         assertTrue(VoidJavaArgumentParser.parse("  \n  ").isEmpty());
