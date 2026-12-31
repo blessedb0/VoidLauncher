@@ -164,7 +164,7 @@ VOIDExec architecture findings:
 - The existing provider and GLFW adapter contracts are implemented in source.
 - The generic loader backend supports only app-namespace EGL and system Vulkan; it explicitly rejects isolated EGL and custom Vulkan.
 - Isolated EGL and custom Vulkan currently use separate VOID loading paths.
-- The Android CMake graph still adds MojoExec and links it into VOID Runtime, SDL and JVM runtime targets. MojoExec independence is NOT MET.
+- The Android CMake graph still builds MojoExec as a compatibility target; `mojort` and `SDL3-shared` link against it, while MojoExec links against `voidruntime`. `voidruntime` itself does not link against MojoExec. MojoExec independence is NOT MET.
 - Android/device validation is unavailable in this remote GitHub-only execution environment. No build, APK install, device launch, renderer matrix or physical-device result is claimed.
 
 Detailed architecture, API and migration matrix:
