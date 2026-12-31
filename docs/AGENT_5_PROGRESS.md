@@ -348,3 +348,12 @@ Blob: `ae9adf7f6369212013513b7cf408460bd1c95b77`
 - This keeps the execution harness aligned with the APK under test while preserving the explicit upgrade-identity assertion; a future application-ID migration must still deliberately handle update compatibility.
 - Re-read the workflow and verified the emulator script no longer embeds the legacy package ID.
 - Branch HEAD before this documentation update: `b583b4e6d1d32c78fdd3d4309400eba8efd5600a`.
+
+
+## Checkpoint 16 — imported component resolution regression coverage
+
+- Added a positive regression case for an explicitly imported VOID Activity class referenced by simple name in a fully qualified `android.content.Intent` constructor.
+- The fixture declares the imported class in a separate Java package and in the manifest, verifying import resolution rather than same-package fallback.
+- Current component-checker suite contains 4 test cases.
+- The suite remains pending execution in GitHub Actions; this checkpoint records source changes only.
+- Branch HEAD before this documentation update: `a2a482fcabd7cfa48bdff30a59eb475f6d2349a0`.
