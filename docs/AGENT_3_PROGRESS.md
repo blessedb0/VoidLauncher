@@ -137,3 +137,10 @@
 - Gamepad removal now removes its pending Choreographer callback instead of waiting for one final frame to observe the removed flag.
 - The removal flag is volatile, and grab/input callbacks ignore events after removal. This closes the remaining one-frame race after the listener is detached.
 - CI and physical-controller testing remain pending.
+
+## 2026-12-31 — control-layout model bounds
+
+- Layout sanitization now rejects control keycode arrays that do not match the four-slot persisted model, non-finite/out-of-range opacity, negative/non-finite stroke widths, invalid corner-radius percentages and dimensions outside a safe positive range.
+- Position formulas are limited to 512 characters and still reject NaN/Infinity tokens before they reach expression evaluation.
+- Added regression coverage for oversized keycode arrays and non-finite control properties. Legacy v1/v2 conversion remains a separate compatibility path.
+- CI and imported-layout/device regression remain pending.
