@@ -686,3 +686,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — drawer orientation normalization (2026-12-31)
 
 - Null/unknown drawer orientation values are normalized to the existing `LEFT` default before use, preventing a null switch in drawer layout. Added a pure policy test.
+
+## Agent 03 — layout collection size limits (2026-12-31)
+
+- Layout sanitizer caps collections at 256 controls, 64 drawers, 16 joysticks and 64 buttons per drawer. Added pure list-trimming coverage.
