@@ -86,3 +86,9 @@
 - Added `VoidMissingStorageActivity` as the VOID-owned storage-unavailable screen; `VoidBaseActivity` now opens it directly. The old `MissingStorageActivity` remains a compatibility subclass and stays registered for existing explicit callers.
 - Preserved the legacy permission range (API 23–28), permission names, component extraction calls, storage-root policy, and existing resource layout. The new permission gate also persists in-flight/result-dialog state through Activity recreation.
 - Static review only; integrated build, permission-flow instrumentation on API 21/23/28/29+, and physical-device tests have not yet been run.
+
+
+## 2026-12-30 — Strict crash summary bounds
+
+- Tightened the crash-summary and fallback truncation logic so the final string, including its ellipsis, never exceeds the documented 1,024-character cap.
+- Updated the oversized-message unit assertion to enforce the exact cap.
