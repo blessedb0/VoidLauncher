@@ -476,6 +476,15 @@ Commit:
 - The run's checked-out commit was `8663b158420e568256fd977f6bd870e558f81a2f`; it predates the later `1433055` output-close adjustment and `47ea67a` JVM return-contract change.
 - Therefore, the CI result is evidence of Java source/test compilation for the earlier batch, not a passing full test suite and not validation of the latest HEAD.
 
+### Forced-process timeout integration test
+
+- Exposed the runtime manager's bounded cleanup method at package scope for direct unit testing.
+- Added an integration-style unit test with a helper-process double that ignores graceful destruction and only exits after forced termination.
+- The test exercises the actual 1.5-second graceful timeout followed by forced termination; it is committed but not yet executed in CI.
+- Commits:
+  - `033e67dd54f9799f6fa7498c2f9a7ded729f9b54` — `testability(runtime): expose bounded process cleanup to package tests`.
+  - `bdffc2116a7398a68bd1340b78b2b72bdc3f3305` — `test(runtime): verify graceful timeout escalates to forced process exit`.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
