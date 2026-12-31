@@ -1,6 +1,7 @@
 package git.artdeell.voidlauncher.controls.model;
 
 import git.artdeell.mojo.input.CustomControls;
+import git.artdeell.mojo.input.ControlDrawerData;
 
 import org.junit.Test;
 
@@ -43,6 +44,13 @@ public class VoidControlLayoutSanitizerTest {
                 new int[4], Float.POSITIVE_INFINITY, 50f, 1f, 0f, 0f, "0", "0"));
         assertTrue(VoidControlLayoutSanitizer.isSaneProperties(
                 new int[4], 50f, 50f, 1f, 0f, 0f, "0", "0"));
+    }
+
+    @Test
+    public void recognizesMissingDrawerOrientationAsInvalid() {
+        assertFalse(VoidControlLayoutSanitizer.isValidDrawerOrientation(null));
+        assertTrue(VoidControlLayoutSanitizer.isValidDrawerOrientation(
+                ControlDrawerData.Orientation.LEFT));
     }
 
     @Test
