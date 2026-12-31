@@ -1,5 +1,9 @@
 package git.artdeell.mojo;
 
+import git.artdeell.voidlauncher.VoidApplication;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
+import git.artdeell.voidlauncher.version.VoidVersionInfoResolver;
+
 import static android.os.Build.VERSION.SDK_INT;
 import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
 
@@ -459,78 +463,21 @@ public final class Tools {
         Logger.appendToLog("Info: Selected renderer: " + renderer.tag() + " (" + renderer.name() + ")");
     }
 
+    /** @deprecated Use VoidVersionInfoResolver from launcher code. */
+    @Deprecated
     public static JVersionList.Version getVersionInfo(String versionName) {
         return getVersionInfo(versionName, false);
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    /** @deprecated Compatibility adapter for the historical version metadata API. */
+    @Deprecated
     public static JVersionList.Version getVersionInfo(String versionName, boolean skipInheriting) {
         try {
-            JVersionList.Version customVer = GLOBAL_GSON.fromJson(read(DIR_HOME_VERSION + "/" + versionName + "/" + versionName + ".json"), JVersionList.Version.class);
-            if (skipInheriting || customVer.inheritsFrom == null || customVer.inheritsFrom.equals(customVer.id)) {
-            } else {
-                JVersionList.Version inheritsVer;
-                //If it won't download, just search for it
-                try{
-                    inheritsVer = GLOBAL_GSON.fromJson(read(DIR_HOME_VERSION + "/" + customVer.inheritsFrom + "/" + customVer.inheritsFrom + ".json"), JVersionList.Version.class);
-                }catch(IOException e) {
-                    throw new RuntimeException("Can't find the source version for "+ versionName +" (req version="+customVer.inheritsFrom+")");
-                }
-                //inheritsVer.inheritsFrom = inheritsVer.id;
-                insertSafety(inheritsVer, customVer,
-                        "assetIndex", "assets", "id",
-                        "mainClass", "minecraftArguments",
-                        "releaseTime", "time", "type", "environment",
-                        "disableRendererChecks"
-                );
-
-
-                // Inheriting Minecraft 1.13+ with append custom args
-                if (inheritsVer.arguments != null && customVer.arguments != null &&
-                    inheritsVer.arguments.game != null && customVer.arguments.game != null) {
-                    List totalArgList = new ArrayList(Arrays.asList(inheritsVer.arguments.game));
-
-                    int nskip = 0;
-                    for (int i = 0; i < customVer.arguments.game.length; i++) {
-                        if (nskip > 0) {
-                            nskip--;
-                            continue;
-                        }
-
-                        Object perCustomArg = customVer.arguments.game[i];
-                        if (perCustomArg instanceof String) {
-                            String perCustomArgStr = (String) perCustomArg;
-                            // Check if there is a duplicate argument on combine
-                            if (perCustomArgStr.startsWith("--") && totalArgList.contains(perCustomArgStr)) {
-                                perCustomArg = customVer.arguments.game[i + 1];
-                                if (perCustomArg instanceof String) {
-                                    perCustomArgStr = (String) perCustomArg;
-                                    // If the next is argument value, skip it
-                                    if (!perCustomArgStr.startsWith("--")) {
-                                        nskip++;
-                                    }
-                                }
-                            } else {
-                                totalArgList.add(perCustomArgStr);
-                            }
-                        } else if (!totalArgList.contains(perCustomArg)) {
-                            totalArgList.add(perCustomArg);
-                        }
-                    }
-
-                    inheritsVer.arguments.game = totalArgList.toArray(new Object[0]);
-                }
-
-                customVer = inheritsVer;
-            }
-
-            // LabyMod 4 sets version instead of majorVersion
-            if (customVer.javaVersion != null && customVer.javaVersion.majorVersion == 0) {
-                customVer.javaVersion.majorVersion = customVer.javaVersion.version;
-            }
-            return customVer;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+            return VoidVersionInfoResolver.load(
+                    VoidRuntimePaths.getGameDirectory(VoidApplication.getInstance()),
+                    versionName, skipInheriting);
+        } catch (IOException exception) {
+            throw new RuntimeException(exception);
         }
     }
 
