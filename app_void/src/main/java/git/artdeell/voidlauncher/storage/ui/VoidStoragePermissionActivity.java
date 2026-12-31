@@ -59,6 +59,11 @@ public class VoidStoragePermissionActivity extends ComponentActivity {
     protected void onResume() {
         super.onResume();
         if (!permissionsRequired || permissionRequestInFlight) return;
+        if (isStorageAllowed(this)) {
+            permissionsRequired = false;
+            continueToLauncher();
+            return;
+        }
         if (!permissionDialogShown) requestStoragePermission();
         else showRerequestDialog();
     }
