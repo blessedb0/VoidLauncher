@@ -17,7 +17,12 @@ public final class VoidCrashReportText {
     public static String summarize(Throwable throwable) {
         if (throwable == null) return "Unknown launcher error.";
         String prefix = throwable.getClass().getName();
-        String message = throwable.getMessage();
+        String message;
+        try {
+            message = throwable.getMessage();
+        } catch (Throwable ignored) {
+            message = null;
+        }
         if (message == null || message.trim().isEmpty()) return prefix;
         String separator = ": ";
         int available = MAX_SUMMARY_CHARS - prefix.length() - separator.length();
@@ -30,7 +35,12 @@ public final class VoidCrashReportText {
     }
 
     public static String read(File file, String fallback) {
-        if (file == null || !file.isFile() || !file.canRead()) return safeFallback(fallback);
+        if (file == null) return safeFallback(fallback);
+        try {
+            if (!file.isFile() || !file.canRead()) return safeFallback(fallback);
+        } catch (SecurityException exception) {
+            return safeFallback(fallback);
+        }
         StringBuilder result = new StringBuilder();
         char[] buffer = new char[4096];
         try (InputStreamReader reader = new InputStreamReader(
@@ -43,7 +53,7 @@ public final class VoidCrashReportText {
             }
             if (result.length() == MAX_REPORT_CHARS) result.append("\n[Crash report truncated]");
             return result.length() == 0 ? safeFallback(fallback) : result.toString();
-        } catch (IOException exception) {
+        } catch (IOException | SecurityException exception) {
             return safeFallback(fallback);
         }
     }
