@@ -7,6 +7,7 @@ import android.util.Log;
 import git.artdeell.voidlauncher.util.VoidText;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
+import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
@@ -87,21 +88,21 @@ public class VoidInstance extends DisplayInstance {
     }
 
     public String getLaunchArgs() {
-        if (!VoidText.isValidString(jvmArgs)) return VoidLauncherPreferences.PREF_CUSTOM_JAVA_ARGS;
+        if (!VoidText.isValidString(jvmArgs)) return VoidVoidLauncherPreferences.PREF_CUSTOM_JAVA_ARGS;
         switch (argsMode) {
             case ARGS_MODE_REPLACE:
                 return jvmArgs;
             case ARGS_MODE_MERGE_DEFAULT_FIRST:
-                return VoidLauncherPreferences.PREF_CUSTOM_JAVA_ARGS + " " + jvmArgs;
+                return VoidVoidLauncherPreferences.PREF_CUSTOM_JAVA_ARGS + " " + jvmArgs;
             case ARGS_MODE_MERGE_INSTANCE_FIRST:
-                return jvmArgs + " " + LauncherPreferences.PREF_CUSTOM_JAVA_ARGS;
+                return jvmArgs + " " + VoidLauncherPreferences.PREF_CUSTOM_JAVA_ARGS;
             default:
                 throw new IllegalStateException("Unknown argsMode: " + argsMode);
         }
     }
 
     public String getLaunchControls() {
-        if (!VoidText.isValidString(controlLayout)) return VoidLauncherPreferences.PREF_DEFAULTCTRL_PATH;
+        if (!VoidText.isValidString(controlLayout)) return VoidVoidLauncherPreferences.PREF_DEFAULTCTRL_PATH;
         return new File(VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).controlMapsDirectory, controlLayout).getAbsolutePath();
     }
 
