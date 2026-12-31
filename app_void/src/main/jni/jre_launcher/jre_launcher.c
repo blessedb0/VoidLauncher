@@ -309,6 +309,8 @@ static bool executeMain(JNIEnv* vm_env, const char* mainClass, jobjectArray vm_a
     return success;
 }
 
+static void restoreSignalHandlers(void);
+
 /*
  * Destroy the embedded VM exactly once. If the VM refuses to shut down, retain
  * its shared-library handle: unloading code still used by a live VM is unsafe.
