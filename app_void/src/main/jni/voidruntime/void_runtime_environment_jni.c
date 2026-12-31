@@ -2,6 +2,7 @@
 #include <dlfcn.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 typedef void (*void_android_update_ld_library_path_fn)(const char*);
 
@@ -66,4 +67,19 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_updateLdLibraryPath(
     update_path(path);
     (*env)->ReleaseStringUTFChars(env, library_path, path);
     (void) dlclose(libdl_handle);
+}
+
+
+JNIEXPORT jint JNICALL
+Java_git_artdeell_voidruntime_VoidRuntimeBridge_changeWorkingDirectory(
+        JNIEnv *env, jclass clazz, jstring directory) {
+    (void) clazz;
+    if(env == NULL || directory == NULL) return -1;
+
+    const char *path = (*env)->GetStringUTFChars(env, directory, NULL);
+    if(path == NULL) return -1;
+
+    const int result = chdir(path);
+    (*env)->ReleaseStringUTFChars(env, directory, path);
+    return result;
 }
