@@ -28,7 +28,7 @@ The underlying area estimates originate from the last detailed domain audit and 
 ### Current source and validation boundary
 
 - Required branch: `void-launcher`.
-- Latest branch HEAD observed after this status/error-register update: `e4a9865f019325ec4e1248983447933954e979ac`.
+- Latest non-documentation code commit: `ce0cd0d871cfd0a7fa4fd87b72cf57fdf97036e2` (NoBlocklist launch-argument correction). Subsequent commits in this status refresh are documentation-only and do not add runtime validation.
 - Previous integrated Android candidate: source SHA `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`, workflow run [53040951788](https://github.com/blessedb0/VoidLauncher/actions/runs/53040951788). The NoBlocklist correction is now on source commit `ce0cd0d871cfd0a7fa4fd87b72cf57fdf97036e2`; Java run [53044048387](https://github.com/blessedb0/VoidLauncher/actions/runs/53044048387) is IN_PROGRESS and integrated Android run [53044048463](https://github.com/blessedb0/VoidLauncher/actions/runs/53044048463) is PENDING. The previous candidate's results do not validate the correction SHA.
 - Run 53040951788 passed the Java utility-test step, full APK build, no-runtime APK build, manifest/version/signature/Mesa payload validation, checksum generation and APK uploads. Android 15 install/upgrade was `IN_PROGRESS` at last inspection. Recheck the run before relying on this status.
 - Full Java evidence: run [53030794355](https://github.com/blessedb0/VoidLauncher/actions/runs/53030794355), source SHA `c26e0cda34a2e693ea290209e4d9cf364582626c`, inspected JUnit artifact: 69 suites, 331 tests, zero failures/errors/skipped. This is a different source SHA from the Android candidate.
