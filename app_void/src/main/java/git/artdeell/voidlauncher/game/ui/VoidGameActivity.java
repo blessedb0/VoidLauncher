@@ -70,7 +70,6 @@ import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 import git.artdeell.voidlauncher.concurrent.VoidMainThread;
 import git.artdeell.mojo.game.platform.Platform;
-import git.artdeell.mojo.game.platform.backend.DummyBackend;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.mojo.prefs.QuickSettingSideDialog;
 import git.artdeell.voidlauncher.game.service.VoidGameService;
