@@ -41,6 +41,14 @@ public class VoidCrashReportTextTest {
     }
 
     @Test
+    public void boundsFallbackSummaryIncludingEllipsis() {
+        String fallback = new String(new char[4096]).replace((char) 0, 'f');
+        String loaded = VoidCrashReportText.read(new File("missing-crash-report"), fallback);
+        assertEquals(1024, loaded.length());
+        assertTrue(loaded.endsWith("…"));
+    }
+
+    @Test
     public void summarizesThrowableWithoutSerializingIt() {
         assertEquals("java.lang.IllegalStateException: broken",
                 VoidCrashReportText.summarize(new IllegalStateException("broken")));
