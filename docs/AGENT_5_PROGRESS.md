@@ -961,3 +961,12 @@ Updated: 2026-12-31
 - The app log did reveal one genuine VOID startup defect: `VoidAssetManager.unpackComponents()` attempted to unpack `noblocklist`, but the APK contains no `components/noblocklist/version` asset. The only code reference was this stale call; removed it in commit `645cb6cde3813190ff8948902e30e49844cb1c03` to stop the guaranteed startup extraction error.
 - Stabilized the next emulator attempt: changed the software renderer from `swiftshader_indirect` to `swiftshader`, reduced guest CPU cores from 4 to 2 to reduce TCG contention, raised boot timeout to 1800 seconds, and bounded install/UIAutomator/screenshot commands with explicit timeouts. Workflow commit `c49a31f527c3c8d7698c0bb918b60be2bc2b2109` plus the timeout guards in `0bc477245970cc4c6b0173719c9229f23dbb4b43`.
 - The next integrated Android run `52986897291` is queued with the revised emulator configuration and missing-component correction. Its UI hierarchy/screenshot result is not yet known.
+
+
+## Checkpoint 51 — renderer compatibility compile regression corrected
+
+- Java CI runs `52986814176` and `52987054759` exposed a real compile error in `VoidGameRunner.java:247`: `isCompatContext` had been changed to require both `Version` and `File gameDirectory`, but the Sodium/GL4ES compatibility check still passed only the Version.
+- The call now passes the already-resolved `gamedir`, matching the method signature and the earlier compatibility check. Verified current branch source has `isCompatContext(versionInfo, gamedir)` at the Sodium/GL4ES gate.
+- Added `game/launch/**` to Android workflow path filters so future renderer/launch code changes trigger the integrated Android build/emulator QA.
+- Source fix is in the current branch ancestry at `b49d41ce`; workflow filter commit `b7f36447`.
+- Java CI run `52987251567` is queued to validate the compile correction; integrated Android run `52987310610` is pending on the current branch state. No new pass is claimed until these complete.
