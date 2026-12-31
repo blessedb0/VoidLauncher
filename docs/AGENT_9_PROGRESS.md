@@ -324,3 +324,12 @@ Updated: 2026-12-31.
 - The first-presentation fixture now verifies the success-gated call sites, applies the patch twice with an unchanged source hash, and compiles the transformed GLFW function in both normal and FPS-profiling configurations with `-Wall -Wextra -Werror -pedantic`.
 - Earlier fixture failures (`52973309865`, `52973331390`) were limited to an unused local profiler-state variable in the test fixture. The corrected fixture uses that state and the complete native workflow passes.
 - This is host patch/compile validation only. The JNI bridge and Android-specific CMake integration still require the pending integrated Android build, and a real Minecraft first frame remains unverified.
+
+
+### First-presentation JNI host regression — passed
+
+- Added a real JVM/JNI host harness that loads the production first-presentation JNI source, creates a detached native worker thread, and verifies that the worker attaches to the JVM and delivers the callback.
+- The regression verifies one-shot delivery, increasing session generations, stale teardown rejection, and suppression after matching session teardown.
+- Native provider workflow `52973903115` completed all steps successfully, including provider/adapter tests, GLFW provider patch validation, EGL swap patch compilation, first-presentation patch compilation in normal and profiling modes, the JNI worker-thread/session test, SDL compatibility patch validation, and the MojoExec namespace patch validation.
+- The test validates JNI lifecycle and callback delivery on a host JVM. It does not replace Android NDK compilation or real Minecraft/device presentation validation.
+- JNI test commits: `697c6f1bba5374743f93ee278fff3512d30a0a6f` and workflow integration `28b2e1efcae74c20e3c8ebc86f8206350d0c94a8`.
