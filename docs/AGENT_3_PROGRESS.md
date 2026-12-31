@@ -125,3 +125,9 @@
 - `Gamepad.removeSelf()` now unregisters its platform grab listener before releasing active mappings and stopping its frame callback.
 - Platform grab-listener registration/removal is synchronized, duplicate registration is prevented, and dispatch iterates a stable snapshot. This prevents stale Gamepad instances from being retained and receiving later grab transitions after device replacement or mapper destruction.
 - Android/controller regression remains pending; Java CI is required to validate all provider implementations.
+
+## 2026-12-31 — bounded gamepad-map persistence
+
+- Gamepad mapping JSON reads are now capped at 256 KiB before Gson parsing. Oversized or malformed local files follow the existing warning/default-recovery path rather than allowing unbounded deserialization.
+- Added a repository test that writes an oversized map file and confirms both game/menu maps recover to usable defaults.
+- CI and physical-controller validation remain pending.
