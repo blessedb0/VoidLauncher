@@ -31,6 +31,12 @@ public class VoidLauncherDiagnosticsTest {
     }
 
     @Test
+    public void rendererWithNoUsableMetadataIsUnknown() {
+        assertEquals("unknown", VoidLauncherDiagnostics.formatRendererForLog(
+                new StubRenderer("  ", null)));
+    }
+
+    @Test
     public void rendererWithMissingOptionalNameUsesAvailableTag() {
         assertEquals("void-egl", VoidLauncherDiagnostics.formatRendererForLog(
                 new StubRenderer("void-egl", null)));
