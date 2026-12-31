@@ -49,3 +49,7 @@ The generic provider backend in `void_runtime_loader_backend.c` advertises only 
 - Do not retry a failed isolated operation in the app namespace.
 - Do not convert unsupported private Android linker symbols into success.
 - Do not free provider/backend state while caller handles or adapter leases remain active.
+
+## Diagnostic buffer behavior
+
+The public loader entry points clear a supplied non-empty diagnostic buffer at call entry, then write a bounded message on failure. Callers may therefore safely reuse a buffer without carrying stale text from a previous acquisition. A null buffer or zero capacity is permitted; the return value remains authoritative.
