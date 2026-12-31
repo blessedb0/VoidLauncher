@@ -82,3 +82,12 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Added those four exact JNI symbols to the workflow's required export list. The change is on official branch `void-launcher` as `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`.
 - Registered ERR-012 as FIXED_UNVERIFIED until an integrated APK workflow runs and verifies these exports for all four supported ABIs.
 - No production runtime behavior or graphics settings were changed. No release was published.
+
+
+## 2026-12-31 — Agent 10: additional ERR-003 launch-path audit finding
+
+- Audited the complete `VoidInstanceEditorFragment` save/load path, selected-instance repository, `VoidLauncherActivity.launchSelectedInstance()`, version-catalog callback and `VoidMinecraftDownloader.downloadAndProcessMetadata()`.
+- Confirmed the launch path permits local mod-loader JSON when no Mojang manifest entry exists and the downloader reads that local JSON before recursing through inherited metadata.
+- Found a separate source-level inheritance gap in `VoidVersionInfoResolver.mergeGameArguments()`: it returns without copying child `arguments.game` when the parent has no structured game-argument array. A child profile inheriting from a legacy parent that uses `minecraftArguments` can therefore lose its structured child arguments.
+- Registered ERR-013 with a minimal parent/child JSON reproducer and explicit regression matrix. No code was changed in Agent 2's resolver ownership area; handoff recorded for Agent 2.
+- Branch HEAD before this documentation update: `de3ac62e55e250d36eef659030a2f3f38423c061`. Android validation run `53040951788` was still in progress on source SHA `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`; its APK/JNI validation result must be refreshed separately.
