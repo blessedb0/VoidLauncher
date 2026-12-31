@@ -311,6 +311,9 @@ jobs:
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setQglConfigPath",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_preloadVulkan",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareIsolatedGlesClient",
+              "Java_git_artdeell_voidlauncher_diagnostics_VoidLogger_begin",
+              "Java_git_artdeell_voidlauncher_diagnostics_VoidLogger_append",
+              "Java_git_artdeell_voidlauncher_diagnostics_VoidLogger_setListener",
           )
           with ZipFile(apk) as zf, tempfile.TemporaryDirectory() as temp:
               for abi, expected_machine in abis.items():
