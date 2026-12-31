@@ -202,3 +202,11 @@
 - Corrected the game Activity's pause callback to call `VoidContextExecutor.clearActivity(this)` (the previous `VoidVoidContextExecutor` reference did not exist). Conditional cleanup also prevents an older game Activity instance from clearing a newer registration. Only this lifecycle call was changed; renderer, controls and game UI code remain untouched.
 
 - Hardened `VoidGameActivity` lifecycle at the storage gate: return from `onResume` when the base Activity has already initiated finish, guard optional gyro-controller cleanup during partial initialization, and use conditional `clearActivity(this)` on both pause and destroy.
+
+
+## 2026-12-31 — Legacy window APIs reduced to compatibility adapters
+
+- Replaced `Tools.setInsetsMode` and `Tools.getDisplayMetrics` implementations with deprecated delegations to `VoidWindowController`.
+- Removed the duplicated legacy fullscreen/cutout helper implementations from `Tools`; all existing callers now execute the VOID-owned window policy.
+- Preserved `Tools.currentDisplayMetrics`, `dpToPx` and `pxToDp` as compatibility state/API so existing callers do not lose their display-density contract.
+- The old `InsetBackground` source remains in place for compatibility, but the active window path now uses `VoidInsetBackground`.
