@@ -14,6 +14,12 @@ public final class VoidCrashReportText {
     private VoidCrashReportText() {
     }
 
+    public static String limitSummary(String message) {
+        if (message == null || message.trim().isEmpty()) return "Unknown launcher error.";
+        if (message.length() <= MAX_SUMMARY_CHARS) return message;
+        return message.substring(0, MAX_SUMMARY_CHARS - 1) + "…";
+    }
+
     public static String summarize(Throwable throwable) {
         if (throwable == null) return "Unknown launcher error.";
         String prefix = throwable.getClass().getName();
