@@ -668,3 +668,8 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — UTF-8 filename byte limit (2026-12-31)
 
 - Filename policy now enforces both 64 Unicode code points and 200 UTF-8 bytes, leaving room for the `.json` suffix on Android/Linux filesystems. Regression test covers supplementary-plane letters.
+
+## Agent 03 — runtime generic gamepad disconnect (2026-12-31)
+
+- Platform tracks the device ID for generic emulated Gamepad instances. `VoidGameView` observes InputManager disconnect events and removes the matching generic gamepad; reattachment also reconciles a device that disconnected while the listener was detached.
+- The removal path invokes Gamepad teardown, releasing active mapped inputs and frame/listener resources. GLFW/SDL direct backend paths are unchanged. Physical device regression is pending.
