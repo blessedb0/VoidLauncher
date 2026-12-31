@@ -17,6 +17,7 @@ import git.artdeell.voidlauncher.locale.VoidLocaleManager;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.voidlauncher.storage.VoidStoragePermissionPolicy;
 import git.artdeell.voidlauncher.storage.ui.VoidStoragePermissionActivity;
+import git.artdeell.voidlauncher.diagnostics.VoidStartupDiagnostics;
 
 import static git.artdeell.voidlauncher.preferences.VoidLauncherPreferences.PREF_IGNORE_NOTCH;
 
@@ -49,8 +50,12 @@ public abstract class VoidBaseActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
+        long resumeStartedAt = VoidStartupDiagnostics.begin("BaseActivity.onResume");
         super.onResume();
+        long storageStartedAt = VoidStartupDiagnostics.begin("BaseActivity.ensureStorageAvailable");
         ensureStorageAvailable();
+        VoidStartupDiagnostics.end("BaseActivity.ensureStorageAvailable", storageStartedAt);
+        VoidStartupDiagnostics.end("BaseActivity.onResume", resumeStartedAt);
     }
 
     private boolean ensureStorageAvailable() {
