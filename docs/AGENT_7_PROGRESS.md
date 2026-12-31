@@ -270,3 +270,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The same workflow exposed remaining integration blockers in the downloader and the `VoidInstance` to legacy `Instance` runtime boundary. Those files are owned by the runtime/instance agents; Agent 7 did not alter their contracts.
 
 - Made the storage-permission retry dialog non-cancelable so the pre-launch gate cannot be dismissed into a dead-end state while required legacy storage access remains denied.
+
+- The storage gate now rechecks legacy read/write grants on every foreground resume. If the user grants them externally in Android Settings, the Activity continues to the launcher rather than showing a stale denial dialog.
