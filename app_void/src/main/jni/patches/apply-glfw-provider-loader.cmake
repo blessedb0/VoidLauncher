@@ -106,7 +106,7 @@ string(REPLACE
     "${VOID_EGL_CONTEXT}")
 string(REPLACE
     [=[            fprintf(stderr, "acquired client handle through mojoexec : %p\n", window->context.egl.client);]=]
-    [=[            fprintf(stderr, "acquired client handle through VOID runtime: %p\\n", window->context.egl.client);]=]
+    [=[            fprintf(stderr, "acquired client handle through VOID runtime: %p\n", window->context.egl.client);]=]
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
 string(REPLACE
