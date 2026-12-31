@@ -40,6 +40,6 @@ public class JREUtils {
         // JNI compatibility entry points are implemented by VOID's native runtime.
         System.loadLibrary("voidruntime");
         System.loadLibrary("mojort");
-        System.loadLibrary("mojoawt");
+        System.loadLibrary("voidawt");
     }
 }
