@@ -12,6 +12,7 @@ Welcome to the technical documentation hub. This index separates user-facing res
 - [Support guide](../SUPPORT.md)
 - [Community guide](COMMUNITY_GUIDE.md)
 - [Development roadmap](ROADMAP.md)
+- [Release process](RELEASE_PROCESS.md) — validation gates, APK naming and release-note structure.
 
 ## For contributors
 
