@@ -110,7 +110,7 @@ public final class VoidAccountRepository {
             preferences.edit().remove(SELECTED_ACCOUNT_KEY).apply();
         }
         if (account.mSaveLocation.exists() && !account.mSaveLocation.delete()) {
-            Log.w("VoidAccountRepository", "Unable to delete account " + fileName);
+            logWarning("Unable to delete account " + fileName);
         }
     }
 
@@ -143,7 +143,7 @@ public final class VoidAccountRepository {
             published = true;
         } finally {
             if (!published && temporary.exists() && !temporary.delete()) {
-                Log.w("VoidAccountRepository", "Unable to remove temporary account file");
+                logWarning("Unable to remove temporary account file");
             }
         }
     }
@@ -165,7 +165,7 @@ public final class VoidAccountRepository {
             File parent = file.getCanonicalFile().getParentFile();
             return parent != null && parent.equals(accountsDirectory.getCanonicalFile());
         } catch (IOException exception) {
-            Log.w("VoidAccountRepository", "Unable to validate account storage path", exception);
+            logWarning("Unable to validate account storage path", exception);
             return false;
         }
     }
@@ -208,8 +208,24 @@ public final class VoidAccountRepository {
             normalize(account);
             return account;
         } catch (IOException | JsonParseException | IllegalStateException exception) {
-            Log.w("VoidAccountRepository", "Failed to load account " + source.getName(), exception);
+            logWarning("Failed to load account " + source.getName(), exception);
             return null;
+        }
+    }
+
+    private static void logWarning(String message) {
+        try {
+            Log.w("VoidAccountRepository", message);
+        } catch (RuntimeException ignored) {
+            // Android's android.util.Log methods are stubs in plain JVM unit tests.
+        }
+    }
+
+    private static void logWarning(String message, Throwable error) {
+        try {
+            Log.w("VoidAccountRepository", message, error);
+        } catch (RuntimeException ignored) {
+            // Preserve repository error handling when running without Android.
         }
     }
 
