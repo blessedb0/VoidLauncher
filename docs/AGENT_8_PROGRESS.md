@@ -321,3 +321,8 @@ Failing evidence: native run `52869677473`, job `163671676864`, step “Validate
 Fix commit: `1d895513d288c15010aed0e92fdd6519236c01db`.
 
 The updated second-pass idempotency test must pass in the next complete native workflow before this fix is considered validated.
+
+
+### GLFW provider idempotency regression — passed
+
+GitHub Actions run [`52869780481`](https://github.com/blessedb0/VoidLauncher/actions/runs/52869780481), for commit `1d895513d288c15010aed0e92fdd6519236c01db`, completed with **success**. The production GLFW provider integration now passes a strict second-application test: the complete GLFW working-tree diff is byte-identical after the second CMake invocation. The same run also passed the native provider/adapter suite, EGL swap instrumentation test, SDL compatibility patch and MojoExec namespace/mmap patch validation.
