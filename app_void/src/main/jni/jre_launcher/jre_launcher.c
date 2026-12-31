@@ -30,6 +30,42 @@ typedef struct {
     JavaVM *vm;
 } java_vm_t;
 
+static pthread_mutex_t g_vm_lifecycle_mutex = PTHREAD_MUTEX_INITIALIZER;
+static bool g_vm_lifecycle_active;
+static bool g_vm_shutdown_failed;
+
+static bool beginVmLifecycle(JNIEnv *env) {
+    pthread_mutex_lock(&g_vm_lifecycle_mutex);
+    const bool already_active = g_vm_lifecycle_active;
+    const bool shutdown_failed = g_vm_shutdown_failed;
+    if (!already_active && !shutdown_failed) g_vm_lifecycle_active = true;
+    pthread_mutex_unlock(&g_vm_lifecycle_mutex);
+
+    if (shutdown_failed) {
+        throwException(env, STAGE_RUN_MAIN, JNI_ERR,
+                "A previous Java VM did not shut down cleanly. Restart VOID before launching again.");
+        return false;
+    }
+    if (already_active) {
+        throwException(env, STAGE_RUN_MAIN, JNI_ERR,
+                "A Java VM launch is already active in this process.");
+        return false;
+    }
+    return true;
+}
+
+static void endVmLifecycle(void) {
+    pthread_mutex_lock(&g_vm_lifecycle_mutex);
+    g_vm_lifecycle_active = false;
+    pthread_mutex_unlock(&g_vm_lifecycle_mutex);
+}
+
+static void markVmShutdownFailed(void) {
+    pthread_mutex_lock(&g_vm_lifecycle_mutex);
+    g_vm_shutdown_failed = true;
+    pthread_mutex_unlock(&g_vm_lifecycle_mutex);
+}
+
 extern void setup_abort_wait();
 extern _Noreturn void abort_call(int code, bool is_signal);
 
@@ -284,6 +320,7 @@ static jint unloadJavaVM(java_vm_t* java_vm) {
         result = (*java_vm->vm)->DestroyJavaVM(java_vm->vm);
         if(result != JNI_OK) {
             LOGE("DestroyJavaVM failed (%d); retaining JVM library handle", result);
+            markVmShutdownFailed();
             return result;
         }
         java_vm->vm = NULL;
@@ -360,12 +397,18 @@ Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass cl
         if(vmArgs != NULL) hstr_free(vmArgs);
         return JNI_FALSE;
     }
+    if (!beginVmLifecycle(env)) {
+        hstr_free(vmArgs);
+        hstr_free(appArgs);
+        return JNI_FALSE;
+    }
 
     setup_abort_wait();
     prepareSignalHandlers();
     if(!initializeJavaVM(&java_vm, env, &vmpath, vmArgs, hasJavaAgents)) {
         restoreSignalHandlers();
         hstr_free(appArgs);
+        endVmLifecycle();
         return JNI_FALSE;
     }
 
@@ -373,6 +416,7 @@ Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass cl
     if(!installClassLoaderHooks(env, vm_env)) {
         hstr_free(appArgs);
         unloadJavaVM(&java_vm);
+        endVmLifecycle();
         return JNI_FALSE;
     }
 
@@ -383,12 +427,14 @@ Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass cl
         describeAndClearVmException(vm_env);
         unloadJavaVM(&java_vm);
         throwException(env, STAGE_RUN_MAIN, JNI_ERR, "Failed to convert application arguments");
+        endVmLifecycle();
         return JNI_FALSE;
     }
 
     const char* mainClassNameBuf = (*env)->GetStringUTFChars(env, mainClass, NULL);
     if(mainClassNameBuf == NULL) {
         unloadJavaVM(&java_vm);
+        endVmLifecycle();
         return JNI_FALSE; // Preserve the pending JNI exception.
     }
     const size_t mainClassLen = strlen(mainClassNameBuf) + 1;
@@ -398,6 +444,7 @@ Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass cl
     if(mainClassName == NULL) {
         unloadJavaVM(&java_vm);
         throwException(env, STAGE_RUN_MAIN, JNI_ERR, "Unable to allocate main class name");
+        endVmLifecycle();
         return JNI_FALSE;
     }
 
@@ -410,14 +457,17 @@ Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass cl
     if(destroy_result != JNI_OK) {
         throwException(env, STAGE_RUN_MAIN, destroy_result,
                        "Failed to destroy the embedded Java VM");
+        endVmLifecycle();
         return JNI_FALSE;
     }
 
     if(!main_result) {
         throwException(env, STAGE_RUN_MAIN, JNI_ERR,
                        "Failed to start the main class. Check latestlog.txt");
+        endVmLifecycle();
         return JNI_FALSE;
     }
+    endVmLifecycle();
     return JNI_TRUE;
     // If the main method exits
 }
