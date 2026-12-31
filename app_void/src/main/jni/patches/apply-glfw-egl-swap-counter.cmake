@@ -39,6 +39,7 @@ else()
         "#include <assert.h>"
         [=[#include <assert.h>
 #if defined(VOID_ENABLE_FPS_COUNTER)
+#include <stdint.h>
 #include <time.h>
 #endif]=]
         VOID_GLFW_EGL_SWAP_CONTENT
@@ -65,9 +66,10 @@ else()
                 void_fps_window_start = void_fps_now;
             }
             ++void_fps_frames;
-            const long void_fps_elapsed_ns =
-                (void_fps_now.tv_sec - void_fps_window_start.tv_sec) * 1000000000L +
-                (void_fps_now.tv_nsec - void_fps_window_start.tv_nsec);
+            const int64_t void_fps_elapsed_ns =
+                ((int64_t) void_fps_now.tv_sec - (int64_t) void_fps_window_start.tv_sec) *
+                    INT64_C(1000000000) +
+                ((int64_t) void_fps_now.tv_nsec - (int64_t) void_fps_window_start.tv_nsec);
             if (void_fps_elapsed_ns >= 1000000000L) {
                 const double void_fps_value =
                     (double) void_fps_frames * 1000000000.0 /
