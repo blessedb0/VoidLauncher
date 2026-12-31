@@ -471,3 +471,23 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 2. The NoBlocklist preference still needs final packaged-artifact verification when manually enabled.
 3. `VoidCrashReporter` uses `AtomicFile`, but concurrent writes from multiple Android processes to the shared crash-report path are not serialized by an interprocess lock.
 4. JNI bridge integration, native library override behavior, Android resource compilation, Java unit tests and real Minecraft startup still require a successful uninterrupted CI/device validation run.
+
+
+## Checkpoint 24 — logger security, lifecycle and build-error corrections
+
+- Replaced the remaining game-launch `Logger.appendToLog()` calls with the VOID-owned `VoidLogger.append()` API.
+- Corrected the legacy `Logger.begin()` compatibility adapter to handle the checked `IOException` from `VoidLogger.begin()` without introducing a checked exception into old call sites.
+- Fixed a compile failure reported by Java CI in `VoidLauncherDiagnostics.java`: a dangling renderer-log concatenation remained after the new formatter call. Removed the invalid continuation.
+- Expanded native log filtering to operate on complete lines rather than independent pipe-read chunks. The `Session ID is` marker is now checked across chunk boundaries; oversized lines are dropped instead of risking a partial sensitive-line leak.
+- Native log lines are written under one mutex acquisition so concurrent logger calls cannot interleave a line and its newline. Listener copies are only allocated while a listener is active.
+- `LoggerView` now caps retained UI log text at 250,000 characters, uses an editable buffer for bounded trimming, clears the native listener when detached, reattaches it when appropriate, and ignores queued callbacks after the view is hidden.
+- Added the three VOID logger JNI symbols to the APK native-export audit alongside the VOID runtime bridge symbols.
+
+### Test evidence and current blockers
+
+- Java unit-test run `52870196513` reached Gradle compilation and failed at `VoidLauncherDiagnostics.java:46` due to the malformed renderer log continuation. The source correction is committed as `1c8bab93`.
+- Java unit-test run `52870408197` is for the intermediate commit before that correction and is not a valid post-fix result.
+- Java unit-test run `52870511198` and Android run `52870511316` are queued for the corrected source line; no result is claimed yet.
+- Native provider/adapter host tests run `52870320683` passed all listed steps.
+- The Android workflow's component checker step passed in run `52869107360`; that run was cancelled later during pinned LTW build preparation, before Gradle APK compilation.
+- The line-filter behavior was manually exercised at every two-chunk split point for the session marker; safe lines were preserved and oversized lines were dropped. This is a focused algorithm check, not a substitute for native compilation.
