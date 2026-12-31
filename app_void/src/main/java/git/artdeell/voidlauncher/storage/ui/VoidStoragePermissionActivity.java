@@ -18,7 +18,6 @@ import git.artdeell.voidlauncher.assets.VoidAssetManager;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.voidlauncher.storage.VoidStoragePermissionPolicy;
-import git.artdeell.voidlauncher.ui.VoidMissingStorageActivity;
 import git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity;
 
 import java.util.Map;
