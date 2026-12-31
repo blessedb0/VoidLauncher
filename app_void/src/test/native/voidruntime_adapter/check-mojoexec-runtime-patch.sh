@@ -4,6 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../../../.." && pwd)
 MOJOEXEC="$ROOT/mojoexec"
 PATCH="$ROOT/app_void/src/main/jni/patches/mojoexec-void-runtime-bridge.patch"
+MMAP_PATCH="$ROOT/app_void/src/main/jni/patches/mojoexec-nsbypass-mmap.patch"
 
 git -C "$ROOT" submodule update --init mojoexec
 if [ -n "$(git -C "$MOJOEXEC" status --porcelain)" ]; then
@@ -20,6 +21,17 @@ if ! git -C "$MOJOEXEC" apply --ignore-space-change --ignore-whitespace --unidif
     echo "Failed to apply VOID MojoExec patch" >&2
     exit 1
 fi
+echo "Checking and applying the isolated mmap failure correction"
+if ! git -C "$MOJOEXEC" apply --check "$MMAP_PATCH"; then
+    echo "VOID nsbypass MAP_FAILED patch does not apply to the pinned source" >&2
+    exit 1
+fi
+if ! git -C "$MOJOEXEC" apply "$MMAP_PATCH"; then
+    echo "Failed to apply VOID nsbypass MAP_FAILED patch" >&2
+    exit 1
+fi
+require_contains "$MOJOEXEC/driver_helper/nsbypass.c" "target == MAP_FAILED"
+
 if ! git -C "$MOJOEXEC" diff --check; then
     echo "VOID MojoExec patch introduces whitespace errors" >&2
     exit 1
