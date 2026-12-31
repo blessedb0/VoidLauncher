@@ -192,3 +192,9 @@
 - The JVM unit workflow reached `:app_void:compileFullDebugJavaWithJavac` and failed before executing tests because `VoidLauncherDiagnostics.java:46` contains a stray expression continuation (`+ " (" + renderer.name() + ")`).
 - This file is owned by Agent 6's runtime/diagnostics work. Agent 7 did not overwrite or patch it; the syntax correction must be made by its owner before the combined branch can compile.
 - The Android workflow's component checker passed. The Android build is still in progress at the pinned LTW AAR build step; no APK or device validation is claimed.
+
+
+## Integration blocker resolution — 2026-12-31
+
+- Agent 6 corrected the malformed renderer diagnostic expression in `VoidLauncherDiagnostics.java` (commit `1c8bab93`), removing the compile-time syntax blocker recorded above.
+- A newer integrated Java/Android workflow is pending on the subsequent runtime-bridge commit. The previous unit run is still executing against the pre-fix revision; its result will not validate the corrected source.
