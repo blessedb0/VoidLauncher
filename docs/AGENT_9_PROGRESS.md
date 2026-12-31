@@ -210,3 +210,13 @@ Updated: 2026-12-31.
 - Native host workflow `52896585033` passed on test commit `fee66a1025c54f8cb2afa17d890f6e90f838f27e`. It compiled and ran the loader API test containing stale-diagnostic reset assertions for both the public Vulkan wrapper and direct Vulkan handle acquisition.
 - Native host workflow `52896838123` passed on source commit `eec1f63c754ea16f18ed168a271e2dbe1e0c8d20`. All provider/adapter tests, GLFW provider patch validation, EGL swap instrumentation, SDL compatibility patch validation and pinned MojoExec namespace patch validation passed.
 - These are host-side C tests and source-patch checks. They do not execute Android-only linker namespace creation, QGL interception, custom Vulkan driver loading, Android NDK packaging, or physical-device renderer startup.
+
+
+## Follow-up implementation — Vulkan acquisition diagnostics
+
+- The direct system Vulkan acquisition path previously returned a null handle from `dlopen("libvulkan.so")` without copying `dlerror()` into the caller's diagnostic buffer. The wrapper filled a generic message, but direct callers did not receive the platform diagnostic.
+- The custom-driver path also ignored a mutex-lock failure when reading the initialized primary namespace. It now fails closed with a bounded diagnostic instead of reading shared state without the lock.
+- Added the system-loader failure diagnostic and explicit lock failure handling.
+- Source commit: `b3d747b727c93131da557ad01a3b953d2909a437`.
+- API documentation commit: `3cc51439f96226ee290ce620809e64e0157edc33`.
+- These branches require Android/runtime or injected failure testing; the existing host suite exercises successful system loading and non-Android custom-driver rejection, not Android mutex failure.
