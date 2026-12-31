@@ -27,6 +27,7 @@ import fr.spse.gamepad_remapper.RemapperView;
 
 public class VoidGamepadMapperFragment extends Fragment implements
         View.OnKeyListener, View.OnGenericMotionListener, AdapterView.OnItemSelectedListener {
+    private static final int INVALID_DEVICE_ID = -1;
     public static final String TAG = "VoidGamepadMapperFragment";
     private final RemapperView.Builder mRemapperViewBuilder = new RemapperView.Builder(null)
             .remapA(true)
@@ -51,7 +52,7 @@ public class VoidGamepadMapperFragment extends Fragment implements
     private RemapperManager mInputManager;
     private GamepadMapperAdapter mMapperAdapter;
     private Gamepad mGamepad;
-    private int mGamepadDeviceId = InputDevice.INVALID_DEVICE_ID;
+    private int mGamepadDeviceId = INVALID_DEVICE_ID;
     public VoidGamepadMapperFragment() {
         super(R.layout.fragment_controller_remapper);
     }
@@ -104,7 +105,7 @@ public class VoidGamepadMapperFragment extends Fragment implements
             mGamepad.removeSelf();
             mGamepad = null;
         }
-        mGamepadDeviceId = InputDevice.INVALID_DEVICE_ID;
+        mGamepadDeviceId = INVALID_DEVICE_ID;
         mInputManager = null;
         mMapperAdapter = null;
         super.onDestroyView();
