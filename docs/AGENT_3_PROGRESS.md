@@ -220,3 +220,7 @@
 ## 2026-12-31 — platform gamepad ownership synchronization
 
 - Generic gamepad device ownership and active `PlatformGamepad` replacement are now synchronized, with volatile publication for readers. A disconnect callback cannot race a backend replacement and tear down a newly installed gamepad.
+
+## 2026-12-31 — VOID JSON codec across layout versions
+
+- Both current-layout deserialization and v2's model-object conversion now use `VoidJson.GSON`; the legacy converter retains Android `org.json` only for the v1/v2 structural traversal that still depends on its array/object API.
