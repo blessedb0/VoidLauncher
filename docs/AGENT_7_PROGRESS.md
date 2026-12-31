@@ -236,3 +236,11 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Legacy `Tools.dpToPx/pxToDp` now delegate to `VoidWindowController` as well. `Tools.currentDisplayMetrics` remains temporarily exposed and synchronized by the compatibility getter/base Activity, but VOID's controller is the active density source of truth.
 
 - Added `@Keep` to `VoidExitActivity` and its static `showExitMessage(Context,int,boolean)` method after Agent 6's native abort bridge began targeting the VOID class directly. This preserves the JNI class/method lookup contract under shrinking/obfuscation.
+
+
+## Android identity migration decision
+
+- Keep `applicationId = git.artdeell.mjlaunch` unchanged while the installed application is still expected to receive in-place updates. Changing it creates a distinct Android package and does not inherit the existing app's private data, permissions, update lineage or signing identity.
+- Treat Gradle `namespace` as a separate source/resource migration. It can move to `git.artdeell.voidlauncher` without changing the installed package ID, but only after all generated `R`/`BuildConfig` references and manifest-relative component names have been migrated or bridged.
+- Before a namespace switch, inventory every `git.artdeell.mojo.R`, `BuildConfig`, generated package reference, JNI class lookup, resource authority, provider authority, deep link and test reference. Keep a generated-resource compatibility bridge only for a bounded migration period.
+- A future application-ID change requires an explicit distribution/data-transfer strategy (export/import or a separately installed migration build), signing-key continuity decisions and a documented user-data backup path. It must not be presented as a normal APK update.
