@@ -33,11 +33,8 @@ int void_runtime_prepare_gles_client(const char *library_path)
     if (g_gles_client_handle != NULL && g_gles_client_path != NULL &&
         strcmp(g_gles_client_path, library_path) == 0 &&
         !g_gles_client_isolated_namespace) {
-        const int configured = void_runtime_set_egl_config(g_gles_client_path, 0);
         pthread_mutex_unlock(&g_gles_client_mutex);
-        if (!configured)
-            VOID_GLES_LOG_ERROR("Unable to restore EGL dispatch path for %s", library_path);
-        return configured;
+        return 1;
     }
 
     char *path_snapshot = strdup(library_path);
@@ -61,14 +58,11 @@ int void_runtime_prepare_gles_client(const char *library_path)
         return 0;
     }
 
-    /* GL4ES/LTW expose the EGL dispatch and GLES client APIs from this DSO. */
-    if (!void_runtime_set_egl_config(path_snapshot, 0)) {
-        VOID_GLES_LOG_ERROR("Unable to publish EGL dispatch path for %s", path_snapshot);
-        (void) dlclose(handle);
-        free(path_snapshot);
-        pthread_mutex_unlock(&g_gles_client_mutex);
-        return 0;
-    }
+    /*
+     * EGL provider and GLES client are independent selections. The caller
+     * configures the provider before preparing this client; do not overwrite
+     * that provider path with the renderer DSO here.
+     */
 
     /* Replace the process-owned reference only after the new DSO is ready. */
     void *previous_handle = g_gles_client_handle;
