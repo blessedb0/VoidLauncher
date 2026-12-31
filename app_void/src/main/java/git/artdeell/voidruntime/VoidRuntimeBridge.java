@@ -8,6 +8,7 @@ import androidx.annotation.Keep;
  * VOID-owned Android runtime helpers independent from the renderer API.
  * The existing launcher preference still controls the affinity behavior.
  */
+@Keep
 public final class VoidRuntimeBridge {
     /** VOID input dispatch through the active game platform. */
     public static void sendKeyPress(int androidKeyCode) {
