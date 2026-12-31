@@ -1,5 +1,7 @@
 package git.artdeell.voidruntime;
 
+import android.app.Activity;
+
 /**
  * VOID-owned Android runtime helpers independent from the renderer API.
  * The existing launcher preference still controls the affinity behavior.
@@ -49,6 +51,12 @@ public final class VoidRuntimeBridge {
      * Configure whether the EGL context thread should be pinned to the fastest
      * CPU core available through Android's cpufreq sysfs interface.
      */
+    /** Register the active game Activity for a one-shot successful first-frame notification. */
+    public static native long beginGameSession(Activity activity);
+
+    /** Clear the first-frame callback when the matching game Activity is destroyed. */
+    public static native void endGameSession(long generation);
+
     public static native void setBigCoreAffinityEnabled(boolean enabled);
 
     /** Configure the EGL implementation independently from the GLES client library. */
