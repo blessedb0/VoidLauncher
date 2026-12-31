@@ -409,6 +409,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             mLoadingSessionGeneration = 0;
         }
         VoidRuntimeEnvironment.stopJreLogCapture();
+        Platform.clearGenericGamepad();
         VoidContextExecutor.clearActivity(this);
         super.onDestroy();
     }
