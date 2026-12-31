@@ -185,3 +185,10 @@
 - The base Activity still assigns the returned metrics to `Tools.currentDisplayMetrics` as a temporary compatibility bridge for any remaining legacy `Tools.dpToPx/pxToDp` consumers; it no longer delegates window or insets behavior to `Tools`.
 - The new inset drawable owns its paint alpha/color-filter behavior and no longer logs on every drawable creation.
 - Visual/system-bar behavior has only been compared statically against the former implementation. API 21–35 window, cutout, multi-window, PIP and edge-to-edge behavior has not yet been instrumented on devices.
+
+
+## Validation checkpoint — integrated Java compilation blocker
+
+- The JVM unit workflow reached `:app_void:compileFullDebugJavaWithJavac` and failed before executing tests because `VoidLauncherDiagnostics.java:46` contains a stray expression continuation (`+ " (" + renderer.name() + ")`).
+- This file is owned by Agent 6's runtime/diagnostics work. Agent 7 did not overwrite or patch it; the syntax correction must be made by its owner before the combined branch can compile.
+- The Android workflow's component checker passed. The Android build is still in progress at the pinned LTW AAR build step; no APK or device validation is claimed.
