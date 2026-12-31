@@ -141,6 +141,7 @@ add_library(voidruntime SHARED
         voidruntime/void_runtime_loader_api.c
         voidruntime/void_runtime_vulkan_loader.c
         voidruntime/void_runtime_logger.c
+        voidruntime/void_runtime_first_present_jni.c
         utils.c
 )
 
@@ -279,6 +280,7 @@ message(STATUS "VOID: GLFW selects LTW's translated GLES 3 renderable marker")
 
 # Apply the testable, idempotent VOID EGL swap instrumentation against pinned GLFW.
 include("${CMAKE_CURRENT_LIST_DIR}/patches/apply-glfw-egl-swap-counter.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/patches/apply-glfw-first-present.cmake")
 
 # GLFW normally omits desktop OpenGL context flags for an ES client. LTW's
 # context bridge checks the forward-compatible bit before accepting GL 3.0.
