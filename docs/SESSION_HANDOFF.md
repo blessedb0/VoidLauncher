@@ -730,3 +730,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — legacy conversion sanitizer integration (2026-12-31)
 
 - v1/v2 conversion paths now invoke the VOID sanitizer before returning the v9 model, so import verification and runtime loading apply the same data bounds to legacy formats.
+
+## Agent 03 — control stroke-width bound (2026-12-31)
+
+- Imported control stroke width is limited to 128 dp; negative and non-finite values remain rejected. Added a pure sanitizer test.
