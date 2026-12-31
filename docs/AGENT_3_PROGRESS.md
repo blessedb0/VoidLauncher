@@ -250,3 +250,7 @@
 ## 2026-12-31 — export-side decoded bitmap budget
 
 - Before writing a ZIP layout, `LayoutBitmaps.storeZip` now validates each retained Bitmap's recycled state, dimensions and aggregate decoded pixel footprint using the same session budget as the loader. A layout that exceeds the 16 Mi-pixel archive budget is rejected before publication, rather than being saved successfully and rejected on its next load.
+
+## 2026-12-31 — raw JSON import size bound
+
+- Raw JSON layouts are now capped at 1 MiB before Gson parsing. Bitmap-bearing layouts use ZIP archives with separately bounded JSON and bitmap entries; a 1 MiB metadata budget is ample for the supported 256-control schema while limiting deeply nested/oversized raw JSON input.
