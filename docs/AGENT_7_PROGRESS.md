@@ -161,3 +161,5 @@
 - The launcher process remains the owner of bundled runtime installation; crash process remains lightweight and skips launcher initialization.
 - Added process identity regression coverage for game/GUI-installer names and lookalike process names.
 - This reduces cross-process extraction races; actual process-level startup and runtime launch validation remains pending.
+
+- On Android 5.0–8.1, process-name discovery now falls back from ActivityManager to `/proc/self/cmdline` instead of treating an unavailable process list as a main-process identity. Runtime extraction is allowed only when the resolved process is explicitly `:launcher` (or the package's default process); unknown, game, GUI-installer and crash processes cannot race the bundled runtime installer.
