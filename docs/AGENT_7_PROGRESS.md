@@ -170,3 +170,5 @@
 - Android workflow run `52868849474` successfully completed the Android component checker step, covering the updated manifest declarations and source component references.
 - The integrated Android job did not reach Gradle compilation: it stopped at the pinned LTW NDK installation step. The overall workflow was later cancelled by subsequent branch pushes.
 - JVM unit-test jobs were repeatedly cancelled before the Gradle test task started. No successful unit-test, APK build, emulator launch or device validation is claimed.
+
+- Explicitly marked the new VOID exit, deferred-error and fatal-error Activities as non-exported. Their internal explicit Intents remain functional; no external component needs direct access.
