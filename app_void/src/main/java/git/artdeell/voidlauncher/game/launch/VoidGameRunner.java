@@ -12,8 +12,11 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import git.artdeell.voidlauncher.VoidArchitecture;
+import git.artdeell.voidlauncher.VoidAppInfo;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
+import git.artdeell.voidlauncher.io.VoidFileIO;
+import git.artdeell.voidlauncher.concurrent.VoidMainThread;
 import git.artdeell.mojo.JVersionList;
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
@@ -427,14 +430,14 @@ public final class VoidGameRunner {
             String forgeSplashContent = "enabled=true";
             try {
                 if (forgeSplashFile.exists()) {
-                    forgeSplashContent = Tools.read(forgeSplashFile.getAbsolutePath());
+                    forgeSplashContent = VoidFileIO.read(forgeSplashFile);
                 }
                 if (forgeSplashContent.contains("enabled=true")) {
-                    Tools.write(forgeSplashFile,
+                    VoidFileIO.write(forgeSplashFile,
                             forgeSplashContent.replace("enabled=true", "enabled=false"));
                 }
             } catch (IOException e) {
-                Log.w(Tools.APP_NAME, "Could not disable Forge 1.12.2 and below splash screen!", e);
+                Log.w(VoidAppInfo.APP_NAME, "Could not disable Forge 1.12.2 and below splash screen!", e);
             }
         } else {
             Log.w(Tools.APP_NAME, "Failed to create the configuration directory");
@@ -447,7 +450,7 @@ public final class VoidGameRunner {
         VoidLogger.append("Pinging authentication service...");
         if(DownloadUtils.pingInjectorUrl(injectorUrl)) return true;
         VoidLogger.append("Authentication service did not respond, disabling");
-        Tools.runOnUiThread(()-> Toast.makeText(context, context.getString(R.string.warn_auth_type_missing, injectorUrl), Toast.LENGTH_SHORT).show());
+        VoidMainThread.post(()-> Toast.makeText(context, context.getString(R.string.warn_auth_type_missing, injectorUrl), Toast.LENGTH_SHORT).show());
         return false;
     }
 
