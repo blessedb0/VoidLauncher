@@ -130,6 +130,7 @@ class ActivityReferenceCheckerTest(unittest.TestCase):
         result = self.run_checker()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Validated 1 explicit Intent", result.stdout)
+
     def test_rejects_void_source_component_missing_from_manifest(self) -> None:
         self.write_java("UnregisteredActivity.java", "public class UnregisteredActivity extends android.app.Activity {}")
         caller = self.root / "app_void/src/main/java/git/artdeell/mojo/Caller.java"
@@ -161,7 +162,7 @@ class ActivityReferenceCheckerTest(unittest.TestCase):
         )
         result = self.run_checker()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("missing VOID source class", result.stdout)
+        self.assertIn("declared VOID component has no source class", result.stdout)
 
     def test_rejects_manifest_component_without_source_even_when_unreferenced(self) -> None:
         self.write_manifest(
