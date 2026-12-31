@@ -761,3 +761,29 @@ The load occurs in `git.artdeell.mojo.utils.JREUtils.<clinit>`, reached while `V
 ### Scope note
 
 This fixes the confirmed root cause and prevents an unnecessary native class initialization during renderer enumeration. It does not yet prove that all reported crashes share this cause or that game startup/AWT works end-to-end.
+
+
+## Checkpoint 46 — user-reported navigation crashes and Play version-selection failure
+
+Updated: 2026-12-31.
+
+### User observations
+
+On the previously installed build `VOID-20261231-[593de57]`, user reports process exits when opening Manage Instances and when opening Settings → Renderer; pressing Play reports that no Minecraft version is selected even though a version is visibly selected in the instance UI.
+
+The two renderer/navigation exits are consistent with the confirmed Checkpoint 45 failure: that APK predates the AWT soname fix and renderer-discovery decoupling. Do not conflate this with proof that the fixed APK is stable; validate the new exact artifact.
+
+### Additional source fixes committed
+
+- `a648d12`, `26881cb`, `f4efe9a`, `89e9139`, `f5cfe2e`, `0075ccb` — launcher now queues Play if the Minecraft version manifest is still loading, retries after a successful fetch, handles failed manifest fetches without a null dereference, resolves latest-release/snapshot aliases safely, and permits installed custom/mod-loader profiles whose local version JSON is not present in Mojang's public manifest. Video settings now consume the VOID renderer compatibility cache. Renderer cache release is safe before initialization.
+
+### Required QA
+
+1. Test on current branch HEAD after the latest CI completes; confirm the packaged APK includes `libvoidawt.so` and no Java load site requests `libmojoawt.so`.
+2. Fresh install and update install on Android 15 emulator; exercise Home, Manage Instances, instance editor, Settings, Settings → Renderer, back navigation, and all primary navigation destinations.
+3. Confirm renderer list opens without initializing JREUtils or crashing; ensure GL4ES/LTW/etc entries are based on available libraries and compatibility.
+4. Press Play immediately after app launch while manifest is still downloading: action should queue, then continue exactly once after successful catalog load; if fetch fails, show a recoverable error without process death.
+5. Press Play with a selected installed vanilla version and an installed Fabric/Forge profile whose JSON is local but ID is not in Mojang manifest; downloader should consume local metadata.
+6. Test latest_release and latest_snapshot aliases after manifest load; invalid/missing alias must show recoverable version error.
+7. Verify instance selection persistence across app restart and editor save; verify Play uses the selected instance's version ID.
+8. Capture logcat/screenshots and attach artifacts. Build green alone is not functional QA. No release or user-install recommendation until checks pass.
