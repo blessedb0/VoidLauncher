@@ -87,12 +87,12 @@ public class VoidInstance extends DisplayInstance {
     }
 
     public String getLaunchArgs() {
-        if (!VoidText.isValidString(jvmArgs)) return VoidVoidLauncherPreferences.PREF_CUSTOM_JAVA_ARGS;
+        if (!VoidText.isValidString(jvmArgs)) return VoidLauncherPreferences.PREF_CUSTOM_JAVA_ARGS;
         switch (argsMode) {
             case ARGS_MODE_REPLACE:
                 return jvmArgs;
             case ARGS_MODE_MERGE_DEFAULT_FIRST:
-                return VoidVoidLauncherPreferences.PREF_CUSTOM_JAVA_ARGS + " " + jvmArgs;
+                return VoidLauncherPreferences.PREF_CUSTOM_JAVA_ARGS + " " + jvmArgs;
             case ARGS_MODE_MERGE_INSTANCE_FIRST:
                 return jvmArgs + " " + VoidLauncherPreferences.PREF_CUSTOM_JAVA_ARGS;
             default:
@@ -101,7 +101,7 @@ public class VoidInstance extends DisplayInstance {
     }
 
     public String getLaunchControls() {
-        if (!VoidText.isValidString(controlLayout)) return VoidVoidLauncherPreferences.PREF_DEFAULTCTRL_PATH;
+        if (!VoidText.isValidString(controlLayout)) return VoidLauncherPreferences.PREF_DEFAULTCTRL_PATH;
         return new File(VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).controlMapsDirectory, controlLayout).getAbsolutePath();
     }
 
