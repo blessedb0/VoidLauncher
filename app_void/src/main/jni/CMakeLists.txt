@@ -311,6 +311,9 @@ message(STATUS "VOID: GLFW GLES context selection uses VOID process configuratio
 # Connect GLFW to the VOID provider only after all existing GLES adaptations are in place.
 include("${CMAKE_CURRENT_LIST_DIR}/patches/apply-glfw-provider-loader.cmake")
 
+# All shared GLFW source transformations are complete before target generation.
+file(LOCK "${VOID_GLFW_PATCH_LOCK}" RELEASE)
+
 
 
 set(GLFW_BUILD_WAYLAND  OFF CACHE BOOL "" FORCE)
