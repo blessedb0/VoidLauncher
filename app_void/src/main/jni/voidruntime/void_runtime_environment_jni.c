@@ -2,6 +2,8 @@
 #include <dlfcn.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include "void_runtime_library_overrides.h"
 #include <unistd.h>
 
 typedef void (*void_android_update_ld_library_path_fn)(const char*);
@@ -82,4 +84,33 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_changeWorkingDirectory(
     const int result = chdir(path);
     (*env)->ReleaseStringUTFChars(env, directory, path);
     return result;
+}
+
+
+static void throw_out_of_memory(JNIEnv *env) {
+    if(env == NULL || (*env)->ExceptionCheck(env)) return;
+    jclass error_class = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
+    if(error_class == NULL || (*env)->ExceptionCheck(env)) return;
+    (*env)->ThrowNew(env, error_class, "Unable to store native library override configuration");
+    (*env)->DeleteLocalRef(env, error_class);
+}
+
+JNIEXPORT void JNICALL
+Java_git_artdeell_voidruntime_VoidRuntimeBridge_setLibraryOverrides(
+        JNIEnv *env, jclass clazz, jstring directory, jstring libraries) {
+    (void) clazz;
+    if(env == NULL || directory == NULL || libraries == NULL) return;
+
+    const char *directory_utf = (*env)->GetStringUTFChars(env, directory, NULL);
+    if(directory_utf == NULL) return;
+    const char *libraries_utf = (*env)->GetStringUTFChars(env, libraries, NULL);
+    if(libraries_utf == NULL) {
+        (*env)->ReleaseStringUTFChars(env, directory, directory_utf);
+        return;
+    }
+
+    const bool stored = void_runtime_set_library_overrides(directory_utf, libraries_utf);
+    (*env)->ReleaseStringUTFChars(env, libraries, libraries_utf);
+    (*env)->ReleaseStringUTFChars(env, directory, directory_utf);
+    if(!stored) throw_out_of_memory(env);
 }
