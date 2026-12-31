@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <limits.h>
+#include <pthread.h>
 #include <unistd.h>
 #include <linux/futex.h>
 #include "../jvm_hooks/jvm_hooks.h"
@@ -31,14 +32,17 @@ typedef struct {
 extern void setup_abort_wait();
 extern _Noreturn void abort_call(int code, bool is_signal);
 
-// Android 7+ requires the hinter to to provide proper library load paths.
-bool apiRequiresHints() {
-    static bool reqHints, reqReady = false;
-    if(!reqReady) {
-        reqHints = android_get_device_api_level() >= 24;
-        reqReady = true;
-    }
-    return reqHints;
+// Android 7+ requires the hinter to provide proper library load paths.
+static pthread_once_t g_hinter_api_once = PTHREAD_ONCE_INIT;
+static bool g_hinter_api_required;
+
+static void detectHinterApiRequirement(void) {
+    g_hinter_api_required = android_get_device_api_level() >= 24;
+}
+
+bool apiRequiresHints(void) {
+    (void)pthread_once(&g_hinter_api_once, detectHinterApiRequirement);
+    return g_hinter_api_required;
 }
 
 void throwException(JNIEnv *env, jint loadStage, jint errorCode, const char* errorInfo) {
