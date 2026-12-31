@@ -27,7 +27,7 @@ import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.voidlauncher.game.renderer.spec.VoidGLESRenderSpec;
 import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.voidlauncher.net.VoidHttpDownloader;
-import git.artdeell.mojo.utils.lifecycle.LifecycleAwareAlertDialog;
+import git.artdeell.voidlauncher.ui.dialogs.VoidLifecycleAlertDialog;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
@@ -163,11 +163,11 @@ public final class VoidGameRunner {
     }
 
     private static boolean showDialog(AppCompatActivity activity, int message) throws InterruptedException {
-        LifecycleAwareAlertDialog.DialogCreator dialogCreator = ((alertDialog, dialogBuilder) ->
+        VoidLifecycleAlertDialog.DialogCreator dialogCreator = ((alertDialog, dialogBuilder) ->
                 dialogBuilder.setMessage(activity.getString(message))
                         .setCancelable(false)
                         .setPositiveButton(android.R.string.ok, (d, w)->{}));
-        return LifecycleAwareAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
+        return VoidLifecycleAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
     }
 
     // Autoswitch to provided renderer if supported, otherwise - crash with resId dialog message
@@ -205,7 +205,7 @@ public final class VoidGameRunner {
 
         if(VoidLauncherPreferences.PREF_RAM_ALLOCATION > freeDeviceMemory && (showAddressMemoryWarning || VoidLauncherPreferences.PREF_SHOW_MEMORY_WARNING_DIALOG)) {
             int finalDeviceMemory = freeDeviceMemory;
-            LifecycleAwareAlertDialog.DialogCreator dialogCreator = (dialog, builder) -> {
+            VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) -> {
                 builder.setMessage(activity.getString(localeString, finalDeviceMemory, VoidLauncherPreferences.PREF_RAM_ALLOCATION))
                         .setPositiveButton(android.R.string.ok, (d, w) -> {
                         });
@@ -219,7 +219,7 @@ public final class VoidGameRunner {
             };
 
 
-                if (LifecycleAwareAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator)) {
+                if (VoidLifecycleAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator)) {
                     return; // If the dialog's lifecycle has ended, return without
                     // actually launching the game, thus giving us the opportunity
                     // to start after the activity is shown again
@@ -410,10 +410,10 @@ public final class VoidGameRunner {
             VoidJvmController.nativeSetupExit(activity.getApplicationContext());
             VoidJvmController.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
         }catch (VMLoadException e) {
-            LifecycleAwareAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
+            VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
                 builder.setMessage(e.toString(activity)).setPositiveButton(android.R.string.ok, (d, w)->{});
 
-            if(LifecycleAwareAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator)) {
+            if(VoidLifecycleAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator)) {
                 return;
             }
         } finally {
