@@ -1,0 +1,124 @@
+# VOID Laucher — Agent 9 Progress
+
+Updated: 2026-12-31
+Repository: `blessedb0/VoidLauncher`
+Required branch: `void-launcher`
+Mission state: IN PROGRESS — audit checkpoint
+
+## Repository and concurrency checkpoint
+
+- Confirmed the required branch `void-launcher` exists.
+- Read-only inspection of the live branch was performed through GitHub.
+- Latest observed commit at the start of this checkpoint: `f2787e00a1b5dc42f3eb7b5bbfe6356f877b4603` (`Remove PRIVACY_POLICY_ru.md`, 2026-12-31 02:28:53Z).
+- Immediately preceding commits include privacy-policy edits. These are unrelated to Agent 9 and were left untouched.
+- No parallel branch was created. No force update, reset, release, APK publication, or application-version change was made.
+- `docs/AGENT_1_PROGRESS.md` is absent at this branch state. Agent 1's current implementation handoff is represented in native source and `docs/MOJOEXEC_API_MAP.md`; protected Mesa/renderer files remain out of scope until a direct handoff is available.
+- Agent 2, 4, 6, 7 and 8 records were inspected. Agent 1 remains owner of primary Mesa/native renderer implementation; Agent 2 owns Android architecture/integration; Agent 5 owns execution/QA; Agent 6 owns JVM startup; Agent 8 owns graphics integration/performance review.
+- GitHub's remote file API was used; there is no local checkout or local working tree in this execution environment. Consequently, local Gradle/CMake builds, emulator execution, Logcat and physical-device testing are unavailable here.
+
+## Mission A — VOIDExec audit
+
+### Architecture already present
+
+The live CMake graph defines `libvoidruntime.so` from VOID-owned modules, including:
+
+- `void_runtime_android_namespace.c`
+- `void_runtime_loader_api.c`
+- `void_runtime_gles_client.c`
+- `void_runtime_vulkan_loader.c`
+- `void_runtime_vulkan_config.c`
+- `void_runtime_paths.c`
+- `void_runtime_affinity.c`
+- `void_runtime_provider.c`
+- `void_runtime_loader_backend.c`
+- `void_glfw_loader_adapter.c`
+- VOID JNI bridge sources for display, paths, environment and Vulkan configuration.
+
+CMake also builds `libvoidlinkerhook.so` and, on arm64, `libvoidfopenhook.so`. Java exposes these capabilities through `git.artdeell.voidruntime.VoidRuntimeBridge`.
+
+This is meaningful VOID-owned implementation, not merely renamed MojoExec code. However, the build still adds the MojoExec subdirectory and links it to `voidruntime`; GLFW/SDL/LWJGL retain compatibility call paths. The submodule and its compatibility APIs remain active.
+
+### Component migration matrix
+
+| Component | Existing VOID implementation / evidence | Current status | Remaining gate |
+|---|---|---|---|
+| Android linker namespaces | `void_runtime_android_namespace.c`; runtime symbol resolution; namespace creation/linking; fail-closed errors | IMPLEMENTED; NOT device-validated | Android/OEM/API-level matrix; private linker API availability and namespace semantics |
+| EGL loader | `void_runtime_loader_api.c`, GLFW adapter and isolated namespace path | PARTIAL / compatibility retained | Validate app and isolated providers, independent handle lifetime, System ANGLE and all renderer paths |
+| GLES client | `void_runtime_gles_client.c`; isolated client loader and JNI preparation | IMPLEMENTED; NOT device-validated | System ANGLE, LTW, GL4ES, Mesa and external ANGLE runtime matrix |
+| Vulkan system loader | VOID loader API routes system loader acquisition | IMPLEMENTED; NOT device-validated | Android build and renderer/device validation |
+| Custom Vulkan driver | `void_runtime_vulkan_loader.c`; isolated driver namespace, unique `libvoidvk.so`, hooks | PARTIAL / compatibility retained | Turnip/Zink and custom-driver device validation; verify all caller fallbacks |
+| Driver namespace | VOID namespace provider | IMPLEMENTED; NOT device-validated | Android/OEM compatibility and failure-path tests |
+| Linker hook | `libvoidlinkerhook.so`, `void_runtime_vulkan_hook.c` | IMPLEMENTED; NOT device-validated | ARM64 Android symbol/interposition and real driver validation |
+| QGL / fopen hook | `libvoidfopenhook.so` on arm64; VOID config callback | IMPLEMENTED; NOT device-validated | Adreno/QGL real-device validation; ensure failure cleanup |
+| JNI bridge | `VoidRuntimeBridge` and VOID native JNI modules | PARTIAL | Audit all remaining MojoExec JNI consumers and prove no legacy JNI method is required |
+| CPU affinity | `void_runtime_affinity.c`, opt-in state, GLFW/SDL call-site migration | IMPLEMENTED; NOT device-validated | Verify sysfs restrictions, thread scope and unsupported-device behavior |
+| Native library paths | `void_runtime_paths.c` and JNI | IMPLEMENTED | Verify all runtime consumers and path lifetime across session changes |
+| Handle/reference lifecycle | Caller-owned loader references and provider leases in loader API | PARTIAL | Full repeated-session, failed-init and shutdown stress tests |
+| Build integration | CMake target and pinned-source patch integration | PARTIAL | Remove active MojoExec build/link only after compatibility call sites are migrated and validated |
+
+### Verified compatibility boundary
+
+The source documentation and current integration show these remaining MojoExec-dependent routes:
+
+1. Isolated EGL/GLES compatibility acquisition when the VOID provider path fails or a provider still relies on the legacy namespace route.
+2. Custom Vulkan compatibility orchestration/fallback where VOID loading fails.
+3. GLFW/LWJGL loader fallback functions still reference the MojoExec acquisition API.
+4. CMake still calls `add_subdirectory(mojoexec)`, links the compatibility target and applies version-pinned patches to its source.
+5. Legacy JNI adapters remain part of the pinned MojoExec interface.
+
+These are functional dependencies, not cosmetic strings. They must not be removed until every consumer has a validated VOID route. The pinned upstream source is MIT-licensed according to the existing audit; retain its notices while any code remains or is adapted.
+
+### Immediate technical risks to resolve
+
+- The namespace implementation resolves Android linker namespace symbols dynamically. Its private/platform-dependent behavior must be treated as capability-gated and tested across API/OEM variants; host tests cannot establish Android namespace correctness.
+- The custom Vulkan path has process-lifetime state and currently rejects changing an already-loaded driver configuration without restarting. This contract must be surfaced clearly to callers and validated for failed initialization/cleanup.
+- The loader API and its adapter/namespace objects have different ownership lifetimes. Repeated launch, failed acquisition, failed adapter reset and process shutdown require dedicated stress tests.
+- Existing documentation records native host tests for selected cases, but no physical Android renderer matrix is established by the inspected records.
+
+## Mission B — Dynamic Loading Experience audit
+
+No source change has been made to the loading UI in this checkpoint.
+
+The exact Android launcher/GameActivity/renderer source paths and current window-readiness callback have not yet been established from the available remote file lookups. A decorative Activity or timer-driven progress screen would violate the mission contract, so no such implementation was added.
+
+Required integration contract before implementation:
+
+1. Start presentation from the actual user-triggered launch transaction, after the launcher has accepted the start request.
+2. Feed state updates from real milestones emitted by the existing runtime/JVM/native pipeline; do not infer completion from elapsed time.
+3. Treat graphics initialization, EGL surface creation and GLFW library loading as intermediate milestones only.
+4. Close the VOID loading presentation only from a verified signal that the Minecraft window has become visible/presenting frames, coordinated with Agent 1/6/7/8.
+5. Preserve existing Activity/Surface ownership and avoid creating a second game surface or replacing GLFW/SDL.
+6. Route launch failure through the existing fatal-error/launch-failure path, with deterministic dismissal and resource cleanup.
+7. Keep the visual scene as a local, low-memory asset and render it outside the Minecraft graphics pipeline.
+
+The actual Minecraft-window-ready signal is the critical unresolved contract. A JVM-start callback, process-alive check, EGL initialization callback or first attempted swap is not automatically equivalent to a visible Minecraft window. The final signal must be proven against the current GLFW/SDL presentation lifecycle.
+
+## Validation ledger
+
+| Level | Mission A | Mission B |
+|---|---|---|
+| 1 — Static source review | PARTIAL — CMake, loader API, namespace loader, Vulkan loader and Java bridge inspected | NOT STARTED — launch Activity and surface handoff source path unresolved |
+| 2 — Unit tests | Existing host-test coverage is documented by prior agents; not executed in this checkpoint | NOT STARTED |
+| 3 — Native host tests | Prior Agent 1/API-map records report selected tests passing; not rerun here | NOT STARTED |
+| 4 — Android build | NOT RUN | NOT RUN |
+| 5 — APK install | NOT RUN | NOT RUN |
+| 6 — App launch | NOT RUN | NOT RUN |
+| 7 — JVM launch | NOT RUN | NOT RUN |
+| 8 — Graphics initialization | NOT RUN on device | NOT RUN |
+| 9 — Minecraft window visible | NOT VERIFIED | NOT VERIFIED |
+| 10 — Physical device | NOT RUN | NOT RUN |
+
+## Files changed
+
+- `docs/AGENT_9_PROGRESS.md` — this audit and evidence checkpoint.
+
+No application source, CMake, submodule pointer, renderer implementation, Gradle configuration, workflow, version, release or APK was modified.
+
+## Next execution targets
+
+1. Obtain the current Agent 1 handoff and confirm the protected renderer integration boundary.
+2. Complete the remaining MojoExec consumer inventory in GLFW, SDL, LWJGL and JNI, then map each call site to a specific VOID API or a documented compatibility dependency.
+3. Inspect the full VOID loader/namespace/Vulkan cleanup paths and extend the existing native host tests for repeated-session, failure and reference-lifetime behavior.
+4. Locate the actual game-launch Activity/service and the GLFW/SDL first-visible-frame lifecycle; define a cross-owner callback contract with Agents 1, 6, 7 and 8.
+5. Implement the loading experience only after the readiness event is verified; then run the integrated Android workflow and device tests through Agent 5.
+6. Keep both missions IN PROGRESS until the required runtime evidence exists.
