@@ -323,3 +323,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The crash-report interprocess lock now uses a bounded two-second acquisition window. If another process is stalled while holding the lock, the fatal-error path fails over to the summary instead of blocking indefinitely; interruption is preserved.
 
 - Added a private-cache fallback when the primary crash-report destination cannot be created or written (including a full/unavailable shared-storage volume). The Activity receives the actual successful destination when fallback persistence succeeds; otherwise it retains the failed primary path and bounded summary.
+
+- The default `VoidErrorFormatter.stackTraceToString(Throwable)` overload is now bounded to 256 Ki characters as well, preventing future callers from accidentally reintroducing unbounded stack-trace allocation. Added tests for the default cap and large suppressed-exception graphs.
