@@ -309,7 +309,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         } catch(IOException e) {
             try {
                 Log.w("MainActivity", "Unable to load the control file, loading the default now", e);
-                mControlLayout.loadLayout(VoidRuntimePaths.resolveGameLayout(this).defaultControlLayout.getAbsolutePath());
+                mControlLayout.loadLayout(VoidRuntimePaths.resolveGameLayout(this).defaultControlLayout);
             } catch (IOException ioException) {
                 VoidErrorPresenter.showDownloadError(this, ioException);
             }
