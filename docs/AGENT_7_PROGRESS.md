@@ -253,3 +253,10 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - VOID Mesa 26.3.2 distribution retrieval and live Store catalog smoke test passed.
 - The workflow then failed in `Run VOID utility unit tests` on the same cross-agent Java compilation errors listed above. APK build, manifest/signature validation, emulator upgrade test and APK artifact upload were skipped.
 - Release-description refresh and the 1.4.0 release replacement were both skipped; no Release was published.
+
+
+## Cross-agent blocker refresh
+
+- Agent 2's latest commits restored the generated-resource import in `VoidContextAwareDoneListener` and resolved the missing `Tools`/preference symbols in the instance model/adapter sufficiently to remove those specific compiler errors. `VoidInstance` still imports the legacy Tools bridge and remains a migration boundary.
+- Remaining observed blockers are in Agent 3's controls files (`short` GLFW key constants passed to `Map<Integer,Integer>`, plus `InputDevice.INVALID_DEVICE_ID`) and Agent 6's unresolved `RenderSpec` type in `VoidLauncherDiagnostics`.
+- The next combined compile must be used to confirm whether those owners' latest changes resolve the remaining errors; no cross-agent source edits were made by Agent 7.
