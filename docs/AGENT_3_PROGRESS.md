@@ -281,3 +281,9 @@ Remaining acceptance work: finish the latest Java unit-test workflow after the p
 - The integrated Android workflow reached `:app_void:testFullDebugUnitTest` and reported 1 failure out of 286 tests. The failing case attempted to deserialize a v8 JSON fixture containing null entries for all three legacy model lists; Gson's reflective adapter initialization touched Android-backed legacy model classes under the plain JVM test environment (`ExceptionInInitializerError`).
 - Removed that converter-level fixture because it did not exercise the conversion policy independently of Android framework initialization. Null-entry sanitation remains covered directly by `VoidControlLayoutSanitizerTest.removesNullEntriesFromAllCollections`, which constructs the model in the Android test environment used by the Java workflow.
 - The integrated APK/emulator stages were skipped because the utility unit-test task failed. A fresh workflow must validate the correction before any Android build/emulator result is claimed.
+
+## 2026-12-31 — post-migration layout policy enforcement
+
+- The v3–v8 converter now runs the VOID sanitizer again after applying version-specific migrations. This is necessary because v3/v4 stroke-width conversion and v6/v7 geometry normalization can change derived dimensions/properties after the initial input validation.
+- Reapplying the same policy after migration prevents converted values from bypassing the 128 dp stroke-width and dimension/formula bounds before the model reaches the editor/runtime.
+- Java CI for the preceding test-fixture correction was still running at the time of this commit; this post-migration guard requires the next Java workflow run. Real legacy fixtures and device regression remain pending.
