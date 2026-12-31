@@ -10,9 +10,16 @@
 
 #include "utils.h"
 
+#include <limits.h>
+
 #define HSTR_MAX_ARGUMENT_COUNT 65536
 #define HSTR_MAX_ARGUMENT_STRING_BYTES (4U * 1024U * 1024U)
 #define HSTR_MAX_ARGUMENT_TOTAL_BYTES (16U * 1024U * 1024U)
+
+_Static_assert(HSTR_MAX_ARGUMENT_COUNT <= INT_MAX,
+        "JNI argument count limit must fit in jint");
+_Static_assert(HSTR_MAX_ARGUMENT_STRING_BYTES <= HSTR_MAX_ARGUMENT_TOTAL_BYTES,
+        "Per-argument JNI limit must fit within the aggregate limit");
 
 static inline void hstr_free_part(heap_str_array* arr, jint start, jint end) {
     if(arr == NULL) return;
