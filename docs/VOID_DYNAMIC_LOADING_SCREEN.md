@@ -44,3 +44,17 @@ The screen currently uses an indeterminate indicator and a conservative initial 
 3. Replace the current backend-type dismissal only after the event is available across supported renderer paths.
 4. Feed only confirmed runtime milestones to the status label.
 5. Validate slow startup, graphics failure, normal launch, orientation changes and all supported surface providers.
+
+
+## Proposed first-presentation event contract
+
+This is an integration contract for the renderer/Activity owners; it is not implemented by the current branch.
+
+- The native side emits one event per game-window generation, only after the renderer's first successful presentation on the current GLFW Android window surface. A failed swap must never emit readiness.
+- The event is one-shot and must not run a Java/JNI callback on every frame. The render thread must not wait for UI work.
+- The event carries a monotonically increasing game-window/session generation so Java can ignore callbacks from a destroyed or superseded surface.
+- The JNI bridge uses the process JavaVM and a weak/cleared Activity reference or an existing lifecycle-safe callback owner. Any thread attachment is paired correctly; Java UI mutation is posted to the main thread.
+- Java accepts the event only for the active session, and only while the Activity is not finishing/destroyed. If presentation occurs before the Activity is resumed, retain the event for that same generation and consume it when the Activity is resumed.
+- Surface recreation invalidates readiness from the previous generation. A new generation requires its own successful presentation.
+- Launch failure and Activity teardown remain separate terminal paths. They must dismiss/replace the overlay and release references without waiting for a first-frame event that can no longer arrive.
+- A successful EGL swap is the native presentation milestone; Java lifecycle/session checks establish that it belongs to the current visible game session. Do not treat EGL initialization, context creation, eglMakeCurrent, attempted swap, or process liveness as readiness.
