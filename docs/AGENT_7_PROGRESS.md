@@ -210,3 +210,5 @@
 - Removed the duplicated legacy fullscreen/cutout helper implementations from `Tools`; all existing callers now execute the VOID-owned window policy.
 - Preserved `Tools.currentDisplayMetrics`, `dpToPx` and `pxToDp` as compatibility state/API so existing callers do not lose their display-density contract.
 - The old `InsetBackground` source remains in place for compatibility, but the active window path now uses `VoidInsetBackground`.
+
+- Tightened `VoidContextExecutor` application registration: reject null registrations, synchronize set/clear, and null the weak-reference holder after clearing so the executor cannot retain an empty stale registration.
