@@ -616,3 +616,8 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 - Gamepad instances now detach their grab listener on `removeSelf()`. The runtime and mapper data providers implement the detach contract.
 - Platform listener registry now synchronizes add/remove and dispatches from a snapshot to avoid stale references and concurrent modification during input lifecycle changes.
 - Device/controller regression and current Java CI remain pending.
+
+## Agent 03 — bounded gamepad-map persistence (2026-12-31)
+
+- `VoidGamepadMapRepository` limits persisted gamepad JSON to 256 KiB before deserialization. Oversized/corrupt files fall back to usable defaults.
+- Added an oversized-file fallback test. CI/device validation remains pending.
