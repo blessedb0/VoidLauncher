@@ -12,31 +12,52 @@ public final class VoidControlLayoutBitmapDecoder {
     private static final int MAX_COMPRESSED_BITMAP_BYTES = 8 * 1024 * 1024;
     private static final int MAX_BITMAP_DIMENSION = 8192;
     private static final long MAX_BITMAP_PIXELS = 8L * 1024L * 1024L;
+    private static final long MAX_ARCHIVE_BITMAP_PIXELS = 16L * 1024L * 1024L;
 
     private VoidControlLayoutBitmapDecoder() { }
 
-    public static Bitmap decode(InputStream input) throws IOException {
-        byte[] encoded = readBounded(input, MAX_COMPRESSED_BITMAP_BYTES);
-        if (encoded.length == 0) return null;
+    /** One session is created per archive so retained bitmaps share one memory budget. */
+    public static final class Session {
+        private long decodedPixels;
 
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(encoded, 0, encoded.length, bounds);
-        long pixels = (long) bounds.outWidth * (long) bounds.outHeight;
-        // Preserve the legacy archive behavior for harmless non-image entries
-        // (for example metadata files), which BitmapFactory previously returned as null.
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
-        if (bounds.outWidth > MAX_BITMAP_DIMENSION
-                || bounds.outHeight > MAX_BITMAP_DIMENSION
-                || pixels <= 0L || pixels > MAX_BITMAP_PIXELS) {
-            throw new IOException("Control-layout bitmap dimensions exceed safe limits");
+        public Bitmap decode(InputStream input) throws IOException {
+            byte[] encoded = readBounded(input, MAX_COMPRESSED_BITMAP_BYTES);
+            if (encoded.length == 0) return null;
+
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(encoded, 0, encoded.length, bounds);
+            long pixels = (long) bounds.outWidth * (long) bounds.outHeight;
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            if (bounds.outWidth > MAX_BITMAP_DIMENSION
+                    || bounds.outHeight > MAX_BITMAP_DIMENSION
+                    || pixels <= 0L || pixels > MAX_BITMAP_PIXELS) {
+                throw new IOException("Control-layout bitmap dimensions exceed safe limits");
+            }
+            reserveDecodedPixels(pixels);
+
+            try {
+                Bitmap bitmap = BitmapFactory.decodeByteArray(encoded, 0, encoded.length);
+                if (bitmap == null) {
+                    decodedPixels -= pixels;
+                    return null;
+                }
+                return bitmap;
+            } catch (OutOfMemoryError error) {
+                decodedPixels -= pixels;
+                throw new IOException("Insufficient memory to decode control-layout bitmap", error);
+            }
         }
 
-        try {
-            Bitmap bitmap = BitmapFactory.decodeByteArray(encoded, 0, encoded.length);
-            return bitmap;
-        } catch (OutOfMemoryError error) {
-            throw new IOException("Insufficient memory to decode control-layout bitmap", error);
+        void reserveDecodedPixels(long pixels) throws IOException {
+            if (pixels <= 0L || pixels > MAX_ARCHIVE_BITMAP_PIXELS - decodedPixels) {
+                throw new IOException("Control-layout archive exceeds the decoded bitmap memory budget");
+            }
+            decodedPixels += pixels;
+        }
+
+        long getDecodedPixelsForTests() {
+            return decodedPixels;
         }
     }
 
