@@ -1,7 +1,6 @@
 package git.artdeell.voidlauncher.controls.model;
 
 import git.artdeell.mojo.input.CustomControls;
-import git.artdeell.mojo.input.ControlData;
 
 import org.junit.Test;
 
@@ -36,17 +35,14 @@ public class VoidControlLayoutSanitizerTest {
 
     @Test
     public void rejectsOversizedKeycodeArraysAndNonFiniteProperties() {
-        CustomControls controls = new CustomControls();
-        ControlData oversizedKeys = new ControlData();
-        oversizedKeys.keycodes = new int[5];
-        controls.mControlDataList.add(oversizedKeys);
-
-        ControlData invalidOpacity = new ControlData();
-        invalidOpacity.opacity = Float.NaN;
-        controls.mControlDataList.add(invalidOpacity);
-
-        assertTrue(VoidControlLayoutSanitizer.sanitizeLayout(controls));
-        assertTrue(controls.mControlDataList.isEmpty());
+        assertFalse(VoidControlLayoutSanitizer.isSaneProperties(
+                new int[5], 50f, 50f, 1f, 0f, 0f, "0", "0"));
+        assertFalse(VoidControlLayoutSanitizer.isSaneProperties(
+                new int[4], 50f, 50f, Float.NaN, 0f, 0f, "0", "0"));
+        assertFalse(VoidControlLayoutSanitizer.isSaneProperties(
+                new int[4], Float.POSITIVE_INFINITY, 50f, 1f, 0f, 0f, "0", "0"));
+        assertTrue(VoidControlLayoutSanitizer.isSaneProperties(
+                new int[4], 50f, 50f, 1f, 0f, 0f, "0", "0"));
     }
 
     @Test
