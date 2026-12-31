@@ -211,3 +211,8 @@
 
 - The sanitizer now replaces a null/unknown persisted drawer orientation with the established `LEFT` default before the editor/render path can switch on it. Missing drawer button lists are still normalized to empty lists, and invalid drawer properties still remove the malformed drawer.
 - Added a pure orientation-policy regression test.
+
+## 2026-12-31 — layout collection size limits
+
+- The sanitizer now bounds imported layouts to 256 top-level controls, 64 drawers, 16 joysticks and 64 buttons per drawer. Excess entries are trimmed after malformed entries are removed, preventing oversized JSON arrays from creating unbounded view trees.
+- Added a pure JVM test for collection trimming.
