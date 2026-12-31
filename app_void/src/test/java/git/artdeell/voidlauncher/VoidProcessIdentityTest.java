@@ -31,6 +31,18 @@ public class VoidProcessIdentityTest {
     }
 
     @Test
+    public void assignsBundledRuntimeInstallationOnlyToLauncherProcess() {
+        assertTrue(VoidProcessIdentity.isLauncherProcess(
+                "git.artdeell.mjlaunch", "git.artdeell.mjlaunch:launcher"));
+        assertFalse(VoidProcessIdentity.isLauncherProcess(
+                "git.artdeell.mjlaunch", "git.artdeell.mjlaunch:game"));
+        assertFalse(VoidProcessIdentity.isLauncherProcess(
+                "git.artdeell.mjlaunch", "git.artdeell.mjlaunch:gui_installer"));
+        assertFalse(VoidProcessIdentity.isLauncherProcess(
+                "git.artdeell.mjlaunch", null));
+    }
+
+    @Test
     public void rejectsMissingProcessIdentity() {
         assertFalse(VoidProcessIdentity.isCrashProcess(null, "app:crash"));
         assertFalse(VoidProcessIdentity.isCrashProcess("app", null));
