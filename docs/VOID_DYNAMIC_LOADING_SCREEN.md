@@ -63,3 +63,11 @@ The branch now implements this contract through the VOID runtime JNI bridge and 
 The independent `apply-glfw-first-present.cmake` patch runs after the existing EGL profiler patch. It captures the successful swap result in normal builds and reuses the profiler's existing success gate when profiling is enabled. The patch is marker-checked and idempotent, and it is covered by `check-glfw-first-present-patch.sh`. The GLFW target already links against `voidruntime`, so the callback does not introduce a new runtime dependency.
 
 The native host patch test passed in workflow `52972722032` for commit `453d5adb3bb8ba199ee722a2d40c4b42490b3540`. The integrated Android build that compiles the new JNI bridge and exercises a real Minecraft frame is still required. The emulator preview fixture validates the visual layer, not actual game rendering.
+
+
+### Failure and shrinker safeguards
+
+- If native first-frame callback registration fails, VoidGameActivity fails closed and returns to the launcher instead of starting a session whose loading overlay can never be dismissed.
+- If game startup throws before the first successful swap, the loading layer transitions to an explicit startup-failure status before the error dialog is presented.
+- The Java callback method is annotated with AndroidX Keep so R8 cannot rename or remove the method that the native bridge resolves by name.
+- Activity teardown clears the matching native session; stale teardown cannot clear a newer generation.
