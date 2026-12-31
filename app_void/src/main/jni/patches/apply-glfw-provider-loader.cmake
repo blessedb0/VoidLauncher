@@ -114,6 +114,16 @@ string(REPLACE
     [=[/* VOID_PROVIDER_NO_MOJOEXEC_HEADER */]=]
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
+string(REPLACE
+    "MojoExec"
+    "VOID runtime"
+    VOID_EGL_CONTEXT
+    "${VOID_EGL_CONTEXT}")
+string(REPLACE
+    "mojoexec"
+    "voidruntime"
+    VOID_EGL_CONTEXT
+    "${VOID_EGL_CONTEXT}")
 if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_RELEASE_EGL_DECL")
     string(REPLACE
         [=[#include "void_runtime_gles_client.h"]=]
