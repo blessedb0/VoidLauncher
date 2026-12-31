@@ -26,13 +26,13 @@ public class VoidFatalErrorActivity extends AppCompatActivity {
             return;
         }
 
-        boolean storageAllowed = extras.getBoolean("storageAllow", false);
+        boolean reportSaved = extras.getBoolean("reportSaved", false);
         String savePath = extras.getString("savePath");
         String errorSummary = extras.getString("errorSummary", "The launcher encountered an unexpected error.");
         String stackTrace = VoidCrashReportText.read(new File(savePath == null ? "" : savePath), errorSummary);
-        String errorHeader = storageAllowed
+        String errorHeader = reportSaved
                 ? "Crash stack trace saved to " + savePath + "."
-                : "Storage permission is required to save crash stack trace!";
+                : "The crash report could not be saved. Showing the available error summary.";
 
         new AlertDialog.Builder(this)
                 .setTitle(R.string.error_fatal)
@@ -53,11 +53,11 @@ public class VoidFatalErrorActivity extends AppCompatActivity {
     }
 
     public static void showError(Context context, String savePath,
-                                 boolean storageAllowed, String errorSummary) {
+                                 boolean reportSaved, String errorSummary) {
         Intent intent = new Intent(context, VoidFatalErrorActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
         intent.putExtra("savePath", savePath);
-        intent.putExtra("storageAllow", storageAllowed);
+        intent.putExtra("reportSaved", reportSaved);
         intent.putExtra("errorSummary", errorSummary);
         context.startActivity(intent);
     }
