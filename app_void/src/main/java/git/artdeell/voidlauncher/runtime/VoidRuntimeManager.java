@@ -555,8 +555,6 @@ public final class VoidRuntimeManager {
 
     private static void extractTarXz(InputStream archive, File extractionRoot) throws IOException {
         File root = extractionRoot.getCanonicalFile();
-        byte[] buffer = new byte[8192];
-
         try (TarArchiveInputStream tarInput =
                      new TarArchiveInputStream(new XZCompressorInputStream(archive))) {
             TarArchiveEntry entry;
