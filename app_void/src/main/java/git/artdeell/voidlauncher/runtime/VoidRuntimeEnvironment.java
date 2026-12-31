@@ -16,6 +16,8 @@ import java.io.File;
 import java.io.BufferedReader;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.ByteArrayOutputStream;
+import java.io.StringReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -29,6 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Builds the process environment required by an Android-hosted JVM. */
 public final class VoidRuntimeEnvironment {
     private static final AtomicBoolean JRE_LOG_CAPTURE_STARTED = new AtomicBoolean(false);
+    static final int MAX_CUSTOM_ENV_BYTES = 256 * 1024;
     private static volatile Thread jreLogCaptureThread;
     private static volatile Process jreLogcatProcess;
 
@@ -276,21 +279,56 @@ public final class VoidRuntimeEnvironment {
         return safeKey + "=" + (safeToLog ? String.valueOf(value) : "[REDACTED]");
     }
 
-    private static void overrideEnvironmentVariables(Context context,
-                                                       Map<String, String> environment)
+    static void readCustomEnvironment(File gameHome, Map<String, String> environment)
             throws IOException {
-        File customEnvironment = new File(VoidRuntimePaths.getGameHome(context), "custom_env.txt");
-        if (!customEnvironment.isFile()) return;
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                new FileInputStream(customEnvironment), StandardCharsets.UTF_8))) {
+        Objects.requireNonNull(gameHome, "gameHome");
+        Objects.requireNonNull(environment, "environment");
+        File customEnvironment = new File(gameHome, "custom_env.txt");
+        if (!customEnvironment.exists()) return;
+        if (!customEnvironment.isFile()) {
+            throw new IOException("custom_env.txt is not a regular file");
+        }
+
+        File canonicalHome = gameHome.getCanonicalFile();
+        File canonicalEnvironment = customEnvironment.getCanonicalFile();
+        if (!canonicalHome.equals(canonicalEnvironment.getParentFile())) {
+            throw new IOException("custom_env.txt resolves outside the game directory");
+        }
+
+        byte[] contents;
+        try (FileInputStream input = new FileInputStream(canonicalEnvironment);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int count;
+            int total = 0;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > MAX_CUSTOM_ENV_BYTES) {
+                    throw new IOException("custom_env.txt exceeds the 256 KiB limit");
+                }
+                output.write(buffer, 0, count);
+            }
+            contents = output.toByteArray();
+        }
+
+        Map<String, String> parsed = new LinkedHashMap<>();
+        try (BufferedReader reader = new BufferedReader(new StringReader(
+                new String(contents, StandardCharsets.UTF_8)))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 int separator = line.indexOf('=');
                 if (separator <= 0) continue;
                 String key = line.substring(0, separator).trim();
-                if (!key.isEmpty()) environment.put(key, line.substring(separator + 1));
+                if (!key.isEmpty()) parsed.put(key, line.substring(separator + 1));
             }
         }
+        environment.putAll(parsed);
+    }
+
+    private static void overrideEnvironmentVariables(Context context,
+                                                       Map<String, String> environment)
+            throws IOException {
+        readCustomEnvironment(VoidRuntimePaths.getGameHome(context), environment);
     }
 
     public static void setupFfmpegEnvironment(Context context, Map<String, String> environment) {
