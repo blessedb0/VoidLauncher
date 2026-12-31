@@ -38,10 +38,10 @@ public class VoidControlLayoutConverterTest {
 
     @Test
     public void removesMalformedNullEntriesBeforeVersionEightConversion() {
-        String json = "{\\"version\\":8,"
-                + "\\"mControlDataList\\":[null],"
-                + "\\"mDrawerDataList\\":[{\\"properties\\":null,\\"buttonProperties\\":[null]}],"
-                + "\\"mJoystickDataList\\":[null]}";
+        String json = "{\"version\":8,"
+                + "\"mControlDataList\":[null],"
+                + "\"mDrawerDataList\":[{\"properties\":null,\"buttonProperties\":[null]}],"
+                + "\"mJoystickDataList\":[null]}";
 
         git.artdeell.mojo.input.CustomControls controls =
                 VoidControlLayoutConverter.internalLoad(new Point(1920, 1080), json);
