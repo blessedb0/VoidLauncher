@@ -34,7 +34,7 @@ heap_str_array* hstr_from_jni(JNIEnv *env, jobjectArray jstringArray) {
     if(ret_array == NULL) return NULL;
     ret_array->length = 0;
 
-    if((*env)->PushLocalFrame(env, num_entries) < 0) {
+    if((*env)->PushLocalFrame(env, 8) < 0) {
         free(ret_array);
         return NULL;
     }
@@ -48,6 +48,7 @@ heap_str_array* hstr_from_jni(JNIEnv *env, jobjectArray jstringArray) {
 
         char* str_copy = strdup(str_content);
         (*env)->ReleaseStringUTFChars(env, entry, str_content);
+        (*env)->DeleteLocalRef(env, entry);
         if(str_copy == NULL) goto fail;
 
         ret_array->strings[i] = str_copy;
@@ -66,6 +67,10 @@ heap_str_array* hstr_from_jni(JNIEnv *env, jobjectArray jstringArray) {
 
 jobjectArray hstr_to_jni(JNIEnv *env, heap_str_array* array, bool autofree) {
     if(env == NULL || array == NULL) return NULL;
+    if(array->length < 0) {
+        if(autofree) hstr_free(array);
+        return NULL;
+    }
 
     jclass class_String = (*env)->FindClass(env, "java/lang/String");
     if(class_String == NULL || (*env)->ExceptionCheck(env)) {
@@ -80,7 +85,7 @@ jobjectArray hstr_to_jni(JNIEnv *env, heap_str_array* array, bool autofree) {
         return NULL;
     }
 
-    if((*env)->PushLocalFrame(env, array->length) < 0) {
+    if((*env)->PushLocalFrame(env, 8) < 0) {
         (*env)->DeleteLocalRef(env, dstArray);
         if(autofree) hstr_free(array);
         return NULL;
@@ -94,6 +99,7 @@ jobjectArray hstr_to_jni(JNIEnv *env, heap_str_array* array, bool autofree) {
         if(new_str == NULL || (*env)->ExceptionCheck(env)) goto fail;
         (*env)->SetObjectArrayElement(env, dstArray, i, new_str);
         if((*env)->ExceptionCheck(env)) goto fail;
+        (*env)->DeleteLocalRef(env, new_str);
 
         if(autofree) {
             free((void*)str);
