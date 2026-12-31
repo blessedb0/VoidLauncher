@@ -37,9 +37,10 @@ public final class VoidLogSharing {
         Uri contentUri = DocumentsContract.buildDocumentUri(authority, logFile.getAbsolutePath());
         Intent sendIntent = new Intent(Intent.ACTION_SEND)
                 .setType(VoidMimeTypeResolver.getMimeType(logFile))
-                .putExtra(Intent.EXTRA_STREAM, contentUri)
-                .setClipData(ClipData.newUri(context.getContentResolver(), logFile.getName(), contentUri))
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                .putExtra(Intent.EXTRA_STREAM, contentUri);
+        sendIntent.setClipData(
+                ClipData.newUri(context.getContentResolver(), logFile.getName(), contentUri));
+        sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
 
         Intent chooser = Intent.createChooser(sendIntent, logFile.getName());
         chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
