@@ -133,7 +133,7 @@ Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeSetupExit(
     if((*env)->GetJavaVM(env, &vm) != JNI_OK || vm == NULL) return;
 
     jclass local_class = (*env)->FindClass(
-            env, "git/artdeell/mojo/ExitActivity");
+            env, "git/artdeell/voidlauncher/ui/VoidExitActivity");
     if(local_class == NULL || (*env)->ExceptionCheck(env)) return;
 
     jmethodID method = (*env)->GetStaticMethodID(
