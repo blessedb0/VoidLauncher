@@ -5,14 +5,12 @@ import android.util.Log;
 
 import com.kdt.mcgui.ProgressLayout;
 
-import git.artdeell.mojo.JVersionList;
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.voidlauncher.instances.model.VoidInstance;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.VoidApplication;
-import git.artdeell.mojo.utils.jre.RuntimeSelectionException;
 import git.artdeell.voidlauncher.errors.VoidRuntimeSelectionException;
 import git.artdeell.voidlauncher.progress.VoidDownloadFeedback;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
@@ -36,22 +34,6 @@ public final class VoidRuntimeUpdateCoordinator {
     private static final long UPDATE_INTERVAL_SECONDS = 259200L;
 
     private VoidRuntimeUpdateCoordinator() { }
-
-    /** @deprecated Pass the required Java major version to the VOID runtime API. */
-    @Deprecated
-    public static void updateRuntimeIfNeeded(AssetManager assets, JVersionList.Version versionInfo)
-            throws IOException, RuntimeSelectionException {
-        if (versionInfo == null || versionInfo.javaVersion == null
-                || "jre-legacy".equalsIgnoreCase(versionInfo.javaVersion.component)) return;
-        try {
-            updateRuntimeIfNeeded(assets, versionInfo.javaVersion.majorVersion);
-        } catch (VoidRuntimeSelectionException exception) {
-            RuntimeSelectionException compatibilityException = new RuntimeSelectionException(
-                    exception.getRuntimeState(), exception.getRuntimeVersion());
-            if (exception.getCause() != null) compatibilityException.initCause(exception.getCause());
-            throw compatibilityException;
-        }
-    }
 
     public static void updateRuntimeIfNeeded(AssetManager assets, int requiredVersion)
             throws IOException, VoidRuntimeSelectionException {
