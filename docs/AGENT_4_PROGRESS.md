@@ -1972,3 +1972,8 @@ These are **source-level mitigations, not closed QA findings**. Agent 2 has been
 ## Checkpoint 113 — renderer diagnostics tolerate incomplete metadata
 
 `VoidLauncherDiagnostics.formatRendererForLog()` now treats null renderers as unavailable, falls back to the available tag or name when one optional field is blank, reports unknown when both are blank, and contains `RuntimeException` from metadata access so optional diagnostics cannot abort game startup. Added unit coverage for null renderer, missing name and a renderer whose metadata accessor throws. Commits: `342fcf804504acbc3bd262674f843ff4026994da` and `eb4bdbe164efcb6312cf085f3341c7e5a0c79289`. The Java unit-test workflow has been queued for these commits; validation is pending.
+
+
+## Checkpoint 114 — memory metadata lookup is isolated from game startup diagnostics
+
+`VoidLauncherDiagnostics.printLauncherInfo()` now routes the optional total-device-memory lookup through `formatTotalMemoryForLog()`. A null context, unavailable ActivityManager result or runtime exception is represented as `unavailable` rather than propagating out of diagnostic logging and aborting the game bootstrap. Added a null-context regression test. Commits: `dc6dca6ac8c0f3669182e0bbfb704c83ee72f929` and `505eae23738f74d77bf5a19252d8dcd9ab02f7e5`. CI validation is pending; recent rapid commits cancelled earlier Java test runs, so this change is not marked tested.
