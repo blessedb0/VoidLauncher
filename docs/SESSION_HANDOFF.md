@@ -621,3 +621,8 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 
 - `VoidGamepadMapRepository` limits persisted gamepad JSON to 256 KiB before deserialization. Oversized/corrupt files fall back to usable defaults.
 - Added an oversized-file fallback test. CI/device validation remains pending.
+
+## Agent 03 — gamepad frame callback teardown (2026-12-31)
+
+- `Gamepad.removeSelf()` removes the pending Choreographer frame callback and marks the instance removed before unregistering its grab listener.
+- Late grab/input callbacks are ignored after removal. Java CI and physical-controller validation remain pending.
