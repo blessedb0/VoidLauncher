@@ -11,9 +11,10 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import git.artdeell.mojo.Architecture;
+import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.mojo.JVersionList;
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
+import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.mojo.game.renderer.def.Renderers;
@@ -28,13 +29,14 @@ import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.utils.DateUtils;
 import git.artdeell.mojo.utils.FileUtils;
-import git.artdeell.mojo.utils.GpuUtils;
+import git.artdeell.voidlauncher.graphics.VoidGpuInfo;
 import git.artdeell.mojo.utils.GameOptionsUtils;
-import git.artdeell.mojo.utils.JREUtils;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment;
+import git.artdeell.voidruntime.VoidRuntimeBridge;
 import git.artdeell.mojo.utils.JSONUtils;
-import git.artdeell.mojo.utils.MCOptionUtils;
+import git.artdeell.voidlauncher.minecraft.options.VoidMinecraftOptions;
 import git.artdeell.mojo.utils.OldVersionsUtils;
-import git.artdeell.mojo.utils.plugins.LibraryPlugin;
+import git.artdeell.voidlauncher.plugins.VoidLibraryPlugin;
 
 import java.io.File;
 import java.io.IOException;
@@ -99,22 +101,22 @@ public final class VoidGameRunner {
 
     private static boolean affectedByRenderDistanceIssue(JVersionList.Version version) throws ParseException {
         if(VoidLauncherPreferences.PREF_USE_ANGLE) return false;
-        GpuUtils.GLInfo info = GpuUtils.getGlInfo();
+        VoidGpuInfo.Info info = VoidGpuInfo.getInfo();
         return info.isAdreno() &&
                 info.glesMajorVersion >= 3 &&
                 // 1.21.5 fixes the RD issue, released on march 25 2025
                 DateUtils.dateBefore(DateUtils.getOriginalReleaseDate(version), 2025, 2, 25);
     }
 
-    private static boolean checkRenderDistance(JVersionList.Version version, boolean hasSodium) throws ParseException {
+    private static boolean checkRenderDistance(JVersionList.Version version, boolean hasSodium, File gameDirectory) throws ParseException {
         if(!affectedByRenderDistanceIssue(version)) return false;
         if(hasSodium) return false;
         try {
-            MCOptionUtils.load();
+            VoidMinecraftOptions.load(gameDirectory);
         }catch (Exception e) {
             Log.e("Tools", "Failed to load config", e);
         }
-        int renderDistance = GameOptionsUtils.parseIntDefault(MCOptionUtils.get("renderDistance"),12);
+        int renderDistance = GameOptionsUtils.parseIntDefault(VoidMinecraftOptions.get("renderDistance"),12);
         // 7 is the render distance "magic number" above which MC creates too many buffers
         // for Adreno's OpenGL ES implementation
         return renderDistance > 7;
@@ -158,9 +160,9 @@ public final class VoidGameRunner {
                                   VoidInstance instance, String versionId, File[] classpath, VoidGameRenderer gameRenderer) throws Throwable {
         if(!performAuthPing(activity, account)) account = account.toLocal();
 
-        int freeDeviceMemory = Tools.getFreeDeviceMemory(activity);
+        int freeDeviceMemory = VoidDeviceMemory.getAvailableMemoryMegabytes(activity);
         int localeString;
-        int freeAddressSpace = Architecture.is32BitsDevice() ? Tools.getMaxContinuousAddressSpaceSize() : -1;
+        int freeAddressSpace = VoidArchitecture.is32BitsDevice() ? VoidDeviceMemory.getLargestContiguousAddressSpaceMegabytes() : -1;
         Log.i("MemStat", "Free RAM: " + freeDeviceMemory + " Addressable: " + freeAddressSpace);
         boolean showAddressMemoryWarning = freeDeviceMemory > freeAddressSpace && freeAddressSpace != -1;
         if(showAddressMemoryWarning) {
@@ -228,12 +230,12 @@ public final class VoidGameRunner {
         boolean hasSodiumMods = modCapabilities.hasSodium;
         boolean isLtw = renderer instanceof VoidGLESRenderSpec.LTWRenderSpec;
 
-        if(isLtw && checkRenderDistance(versionInfo, modCapabilities.hasSodium)) {
+        if(isLtw && checkRenderDistance(versionInfo, modCapabilities.hasSodium, gamedir)) {
             if(showDialog(activity, R.string.ltw_render_distance_warning_msg)) return;
             // If the code goes here, it means that the user clicked "OK". Fix the render distance.
             try {
-                MCOptionUtils.set("renderDistance", "7");
-                MCOptionUtils.save();
+                VoidMinecraftOptions.set("renderDistance", "7");
+                VoidMinecraftOptions.save();
             }catch (Exception e) {
                 Log.e("Tools", "Failed to fix render distance setting", e);
             }
@@ -241,7 +243,7 @@ public final class VoidGameRunner {
 
         GameOptionsUtils.fixOptions(isLtw);
 
-        if(isLtw && GpuUtils.getGlInfo().forcedMsaa) {
+        if(isLtw && VoidGpuInfo.getInfo().forcedMsaa) {
             if(showDialog(activity, R.string.ltw_4x_msaa_warning_msg)) return;
         }
 
@@ -283,8 +285,8 @@ public final class VoidGameRunner {
 
         // This allows some mods to use additional libs provided via plugin so we don't need to bloat our app with uncommon stuff
         String additionalNativesDir;
-        LibraryPlugin natives;
-        if((natives = LibraryPlugin.discoverPlugin(activity, LibraryPlugin.ID_NATIVES_PLUGIN)) != null){
+        VoidLibraryPlugin natives;
+        if((natives = VoidLibraryPlugin.discover(activity, VoidLibraryPlugin.ID_NATIVES_PLUGIN)) != null){
             additionalNativesDir = natives.getLibraryPath();
             File dir = new File(additionalNativesDir);
             String[] overrideLibraries = dir.isDirectory()
@@ -334,7 +336,7 @@ public final class VoidGameRunner {
         versionInfo.assets = null;
         versionInfo.assetIndex = null;
 
-        javaArgList.addAll(JREUtils.parseJavaArguments(instance.getLaunchArgs()));
+        javaArgList.addAll(VoidRuntimeEnvironment.parseJavaArguments(instance.getLaunchArgs()));
 
         // Publish the VOID identity through the standard Minecraft launcher properties.
         // These are read by Minecraft's debug/system information instead of the legacy launcher name.
@@ -346,11 +348,11 @@ public final class VoidGameRunner {
         // TODO: this should be decoupled from GameRunner completely
         // Apply version/mod environment first. Renderer requirements must take precedence
         // so a version manifest cannot override the selected GLES client or API version.
-        JREUtils.setGameEnvironment(activity, versionEnvMap);
+        VoidRuntimeEnvironment.setGameEnvironment(activity, versionEnvMap);
         Log.i("VOID-BOOT", "Configuring renderer environment for " + renderer.name());
         gameRenderer.setupEnvironment(activity);
         VoidLogger.append("[VOID-BOOT] Renderer environment configured: " + renderer.name());
-        JREUtils.chdir(instance.getGameDirectory().getAbsolutePath());
+        VoidRuntimeBridge.changeWorkingDirectory(instance.getGameDirectory().getAbsolutePath());
 
         // Sodium and its derivatives require a modern GLES path. Falling back to GL4ES
         // after LTW fails only produces a later GLFW/EGL failure and a seemingly frozen launch.
