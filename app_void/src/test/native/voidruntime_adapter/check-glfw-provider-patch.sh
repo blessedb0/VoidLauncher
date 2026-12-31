@@ -55,7 +55,7 @@ git -C "$GLFW" diff --check
 grep -q "VOID_PROVIDER_VULKAN_ACQUIRE" "$GLFW/src/android_init.c"
 grep -q "VOID_PROVIDER_EGL_RELEASE" "$GLFW/src/egl_context.c"
 grep -q "VOID_PROVIDER_EGL_SONAME_PREFIX" "$GLFW/src/egl_context.c"
-grep -q "VOID_PROVIDER_NO_MOJOEXEC_HEADER" "$GLFW/src/egl_context.c"
+grep -q "VOID_PROVIDER_LEGACY_HEADER_REMOVED" "$GLFW/src/egl_context.c"
 if grep -qi "mojoexec" "$GLFW/src/egl_context.c"; then
     echo "GLFW EGL context still depends on MojoExec after VOID provider migration" >&2
     exit 1
