@@ -1,1 +1,11 @@
 blank_issues_enabled: false
+contact_links:
+  - name: VOID Laucher Discord community
+    url: https://discord.gg/XZqdSvHgx6
+    about: General questions, installation help and community discussion.
+  - name: Releases and downloads
+    url: https://github.com/blessedb0/VoidLauncher/releases
+    about: Find published versions and their release notes.
+  - name: Technical documentation
+    url: https://github.com/blessedb0/VoidLauncher/blob/void-launcher/docs/README.md
+    about: Browse architecture, development and troubleshooting documentation.
