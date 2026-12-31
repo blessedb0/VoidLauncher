@@ -56,7 +56,8 @@ public final class VoidAssetManager {
                         "Internal",
                         versionToInstall
                 );
-            } catch (IOException exception) {
+            } catch (Exception exception) {
+                // A recoverable extraction failure must not escape the worker and kill the launcher.
                 Log.e("JREAuto", "Internal JRE unpack failed", exception);
             } finally {
                 VoidStartupDiagnostics.end("AssetManager.runtimeInstall.worker", installStartedAt);
@@ -77,7 +78,7 @@ public final class VoidAssetManager {
                         new File(layout.gameDirectory, "launcher_profiles.json"), false);
                 VoidAssetFiles.copy(context.getAssets(), "resolv.conf",
                         VoidRuntimePaths.getResolverConfiguration(context), false);
-            } catch (IOException exception) {
+            } catch (Exception exception) {
                 Log.e(TAG, "Failed to unpack critical components", exception);
             } finally {
                 ProgressLayout.clearProgress(ProgressLayout.EXTRACT_SINGLE_FILES);
@@ -97,6 +98,8 @@ public final class VoidAssetManager {
                 tryUnpackComponent(context, "forge_installer", true);
                 tryUnpackComponent(context, "authlib-injector", true);
                 tryUnpackComponent(context, "noblocklist", true);
+            } catch (RuntimeException exception) {
+                Log.e(TAG, "Component extraction worker failed", exception);
             } finally {
                 ProgressLayout.clearProgress(ProgressLayout.EXTRACT_COMPONENTS);
                 VoidStartupDiagnostics.end("AssetManager.components.worker", componentsStartedAt);
@@ -129,7 +132,7 @@ public final class VoidAssetManager {
                                            boolean privateDirectory) {
         try {
             unpackComponent(context, component, privateDirectory);
-        } catch (IOException exception) {
+        } catch (Exception exception) {
             Log.e("AssetUnpacker", "Failed to unpack component " + component, exception);
         }
     }
