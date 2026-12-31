@@ -55,4 +55,17 @@ public class VoidGamepadMapRepositoryTest {
         assertTrue(repository.getGameMap().isUsable());
         assertTrue(repository.getMenuMap().isUsable());
     }
+
+    @Test
+    public void oversizedPersistenceFallsBackToDefaults() throws Exception {
+        File file = new File(temporaryFolder.getRoot(), "gamepad_map.json");
+        try (FileOutputStream output = new FileOutputStream(file)) {
+            byte[] block = new byte[8192];
+            for (int i = 0; i < 40; i++) output.write(block);
+        }
+        VoidGamepadMapRepository repository = new VoidGamepadMapRepository(file, new Gson());
+        repository.load();
+        assertTrue(repository.getGameMap().isUsable());
+        assertTrue(repository.getMenuMap().isUsable());
+    }
 }
