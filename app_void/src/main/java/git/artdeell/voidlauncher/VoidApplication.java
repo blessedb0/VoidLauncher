@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Environment;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
@@ -133,14 +134,20 @@ public class VoidApplication extends Application {
 
     private void installFatalErrorHandler() {
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
-            VoidCrashReporter.CrashReport report = VoidCrashReporter.save(this, throwable);
-            VoidFatalErrorActivity.showError(
-                    this,
-                    report.file.getAbsolutePath(),
-                    report.savedSuccessfully,
-                    VoidCrashReportText.summarize(throwable)
-            );
-            android.os.Process.killProcess(android.os.Process.myPid());
+            try {
+                VoidCrashReporter.CrashReport report = VoidCrashReporter.save(this, throwable);
+                VoidFatalErrorActivity.showError(
+                        this,
+                        report.file.getAbsolutePath(),
+                        report.savedSuccessfully,
+                        VoidCrashReportText.summarize(throwable)
+                );
+            } catch (Throwable presentationFailure) {
+                Log.e(CRASH_REPORT_TAG, "Unable to open fatal error UI: "
+                        + VoidCrashReportText.summarize(presentationFailure));
+            } finally {
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
         });
     }
 
@@ -180,16 +187,22 @@ public class VoidApplication extends Application {
                 VoidAssetManager.unpackRuntime(getAssets());
             }
         } catch (Throwable throwable) {
-            VoidCrashReporter.CrashReport report = VoidCrashReporter.save(this, throwable);
-            Intent ferrorIntent = new Intent(this, VoidFatalErrorActivity.class);
-            ferrorIntent.putExtra("savePath", report.file.getAbsolutePath());
-            ferrorIntent.putExtra("reportSaved", report.savedSuccessfully);
-            ferrorIntent.putExtra("errorSummary", VoidCrashReportText.summarize(throwable));
-            ferrorIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(ferrorIntent);
-            // The startup process is partially initialized; let the crash UI remain in :crash
-            // and force a clean Application.onCreate() if the user chooses to restart.
-            android.os.Process.killProcess(android.os.Process.myPid());
+            try {
+                VoidCrashReporter.CrashReport report = VoidCrashReporter.save(this, throwable);
+                Intent ferrorIntent = new Intent(this, VoidFatalErrorActivity.class);
+                ferrorIntent.putExtra("savePath", report.file.getAbsolutePath());
+                ferrorIntent.putExtra("reportSaved", report.savedSuccessfully);
+                ferrorIntent.putExtra("errorSummary", VoidCrashReportText.summarize(throwable));
+                ferrorIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(ferrorIntent);
+            } catch (Throwable presentationFailure) {
+                Log.e(CRASH_REPORT_TAG, "Unable to open startup error UI: "
+                        + VoidCrashReportText.summarize(presentationFailure));
+            } finally {
+                // The startup process is partially initialized; keep the crash UI isolated and
+                // force a clean Application.onCreate() if the user chooses to restart.
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
         }
     }
 
