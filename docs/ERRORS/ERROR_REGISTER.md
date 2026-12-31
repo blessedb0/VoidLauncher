@@ -76,8 +76,8 @@ This is the initial evidence-based register, not a claim that every repository d
 - Status: FIXED_UNVERIFIED / VALIDATING — refresh current branch
 - Evidence: Java workflow run `52989556664`, job `164068468044`, source SHA `9a24642055fcb9ac2401e13d72c375fcb077ab9e`.
 - Compiler output: `VoidMinecraftDownloader.java:320: incompatible types: Version cannot be converted to int`.
-- Failing call in that revision passed `JVersionList.Version` to `VoidLegacyRuntimeUpdateAdapter.updateRuntimeIfNeeded`, whose method accepted a version DTO in the earlier source inspected; compare the exact SHA and overload resolution before assuming which side was stale.
-- Current branch had advanced beyond this SHA at last inspection; re-open the current downloader and adapter and run the compiler. Do not “fix” by unsafe casts or deleting runtime selection behavior.
+- Exact failing source at SHA `9a24642055fcb9ac2401e13d72c375fcb077ab9e`: the downloader passed the entire `JVersionList.Version` DTO directly to `VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded(...)`, whose second parameter is an integer Java major version. The intended compatibility boundary is `VoidLegacyRuntimeUpdateAdapter.updateRuntimeIfNeeded(AssetManager, JVersionList.Version)`, which extracts the Java component/major version and translates the VOID runtime-selection exception.
+- Current branch source inspected at the later branch head calls `VoidLegacyRuntimeUpdateAdapter.updateRuntimeIfNeeded(assetManager, verInfo)`; this appears corrected in source, but the exact current HEAD still needs a clean compile/test result.
 - Closure: Java compile and Android build pass on exact current SHA; runtime selection still honors Java component/major version and legacy JRE behavior.
 
 ### ERR-007 — Android 15 emulator UI validation blocked by System UI / emulator ANR
@@ -163,3 +163,9 @@ Agent 10 must search and classify at least:
 - Preferred safe resolution: migrate the test to load `VoidMinecraftVersion` via `VoidVersionInfoResolver.loadVoid(...)` if it is intended to test the VOID-owned API, and add a separate adapter test only if a real compatibility contract requires it.
 - Closure: unit-test source compilation and complete Java suite pass on current branch HEAD; inspect production callers and preserve legacy compatibility only where actually required.
 
+
+
+### 2026-12-31 — ERR-006 source correction confirmed, validation still pending
+- Re-opened the exact failing SHA `9a24642055fcb9ac2401e13d72c375fcb077ab9e` and confirmed the downloader bypassed the legacy adapter, passing a version DTO to an integer-based coordinator API.
+- Current branch source uses `VoidLegacyRuntimeUpdateAdapter.updateRuntimeIfNeeded(assetManager, verInfo)`, restoring the intended DTO-to-major-version adapter boundary. Marked FIXED_UNVERIFIED pending a passing Java/Android build on the exact current source SHA.
+- The current branch's later Java run `52989843797` exposed a separate test-source DTO migration failure (ERR-011); do not treat that run as a pass.
