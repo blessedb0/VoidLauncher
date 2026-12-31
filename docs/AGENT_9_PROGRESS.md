@@ -220,3 +220,10 @@ Updated: 2026-12-31.
 - Source commit: `b3d747b727c93131da557ad01a3b953d2909a437`.
 - API documentation commit: `3cc51439f96226ee290ce620809e64e0157edc33`.
 - These branches require Android/runtime or injected failure testing; the existing host suite exercises successful system loading and non-Android custom-driver rejection, not Android mutex failure.
+
+
+### Follow-up native validation — system Vulkan error path
+
+- Native host workflow `52896987239` passed on source commit `b3d747b727c93131da557ad01a3b953d2909a437`.
+- The full native provider/adapter suite and all pinned GLFW, EGL instrumentation, SDL and MojoExec compatibility patch checks passed.
+- The host fixture exercises the normal system Vulkan success path and the non-Android custom-driver fail-closed path. It does not force an actual system `dlopen` failure or Android mutex failure; those two newly improved diagnostics remain source-reviewed rather than fault-injection-tested.
