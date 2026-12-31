@@ -198,3 +198,5 @@
 
 - Agent 6 corrected the malformed renderer diagnostic expression in `VoidLauncherDiagnostics.java` (commit `1c8bab93`), removing the compile-time syntax blocker recorded above.
 - A newer integrated Java/Android workflow is pending on the subsequent runtime-bridge commit. The previous unit run is still executing against the pre-fix revision; its result will not validate the corrected source.
+
+- Corrected the game Activity's pause callback to call `VoidContextExecutor.clearActivity(this)` (the previous `VoidVoidContextExecutor` reference did not exist). Conditional cleanup also prevents an older game Activity instance from clearing a newer registration. Only this lifecycle call was changed; renderer, controls and game UI code remain untouched.
