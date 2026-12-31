@@ -51,7 +51,7 @@ permissions:
 
 concurrency:
   group: void-mesa-launcher-integration-candidate
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-candidate-apk:
