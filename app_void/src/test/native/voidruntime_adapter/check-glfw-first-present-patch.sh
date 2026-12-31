@@ -8,12 +8,34 @@ trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
 mkdir -p "$TMP_DIR/patches" "$TMP_DIR/glfw/src"
 cp "$ROOT/app_void/src/main/jni/patches/apply-glfw-first-present.cmake" "$TMP_DIR/patches/"
 
+cat > "$TMP_DIR/void_runtime_first_present.h" <<'EOF'
+#ifndef VOID_RUNTIME_FIRST_PRESENT_H
+#define VOID_RUNTIME_FIRST_PRESENT_H
+void void_runtime_first_present_notify(void);
+#endif
+EOF
+
 cat > "$TMP_DIR/glfw/src/egl_context.c" <<'EOF'
 #include <assert.h>
+#include <stdio.h>
 #if defined(VOID_ENABLE_FPS_COUNTER)
 #include <stdint.h>
 #include <time.h>
 #endif
+
+typedef int EGLBoolean;
+#define EGL_TRUE 1
+typedef struct { struct { void *surface; } egl; } FakeContext;
+typedef struct { FakeContext context; } FakeWindow;
+static FakeWindow g_window;
+static FakeWindow *window = &g_window;
+static struct { struct { void *display; } egl; } _glfw;
+static EGLBoolean eglSwapBuffers(void *display, void *surface)
+{
+    (void) display;
+    (void) surface;
+    return EGL_TRUE;
+}
 
 void swapBuffersEGL(void)
 {
@@ -51,4 +73,9 @@ cmake -P "$TMP_DIR/patches/apply-glfw-first-present.cmake"
 SECOND_HASH=$(sha256sum "$SOURCE" | awk '{print $1}')
 test "$FIRST_HASH" = "$SECOND_HASH"
 
-echo "VOID first-presentation patch is success-gated and idempotent"
+CC=${CC:-cc}
+CFLAGS="-std=c11 -Wall -Wextra -Werror -pedantic -D_POSIX_C_SOURCE=200809L -I$TMP_DIR"
+"$CC" $CFLAGS -c "$SOURCE" -o "$TMP_DIR/normal-build.o"
+"$CC" $CFLAGS -DVOID_ENABLE_FPS_COUNTER=1 -c "$SOURCE" -o "$TMP_DIR/profiling-build.o"
+
+echo "VOID first-presentation patch is success-gated, compiles in both modes and is idempotent"
