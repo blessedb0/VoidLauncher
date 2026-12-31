@@ -24,7 +24,7 @@ cat > "$TMP_DIR/glfw/src/egl_context.c" <<'EOF'
 #endif
 
 typedef int EGLBoolean;
-#define EGL_TRUE 1
+
 typedef struct { struct { void *surface; } egl; } FakeContext;
 typedef struct { FakeContext context; } FakeWindow;
 static FakeWindow g_window;
@@ -34,7 +34,7 @@ static EGLBoolean eglSwapBuffers(void *display, void *surface)
 {
     (void) display;
     (void) surface;
-    return EGL_TRUE;
+    return 1;
 }
 
 void swapBuffersEGL(void)
@@ -42,7 +42,7 @@ void swapBuffersEGL(void)
 #if defined(VOID_ENABLE_FPS_COUNTER)
     const EGLBoolean void_fps_swap_succeeded =
         eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
-    if (void_fps_swap_succeeded == EGL_TRUE) { /* VOID_NATIVE_FPS_SUCCESS_GATE */
+    if (void_fps_swap_succeeded != 0) { /* VOID_NATIVE_FPS_SUCCESS_GATE */
 #else
     eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
 #endif
