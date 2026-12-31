@@ -673,3 +673,8 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 
 - Platform tracks the device ID for generic emulated Gamepad instances. `VoidGameView` observes InputManager disconnect events and removes the matching generic gamepad; reattachment also reconciles a device that disconnected while the listener was detached.
 - The removal path invokes Gamepad teardown, releasing active mapped inputs and frame/listener resources. GLFW/SDL direct backend paths are unchanged. Physical device regression is pending.
+
+## Agent 03 — current JSON parser and sanitizer testability (2026-12-31)
+
+- v3–v9 layout parsing uses Gson JSON tree APIs; v1/v2 alone use Android `org.json` for legacy conversion. Invalid version values are wrapped as `JsonSyntaxException`.
+- Sanitizer property policy is exposed as a package-private pure Java helper for JVM tests. Earlier CI revealed mocked Android `JSONObject`/`ArrayMap` calls in two tests; tests were rewritten to avoid those stubs. Fresh CI is pending.
