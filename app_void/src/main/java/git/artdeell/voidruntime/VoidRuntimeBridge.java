@@ -72,6 +72,9 @@ public final class VoidRuntimeBridge {
     /** Change the native process working directory through the VOID runtime bridge. */
     public static native int changeWorkingDirectory(String directory);
 
+    /** Configure exact native-library overrides consumed by the VOID/JVM compatibility hook. */
+    public static native void setLibraryOverrides(String directory, String libraries);
+
     /** Configure the optional Vulkan driver and its isolated library search path. */
     public static native void configureCustomVulkanDriver(String libraryName, String librarySearchPath);
 
