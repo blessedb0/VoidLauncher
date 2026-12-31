@@ -148,3 +148,30 @@ Therefore the current loading overlay can be dismissed at a lifecycle/backend tr
 The correct completion signal belongs at the renderer/window presentation boundary (GLFW/SDL/EGL successful first presentation), then must be forwarded to the game Activity through a narrow VOID callback. This must be coordinated with Agent 1 (native GLFW/renderer owner), Agent 8 (graphics lifecycle/performance) and Agent 7 (Activity lifecycle). Agent 9 should own the overlay UI and state model, but must not patch their protected native or Activity lifecycle code without a reviewed handoff.
 
 No code change was made to this boundary in this checkpoint because changing the native presentation hook without the current Agent 1/8 handoff could overwrite concurrent work or misidentify a renderer-specific event.
+
+
+## Implementation checkpoint — VOID loading visual layer
+
+Commit sequence:
+- `24136ddf0069bee8bbe53ae2c1178cd8fa176b2c` — restyled the existing game loading overlay in `app_void/src/main/res/layout/activity_basemain.xml`.
+- `f602dc69287e739b19bd4eb9b3cee498309106a8` — added `app_void/src/main/res/drawable/void_loading_city.xml`, a local lightweight monochrome vector city backdrop.
+- The visual layer preserves all four existing loading view IDs and retains an indeterminate spinner rather than inventing a percentage.
+
+The screen now presents VOID branding, Minecraft Java Edition, “Entering the void.”, an initial “Preparing environment” status, and monochrome city architecture. It is still an overlay in the existing game Activity; no new Activity, window, SurfaceView, TextureView or render pipeline was introduced.
+
+### Important lifecycle limitation
+
+The Activity's existing `onPostResume()` dismissal predicate still checks whether `PLATFORM` is not a `DummyBackend`. This is not proof of a visible Minecraft frame. The predicate was deliberately not changed: without a verified renderer-neutral first-visible-frame callback, replacing it risks either hiding too early or leaving the overlay permanently covering the game.
+
+The actual first-frame callback remains coordinated work with Agents 1 and 8 (GLFW/renderer) and Agent 7 (Activity lifecycle). The status text remains conservative; no unverified stage transitions are emitted.
+
+Detailed specification: `docs/VOID_DYNAMIC_LOADING_SCREEN.md`.
+
+### Validation for this visual batch
+
+- Remote source review of the updated layout and newly added vector drawable: performed.
+- Resource/AAPT compilation: NOT RUN.
+- Android APK build/install: NOT RUN.
+- Device rendering and orientation checks: NOT RUN.
+- First Minecraft frame handoff: NOT IMPLEMENTED / NOT VERIFIED.
+- No renderer, JVM, native CMake, Gradle dependency, application version, release or APK was changed.
