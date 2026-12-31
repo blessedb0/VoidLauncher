@@ -342,3 +342,7 @@ Updated: 2026-12-31.
 - Renderer/bootstrap exceptions now transition the loading layer to a startup-failure status before the error dialog is presented.
 - Added native weak-reference cleanup when the Activity is collected, preventing repeated JNI retries after the callback target no longer exists.
 - Added overflow-safe session generation rollover. The Android-specific AttachCurrentThread signature is selected under __ANDROID__, while host JVM builds use the host JNI C signature.
+
+
+- Added explicit default symbol visibility to the first-presentation C API declaration so the shared GLFW target can resolve the callback even if runtime visibility defaults change.
+- Added AndroidX Keep to both JNI entry points on VoidRuntimeBridge as well as the Activity callback, protecting the native symbol names and Java callback method from R8 shrinking/obfuscation.
