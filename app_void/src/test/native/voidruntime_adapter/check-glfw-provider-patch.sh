@@ -13,19 +13,31 @@ if [ -n "$(git -C "$GLFW" status --porcelain)" ]; then
     exit 1
 fi
 
-# Reproduce the small direct CMake edit that precedes the existing GLES-client patch.
+# Reproduce the direct CMake edits that precede the provider integration.
 python3 - "$GLFW/src/egl_context.c" <<'PY'
 from pathlib import Path
 import sys
 
 path = Path(sys.argv[1])
 source = path.read_text()
-marker = '#include "void_runtime_affinity.h" /* VOID_RUNTIME_AFFINITY_HEADER */\n'
+changed = False
+marker = '#include "void_runtime_affinity.h" /* VOID_RUNTIME_AFFINITY_HEADER */\\n'
 if marker not in source:
-    anchor = '#include "mojoexec.h"\n'
+    anchor = '#include "mojoexec.h"\\n'
     if anchor not in source:
         raise SystemExit("GLFW EGL source no longer has the reviewed MojoExec include anchor")
     source = source.replace(anchor, anchor + marker, 1)
+    changed = True
+
+legacy_affinity = 'mojoexec_make_bigcore_affine();'
+void_affinity = 'void_runtime_make_big_core_affine(); /* VOID_RUNTIME_AFFINITY_CALL */'
+if legacy_affinity in source:
+    source = source.replace(legacy_affinity, void_affinity, 1)
+    changed = True
+elif void_affinity not in source:
+    raise SystemExit("GLFW EGL source no longer has the reviewed affinity call anchor")
+
+if changed:
     path.write_text(source)
 PY
 
