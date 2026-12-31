@@ -380,3 +380,10 @@ Commits:
 - `dc014ff1e8ee289d245f542c296128ef25d0487b`, `88ceecb1cc878b0916db77b6b0e92fffb5b4a6d7`, `8e0c33e61b8499191fe2cad725fbfac757efe2ad`, `ed81488ba453751c06bcccb7f9b8a57f9d8851fe`, `3745c566383809c44c35c75a30c9af6d1adda5e4` — align the pinned-source test fixture and enforce the no-MojoExec invariant.
 
 GitHub Actions run [`52871020791`](https://github.com/blessedb0/VoidLauncher/actions/runs/52871020791) completed with **success** across the native provider/adapter suite, the no-MojoExec GLFW EGL context check, EGL profiler, SDL patch and MojoExec compatibility patch validation. This is host-side source/patch validation; Android NDK compilation and device renderer initialization remain separate gates.
+
+
+### GLFW dependency boundary validation — expanded and passed
+
+The production-order host fixture now also applies `glfw-gles-env.patch` and asserts that the Android window backend and Vulkan source contain no unexpected MojoExec references. The Android initializer is intentionally excluded from this prohibition because its bridge still contains the explicitly retained legacy compatibility fallback for isolated EGL/custom Vulkan loading.
+
+GitHub Actions run [`52871243108`](https://github.com/blessedb0/VoidLauncher/actions/runs/52871243108), for commit `24d3c17741f4d84cb5ab6a28cfb7d3fd4f9cee07`, passed the complete native provider workflow, including the expanded GLFW dependency-boundary assertions. The native workflow path filter now also watches `glfw-gles-env.patch`, ensuring future changes to that production patch trigger the same validation.
