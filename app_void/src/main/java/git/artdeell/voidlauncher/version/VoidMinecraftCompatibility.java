@@ -6,8 +6,6 @@ import git.artdeell.mojo.JVersionList;
 import git.artdeell.voidlauncher.state.VoidExtraKeys;
 import git.artdeell.voidlauncher.state.VoidExtraStore;
 
-import java.io.File;
-import java.io.IOException;
 import java.text.ParseException;
 import java.util.Date;
 
@@ -16,8 +14,7 @@ public final class VoidMinecraftCompatibility {
     private VoidMinecraftCompatibility() {
     }
 
-    public static void selectOpenGlVersion(File gameDirectory,
-                                           JVersionList.Version version) {
+    public static void selectOpenGlVersion(JVersionList.Version version) {
         String creationTime = version == null ? null : version.time;
         if (creationTime == null || creationTime.trim().isEmpty()) {
             VoidExtraStore.setValue(VoidExtraKeys.OPEN_GL_VERSION, "2");
