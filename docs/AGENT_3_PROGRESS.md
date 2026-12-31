@@ -237,3 +237,7 @@
 ## 2026-12-31 — bitmap decode exception normalization
 
 - The VOID bitmap decoder now wraps malformed-data runtime failures from `BitmapFactory` as `IOException`, releasing the reserved aggregate pixel budget when decode fails. Invalid image entries therefore follow the same controlled archive error path as other I/O failures.
+
+## 2026-12-31 — export archive pre-publication validation
+
+- Control-layout export now validates the completed temporary archive with the same ZIP entry-count, path, compressed/expanded size and required-layout checks used by import before the atomic file-store publish. An oversized or malformed export cannot replace a previously working layout.
