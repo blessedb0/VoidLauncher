@@ -24,7 +24,6 @@ import git.artdeell.voidlauncher.controls.model.VoidControlLayoutConverter;
 import android.graphics.Point;
 import android.util.DisplayMetrics;
 
-import com.google.gson.JsonSyntaxException;
 
 import org.json.JSONObject;
 
@@ -289,7 +288,7 @@ public class VoidImportControlActivity extends Activity {
             // This accepts supported v1/v2 layouts without a version field and
             // rejects malformed or unsupported versions before they enter storage.
             return VoidControlLayoutConverter.internalLoad(viewport, layout.mControlsJson) != null;
-        } catch (IOException | JsonSyntaxException e) {
+        } catch (IOException | RuntimeException e) {
             Log.w(TAG, "Failed to validate layout", e);
             return false;
         }
