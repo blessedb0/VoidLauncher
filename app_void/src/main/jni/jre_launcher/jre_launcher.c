@@ -86,7 +86,7 @@ void throwException(JNIEnv *env, jint loadStage, jint errorCode, const char* err
     if(env == NULL || (*env)->ExceptionCheck(env)) return;
 
     jclass loadException = (*env)->FindClass(
-            env, "git/artdeell/mojo/utils/jre/VMLoadException");
+            env, "git/artdeell/voidlauncher/errors/VoidRuntimeLoadException");
     if(loadException == NULL || (*env)->ExceptionCheck(env)) return;
 
     jmethodID constructor = (*env)->GetMethodID(
