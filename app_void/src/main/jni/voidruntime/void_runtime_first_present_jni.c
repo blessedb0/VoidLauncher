@@ -57,9 +57,10 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_beginGameSession(
     }
 
     jweak previous_activity = g_first_present_activity;
-    ++g_next_generation;
-    if (g_next_generation <= 0)
+    if (g_next_generation <= 0 || g_next_generation >= INT64_MAX)
         g_next_generation = 1;
+    else
+        ++g_next_generation;
 
     g_first_present_vm = vm;
     g_first_present_activity = weak_activity;
