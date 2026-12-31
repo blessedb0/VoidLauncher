@@ -491,3 +491,12 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Native provider/adapter host tests run `52870320683` passed all listed steps.
 - The Android workflow's component checker step passed in run `52869107360`; that run was cancelled later during pinned LTW build preparation, before Gradle APK compilation.
 - The line-filter behavior was manually exercised at every two-chunk split point for the session marker; safe lines were preserved and oversized lines were dropped. This is a focused algorithm check, not a substitute for native compilation.
+
+## Checkpoint 25 — Android smoke-test signal isolation and CI failure triage
+
+- Reviewed recent Java/Mesa workflow logs instead of treating cancelled runs as validation. Java run `52872219480` (commit `505295d5`) failed during compilation with 12 errors; Mesa run `52872412952` (commit `343604f6`) failed during compilation with 10 errors. These runs predate several Agent 7 compile/API corrections now present on the branch, so they are historical evidence and do not establish the state of current HEAD.
+- Reconciled the current Android workflow: the component-checker regression suite is executed by the `Test Android component checker` step. It completed successfully in Android run `52872680702` on commit `96b88cca`; that run had not yet reached Gradle compilation/APK generation at the last poll.
+- Found a false-positive risk in the emulator launch smoke test: fatal-error signatures were searched in the entire emulator Logcat, so an unrelated Android/system process could fail the VOID launcher test. Updated the assertion to inspect the already captured launcher-process Logcat while retaining the complete emulator Logcat as an uploaded diagnostic artifact.
+- CI change commit: `a30c89e13eecd5b4b182f9b31ae3cbc9b7db39d4`.
+- The Android workflow run for that CI change (`52873001421`) was cancelled after subsequent shared-branch commits arrived, before the updated assertion executed. It is not a pass. Newer Android run `52873029022` and Java run `52873029044` are pending on `0eef065eaab3c69cdd9780ef6d0e8a3f3cb79225`.
+- No full Android build, APK install, Activity launch, emulator interaction, ARM64 device run, JVM startup or Minecraft launch is claimed as passed.
