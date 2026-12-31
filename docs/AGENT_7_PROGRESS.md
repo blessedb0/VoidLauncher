@@ -92,3 +92,13 @@
 
 - Tightened the crash-summary and fallback truncation logic so the final string, including its ellipsis, never exceeds the documented 1,024-character cap.
 - Updated the oversized-message unit assertion to enforce the exact cap.
+
+
+## 2026-12-30 — VOID-owned Minecraft exit UI with JNI compatibility
+
+- Added `VoidExitActivity` and registered it as the primary exit-dialog implementation.
+- Retained `git.artdeell.mojo.ExitActivity` as an explicitly registered compatibility subclass and preserved its exact public static `showExitMessage(Context, int, boolean)` JNI entry point with keep annotations.
+- Moved exit-code/signal presentation and restart navigation into VOID. The clean-exit path targets `VoidLauncherActivity` directly.
+- Replaced the legacy monitor/notify handoff with `CountDownLatch`, including an inline path when invoked on the main looper to avoid posting to and blocking the same UI thread.
+- Log sharing still delegates to the existing Tools compatibility API because its file-provider/authority contract remains shared with the legacy document provider.
+- Native/JNI invocation, game-process shutdown and exit-dialog display have not been runtime-tested; preserve the legacy callback adapter until native integration validation passes.
