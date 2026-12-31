@@ -8,7 +8,7 @@
 
 An Android launcher for Minecraft Java, with its own visual identity, instance management and a mobile-focused experience.
 
-[Português](README.md) · [Documentation](docs/README.md) · [Downloads](#downloads) · [Build](#development) · [Licensing](#licensing) · [Independence](docs/INDEPENDENCE_STATUS.md) · [Performance](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md)
+[Português](README.md) · [Documentation](docs/README.md) · [Downloads](#downloads) · [Build](#development) · [Licensing](#licensing) · [Independence](docs/INDEPENDENCE_STATUS.md) · [Performance](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md) · [Contributing](CONTRIBUTING_EN.md) · [Community](docs/COMMUNITY_OUTREACH.md)
 
 [![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
 [![Main branch](https://img.shields.io/badge/branch-void--launcher-white)](https://github.com/blessedb0/VoidLauncher/tree/void-launcher)
@@ -116,6 +116,10 @@ Start with the [technical documentation index](docs/README.md) to find the relev
 ## Bug reports
 
 Open an [Issue](https://github.com/blessedb0/VoidLauncher/issues) and include the device model, Android version, VOID build, Minecraft version, loader and reproducible steps. Remove tokens, passwords, email addresses and personal data from logs.
+
+## Community and contributions
+
+Want to help? Read the [contribution guide](CONTRIBUTING_EN.md) and the [community outreach kit](docs/COMMUNITY_OUTREACH.md). Use repository Issues when they are enabled. Reproducible technical reports and reviewed contributions matter more than artificial engagement.
 
 ## Licensing and credits
 
