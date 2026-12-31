@@ -287,17 +287,20 @@ public final class VoidGameRunner {
         if((natives = LibraryPlugin.discoverPlugin(activity, LibraryPlugin.ID_NATIVES_PLUGIN)) != null){
             additionalNativesDir = natives.getLibraryPath();
             File dir = new File(additionalNativesDir);
-            if(dir.isDirectory()){
-                String[] overrideLibraries = dir.list((f, s) ->
-                        s.toLowerCase(java.util.Locale.ROOT).endsWith(".so"));
-                if (overrideLibraries != null && overrideLibraries.length > 0) {
-                    String overrides = String.join(" ", overrideLibraries);
-                    git.artdeell.voidruntime.VoidRuntimeBridge.setLibraryOverrides(
-                            additionalNativesDir, overrides);
-                }
-            }
+            String[] overrideLibraries = dir.isDirectory()
+                    ? dir.list((f, s) -> s.toLowerCase(java.util.Locale.ROOT).endsWith(".so"))
+                    : null;
+            // Always replace the previous process-wide override state, including
+            // when this launch has no native plugin or its directory is empty.
+            String overrides = overrideLibraries == null
+                    ? "" : String.join(" ", overrideLibraries);
+            git.artdeell.voidruntime.VoidRuntimeBridge.setLibraryOverrides(
+                    additionalNativesDir, overrides);
             additionalNativesDir = ':' + additionalNativesDir;
-        } else additionalNativesDir = "";
+        } else {
+            git.artdeell.voidruntime.VoidRuntimeBridge.setLibraryOverrides("", "");
+            additionalNativesDir = "";
+        }
 
         versionInfo.logging = null;
 
