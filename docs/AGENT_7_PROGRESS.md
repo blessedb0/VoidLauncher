@@ -232,3 +232,5 @@ The latest `VOID Java Unit Tests` run (`52871067343`) reached Java compilation b
 - Launcher callback integration: `VoidContextAwareDoneListener.java` has unresolved `R.string` references, indicating its generated-resource import/namespace bridge is incomplete.
 
 Agent 7 did not modify these files. Their owners need to restore the relevant imports/types or complete the in-progress migrations before the shared branch can compile and execute the new Agent 7 tests.
+
+- Legacy `Tools.dpToPx/pxToDp` now delegate to `VoidWindowController` as well. `Tools.currentDisplayMetrics` remains temporarily exposed and synchronized by the compatibility getter/base Activity, but VOID's controller is the active density source of truth.
