@@ -26,7 +26,6 @@ import android.util.DisplayMetrics;
 
 import com.google.gson.JsonSyntaxException;
 
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -290,7 +289,7 @@ public class VoidImportControlActivity extends Activity {
             // This accepts supported v1/v2 layouts without a version field and
             // rejects malformed or unsupported versions before they enter storage.
             return VoidControlLayoutConverter.internalLoad(viewport, layout.mControlsJson) != null;
-        } catch (IOException | JSONException | JsonSyntaxException e) {
+        } catch (IOException | JsonSyntaxException e) {
             Log.w(TAG, "Failed to validate layout", e);
             return false;
         }
