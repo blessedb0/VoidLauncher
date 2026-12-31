@@ -75,7 +75,7 @@ public class VoidFolderProvider extends DocumentsProvider {
         if (getContext() == null) return false;
         baseDirectory = VoidStoragePaths.getGameStorageRoot(getContext());
         if (baseDirectory == null || (!baseDirectory.exists() && !baseDirectory.mkdirs())
-                || !baseDirectory.isDirectory()) {
+                || !baseDirectory.isDirectory() || isSymbolicLink(baseDirectory)) {
             return false;
         }
         contentResolver = getContext().getContentResolver();
