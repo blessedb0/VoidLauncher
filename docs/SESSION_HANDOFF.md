@@ -660,3 +660,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — mapper paused-input guard (2026-12-31)
 
 - Mapper key/motion callbacks now require the Fragment to be resumed, preventing queued input from recreating a Gamepad after pause teardown.
+
+## Agent 03 — import Activity permission-resume initialization (2026-12-31)
+
+- Import Activity now uses idempotent UI initialization from both `onCreate()` and `onPostResume()`, covering storage permission round trips before the import screen is ready.
