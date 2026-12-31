@@ -34,6 +34,31 @@ public class VoidErrorFormatterTest {
     }
 
     @Test
+    public void boundsDefaultFormatterOutput() {
+        StringBuilder message = new StringBuilder(1024 * 1024);
+        for (int i = 0; i < 1024 * 1024; i++) message.append('z');
+
+        String result = VoidErrorFormatter.stackTraceToString(
+                new IllegalStateException(message.toString()));
+
+        assertTrue(result.length() <= 256 * 1024 + 64);
+        assertTrue(result.endsWith("[Error report truncated]"));
+    }
+
+    @Test
+    public void boundsLargeSuppressedExceptionGraphs() {
+        IllegalStateException root = new IllegalStateException("root");
+        for (int i = 0; i < 512; i++) {
+            root.addSuppressed(new IllegalArgumentException("suppressed-" + i));
+        }
+
+        String result = VoidErrorFormatter.stackTraceToString(root, 1024);
+
+        assertTrue(result.length() <= 1024 + 64);
+        assertTrue(result.endsWith("[Error report truncated]"));
+    }
+
+    @Test
     public void preservesSmallStackTraces() {
         String result = VoidErrorFormatter.stackTraceToString(
                 new IllegalStateException("small failure"), 4096);
