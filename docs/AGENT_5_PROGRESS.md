@@ -422,3 +422,27 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Static resource check confirms all five expected IDs exist, every referenced string resolves, and all five icon drawables plus the selected-state background exist.
 - Added a follow-up selected-state mapping for the instance editor and profile-type selection screens so the Instâncias item remains selected during those flows.
 - Android workflow run `52867859401`, Java unit-test run `52867859361` and Mesa integration run `52867859328` were queued at last check. No runner had started; no XML resource compilation, APK build, emulator, UI interaction or native test is yet confirmed.
+
+
+## Checkpoint 22 — additional launcher/auth reliability fixes and finding reconciliation
+
+### UI/auth changes
+
+- `VoidAccountSpinner.reload()` no longer throws an uncaught `RuntimeException` on its executor thread when account storage returns `IOException`. It reports the failure on the UI thread when the hosting Activity is still available.
+- The local-account host contract now returns a success flag. The local-login fragment returns to Home only after account creation succeeds; storage failure leaves the user on the login form and displays the error.
+- `VoidInstanceEditorFragment.save()` now returns success/failure. The editor remains open when persistence or rename fails instead of navigating away and discarding the user's unsaved edits.
+- Runtime and renderer selections are validated before persistence to avoid null/invalid adapter selection crashes.
+- The VOID navigation rail and its five navigation targets are present in the activity layout; its item heights use weighted sizing and a 40dp minimum so the rail adapts to landscape height.
+
+### Runtime finding reconciliation from latest Agent 2 source
+
+- **Closed at source level:** `VoidRuntimeEnvironment` now catches `ErrnoException`, `IllegalArgumentException` and `NullPointerException` from `Os.setenv()`, logs the failure and propagates it as `IOException`. Compile/runtime validation remains pending.
+- **Closed at source level:** `abort_wait.c` now requests one waiter from `FUTEX_WAKE`, handles interrupted/woken waits, guards setup against duplicate threads and has a native fallback when the Java exit callback cannot complete. This still needs native/device testing.
+- **Still open:** `java_exec_hooks.c` replaces the child process environment with only `LD_LIBRARY_PATH` and `PATH`; unrelated environment variables are not preserved.
+- **Still open pending artifact verification:** enabling the NoBlocklist preference still appends the named Java agent JAR; confirm the artifact is packaged or disable/guard the option when absent.
+- **Closed at source level:** `VoidShowErrorActivity` is now registered in the manifest.
+
+### CI evidence
+
+- Native provider-host test run `52867950387` completed successfully. Its steps passed: provider/adapter tests, GLFW provider patch validation, isolated EGL swap instrumentation tests, SDL provider compatibility validation and MojoExec-to-VOID namespace patch validation.
+- Android run `52868238120` and Java unit-test run `52868238092` were queued at the latest check. No Android build, checker execution, emulator launch, UI interaction or Minecraft session is claimed as passed.
