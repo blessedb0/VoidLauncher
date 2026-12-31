@@ -1977,3 +1977,18 @@ These are **source-level mitigations, not closed QA findings**. Agent 2 has been
 ## Checkpoint 114 — memory metadata lookup is isolated from game startup diagnostics
 
 `VoidLauncherDiagnostics.printLauncherInfo()` now routes the optional total-device-memory lookup through `formatTotalMemoryForLog()`. A null context, unavailable ActivityManager result or runtime exception is represented as `unavailable` rather than propagating out of diagnostic logging and aborting the game bootstrap. Added a null-context regression test. Commits: `dc6dca6ac8c0f3669182e0bbfb704c83ee72f929` and `505eae23738f74d77bf5a19252d8dcd9ab02f7e5`. Validated by `VOID Java Unit Tests` run `52983453043` on commit `505eae23738f74d77bf5a19252d8dcd9ab02f7e5` (success). This confirms the Java unit-test suite, including this regression test, passed at that commit.
+
+
+## Checkpoint 115 — re-audit of earlier QA findings against current branch
+
+- **98 asset extraction atomicity: OPEN.** `VoidAssetFiles.copy()` still writes directly to the final path and skips any existing destination when `overwrite=false`; `unpackComponent()` still deletes the old directory before extracting the replacement. The interruption-recovery risk remains.
+- **99 runtime readiness gate: OPEN.** `VoidApplication` schedules the internal runtime install asynchronously in the launcher process, but the current bootstrap exposes no completion state that gates game launch. Runtime install failure remains log-only.
+- **100 duplicate runtime installation across Android processes: MITIGATED IN SOURCE.** `VoidApplication.onCreate()` now returns early in `:crash` and calls `unpackRuntime()` only when `VoidProcessIdentity.isLauncherProcess()` is true. Interprocess runtime installation is no longer scheduled by the game/installer/crash processes. A process-startup regression test and integrated manifest/device validation remain required.
+- **101 crash report write races: MITIGATED IN SOURCE.** `VoidCrashReporter` now serializes same-process calls and takes an OS file lock around the `AtomicFile` replacement. A dedicated simultaneous multi-process persistence test remains absent.
+- **102 ignored native JVM load result: FIXED IN SOURCE.** `JavaRunner.startJvm()` now checks `nativeLoadJVM()` and throws `VMLoadException` when it returns false without a diagnostic. Runtime fault-injection validation remains required.
+- **104 Mojo logger dependency behind VOID facade: FIXED IN SOURCE.** `VoidLogger` now uses the VOID-owned native JNI logger; the legacy `Logger` API is an adapter. Native Android build and logger behavior still need integrated validation.
+- **105 Pojav native log header identity: OPEN.** `app_void/src/main/jni/log.h` still uses `POJAVLAUNCHER_LOG_H` and the `jrelog` tag.
+- **106 removed NoBlocklist artifact still referenced: OPEN.** `VoidGameRunner.addNoBlocklistArgs()` still adds the absent `NoBlocklist-1.0-SNAPSHOT-all.jar` when the stored preference is true; `VoidAssetManager` still attempts to unpack the removed component. Fresh installs default that preference to true when unset. This can pass a nonexistent `-javaagent` to HotSpot and block Minecraft startup.
+- **107 local binary provenance and broad fileTree dependency: OPEN.** `app_void/build.gradle` still auto-includes all `*.jar`/`*.aar` from `app_void/libs`, while the provenance inventory does not enumerate each local artifact with revision, license/NOTICE and checksum.
+
+This re-audit supersedes the original source snapshots in Checkpoints 98–107. Findings marked mitigated/fixed are not considered fully validated until the specified regression and integrated runtime checks pass.
