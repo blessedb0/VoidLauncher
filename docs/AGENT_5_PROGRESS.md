@@ -578,3 +578,8 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Agent 2 corrected the duplicate local variable identified in Checkpoint 35 in commit `2a68c9d776a2dbc97eda87aa53746e5d10f86568` (`fix(runtime): resolve JVM argument preprocessor variable collision`). The `-cp` branch now uses a distinct `classpathValue` local; a fresh source fetch confirms the collision is gone.
 - Java run `52875477225` is still validating the preceding commit `cad7e1cb` and may report the already identified javac error; it is not a validation run for the correction.
 - New Java run `52875568171`, Mesa run `52875568186` and Android run `52875568374` were queued on the corrected commit `2a68c9d7`. Post-fix compile and test results remain pending.
+## Checkpoint 37 — standalone validation of the corrected JVM argument preprocessor
+
+- Downloaded the exact current `VoidJavaArgumentPreprocessor.java` source from the branch and compiled it with the local JDK using a small standalone harness.
+- Harness cases passed: dangling `--add-exports` followed by `-cp` removes both safely; valid `--add-exports` and classpath pairs are normalized/removed as intended; `-p` with a path containing spaces is preserved as `--module-path=...`; Java-agent detection remains true. Result: `javac + JVM argument harness: PASS`.
+- This verifies the corrected source compiles independently and the focused edge cases behave as expected. It does not replace the repository's Gradle test task; Java run `52875568171` on `2a68c9d7` was still running at the last poll.
