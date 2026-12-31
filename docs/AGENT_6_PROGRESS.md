@@ -297,6 +297,35 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 - The JREUtils chdir, setLdLibraryPath, and setLibraryOverrides methods remain compatibility signatures only; each delegates to VoidRuntimeBridge, where the actual operation/state is implemented.
 - JavaRunner continues to own the remaining VM lifecycle JNI entry points in mojort. Those are the next major migration boundary.
 
+## Final robustness pass — 2026-12-31
+
+### IMPLEMENTED
+
+- Rejected malformed ELF dynamic-section entry sizes that could overflow the DT_NEEDED iteration offset.
+- Reduced JNI local-reference pressure during argument transfer: string-array conversion now uses a small local frame and deletes each per-element local reference as it goes.
+- Prevented duplicate logcat process trees across repeated game launches with a process-wide atomic capture guard and guaranteed guard reset on thread exit/start failure.
+- Cleared native-library override state on every game launch, including when no native plugin exists or the plugin directory is empty; only regular .so files are included.
+- Changed the native abort callback to resolve the VOID-owned VoidExitActivity directly rather than the legacy Mojo ExitActivity wrapper.
+- Made abort-hook reentrancy terminate through _exit instead of recursively invoking abort and risking a termination loop.
+- Kept Android process signal handlers recoverable across JVM teardown, and ensured the native abort callback uses the JNI-compatible AttachCurrentThread environment pointer type.
+
+### Commits
+
+- 04b2b49b166162444736556112fc84a4c0055474 — reject overflowing ELF dynamic entry sizes.
+- 9b011160b640ac00854ed2da2739888d9704c477 — bound JNI local frames during argument conversion.
+- 68b2669928592aea1d135c2619ecfbb326b5b099 — prevent duplicate logcat process trees.
+- ed7f0ad6ebc592a175e1c0ec23d078159fe9b4af and 9f322095b9c653bc7469c15af21ab9872c47fd3a — clear stale native override state and filter non-file entries.
+- 15d6f691ee8aa07bbfd81076908212e38a0b7b44 — invoke VoidExitActivity from the native exit bridge.
+- c1942576efb670228858ce5ff6193276f9adb699 — JNI AttachCurrentThread pointer type.
+- d7574ab87ce869377df72c996bd76b9a0279c75d — prevent recursive abort-hook termination loops.
+
+### Validation
+
+- VOID native provider/override host tests: PASS on run 52871350339 (commit 5d48e3ce30e79efe0caf92a3b8915feb6749832f).
+- Java unit-test workflow: a previous run failed before Agent 6 tests could execute because unrelated controls, diagnostics, and instance classes had compile errors. The current retry is queued; no Java test pass is claimed.
+- Android build: current run is queued; no native compile or APK success is claimed.
+- No JNI execution, Android device, real JVM, or Minecraft validation is claimed.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
