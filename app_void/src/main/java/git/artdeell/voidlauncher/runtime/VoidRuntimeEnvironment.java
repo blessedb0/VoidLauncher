@@ -123,7 +123,12 @@ public final class VoidRuntimeEnvironment {
     private static void stopProcess(Process process, Thread reader) {
         boolean interrupted = false;
         if (process != null) {
-            process.destroy();
+            try {
+                process.destroy();
+            } catch (RuntimeException failure) {
+                Log.w("VoidRuntimeEnvironment", "Graceful helper-process termination failed", failure);
+            }
+
             boolean exited = false;
             try {
                 exited = waitForProcess(process, 1500) != null;
@@ -143,6 +148,12 @@ public final class VoidRuntimeEnvironment {
                     Log.w("VoidRuntimeEnvironment",
                             "A helper process did not exit after termination was requested");
                 }
+            }
+            try {
+                process.getInputStream().close();
+            } catch (IOException closeFailure) {
+                Log.d("VoidRuntimeEnvironment", "Helper-process output stream was already closed",
+                        closeFailure);
             }
         }
         if (reader != null) {
