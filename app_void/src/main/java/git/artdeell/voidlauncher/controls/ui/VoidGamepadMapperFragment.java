@@ -58,9 +58,10 @@ public class VoidGamepadMapperFragment extends Fragment implements
                 @Override public void onInputDeviceAdded(int deviceId) { }
 
                 @Override public void onInputDeviceChanged(int deviceId) {
-                    if (deviceId == mGamepadDeviceId && InputDevice.getDevice(deviceId) == null) {
-                        releaseGamepad();
-                    }
+                    // The ID may remain stable while the descriptor/axes change.
+                    // Recreate Gamepad on the next event instead of retaining a
+                    // stale InputDevice snapshot.
+                    if (deviceId == mGamepadDeviceId) releaseGamepad();
                 }
 
                 @Override public void onInputDeviceRemoved(int deviceId) {
