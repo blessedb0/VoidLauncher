@@ -1,6 +1,5 @@
 package git.artdeell.voidlauncher.runtime;
 
-import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -440,15 +439,15 @@ public final class VoidRuntimeManager {
         }
     }
 
-    private static Thread drainProcessOutput(Process process) {
+    static Thread drainProcessOutput(Process process) {
         Thread reader = new Thread(() -> {
             byte[] buffer = new byte[4096];
             try (InputStream stream = process.getInputStream()) {
                 while (stream.read(buffer) != -1) {
                     // Drain output to prevent a child process from blocking on a full pipe.
                 }
-            } catch (IOException e) {
-                Log.w("VoidRuntimeManager", "Unable to drain libunpack200 output", e);
+            } catch (IOException ignored) {
+                // The process may have been stopped while its output stream was being drained.
             }
         }, "VoidUnpack200Output");
         reader.setDaemon(true);
@@ -456,15 +455,15 @@ public final class VoidRuntimeManager {
         return reader;
     }
 
-    private static Integer waitForProcess(Process process, long timeoutMs)
+    static Integer waitForProcess(Process process, long timeoutMs)
             throws InterruptedException {
-        long start = SystemClock.elapsedRealtime();
+        long startNanos = System.nanoTime();
         while (true) {
             try {
                 return process.exitValue();
             } catch (IllegalThreadStateException stillRunning) {
                 if (timeoutMs > 0
-                        && SystemClock.elapsedRealtime() - start >= timeoutMs) {
+                        && (System.nanoTime() - startNanos) / 1_000_000L >= timeoutMs) {
                     return null;
                 }
                 Thread.sleep(PROCESS_POLL_INTERVAL_MS);
