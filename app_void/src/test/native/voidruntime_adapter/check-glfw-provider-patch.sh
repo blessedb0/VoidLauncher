@@ -52,4 +52,15 @@ grep -q "VOID_PROVIDER_VULKAN_RELEASE" "$GLFW/src/vulkan.c"
 grep -q "VOID_EGL_COMPAT_FALLBACK_DIAGNOSTIC" "$GLFW/src/android_init.c"
 grep -q "VOID_VULKAN_COMPAT_FALLBACK_DIAGNOSTIC" "$GLFW/src/android_init.c"
 
-echo "VOID GLFW provider patch applies cleanly after the existing GLES integration."
+# The production CMake script is invoked by each ABI configure against one
+# shared GLFW worktree. A second invocation must be a strict no-op.
+FIRST_PROVIDER_DIFF=$(git -C "$GLFW" diff --binary | sha256sum | cut -d ' ' -f 1)
+cmake -P "$PATCHES/apply-glfw-provider-loader.cmake"
+git -C "$GLFW" diff --check
+SECOND_PROVIDER_DIFF=$(git -C "$GLFW" diff --binary | sha256sum | cut -d ' ' -f 1)
+[ "$FIRST_PROVIDER_DIFF" = "$SECOND_PROVIDER_DIFF" ] || {
+    echo "GLFW provider integration is not idempotent" >&2
+    exit 1
+}
+
+echo "VOID GLFW provider patch applies cleanly and is idempotent after the existing GLES integration."
