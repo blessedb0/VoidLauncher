@@ -392,3 +392,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Removed the remaining active remote-error Binder payload that serialized `ShowErrorActivity.RemoteErrorTask` (including its Throwable) into a PendingIntent. New remote notifications now target `VoidRemoteErrorActivity` with a bounded 64 Ki-character stack string, a bounded summary/rolled message and a title resource ID. `VoidShowErrorActivity` retains its old serialized-task reader solely for notifications created by earlier builds.
 
 - Hardened the old `VoidShowErrorActivity` compatibility reader: malformed or wrong-type serialized `remoteTask` extras now close the legacy screen safely rather than crashing the launcher process.
+
+- Added a shared 1,024-character `VoidCrashReportText.limitSummary` helper and applied it to rolled messages before Binder handoff and again in the remote error Activity. Added a unit test for oversized arbitrary messages, closing the remaining path where a caller-supplied rolled message could exceed the bounded stack payload.
