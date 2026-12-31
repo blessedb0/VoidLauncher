@@ -457,6 +457,25 @@ Recent Agent 6 implementation commits:
 - Additional commit: `1433055b8518f4150bd979f55a5f42feeeb06e76` — `fix(runtime): close helper output after termination escalation`.
 - The process cleanup tests have been added but remain NOT RUN. No claim of Android API 21 forced-kill capability is made: if `destroyForcibly()` is absent on that platform, the fallback remains best-effort.
 
+## JVM bootstrap result contract — 2026-12-31
+
+### IMPLEMENTED
+
+- `JavaRunner.startJvm` now checks the boolean returned by `nativeLoadJVM`.
+- A native false result without a pending Java exception is converted into a `VMLoadException` at the main-execution stage instead of allowing the launch coordinator to continue as if the native call succeeded.
+- Existing native failures that throw `VMLoadException` continue to propagate unchanged.
+
+Commit:
+- `47ea67ad934f56702f61f8d72c62930acd0f09f2` — `fix(runtime): reject silent native JVM startup failure`.
+
+### CI evidence
+
+- GitHub Actions run `52983774553` compiled main and test Java sources successfully, including the runtime process-hardening test sources.
+- The overall `testFullDebugUnitTest` task failed with 306 tests completed and one failure: `VoidMinecraftOptionsTest.parsesBracketedListValues` at line 14.
+- The failing test is outside Agent 6's Runtime/JVM scope. No Agent 6 test failure was identified in the available job summary, but individual runtime test XML results were not independently inspected.
+- The run's checked-out commit was `8663b158420e568256fd977f6bd870e558f81a2f`; it predates the later `1433055` output-close adjustment and `47ea67a` JVM return-contract change.
+- Therefore, the CI result is evidence of Java source/test compilation for the earlier batch, not a passing full test suite and not validation of the latest HEAD.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
