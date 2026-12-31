@@ -9,6 +9,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
 public class VoidRuntimeManagerTest {
@@ -97,6 +99,31 @@ public class VoidRuntimeManagerTest {
 
         if (failure.get() != null) {
             throw new AssertionError("Concurrent runtime metadata access failed", failure.get());
+        }
+    }
+
+    @Test
+    public void processOutputIsDrainedWhileWaitingForChildExit() throws Exception {
+        Process process = new ProcessBuilder("sh", "-c", "yes x | head -c 131072")
+                .redirectErrorStream(true)
+                .start();
+        Thread reader = VoidRuntimeManager.drainProcessOutput(process);
+        Integer exitCode = VoidRuntimeManager.waitForProcess(process, 5000L);
+
+        assertNotNull(exitCode);
+        assertEquals(0, exitCode.intValue());
+        reader.join(1000L);
+        assertFalse("Process output reader should finish after EOF", reader.isAlive());
+    }
+
+    @Test
+    public void processWaitReturnsNullWhenTimeoutExpires() throws Exception {
+        Process process = new ProcessBuilder("sh", "-c", "exec sleep 5").start();
+        try {
+            assertNull(VoidRuntimeManager.waitForProcess(process, 50L));
+        } finally {
+            process.destroy();
+            process.waitFor();
         }
     }
 
