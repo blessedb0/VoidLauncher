@@ -382,3 +382,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Corrected notification PendingIntent identity reuse: `VoidNotificationManager` now combines `FLAG_UPDATE_CURRENT` with `FLAG_IMMUTABLE` on API 23+, so repeated notifications using the same request code refresh their payload instead of opening stale error text or stale actions.
 
 - Follow-up unit workflow `52878891031` passed after the manifest change that made the legacy storage test Activity non-exported. The Android component checker and explicit Activity-target validation also passed in the corresponding Android workflow before LTW preparation.
+
+- Extracted the notification PendingIntent flag policy into a package-local helper and added JVM tests covering API 22, API 23 and a current API level. The tests assert update-current is always set and immutability begins at API 23.
