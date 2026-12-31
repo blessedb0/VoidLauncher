@@ -364,3 +364,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The Java test-report upload step also succeeded. This confirms the current Java unit suite is green; it does not validate APK packaging or Android runtime behavior.
 
 - The fatal-error dialog's Restart action now starts `VoidLauncherActivity` in a clean task and finishes the crash-process Activity, preventing Back from reopening the stale fatal dialog after a restart.
+
+- Restricted the deprecated `.TestStorageActivity` compatibility alias to non-exported. It has no external intent filter and is not the declared launcher entry point; the public launcher remains `VoidStoragePermissionActivity`. This removes an unnecessary externally callable Activity without changing normal app startup.
