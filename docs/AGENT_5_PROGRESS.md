@@ -595,3 +595,10 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - The Mesa candidate workflow `52875568186` on the same commit also passed `Run VOID Java unit tests` (`testNoruntimeDebugUnitTest`) and uploaded `void-mesa-java-unit-test-reports`.
 - Mesa workflow has advanced to `Build launcher APK with VOID Mesa candidate`; that step was still in progress at the last poll. This is not yet an APK build pass.
 - Android workflow `52875568374` on the corrected commit remained queued. A previous Android run on the older `8a3921ba` revision was still in its test phase and is not the post-variable-fix validation.
+## Checkpoint 40 — Mesa APK build blocked by native forward declaration
+
+- Mesa candidate run `52875568186` on commit `2a68c9d7` passed `testNoruntimeDebugUnitTest` and uploaded its test report, then failed at `:app_void:buildCMakeDebug[arm64-v8a]`.
+- Exact compiler diagnostics: `jre_launcher.c:333` calls `restoreSignalHandlers()` before any declaration; at line 371 the later `static` definition conflicts with the implicit declaration. C99+ compilation rejects the implicit function declaration.
+- Re-fetched the current `jre_launcher.c` and confirmed `unloadJavaVM()` calls the function before the static implementation appears. A forward declaration before `unloadJavaVM()` or moving the definition above the caller is the narrow correction.
+- Ownership: Agent 2 / embedded JVM runtime. Agent 5 did not modify the protected native runtime source.
+- The candidate APK was not produced, and the audit/upload steps did not execute. Android run `52875568374` on the same commit remained queued at the last poll; its build is expected to encounter the same source defect unless the owner fixes it first.
