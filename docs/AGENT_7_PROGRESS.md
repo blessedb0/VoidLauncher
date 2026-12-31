@@ -296,3 +296,11 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Added a streaming bounded stack-trace writer to `VoidErrorFormatter`. Background and legacy-notification error paths now stop retaining stack output at 64 Ki characters during formatting, rather than building an unbounded string and truncating only after allocation.
 
 - Extended `VoidErrorFormatterTest` with bounded-output coverage for a 1 MiB exception message, null handling and preservation of small stack traces.
+
+
+## First full Java compilation and unit-test execution — run 52874644715
+
+- The Android Java source and test source compilation completed successfully; the unit runner executed 267 tests.
+- Three tests failed, all outside Agent 7 ownership: Agent 2's `VoidAccountRepositoryTest.rejectsOversizedAccountJsonWithoutParsingIt` and `VoidInstanceRepositoryTest.selectedInstancePreferenceCannotEscapeInstancesDirectory`; Agent 6's `VoidJavaArgumentPreprocessorTest.removesDanglingModuleAndClasspathSwitchesSafely`.
+- The Agent 7 crash-report, process-identity, storage-path, storage-permission and error-formatting tests were not listed as failures in this run.
+- The Mesa candidate APK build and AAR audit were skipped because the shared unit-test task failed. This is the first confirmed successful Java compilation of the integrated Agent 7 source set; it is not an APK or device validation.
