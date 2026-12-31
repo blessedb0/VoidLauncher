@@ -24,9 +24,4 @@ public final class VoidLogger {
 
     public static native void setListener(EventLogListener listener);
 
-    /** Compatibility adapter for listeners still declared by the legacy logger API. */
-    @Deprecated
-    public static void setListener(git.artdeell.mojo.Logger.eventLogListener listener) {
-        setListener(listener == null ? (EventLogListener) null : listener::onEventLogged);
-    }
 }
