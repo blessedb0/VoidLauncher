@@ -528,3 +528,9 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Rechecked current source at HEAD `42ce7c27`: `VoidInstanceInstaller` now starts the registered `VoidLauncherActivity`, and the manifest declares that exact component. The owner correction is present; no Agent 5 source edit was needed.
 - Java run `52873244019` (commit `2c737ef4`) and a later run `52873790073` (commit `3874aff7`) failed compilation on `VoidGameActivity.java:312`, where a `File` was passed to the legacy `ControlLayout.loadLayout(String|CustomControls)` API. Owner commits `ce529882` and `255fbe73` corrected the control-layout loader call. The latest source now needs a fresh completed Java run to confirm.
 - Latest Java, Android and Mesa runs associated with the owner fixes at commit `77bc3b1c` were queued at the last poll. No post-fix compile, APK, emulator or Minecraft result is claimed.
+## Checkpoint 29 — remaining checked-exception compile blocker in game startup
+
+- Java run `52873976409` on commit `77bc3b1c` reached javac and failed at `VoidGameActivity.java:149`: the call to `VoidAssetManager.extractDefaultSettings(this, instance.getGameDirectory())` does not handle the method's declared `IOException`.
+- Re-fetched the current source at HEAD `5a7d6af2`: `VoidAssetManager.extractDefaultSettings(Context, File)` still declares `throws IOException`, while the game Activity call remains outside a try/catch and `onCreate()` does not declare it. This is a confirmed current source-level compile blocker, not merely an old log finding.
+- Owner: Agent 2 (Android/game startup integration). Agent 5 did not edit the protected Activity or asset-manager implementation.
+- Java run `52874265910` on the subsequent source commit `5aedd5c0` was in progress at the last poll. A successful post-fix compile is not available; the current source recheck means this specific call still needs correction.
