@@ -336,3 +336,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Migrated `VoidInstanceInstaller`'s task contract and dispatch from the deprecated Mojo `ContextExecutor` adapter to `VoidContextExecutorTask` / `VoidContextExecutor`. The legacy interface already delegates to VOID, so this removes a direct legacy lifecycle dependency without changing the activity/application fallback behavior.
 
 - Continued the installer migration by replacing the deprecated Mojo `NotificationUtils` adapter with `VoidNotificationManager` for completion notifications. PendingIntent request codes and notification IDs remain the same.
+
+- Installer completion notification dispatch now posts through `VoidMainThread` directly instead of the deprecated `Tools.runOnUiThread` wrapper, keeping the installer completion path inside VOID-owned lifecycle and notification APIs.
