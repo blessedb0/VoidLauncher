@@ -69,9 +69,26 @@ public final class VoidCrashReporter {
             return new CrashReport(new File("latestcrash.txt"), false);
         }
 
+        CrashReport primary = writeCrashReport(crashRoot, throwable);
+        if (primary.savedSuccessfully) return primary;
+
+        // A full or unavailable shared-storage volume must not prevent a private fallback.
+        try {
+            File cacheRoot = context.getCacheDir();
+            if (cacheRoot != null && !cacheRoot.equals(crashRoot)) {
+                CrashReport fallback = writeCrashReport(cacheRoot, throwable);
+                if (fallback.savedSuccessfully) return fallback;
+            }
+        } catch (Throwable cacheFailure) {
+            Log.e(TAG, "Unable to persist fallback crash report: "
+                    + VoidCrashReportText.summarize(cacheFailure));
+        }
+        return primary;
+    }
+
+    private static CrashReport writeCrashReport(File crashRoot, Throwable throwable) {
         File crashFile = new File(crashRoot, "latestcrash.txt");
         File lockFile = new File(crashRoot, ".latestcrash.lock");
-        boolean savedSuccessfully = false;
         try {
             VoidFiles.ensureParentDirectory(crashFile);
             try (RandomAccessFile lockHandle = new RandomAccessFile(lockFile, "rw");
@@ -83,23 +100,23 @@ public final class VoidCrashReporter {
                     stream = atomicFile.startWrite();
                     BufferedWriter output = new BufferedWriter(
                             new OutputStreamWriter(stream, StandardCharsets.UTF_8));
-                    output.append(VoidAppInfo.APP_NAME).append(" crash report\n");
+                    output.append(VoidAppInfo.APP_NAME).append(" crash report\\n");
                     SimpleDateFormat dateFormat = new SimpleDateFormat(
                             "yyyy-MM-dd HH:mm:ss z", Locale.US);
-                    output.append(" - Time: ").append(dateFormat.format(new Date())).append("\n");
+                    output.append(" - Time: ").append(dateFormat.format(new Date())).append("\\n");
                     output.append(" - Device: ").append(Build.PRODUCT).append(" ")
-                            .append(Build.MODEL).append("\n");
-                    output.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\n");
-                    output.append(" - Launcher version: ").append(VoidBuildInfo.VERSION_NAME).append("\n");
-                    output.append(" - Build type: ").append(VoidBuildInfo.BUILD_TYPE).append("\n");
-                    output.append(" - Crash stack trace:\n");
+                            .append(Build.MODEL).append("\\n");
+                    output.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\\n");
+                    output.append(" - Launcher version: ").append(VoidBuildInfo.VERSION_NAME).append("\\n");
+                    output.append(" - Build type: ").append(VoidBuildInfo.BUILD_TYPE).append("\\n");
+                    output.append(" - Crash stack trace:\\n");
                     output.append(VoidErrorFormatter.stackTraceToString(
                             throwable, MAX_STACK_TRACE_CHARS));
                     output.flush();
                     stream.getFD().sync();
                     atomicFile.finishWrite(stream);
                     committed = true;
-                    savedSuccessfully = true;
+                    return new CrashReport(crashFile, true);
                 } finally {
                     if (!committed && stream != null) {
                         atomicFile.failWrite(stream);
@@ -109,8 +126,8 @@ public final class VoidCrashReporter {
         } catch (Throwable saveFailure) {
             Log.e(TAG, "Unable to persist crash report: "
                     + VoidCrashReportText.summarize(saveFailure));
+            return new CrashReport(crashFile, false);
         }
-        return new CrashReport(crashFile, savedSuccessfully);
     }
 
     private static FileLock acquireCrashReportLock(FileChannel channel) throws java.io.IOException {
