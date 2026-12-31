@@ -602,3 +602,35 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Re-fetched the current `jre_launcher.c` and confirmed `unloadJavaVM()` calls the function before the static implementation appears. A forward declaration before `unloadJavaVM()` or moving the definition above the caller is the narrow correction.
 - Ownership: Agent 2 / embedded JVM runtime. Agent 5 did not modify the protected native runtime source.
 - The candidate APK was not produced, and the audit/upload steps did not execute. Android run `52875568374` on the same commit remained queued at the last poll; its build is expected to encounter the same source defect unless the owner fixes it first.
+
+
+## Checkpoint 41 — project-owner handoff: integrated build repair and dynamic loading UI QA
+
+Requested on 2026-12-31 by the project owner. This is a direct repository handoff because GitHub Issues are disabled for this repository (API returned HTTP 410).
+
+### Fixes already applied on `void-launcher`
+
+1. Commit `cb4e0d822a0193f76154316d88f0b5720cc1ba85`: added the missing static forward declaration for `restoreSignalHandlers(void)` before `unloadJavaVM()` calls it. The previous Agent 5 Checkpoint 40 recorded this as a native C compile blocker. This is a source correction only until CI compiles it.
+2. Commit `2afec50dadac6df165000183b61164aa2956ed39`: fixed the Android workflow shell script so `OLD_APK` is assigned before it is tested; previously the assignment line was parsed as a separate shell command after `gh release download`.
+
+### Required Agent 5 execution
+
+- Inspect the current branch HEAD and run the Java unit workflow, Mesa candidate workflow and integrated Android workflow against the exact current SHA.
+- Confirm whether both fixes above pass in their actual CI jobs.
+- For every failure, record run ID, exact SHA, failed job/step and the first causal diagnostic. Distinguish code failures from queued/cancelled runs, runner starvation, network/dependency failures and timeouts.
+- Continue fixing reproducible failures within Agent 5's ownership. For protected Agent 1/2/3/6/7/8 files, provide a precise owner handoff rather than overwriting their implementation.
+
+### Dynamic Loading Experience UI validation requested
+
+- Install and launch the debug APK in the Android emulator.
+- Capture a screenshot and launcher-process Logcat while `main_loading_screen` is visible.
+- Validate landscape rendering, text clipping, image scaling, z-order, screen dimensions, Activity transitions and failure dismissal.
+- Exercise normal startup and a controlled startup failure where possible.
+- Specifically verify that the overlay is not dismissed solely by `onPostResume()` or the `DummyBackend` transition. The first-visible-Minecraft-frame callback is still a separate integration requirement; do not claim it works unless exercised.
+- If emulator graphics cannot open Minecraft, report the UI-only evidence separately from JVM, renderer and Minecraft validation.
+
+### Reporting requirements
+
+Update this progress file with the exact current SHA and evidence. Separate compile, unit tests, native build, APK packaging, install, Activity launch, screenshot/UI, JVM startup, graphics initialization and Minecraft first visible frame. A queued or cancelled workflow is not a pass. Do not publish a release or change the application version.
+
+GitHub Issues are disabled in this repository, so this committed handoff is the communication channel for this request.
