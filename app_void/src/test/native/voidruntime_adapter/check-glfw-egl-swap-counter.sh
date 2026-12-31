@@ -37,7 +37,7 @@ int clock_gettime(clockid_t clock_id, struct timespec *value)
 {
     static long long elapsed_ns;
     (void) clock_id;
-    elapsed_ns += 1200000000LL;
+    elapsed_ns += 2400000000LL;
     value->tv_sec = (time_t) (elapsed_ns / 1000000000LL);
     value->tv_nsec = (long) (elapsed_ns % 1000000000LL);
     return 0;
@@ -75,8 +75,8 @@ CFLAGS="-std=c11 -Wall -Wextra -Werror -pedantic -D_POSIX_C_SOURCE=200809L"
 "$CC" $CFLAGS -DVOID_ENABLE_FPS_COUNTER=1 "$TEST_ROOT/glfw/src/egl_context.c" -o "$TMP_DIR/profiler"
 OUTPUT=$("$TMP_DIR/profiler" 2>&1)
 printf '%s\n' "$OUTPUT"
-printf '%s\n' "$OUTPUT" | grep -q '\[VOID FPS\] 1.7 EGL swaps/s' || {
-    echo "Profiler did not count only the two successful EGL swaps" >&2
+printf '%s\n' "$OUTPUT" | grep -q '\[VOID FPS\] 0.8 EGL swaps/s' || {
+    echo "Profiler did not count successful EGL swaps across a 32-bit-long overflow interval" >&2
     exit 1
 }
 
