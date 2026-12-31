@@ -30,7 +30,7 @@ public class VoidRemoteErrorActivity extends AppCompatActivity {
                 if (legacy instanceof Throwable) {
                     Throwable throwable = (Throwable) legacy;
                     message = VoidCrashReportText.summarize(throwable);
-                    stackTrace = VoidErrorFormatter.stackTraceToString(throwable);
+                    stackTrace = VoidErrorFormatter.stackTraceToString(throwable, 64 * 1024);
                 }
             } catch (RuntimeException ignored) {
                 // A malformed legacy notification must not crash the lightweight error process.
@@ -40,10 +40,6 @@ public class VoidRemoteErrorActivity extends AppCompatActivity {
         if (message == null || stackTrace == null) {
             finish();
             return;
-        }
-        final int maxStackChars = 64 * 1024;
-        if (stackTrace.length() > maxStackChars) {
-            stackTrace = stackTrace.substring(0, maxStackChars) + "\n[Error report truncated]";
         }
         final String reportText = stackTrace;
 
