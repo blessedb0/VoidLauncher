@@ -13,6 +13,10 @@ import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.provider.DocumentsContract.Root;
 import android.provider.DocumentsProvider;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
+import android.system.StructStat;
 import android.util.Log;
 import android.webkit.MimeTypeMap;
 
@@ -71,7 +75,7 @@ public class VoidFolderProvider extends DocumentsProvider {
         if (getContext() == null) return false;
         baseDirectory = VoidStoragePaths.getGameStorageRoot(getContext());
         if (baseDirectory == null || (!baseDirectory.exists() && !baseDirectory.mkdirs())
-                || !baseDirectory.isDirectory() || isSymbolicLink(baseDirectory)) {
+                || !baseDirectory.isDirectory()) {
             return false;
         }
         contentResolver = getContext().getContentResolver();
@@ -397,7 +401,12 @@ public class VoidFolderProvider extends DocumentsProvider {
     }
 
     private static boolean isSymbolicLink(File file) {
-        return VoidDocumentPathPolicy.isSymbolicLink(file);
+        try {
+            StructStat stat = Os.lstat(file.getAbsolutePath());
+            return (stat.st_mode & OsConstants.S_IFMT) == OsConstants.S_IFLNK;
+        } catch (ErrnoException | SecurityException exception) {
+            return true;
+        }
     }
 
     private void enforceCallerAllowed() {
