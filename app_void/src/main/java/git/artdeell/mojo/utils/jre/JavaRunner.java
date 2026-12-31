@@ -63,10 +63,12 @@ public class JavaRunner {
     private static void relocateLdLibPath(File vmPath, List<String> extraDirs) {
         String ldLibPath = git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.buildLibraryPath(
                 vmPath, git.artdeell.voidlauncher.storage.VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance()), extraDirs);
+        java.util.Map<String, String> environment = new java.util.LinkedHashMap<>();
+        environment.put("LD_LIBRARY_PATH", ldLibPath);
         try {
-            Os.setenv("LD_LIBRARY_PATH", ldLibPath, true);
-        } catch (ErrnoException exception) {
-            throw new RuntimeException(exception);
+            git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.applyEnvironment(environment);
+        } catch (java.io.IOException exception) {
+            throw new IllegalStateException("Unable to configure native library path", exception);
         }
         git.artdeell.voidruntime.VoidRuntimeBridge.updateLdLibraryPath(ldLibPath);
     }
@@ -76,11 +78,9 @@ public class JavaRunner {
                 git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.buildImmutableEnvironment(
                         jreHome, git.artdeell.voidlauncher.storage.VoidRuntimePaths.getGameHome(VoidApplication.getInstance()), git.artdeell.voidlauncher.storage.VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()));
         try {
-            for (java.util.Map.Entry<String, String> entry : environment.entrySet()) {
-                Os.setenv(entry.getKey(), entry.getValue(), true);
-            }
-        } catch (ErrnoException exception) {
-            throw new RuntimeException(exception);
+            git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.applyEnvironment(environment);
+        } catch (java.io.IOException exception) {
+            throw new IllegalStateException("Unable to configure Java runtime environment", exception);
         }
     }
 
