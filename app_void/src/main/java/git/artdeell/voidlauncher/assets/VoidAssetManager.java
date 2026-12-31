@@ -97,7 +97,6 @@ public final class VoidAssetManager {
                 tryUnpackComponent(context, "security", true);
                 tryUnpackComponent(context, "forge_installer", true);
                 tryUnpackComponent(context, "authlib-injector", true);
-                tryUnpackComponent(context, "noblocklist", true);
             } catch (RuntimeException exception) {
                 Log.e(TAG, "Component extraction worker failed", exception);
             } finally {
