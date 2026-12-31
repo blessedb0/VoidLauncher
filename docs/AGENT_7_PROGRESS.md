@@ -286,3 +286,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - `VoidBaseActivity` now revalidates the legacy storage permission policy on every resume before checking the game root. If permission was revoked while the app was backgrounded, it routes back through `VoidStoragePermissionActivity` instead of treating an existing directory as proof of access.
 
 - The current Gradle identity audit confirms `applicationId = git.artdeell.mjlaunch`, `namespace = git.artdeell.mojo`, debug application suffix `.debug`, and a build-generated SAF authority under `git.artdeell.mjlaunch.scoped.gamefolder` (with a debug-specific suffix). The tracked custom debug signing configuration is intentionally retained for in-place update compatibility; no keystore or signing setting was changed.
+
+- Migrated the VOID-owned background error notification path to bounded string extras (`void.remote.error.message` and `void.remote.error.stack`, capped at 64 Ki characters) instead of serializing a `Throwable` object through Binder. `VoidRemoteErrorActivity` still accepts the old serialized extra as a compatibility fallback for notifications created by earlier builds.
