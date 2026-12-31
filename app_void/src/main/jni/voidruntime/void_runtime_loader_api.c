@@ -28,7 +28,7 @@ static void set_api_error(char *error, size_t capacity, const char *message)
 static void clear_api_error(char *error, size_t capacity)
 {
     if (error != NULL && capacity != 0)
-        error[0] = '\\0';
+        error[0] = '\0';
 }
 
 static int resolve_egl_path(char *error, size_t error_capacity)
