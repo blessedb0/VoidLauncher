@@ -43,6 +43,9 @@ public final class VoidControlLayoutConverter {
     }
 
     public static CustomControls internalLoad(Point size, String jsonLayoutData) throws JsonSyntaxException {
+        if (jsonLayoutData == null) {
+            throw new JsonSyntaxException("Control layout data is null");
+        }
         try {
             // Gson handles the current document schema without relying on Android's
             // org.json implementation. The legacy JSONObject path is limited to v1/v2.
@@ -51,9 +54,14 @@ public final class VoidControlLayoutConverter {
                 throw new JsonSyntaxException("Control layout root must be a JSON object");
             }
             JsonObject rootObject = root.getAsJsonObject();
-            int version = rootObject.has("version")
-                    ? rootObject.get("version").getAsInt()
-                    : 1;
+            final int version;
+            try {
+                version = rootObject.has("version")
+                        ? rootObject.get("version").getAsInt()
+                        : 1;
+            } catch (RuntimeException invalidVersion) {
+                throw new JsonSyntaxException("Invalid control layout version", invalidVersion);
+            }
             if (version == 1 || version == 2) {
                 JSONObject legacyLayout = new JSONObject(jsonLayoutData);
                 if (version == 1) {
