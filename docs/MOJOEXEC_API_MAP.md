@@ -189,3 +189,12 @@ Validation at this handoff:
 - Java unit tests: run `52782384099` passed.
 - Integrated Android build and Mesa candidate build for commit `94ad8731`: in progress at the time of this note.
 - No physical-device Minecraft launch, EGL/ANGLE, GL4ES/LTW, Mesa or Turnip runtime test has been claimed.
+
+
+## VOID custom Vulkan caller routing — 2026-12-30
+
+The generic void_runtime_loader_open_vulkan() entry point now delegates directly to void_runtime_vulkan_acquire_handle() instead of routing Vulkan through the generic provider backend. This distinction matters because the generic provider backend intentionally advertises only the system Vulkan loader; it does not implement Android custom-driver namespace loading. The VOID Vulkan loader owns the custom Turnip/QGL path, namespace creation, hook setup and libvoidvk.so acquisition.
+
+As a result, callers using the shared VOID loader API (including the SDL Android Vulkan patch and LWJGL's libvulkan.so hook) now receive a caller-owned handle for either the system loader or the configured VOID custom loader. The JNI preload path already uses the same VOID-owned loader. The legacy MojoExec path remains a compatibility fallback in LWJGL if VOID acquisition fails; it has not been removed.
+
+Source-level validation: the native host test harness already links void_runtime_vulkan_loader.c into void_runtime_loader_api_test, and that test checks system acquisition plus fail-closed custom-driver behavior on non-Android hosts. Android custom-driver execution, Turnip/Zink initialization and device validation remain unverified for this change.
