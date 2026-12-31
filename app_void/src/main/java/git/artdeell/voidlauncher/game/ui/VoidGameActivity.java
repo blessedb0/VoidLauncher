@@ -112,6 +112,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     private long mLoadingSessionGeneration;
     private boolean mFirstGameFramePresented;
     private boolean mGameActivityResumed;
+    private boolean mLoadingScreenDismissalStarted;
 
     VoidInstance instance;
     Account account;
@@ -572,14 +573,21 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     }
 
     public void hideLoadingScreen(){
-        if(mLoadingScreen == null) return;
-        ((TextView) mLoadingScreen.findViewById(R.id.main_loading_screen_text)).setText(getString(R.string.loading_screen_booted, PLATFORM.backendName()));
-        mLoadingScreen.animate()
+        final View loadingScreen = mLoadingScreen;
+        if (loadingScreen == null || mLoadingScreenDismissalStarted)
+            return;
+        mLoadingScreenDismissalStarted = true;
+        ((TextView) loadingScreen.findViewById(R.id.main_loading_screen_text))
+                .setText(getString(R.string.loading_screen_booted, PLATFORM.backendName()));
+        loadingScreen.animate()
                 .alpha(0f)
                 .setDuration(300)
                 .withEndAction(() -> {
-                    ((ViewGroup) mLoadingScreen.getParent()).removeView(mLoadingScreen);
-                    mLoadingScreen = null;
+                    if (loadingScreen.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) loadingScreen.getParent()).removeView(loadingScreen);
+                    }
+                    if (mLoadingScreen == loadingScreen)
+                        mLoadingScreen = null;
                 })
                 .start();
     }
