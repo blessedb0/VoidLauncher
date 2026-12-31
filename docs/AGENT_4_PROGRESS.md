@@ -2019,3 +2019,8 @@ The same app log also records `AssetUnpacker: Bundled component version is missi
 ## Checkpoint 120 — 321-test Java suite clean after latest game-runner refactor
 
 GitHub Actions run `52986177990` passed on commit `e51523e870ddede63d5afd20ac5dfd6aea1aa274`. Downloaded and inspected report artifact `18338616313`: 66 test suites, **321 tests, 0 failures, 0 errors, 0 skipped**. This includes the new empty-renderer-metadata regression test and the latest VOID game-runner path migration present at that commit. It does not validate Android APK packaging or Minecraft runtime launch.
+
+
+## Checkpoint 121 — latest version compatibility tests expose Android Log dependency in pure JVM path
+
+Java workflow `52987251567` failed three new `VoidMinecraftCompatibilityTest` cases. The downloaded JUnit XML identifies the same cause in all three: `android.util.Log.i()` throws `RuntimeException: Method i in android.util.Log not mocked` from `VoidMinecraftCompatibility.selectOpenGlVersion()` line 36. The compatibility selector's decision logic is otherwise reached, but direct Android logging makes the pure JVM unit boundary untestable. Remove the Android `Log` calls from this pure helper or route diagnostics through a testable VOID logger adapter that does not invoke mocked Android framework methods. Keep the fallback to OpenGL version `2` for missing/malformed dates. Agent 4 did not edit this Agent 2 version-compatibility implementation. The current branch source still contains `Log.i/Log.e`; a passing follow-up Java run is required before closing this finding.
