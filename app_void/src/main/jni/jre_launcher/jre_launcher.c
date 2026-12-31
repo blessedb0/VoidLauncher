@@ -212,13 +212,14 @@ static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring* vmpath,
         goto fail;
     }
 
+    LOGI("Preparing %d JVM arguments", userArgsCount);
     for(jint i = 0; i < userArgsCount; i++) {
         const char* arg = vmargs->strings[i];
         if(arg == NULL) {
             snprintf(fail_msg, sizeof(fail_msg), "JVM argument %d is NULL", i);
             goto fail;
         }
-        LOGI("VM arg: %s", arg);
+        // JVM properties can carry credentials; never emit raw argument values to logs.
         javaVmOptions[i].optionString = (char*)arg;
     }
 
