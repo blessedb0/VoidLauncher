@@ -664,3 +664,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — import Activity permission-resume initialization (2026-12-31)
 
 - Import Activity now uses idempotent UI initialization from both `onCreate()` and `onPostResume()`, covering storage permission round trips before the import screen is ready.
+
+## Agent 03 — UTF-8 filename byte limit (2026-12-31)
+
+- Filename policy now enforces both 64 Unicode code points and 200 UTF-8 bytes, leaving room for the `.json` suffix on Android/Linux filesystems. Regression test covers supplementary-plane letters.
