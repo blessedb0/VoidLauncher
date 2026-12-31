@@ -225,3 +225,17 @@ Agent 10 must search and classify at least:
 - Required correction: initialize the resolved parent's `arguments` container when the child supplies it, then merge/copy `game` safely when the parent game array is null. Preserve current JVM-argument ownership/semantics; do not merge `arguments.jvm` without checking the separate Forge JVM-argument path.
 - Required regression tests: parent has no `arguments`; parent has `arguments` but no `game`; child has no `game`; parent legacy `minecraftArguments` plus child structured `game`; ensure existing parent+child merge tests remain unchanged.
 - No production code was changed for ERR-013 in this Agent 10 cycle to avoid overlapping Agent 2's version-resolver ownership. Validate against installed Forge/Fabric profile fixtures before closing.
+
+### ERR-014 — Stale NoBlocklist Java-agent invocation after component removal
+
+- Severity: P1, conditional on the legacy preference being enabled.
+- Status: OPEN — current launch source confirms a stale invocation; preference defaults/migrations and runtime impact still require validation.
+- Current source evidence: `app_void/src/main/java/git/artdeell/voidlauncher/game/launch/VoidGameRunner.java` calls `addNoBlocklistArgs(javaArgList)` while constructing JVM arguments. The helper conditionally appends `-javaagent:<dataDirectory>/noblocklist/NoBlocklist-1.0-SNAPSHOT-all.jar` when `VoidLauncherPreferences.PREF_DISABLE_BLOCKLIST` is true.
+- Dependency evidence: current `.gitmodules` has no NoBlocklist submodule, `settings.gradle` has no NoBlocklist project, and `app_void/build.gradle` has no NoBlocklist packaging declaration. The prior dependency migration explicitly removed the component so Minecraft's normal server blocklist behavior would be restored.
+- Related QA evidence: Agent 4's current progress report flags the stale NoBlocklist argument and asset-extraction reference as open; Agent 5 previously recorded removal of a stale asset-unpack call. These reports conflict on the extraction call, so the current asset-manager source and APK contents must be rechecked before closing.
+- Risk: if the preference remains true for an existing or default profile, the launcher may pass a nonexistent Java agent JAR to HotSpot and prevent JVM startup. The exact default and migration behavior must be confirmed before classifying the user impact as reproduced.
+- Required audit: inspect preference declaration/default, persisted values and migration behavior; search all source/XML/Gradle/CMake/asset extraction references; inspect the full and no-runtime APKs for any NoBlocklist JAR/component; trace every call to `addNoBlocklistArgs`.
+- Required correction: preserve the intended removal of the blocklist-bypass component. Do not pass a NoBlocklist `-javaagent` path when the component is absent. Preserve unrelated authlib-injector behavior and avoid deleting unrelated preferences/data without a migration plan.
+- Closure: add a regression test proving the launch argument list never contains the removed NoBlocklist agent, verify authlib injector still works, confirm no stale extraction or packaging references remain, and launch a selected Minecraft instance on Android 15 with the legacy preference both unset and previously enabled.
+- Current source inspection only; no runtime failure has been reproduced in this cycle.
+
