@@ -430,3 +430,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Committed as `3a0c49343e8c97e73558e72056c4f4d696553669`. Unit-test/build validation is pending.
 
 - Crash-report fallback/cache resolution now also uses `VoidRuntimePaths.getCacheDirectory(context)` for both the initial fallback root and the secondary write fallback. The resolved path is unchanged, but cache ownership is now consistently routed through the VOID storage abstraction. Commit: `e59d5939d8ded3d8f5202f8afc9bdb2366e6e4e9`. Validation is pending.
+
+- CI run `52897832407` passed the full `:app_void:testFullDebugUnitTest` task on the account-directory centralization revision (`3a0c4934`). The report upload and cleanup steps also completed successfully. The subsequent crash-cache path centralization revision is queued for its own unit and integrated workflow runs.
