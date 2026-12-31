@@ -37,6 +37,8 @@ public class JREUtils {
     public static native void setLibraryOverrides(String basePath, String overrideLibraries);
 
     static {
+        // JNI compatibility entry points are implemented by VOID's native runtime.
+        System.loadLibrary("voidruntime");
         System.loadLibrary("mojort");
         System.loadLibrary("mojoawt");
     }
