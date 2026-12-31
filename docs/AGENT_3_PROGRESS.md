@@ -254,3 +254,7 @@
 ## 2026-12-31 — raw JSON import size bound
 
 - Raw JSON layouts are now capped at 1 MiB before Gson parsing. Bitmap-bearing layouts use ZIP archives with separately bounded JSON and bitmap entries; a 1 MiB metadata budget is ample for the supported 256-control schema while limiting deeply nested/oversized raw JSON input.
+
+## 2026-12-31 — legacy conversion sanitizer integration
+
+- v1 and v2 conversion now run the same VOID sanitizer before returning their normalized v9 model. Malformed sizes, key arrays, opacity/stroke/radius values, formulas, oversized collections and invalid drawer orientation are filtered/normalized before import verification accepts the document.
