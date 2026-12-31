@@ -422,3 +422,9 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Mesa integration candidate workflow `52896560637` completed successfully on source SHA `3c8dd86eae56a0240f796d86775da79694f68c11`. Its Java unit tests, VOID Mesa candidate APK build, embedded AAR payload audit, and candidate artifact uploads all passed.
 - This is an actual integrated APK build validation, but it predates the later Vulkan namespace-allocation and diagnostic changes. The Native Provider Host workflow `52897406868` passed those later failure-injection/provider checks; a new integrated APK build is still needed to validate the combined newer native state.
 - The candidate artifact was not published as a release, and no emulator or physical-device Minecraft launch is claimed.
+
+
+## Account storage path ownership
+
+- `VoidApplication.getAccountRepository()` now resolves its `accounts/` directory through `VoidRuntimePaths.getAccountDirectory(this)` rather than rebuilding the app-data path inline. This centralizes the path contract in the VOID storage layer and ensures its existing null/context validation is applied consistently.
+- Committed as `3a0c49343e8c97e73558e72056c4f4d696553669`. Unit-test/build validation is pending.
