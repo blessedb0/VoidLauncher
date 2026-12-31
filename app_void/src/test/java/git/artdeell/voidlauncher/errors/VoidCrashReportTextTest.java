@@ -42,13 +42,8 @@ public class VoidCrashReportTextTest {
 
     @Test
     public void handlesThrowableWhoseMessageAccessorFails() {
-        Throwable unusual = new RuntimeException() {
-            @Override
-            public String getMessage() {
-                throw new IllegalStateException("message unavailable");
-            }
-        };
-        assertEquals(RuntimeException.class.getName(), VoidCrashReportText.summarize(unusual));
+        Throwable unusual = new FailingMessageException();
+        assertEquals(FailingMessageException.class.getName(), VoidCrashReportText.summarize(unusual));
     }
 
     @Test
@@ -57,6 +52,13 @@ public class VoidCrashReportTextTest {
         String loaded = VoidCrashReportText.read(new File("missing-crash-report"), fallback);
         assertEquals(1024, loaded.length());
         assertTrue(loaded.endsWith("…"));
+    }
+
+    private static final class FailingMessageException extends RuntimeException {
+        @Override
+        public String getMessage() {
+            throw new IllegalStateException("message unavailable");
+        }
     }
 
     @Test
