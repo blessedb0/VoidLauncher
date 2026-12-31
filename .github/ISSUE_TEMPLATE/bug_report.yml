@@ -1,70 +1,106 @@
 name: Bug report
-description: ' Create a report to help us improve '
-title: "[BUG] <Short description>"
-labels: [bug]
+description: Report a reproducible problem with Void Laucher.
+title: "[BUG] "
+labels:
+  - bug
 body:
-- type: textarea
-  id: version
-  attributes:
-    label: Describe the bug
-    description: >-
-      A clear and concise description of what the bug is.
-    placeholder: 'Example: I have to press CTRL for keyboard keys to work on my Keychron K2 keyboard when connected via Bluetooth'
-  validations:
-    required: true
-
-- type: textarea
-  attributes:
-    label: The log file and images/videos
-    description: |
-      The log file called `latestlog.txt` is located under `/storage/emulated/0/Android/data/git.artdeell.mojo/` (on Android 10 and higher) or `/storage/emulated/0/games/PojavLauncher/` (on Android 9 and lower). You may have to activate an option in your file explorer to see hidden files and folders. It is recommended to use the "Share log file" button within the launcher. |
-      You can also upload here screenshots or videos of the buggy behavior, if possible.
-      
-      Tip: You can attach files by clicking this area to highlight it and then dragging files in or select them on 🖼 option at the toolbar. Do not click anything before the file successfully uploads, otherwise the upload is going to stop and the file won't attach.
-  validations:
-    required: true
-
-- type: textarea
-  attributes:
-    label: Steps To Reproduce
-    description: Steps to reproduce the issue.
-    placeholder: |
-      1. Start MojoLauncher
-      ... *(your set of actions to reproduce the bug)*
-    render: markdown
-  validations:
-    required: true
-
-- type: textarea
-  attributes:
-    label: Expected Behavior
-    description: A concise description of what you expected to happen.
-    placeholder: 'Example: I expect my keyboard to work correctly without having to hold CTRL.'
-  validations:
-    required: true
-
-- type: textarea
-  attributes:
-    label: Platform
-    description: |
-      Examples:
-        - **Device model**: Huawei P30 Pro 8/512G
-        - **CPU architecture**: arm64 (can be arm64, arm, x86_64 or x86 depending on the device)
-        - **Android version**: 10
-        - **MojoLauncher version**: (can be found in Android Apps settings, for example `hebe-20250726-[9a821a5]-v3_openjdk`)
-    value: |
-        - Device model: 
-        - CPU architecture: 
-        - Android version: 
-        - MojoLauncher version: 
-    render: markdown
-  validations:
-    required: true
-
-- type: textarea
-  attributes:
-    label: Anything else?
-    description: |
-      Add any other context about the problem here.
-  validations:
-    required: false
+  - type: markdown
+    attributes:
+      value: |
+        Before submitting, search existing reports if the issue tracker is available.
+        Never attach passwords, Microsoft session tokens, signing keys or personal data.
+  - type: input
+    id: app_version
+    attributes:
+      label: VOID version and build
+      description: Copy the version/build shown by the launcher.
+      placeholder: "Example: VOID-YYYYMMDD-[commit]-void-launcher"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device model
+      placeholder: "Example: manufacturer and model"
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: "Example: Android 15"
+    validations:
+      required: true
+  - type: input
+    id: architecture
+    attributes:
+      label: CPU architecture
+      placeholder: "Example: arm64-v8a"
+    validations:
+      required: false
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      placeholder: "Example: 1.xx.x"
+    validations:
+      required: false
+  - type: input
+    id: loader
+    attributes:
+      label: Mod loader and version
+      placeholder: "Vanilla, Fabric, Forge, Quilt, NeoForge, etc."
+    validations:
+      required: false
+  - type: input
+    id: renderer
+    attributes:
+      label: Renderer / graphics configuration
+      placeholder: "Only if relevant; include selected renderer/driver"
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Explain the problem and its impact.
+      placeholder: "Describe the behavior you observed."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Provide the shortest repeatable sequence.
+      placeholder: |
+        1. Open VOID.
+        2. Navigate to ...
+        3. Tap ...
+        4. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      placeholder: "What should have happened?"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs or screenshots
+      description: |
+        Attach only what is relevant. Remove access tokens, passwords, account identifiers,
+        email addresses and personal data. Do not upload private signing material or
+        authentication/session tokens. If unsure, describe the error without attaching logs.
+      placeholder: "Paste a short sanitized excerpt or explain which file can reproduce the issue."
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: Mention whether this is a regression and when it last worked.
+    validations:
+      required: false
