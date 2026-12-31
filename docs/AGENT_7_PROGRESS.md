@@ -200,3 +200,5 @@
 - A newer integrated Java/Android workflow is pending on the subsequent runtime-bridge commit. The previous unit run is still executing against the pre-fix revision; its result will not validate the corrected source.
 
 - Corrected the game Activity's pause callback to call `VoidContextExecutor.clearActivity(this)` (the previous `VoidVoidContextExecutor` reference did not exist). Conditional cleanup also prevents an older game Activity instance from clearing a newer registration. Only this lifecycle call was changed; renderer, controls and game UI code remain untouched.
+
+- Hardened `VoidGameActivity` lifecycle at the storage gate: return from `onResume` when the base Activity has already initiated finish, guard optional gyro-controller cleanup during partial initialization, and use conditional `clearActivity(this)` on both pause and destroy.
