@@ -420,7 +420,6 @@ add_library(mojort SHARED
         jre_launcher/elf_hinter.c
         jre_launcher/abort_wait.c
         utils.c
-        stdio_is.c
         minibridge.c
 )
 
