@@ -201,3 +201,8 @@
 - Invalid/null version values are rejected with a `JsonSyntaxException`.
 - Extracted the sanitizer's scalar/array policy into a pure Java helper so keycode count, dimensions, opacity, stroke width, radius and formula bounds can be tested without constructing Android-backed legacy `ControlData` objects.
 - The prior CI run exposed two test-harness failures: Android `JSONObject` and `ArrayMap` methods are not mocked in local JVM tests. The converter and sanitizer tests were rewritten to avoid those Android stubs. A fresh CI run is required to confirm the corrections.
+
+## 2026-12-31 — pointer observer teardown hardening
+
+- Pointer capture now stores the exact `ViewTreeObserver` it registered with, removes the listener only while that observer is alive, and makes detach idempotent.
+- Queued pointer/focus callbacks are ignored after detach, preventing stale callbacks from requesting capture or dispatching input into a detached game view.
