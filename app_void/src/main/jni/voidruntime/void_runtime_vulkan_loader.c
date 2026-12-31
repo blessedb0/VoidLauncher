@@ -343,15 +343,27 @@ fail:
 void *void_runtime_vulkan_acquire_handle(int flags, char *error, size_t error_capacity)
 {
     clear_vulkan_error(error, error_capacity);
-    if (!void_runtime_has_custom_vulkan_driver())
-        return dlopen("libvulkan.so", flags);
+    if (!void_runtime_has_custom_vulkan_driver()) {
+        void *system_handle = dlopen("libvulkan.so", flags);
+        if (system_handle == NULL) {
+            const char *diagnostic = dlerror();
+            set_vulkan_error(error, error_capacity,
+                             diagnostic != NULL ? diagnostic :
+                             "could not acquire system Vulkan loader");
+        }
+        return system_handle;
+    }
 
     if (!void_runtime_vulkan_preload_driver(error, error_capacity))
         return NULL;
 
     struct android_namespace_t *name_space;
 #if defined(__ANDROID__)
-    (void) pthread_mutex_lock(&g_vulkan_loader_mutex);
+    if (pthread_mutex_lock(&g_vulkan_loader_mutex) != 0) {
+        set_vulkan_error(error, error_capacity,
+                         "could not lock VOID Vulkan loader while acquiring its handle");
+        return NULL;
+    }
     name_space = g_primary_namespace;
     (void) pthread_mutex_unlock(&g_vulkan_loader_mutex);
 #else
