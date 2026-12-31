@@ -408,3 +408,9 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The matching full Android workflow passed the Android component checker, explicit Activity-target validation, source-built LTW AAR verification, Mesa distribution setup, live Store catalog smoke test and the full Java unit-test task.
 - APK compilation then failed in Agent 6-owned `app_void/src/main/jni/jre_launcher/jre_launcher.c`: `restoreSignalHandlers()` is called at line 333 before its later `static` definition at line 371, producing an undeclared-function / conflicting-static-declaration error. The Mesa candidate workflow failed at the same native compile point after its Java tests passed.
 - No APK was packaged; APK validation, emulator installation and release steps were skipped. No device validation or release is claimed. Agent 7 did not modify the Agent 6-owned native launcher file.
+
+
+## Remote error UI resource-boundary hardening
+
+- Validated the optional title resource ID received by `VoidRemoteErrorActivity` before passing it to `AlertDialog.Builder.setTitle(int)`. A missing, non-string, or invalid resource ID now falls back to the launcher's known download-error title instead of allowing a malformed notification extra to crash the isolated `:crash` process.
+- Change committed as `660b9cbb5a810c25d00c0e5678d4b0c296657f89`. This small Java-only change has not yet received a dedicated CI result.
