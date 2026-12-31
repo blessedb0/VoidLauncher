@@ -715,3 +715,12 @@ Updated: 2026-12-31.
 3. Complete Android 15 emulator install/upgrade, launcher start, debug loading preview screenshot/UI hierarchy and Logcat assertions.
 4. Inspect uploaded `void-android-emulator-evidence`; separate regular launcher launch from debug preview UI validation.
 5. Do not claim the dynamic overlay is correctly dismissed on Minecraft's first visible frame: the lifecycle callback defect documented in Checkpoint 42 remains open pending renderer-owner integration.
+
+
+## Checkpoint 44 — current integrated Android build on corrected source
+
+- Current main Android workflow: `52895385917`, source SHA `593de57b56c42e0f2dd8a335cdd4f2e0d84ad1ba` (current application/workflow source; later branch commits only update QA documentation).
+- The old run `52894621112` failed on SHA `7701e72` because it was built before the `9%` padding correction. Its AAPT failure is superseded by commit `778d1c46` and the successful full-debug Java workflow `52895068338`.
+- In run `52895385917`, the source-built LTW AAR and its verification passed; Mesa 26.3.2 distribution acquisition passed; live Modrinth Store category smoke tests passed; `:app_void:testFullDebugUnitTest` passed and reports uploaded.
+- At this checkpoint, the run is actively executing `gradle :app_void:assembleFullDebug -PvoidMesaCandidate=true`. The full APK, no-runtime APK, manifest/signature/ABI audit and Android 15 emulator steps have not yet completed. Do not claim a main Android APK or emulator pass until the run reports those steps successful.
+- Loading-preview QA script's PNG signature check was corrected in `593de57b` to use `bytes.fromhex("89504e470d0a1a0a")`; it remains unverified until the Android 15 emulator step runs and the screenshot artifact is inspected.
