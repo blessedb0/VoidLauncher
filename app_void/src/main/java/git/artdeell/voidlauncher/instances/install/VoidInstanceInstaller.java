@@ -11,7 +11,7 @@ import android.os.Bundle;
 import com.kdt.mcgui.ProgressLayout;
 
 import git.blessed.voidlauncher.awt.AWTActivity;
-import git.artdeell.mojo.LauncherActivity;
+import git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
 
@@ -170,7 +170,7 @@ public class VoidInstanceInstaller implements ContextExecutorTask {
         Tools.runOnUiThread(() -> NotificationUtils.sendBasicNotification(context,
                 R.string.modpack_install_notification_title,
                 R.string.modpack_install_notification_success,
-                new Intent(context, LauncherActivity.class),
+                new Intent(context, VoidLauncherActivity.class),
                 NotificationUtils.PENDINGINTENT_CODE_DOWNLOAD_SERVICE,
                 NotificationUtils.NOTIFICATION_ID_DOWNLOAD_LISTENER
         ));
