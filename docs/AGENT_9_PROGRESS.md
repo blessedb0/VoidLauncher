@@ -252,3 +252,11 @@ Updated: 2026-12-31.
 - Each path starts with a stale diagnostic string and must return null with a fresh non-empty error.
 - Test commit: `be2396f16bd35a87a6bb1f7f606d3a4f9fab3c17`.
 - The earlier complete native workflow passed the direct-call case; this additional wrapper assertion awaits its own workflow result.
+
+
+## Dynamic loading handoff contract refinement
+
+- Added a concrete proposed first-presentation event contract to `docs/VOID_DYNAMIC_LOADING_SCREEN.md`: one-shot per-window generation, successful current-window presentation, stale-session rejection, render-thread nonblocking delivery, UI-thread dispatch, and independent launch-failure/teardown paths.
+- Recorded a source-level integration constraint: current GLFW instrumentation captures the `eglSwapBuffers` result only when opt-in FPS profiling is enabled; normal builds discard it. A future first-frame callback must capture success in normal builds without adding per-frame timing or JNI overhead.
+- Documentation commits: `0339ca37d93bf27b615532059a73fec7551076fe` and `59aa8490ad76fd1416d4fef74288ca554336357a`.
+- No renderer-owned GLFW patch, Activity dismissal logic, or JNI callback was changed; Agent 1/8/7 ownership coordination remains required.
