@@ -577,7 +577,7 @@ Validation: native source was reviewed remotely. Android workflow `52985504415`,
 
 - Main Java compilation succeeded in Actions run `52987888332`.
 - Its unit-test compilation then stopped on four stale calls in `VoidMinecraftCompatibilityTest`, which still passed the removed `null` argument to the one-argument selector. The test call sites were corrected in commit `3e3621c8c33e3c20742d8396b0db191791769e70`; no production compatibility selector code was changed by Agent 6.
-- The latest observed Java unit run `52988404399` was still executing when this checkpoint was written. Its final result is not claimed.
+- Java unit run `52988404399` completed with 328 tests and 3 failures, all in `VoidMinecraftCompatibilityTest`: the graphics selector calls `android.util.Log.i/e`, which are not mocked in local JVM tests. This is outside Agent 6's ownership. The Agent 6 suites were all clean: `VoidRuntimeLoadExceptionTest` 2/2, `VoidRuntimeEnvironmentTest` 13/13, `VoidRuntimeManagerTest` 12/12 and `VoidJavaArgumentBuilderTest` 4/4 (31 tests, 0 failures).
 - No Android native build, APK packaging, JNI symbol resolution, device JVM startup or Minecraft launch has validated the JNI class migration yet.
 
 ## Remaining risks and next tasks
