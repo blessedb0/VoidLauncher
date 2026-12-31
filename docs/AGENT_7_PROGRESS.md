@@ -342,3 +342,10 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Removed `VoidInstanceInstaller`'s dependency on the legacy static `Tools.DIR_CACHE` field. Its installer-state file now resolves lazily through `VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance())`, preserving the same cache location while avoiding initialization-order dependence on deprecated storage globals.
 
 - Tightened the background error notification Binder payload to 64 Ki characters at the producer and added a second defensive cap in `VoidRemoteErrorActivity` before display/copy. Legacy serialized-error notifications remain supported with bounded formatting.
+
+
+## CI validation checkpoint — run 52877719979
+
+- `VOID Java Unit Tests` completed successfully on the installer notification/main-thread migration revision. The entire `:app_void:testFullDebugUnitTest` task passed.
+- The matching Mesa integration candidate run `52877719944` passed its Java unit-test step but failed during native compilation in Agent 6-owned `jre_launcher/jre_launcher.c`: `restoreSignalHandlers` is called before a declaration, then later defined as static. The APK packaging/AAR audit steps were skipped; no candidate APK is available from this run.
+- The Android full build was superseded by newer branch commits before completion. The latest revisions are queued for their own validation; no device validation or release is claimed.
