@@ -28,7 +28,7 @@ else()
             "VOID EGL swap instrumentation: expected exactly one '#include <assert.h>', found ${VOID_FPS_ASSERT_INCLUDE_COUNT}")
     endif()
 
-    string(REGEX MATCHALL "eglSwapBuffers\\(_glfw\\.egl\\.display, window->context\\.egl\\.surface\\);" VOID_FPS_SWAP_CALLS "${VOID_GLFW_EGL_SWAP_CONTENT}")
+    string(REGEX MATCHALL "eglSwapBuffers\\(_glfw\\.egl\\.display, window->context\\.egl\\.surface\\)" VOID_FPS_SWAP_CALLS "${VOID_GLFW_EGL_SWAP_CONTENT}")
     list(LENGTH VOID_FPS_SWAP_CALLS VOID_FPS_SWAP_CALL_COUNT)
     if(NOT VOID_FPS_SWAP_CALL_COUNT EQUAL 1)
         message(FATAL_ERROR
