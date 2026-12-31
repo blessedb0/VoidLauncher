@@ -29,6 +29,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Builds the process environment required by an Android-hosted JVM. */
 public final class VoidRuntimeEnvironment {
     private static final AtomicBoolean JRE_LOG_CAPTURE_STARTED = new AtomicBoolean(false);
+    private static volatile Thread jreLogCaptureThread;
+    private static volatile Process jreLogcatProcess;
 
     private VoidRuntimeEnvironment() {
     }
@@ -158,10 +160,12 @@ public final class VoidRuntimeEnvironment {
                     }
 
                     logProcess = logcat.start();
+                    jreLogcatProcess = logProcess;
                     logReader = drainProcessOutput(
                             logProcess, true, "VoidJreLogcatReader");
                     int exitCode = waitForProcess(logProcess, 0);
                     logReader.join(1000);
+                    if (jreLogcatProcess == logProcess) jreLogcatProcess = null;
                     logProcess = null;
                     logReader = null;
                     if (exitCode == 0) return;
@@ -169,12 +173,14 @@ public final class VoidRuntimeEnvironment {
                             + "; restart " + (attempt + 1) + "/" + MAX_LOGCAT_RESTARTS);
                 } catch (InterruptedException exception) {
                     stopProcess(logProcess, logReader);
+                    if (jreLogcatProcess == logProcess) jreLogcatProcess = null;
                     stopProcess(clearProcess, clearReader);
                     Thread.currentThread().interrupt();
                     VoidLogger.append("JRE log capture interrupted\\n");
                     return;
                 } catch (IOException | RuntimeException exception) {
                     stopProcess(logProcess, logReader);
+                    if (jreLogcatProcess == logProcess) jreLogcatProcess = null;
                     stopProcess(clearProcess, clearReader);
                     Log.e("VoidRuntimeEnvironment",
                             "Unable to capture JRE log output", exception);
@@ -184,15 +190,27 @@ public final class VoidRuntimeEnvironment {
             }
                     VoidLogger.append("ERROR: Unable to capture additional JRE log output.\\n");
                 } finally {
+                    jreLogcatProcess = null;
+                    jreLogCaptureThread = null;
                     JRE_LOG_CAPTURE_STARTED.set(false);
                 }
             }, "VoidJreLogcat");
+            jreLogCaptureThread = thread;
             thread.setDaemon(true);
             thread.start();
         } catch (RuntimeException | Error failure) {
+            jreLogCaptureThread = null;
+            jreLogcatProcess = null;
             JRE_LOG_CAPTURE_STARTED.set(false);
             throw failure;
         }
+    }
+
+    public static void stopJreLogCapture() {
+        Thread thread = jreLogCaptureThread;
+        Process process = jreLogcatProcess;
+        if (thread != null) thread.interrupt();
+        if (process != null) process.destroy();
     }
 
     static String formatEnvironmentEntryForLog(String key, String value) {
