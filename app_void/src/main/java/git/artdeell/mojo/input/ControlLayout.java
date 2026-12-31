@@ -29,6 +29,7 @@ import git.artdeell.mojo.game.GameView;
 
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.controls.ui.VoidControlLayoutFileStore;
+import git.artdeell.voidlauncher.controls.ui.VoidControlLayoutImportValidator;
 import git.artdeell.voidlauncher.controls.model.VoidControlLayoutSanitizer;
 import git.artdeell.voidlauncher.controls.model.VoidControlLayoutConverter;
 import git.artdeell.mojo.Tools;
@@ -501,7 +502,10 @@ public class ControlLayout extends FrameLayout {
 
 	public String saveToDirectory(String name) throws Exception {
 		File target = new VoidControlLayoutFileStore(new File(Tools.CTRLMAP_PATH))
-				.saveAtomically(name, temporaryFile -> mLayout.save(temporaryFile.getAbsolutePath()));
+				.saveAtomically(name, temporaryFile -> {
+					mLayout.save(temporaryFile.getAbsolutePath());
+					VoidControlLayoutImportValidator.validate(temporaryFile);
+				});
 		return target.getAbsolutePath();
 	}
 
