@@ -396,3 +396,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Added a shared 1,024-character `VoidCrashReportText.limitSummary` helper and applied it to rolled messages before Binder handoff and again in the remote error Activity. Added a unit test for oversized arbitrary messages, closing the remaining path where a caller-supplied rolled message could exceed the bounded stack payload.
 
 - The full-debug Java unit suite passed on the remote-error text transport and message-cap revision (run `52880202866`), and its report artifact uploaded successfully.
+
+- Removed the remaining direct lifecycle-dispatch dependency from legacy `Tools.showError` / `showErrorRemote` paths: they now dispatch through `VoidContextExecutor` and recognize `VoidContextExecutorTask`. The serialized compatibility task keeps its legacy interface for old notifications but delegates nested tasks through the VOID contract.
