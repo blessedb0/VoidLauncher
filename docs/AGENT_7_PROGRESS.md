@@ -272,3 +272,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Made the storage-permission retry dialog non-cancelable so the pre-launch gate cannot be dismissed into a dead-end state while required legacy storage access remains denied.
 
 - The storage gate now rechecks legacy read/write grants on every foreground resume. If the user grants them externally in Android Settings, the Activity continues to the launcher rather than showing a stale denial dialog.
+
+- The permission-result callback now drops late results after the Activity has entered finishing/destroyed state, preventing a stale grant callback from launching the launcher after teardown.
