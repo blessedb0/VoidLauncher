@@ -201,3 +201,12 @@ Updated: 2026-12-31.
 - Source commit: `eec1f63c754ea16f18ed168a271e2dbe1e0c8d20`.
 - This is a static failure-path correction. The host test suite excludes Android-only namespace execution, so this exact allocation-failure path is not host-tested. The Android NDK build and device custom-driver path remain separate validation gates.
 - No namespace fallback, renderer behavior, graphics setting, app version, release, APK or protected renderer source was changed.
+
+
+## Validation result — Vulkan diagnostics and native runtime suite
+
+Updated: 2026-12-31.
+
+- Native host workflow `52896585033` passed on test commit `fee66a1025c54f8cb2afa17d890f6e90f838f27e`. It compiled and ran the loader API test containing stale-diagnostic reset assertions for both the public Vulkan wrapper and direct Vulkan handle acquisition.
+- Native host workflow `52896838123` passed on source commit `eec1f63c754ea16f18ed168a271e2dbe1e0c8d20`. All provider/adapter tests, GLFW provider patch validation, EGL swap instrumentation, SDL compatibility patch validation and pinned MojoExec namespace patch validation passed.
+- These are host-side C tests and source-patch checks. They do not execute Android-only linker namespace creation, QGL interception, custom Vulkan driver loading, Android NDK packaging, or physical-device renderer startup.
