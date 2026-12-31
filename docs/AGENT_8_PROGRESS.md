@@ -184,3 +184,25 @@ Commits:
 - `37ce9d023542ab7009fd3035256cd572a0d54d57` — release after all GLFW source transformations are complete.
 
 This is a build-race prevention change; it does not modify GLFW runtime behavior. It requires Android CMake configure validation under the multi-ABI workflow.
+
+
+## Sixth implementation — fix mmap failure detection in the retained Vulkan fallback
+
+Agent 4's graphics audit identified a reachable memory-safety defect in the retained MojoExec custom Vulkan compatibility fallback. Its `patch_elf_soname()` called `mmap()` and treated a NULL pointer as failure, although POSIX reports mapping failure as `MAP_FAILED`. The next `read()` could therefore write through the invalid `MAP_FAILED` address if the fallback mapping failed.
+
+A separate, narrowly scoped VOID patch now changes the guard to `target == MAP_FAILED`. It does not modify the larger Agent 1-owned MojoExec migration patch. The production CMake applies it under the existing shared MojoExec patch lock, detects an already-applied state, fails clearly if the pinned source no longer matches, and verifies the resulting source marker. The native patch-validation script applies the same patch after the main migration patch and checks the guard plus `git diff --check`.
+
+Files:
+- `app_void/src/main/jni/patches/mojoexec-nsbypass-mmap.patch`
+- `app_void/src/main/jni/CMakeLists.txt`
+- `app_void/src/test/native/voidruntime_adapter/check-mojoexec-runtime-patch.sh`
+- `.github/workflows/void-native-provider-tests.yml`
+
+Commits:
+- `f211d8a3f86c38edd8714b8dd2d2050ab27b2955` — initial isolated patch.
+- `901c88f633b71cf4f82e0d8c0f80a033bd8ee6f8` — correct unified-diff hunk bounds.
+- `30505c93597eea6cec274ac1cd19b9792f33890b` — apply the patch during Android CMake configuration and enforce the invariant.
+- `1f99696483c3ca7bc1035fcb96e033a8d760729d` and `460ece614b74721ff53c7a5a70c3d52e018719d8` — add and correct pinned-source patch validation.
+- `01a903cfd1d581f231da0441630801b2ccf42e57` — include the patch in native workflow path filters.
+
+This corrects the mmap failure sentinel only. It does not remove the legacy ELF patcher or the MojoExec fallback. The patch-application test and Android compilation remain pending; no fault-injection or device reproduction has been performed.
