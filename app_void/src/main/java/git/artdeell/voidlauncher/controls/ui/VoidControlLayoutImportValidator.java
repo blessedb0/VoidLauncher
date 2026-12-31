@@ -17,7 +17,7 @@ import java.util.zip.ZipInputStream;
 public final class VoidControlLayoutImportValidator {
     static final long MAX_COMPRESSED_BYTES = 25L * 1024L * 1024L;
     private static final long MAX_EXPANDED_BYTES = 25L * 1024L * 1024L;
-    private static final long MAX_LAYOUT_JSON_BYTES = 16L * 1024L * 1024L;
+    private static final long MAX_LAYOUT_JSON_BYTES = 1L * 1024L * 1024L;
     private static final long MAX_ENTRY_BYTES = 8L * 1024L * 1024L;
     private static final int MAX_ENTRIES = 128;
 
@@ -42,8 +42,11 @@ public final class VoidControlLayoutImportValidator {
                     || (third == 5 && fourth == 6)
                     || (third == 7 && fourth == 8));
             if (!zipSignature) {
-                // Raw JSON is already bounded by the compressed-file limit;
-                // LayoutBitmaps performs the actual JSON parsing afterwards.
+                // Layout documents contain only control metadata; bitmap payloads
+                // live in ZIP entries. Keep raw JSON bounded before Gson parsing.
+                if (file.length() > MAX_LAYOUT_JSON_BYTES) {
+                    throw new IOException("Raw control layout JSON exceeds the size limit");
+                }
                 return;
             }
             validateArchive(input, MAX_EXPANDED_BYTES, MAX_LAYOUT_JSON_BYTES,
