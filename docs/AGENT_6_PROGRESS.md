@@ -583,17 +583,17 @@ Validation: native source was reviewed remotely. Android workflow `52985504415`,
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
-2. Migrate the remaining JavaRunner JNI entry points (nativeTransferArguments, nativeLoadJVM, nativeSetupExit) and Logger away from the Mojo-hosted native library. This is the next major independence boundary and requires coordinated CMake/library ownership changes with Agent 1 and Agent 2.
+2. Split the remaining `mojort` JVM lifecycle, class-loader, process and LWJGL hook responsibilities into explicit VOID-owned native targets. The Java/JNI class contract is now `VoidJvmController`, but its implementation still ships in `mojort`; coordinate CMake and MojoExec linkage with Agent 1 and Agent 2 before removing that DSO.
 3. Environment key/value validation, Os.setenv failure propagation, default-deny environment log redaction, and logcat child-process/pipe handling are implemented. Add integration tests and confirm behavior on Android.
-4. Native argument ownership now handles partial transfer and conversion failures, but needs dedicated unit/integration tests for all allocation and JNI failure points.
+4. JNI argument transfer now rejects more than 65,536 entries, any single argument above 4 MiB, and aggregate UTF-8 payloads above 16 MiB before native copying. Java tests cover controller errors and argument/property behavior; native allocation/JNI failure injection still needs a dedicated harness.
 5. ELF dependency scanning, native-library hook registration, plugin override resolution, and hook handle release have source-level hardening; validate Java 8, 17, and 21 runtime variants to confirm the exact JNI signatures and dependency behavior.
 6. Add JVM lifecycle tests around CreateJavaVM failure, class-loader hook failure, main-class lookup failure, DestroyJavaVM failure, and attached-thread behavior. Do not simulate success when JNI operations fail.
-7. Java unit tests now pass on run 52875568171. Obtain a successful integrated Android build for the current combined native changes, then execute JNI, real JVM startup, and Minecraft launch validation as separate gates.
+7. Java run `52988404399` completed with 328 tests; all 31 Agent 6 runtime tests passed, while 3 unrelated `VoidMinecraftCompatibilityTest` cases failed because Android `Log.i/e` are not mocked. Android build run `52989002335` is queued for the native argument bounds and JNI API changes; after it passes, validate JNI symbol resolution, real JVM startup, and Minecraft launch as separate gates.
 8. Re-check branch HEAD before every subsequent write and preserve commits from other agents.
 
 ## Dependency and compatibility statement
 
-No runtime archive, trust root, native submodule, renderer path, Android application identity, package version or release was changed. The linker-path update, working-directory change, native-library override state, JNI utility bridge and process logger are now VOID-owned. `JREUtils` keeps its historical Java method descriptors as compatibility adapters, but `utils.c` and its JNI implementations are compiled into `libvoidruntime.so`. MojoExec, `mojort` for JavaRunner/JVM lifecycle hooks, `mojoawt`, Java 8 runtime distribution, and the external runtime feed remain explicit dependencies. Runtime independence is incomplete.
+No runtime archive, trust root, native submodule, renderer path, Android application identity, package version or release was changed. The linker-path update, working-directory change, native-library override state, JNI utility bridge and process logger are now VOID-owned. `JREUtils` keeps its historical Java method descriptors as compatibility adapters, but `utils.c` and its JNI implementations are compiled into `libvoidruntime.so`. MojoExec, `mojort` for `VoidJvmController` JVM lifecycle/class-loader/process hooks, `mojoawt`, Java 8 runtime distribution, and the external runtime feed remain explicit dependencies. `JavaRunner` and `JREUtils` are compatibility adapters; the active JVM JNI API is VOID-owned, but its native implementation still ships in `mojort`. Runtime independence is incomplete.
 
 
 ## VOID-owned native process logger — 2026-12-30
@@ -624,7 +624,7 @@ No runtime archive, trust root, native submodule, renderer path, Android applica
 - Moved `utils.c` from the `mojort` target into `libvoidruntime.so`. This transfers the JNI implementations for the legacy `JREUtils` path, library-override and working-directory methods, plus the shared native argument/string helpers, to the VOID runtime library.
 - `JREUtils` now explicitly loads `voidruntime` before legacy runtime libraries so its compatibility JNI symbols resolve from the VOID-owned DSO.
 - The launcher game runner resolves the selected Java runtime directly through `VoidRuntimeManager` and `VoidRuntimePaths`, rather than the legacy `Tools.getSelectedRuntime(Instance)` bridge.
-- Remaining JNI boundary: `JavaRunner` lifecycle entry points and class-loader/process hooks still reside in `mojort`; these are not yet migrated.
+- Remaining native boundary: the active `VoidJvmController` JNI exports and class-loader/process hooks still reside in `mojort`; JavaRunner is now a deprecated adapter. JREUtils no longer loads `mojort` directly.
 
 ## Integrated Android validation — run 52873567734
 
