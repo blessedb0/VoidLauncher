@@ -291,6 +291,7 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
         int mouseCursorIndex = -1;
 
         if(Gamepad.isGamepadEvent(event)){
+            if (event.getDevice() == null) return false;
             git.artdeell.mojo.game.platform.input.PlatformGamepad gamepad =
                     Platform.getPlatformGamepad();
             if (gamepad == null) {
