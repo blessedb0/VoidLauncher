@@ -150,28 +150,26 @@ The correct completion signal belongs at the renderer/window presentation bounda
 No code change was made to this boundary in this checkpoint because changing the native presentation hook without the current Agent 1/8 handoff could overwrite concurrent work or misidentify a renderer-specific event.
 
 
-## Implementation checkpoint — VOID loading visual layer
 
-Commit sequence:
-- `24136ddf0069bee8bbe53ae2c1178cd8fa176b2c` — restyled the existing game loading overlay in `app_void/src/main/res/layout/activity_basemain.xml`.
-- `f602dc69287e739b19bd4eb9b3cee498309106a8` — added `app_void/src/main/res/drawable/void_loading_city.xml`, a local lightweight monochrome vector city backdrop.
-- The visual layer preserves all four existing loading view IDs and retains an indeterminate spinner rather than inventing a percentage.
+## Updated implementation record — 2026-12-31
 
-The screen now presents VOID branding, Minecraft Java Edition, “Entering the void.”, an initial “Preparing environment” status, and monochrome city architecture. It is still an overlay in the existing game Activity; no new Activity, window, SurfaceView, TextureView or render pipeline was introduced.
+The VOID loading visual layer is present in the live branch:
+- `activity_basemain.xml` preserves existing view IDs and now renders VOID branding, an indeterminate indicator and local monochrome city artwork.
+- `drawable/void_loading_city.xml` is a local vector backdrop sized for landscape composition.
+- `docs/VOID_DYNAMIC_LOADING_SCREEN.md` documents the lifecycle boundary.
 
-### Important lifecycle limitation
+The existing Activity still dismisses the overlay in `onPostResume()` when the platform is no longer a `DummyBackend`. This is not a first-visible-Minecraft-frame signal. The condition remains unchanged to avoid an unbounded overlay regression. The visual feature is therefore integrated but its strict completion criterion is NOT MET.
 
-The Activity's existing `onPostResume()` dismissal predicate still checks whether `PLATFORM` is not a `DummyBackend`. This is not proof of a visible Minecraft frame. The predicate was deliberately not changed: without a verified renderer-neutral first-visible-frame callback, replacing it risks either hiding too early or leaving the overlay permanently covering the game.
+VOIDExec architecture findings:
+- The existing provider and GLFW adapter contracts are implemented in source.
+- The generic loader backend supports only app-namespace EGL and system Vulkan; it explicitly rejects isolated EGL and custom Vulkan.
+- Isolated EGL and custom Vulkan currently use separate VOID loading paths.
+- The Android CMake graph still adds MojoExec and links it into VOID Runtime, SDL and JVM runtime targets. MojoExec independence is NOT MET.
+- Android/device validation is unavailable in this remote GitHub-only execution environment. No build, APK install, device launch, renderer matrix or physical-device result is claimed.
 
-The actual first-frame callback remains coordinated work with Agents 1 and 8 (GLFW/renderer) and Agent 7 (Activity lifecycle). The status text remains conservative; no unverified stage transitions are emitted.
+Detailed architecture, API and migration matrix:
+- `docs/VOIDEXEC_ARCHITECTURE.md`
+- `docs/VOIDEXEC_API.md`
+- `docs/VOIDEXEC_MIGRATION_MATRIX.md`
 
-Detailed specification: `docs/VOID_DYNAMIC_LOADING_SCREEN.md`.
-
-### Validation for this visual batch
-
-- Remote source review of the updated layout and newly added vector drawable: performed.
-- Resource/AAPT compilation: NOT RUN.
-- Android APK build/install: NOT RUN.
-- Device rendering and orientation checks: NOT RUN.
-- First Minecraft frame handoff: NOT IMPLEMENTED / NOT VERIFIED.
-- No renderer, JVM, native CMake, Gradle dependency, application version, release or APK was changed.
+No protected Mesa implementation, commercial version, release, APK, branch or other agent-owned renderer source was changed.
