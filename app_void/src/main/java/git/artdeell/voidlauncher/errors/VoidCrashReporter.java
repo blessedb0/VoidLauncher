@@ -53,7 +53,7 @@ public final class VoidCrashReporter {
             }
         }
         if (crashRoot == null) {
-            return new CrashReport(new File("latestcrash.txt"), storageAllowed, false);
+            return new CrashReport(new File("latestcrash.txt"), false);
         }
         File crashFile = new File(crashRoot, "latestcrash.txt");
 
@@ -90,17 +90,15 @@ public final class VoidCrashReporter {
             Log.e(TAG, "Exception while saving crash stack trace", saveFailure);
             Log.e(TAG, "Original crash stack trace", throwable);
         }
-        return new CrashReport(crashFile, storageAllowed, savedSuccessfully);
+        return new CrashReport(crashFile, savedSuccessfully);
     }
 
     public static final class CrashReport {
         public final File file;
-        public final boolean storageAllowed;
         public final boolean savedSuccessfully;
 
-        private CrashReport(File file, boolean storageAllowed, boolean savedSuccessfully) {
+        private CrashReport(File file, boolean savedSuccessfully) {
             this.file = file;
-            this.storageAllowed = storageAllowed;
             this.savedSuccessfully = savedSuccessfully;
         }
     }
