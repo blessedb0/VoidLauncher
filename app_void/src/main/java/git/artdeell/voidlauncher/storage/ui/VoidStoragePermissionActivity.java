@@ -1,7 +1,6 @@
 package git.artdeell.voidlauncher.storage.ui;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
@@ -9,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 
+import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
@@ -18,12 +18,13 @@ import git.artdeell.voidlauncher.assets.VoidAssetManager;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.voidlauncher.storage.VoidStoragePermissionPolicy;
+import git.artdeell.voidlauncher.ui.VoidMissingStorageActivity;
 import git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity;
 
 import java.util.Map;
 
 /** VOID-owned pre-launch permission and game-storage gate. */
-public class VoidStoragePermissionActivity extends Activity {
+public class VoidStoragePermissionActivity extends ComponentActivity {
     private ActivityResultLauncher<String[]> storagePermissionLauncher;
     private AlertDialog permissionRequestDialog;
     private boolean permissionsRequired;
