@@ -2,6 +2,7 @@ package git.artdeell.voidlauncher.runtime;
 
 import android.content.Context;
 import android.system.Os;
+import android.system.ErrnoException;
 import android.util.Log;
 import android.os.SystemClock;
 
@@ -244,9 +245,10 @@ public final class VoidRuntimeEnvironment {
                     + formatEnvironmentEntryForLog(entry.getKey(), entry.getValue()) + "\\n");
             try {
                 Os.setenv(entry.getKey(), entry.getValue(), true);
-            } catch (NullPointerException exception) {
-                Log.e("VoidRuntimeEnvironment",
-                        "Unable to set environment variable " + entry.getKey(), exception);
+            } catch (ErrnoException | IllegalArgumentException | NullPointerException exception) {
+                String message = "Unable to set environment variable " + entry.getKey();
+                Log.e("VoidRuntimeEnvironment", message, exception);
+                throw new IOException(message, exception);
             }
         }
     }
