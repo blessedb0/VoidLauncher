@@ -1,6 +1,6 @@
 package git.artdeell.voidlauncher.game.launch;
 
-import git.artdeell.mojo.utils.jre.JavaRunner;
+import git.artdeell.voidlauncher.runtime.VoidJvmController;
 import git.artdeell.mojo.utils.jre.VMLoadException;
 
 import android.content.Context;
@@ -407,8 +407,8 @@ public final class VoidGameRunner {
                     + " with main class " + mainClass + " and runtime " + runtime.name);
             VoidLogger.append("[VOID-BOOT] Entering JVM bootstrap: " + versionId
                     + ", mainClass=" + mainClass + ", runtime=" + runtime.name);
-            JavaRunner.nativeSetupExit(activity.getApplicationContext());
-            JavaRunner.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
+            VoidJvmController.nativeSetupExit(activity.getApplicationContext());
+            VoidJvmController.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
         }catch (VMLoadException e) {
             LifecycleAwareAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
                 builder.setMessage(e.toString(activity)).setPositiveButton(android.R.string.ok, (d, w)->{});
