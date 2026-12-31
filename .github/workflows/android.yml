@@ -4,7 +4,8 @@ name: Void Laucher • Android
 # Java-only changes are covered by the dedicated JVM test workflow; dispatch this
 # workflow manually when a broader integrated APK validation is needed.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # One explicitly tagged validation may bypass a stale emulator run; ordinary pushes remain serialized.
+  group: ${{ contains(github.event.head_commit.message, '[void-agent9-validation]') && format('{0}-{1}-{2}', github.workflow, github.ref, github.sha) || format('{0}-{1}', github.workflow, github.ref) }}
   cancel-in-progress: false
 
 on:
