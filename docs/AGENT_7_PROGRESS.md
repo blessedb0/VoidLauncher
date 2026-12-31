@@ -414,3 +414,11 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 
 - Validated the optional title resource ID received by `VoidRemoteErrorActivity` before passing it to `AlertDialog.Builder.setTitle(int)`. A missing, non-string, or invalid resource ID now falls back to the launcher's known download-error title instead of allowing a malformed notification extra to crash the isolated `:crash` process.
 - Change committed as `660b9cbb5a810c25d00c0e5678d4b0c296657f89`. This small Java-only change has not yet received a dedicated CI result.
+
+
+## Follow-up integrated build status — Agent 6 native declaration blocker resolved
+
+- The earlier `restoreSignalHandlers` compile failure recorded above is no longer present in the current `jre_launcher.c`: the forward declaration now precedes `unloadJavaVM`.
+- Mesa integration candidate workflow `52896560637` completed successfully on source SHA `3c8dd86eae56a0240f796d86775da79694f68c11`. Its Java unit tests, VOID Mesa candidate APK build, embedded AAR payload audit, and candidate artifact uploads all passed.
+- This is an actual integrated APK build validation, but it predates the later Vulkan namespace-allocation and diagnostic changes. The Native Provider Host workflow `52897406868` passed those later failure-injection/provider checks; a new integrated APK build is still needed to validate the combined newer native state.
+- The candidate artifact was not published as a release, and no emulator or physical-device Minecraft launch is claimed.
