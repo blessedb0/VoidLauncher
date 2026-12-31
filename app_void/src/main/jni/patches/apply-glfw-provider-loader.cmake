@@ -124,6 +124,11 @@ string(REPLACE
     "voidruntime"
     VOID_EGL_CONTEXT
     "${VOID_EGL_CONTEXT}")
+string(REGEX REPLACE
+    "[Mm][Oo][Jj][Oo][Ee][Xx][Ee][Cc]"
+    "VOID runtime"
+    VOID_EGL_CONTEXT
+    "${VOID_EGL_CONTEXT}")
 if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_RELEASE_EGL_DECL")
     string(REPLACE
         [=[#include "void_runtime_gles_client.h"]=]
