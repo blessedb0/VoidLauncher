@@ -333,3 +333,12 @@ Updated: 2026-12-31.
 - Native provider workflow `52973903115` completed all steps successfully, including provider/adapter tests, GLFW provider patch validation, EGL swap patch compilation, first-presentation patch compilation in normal and profiling modes, the JNI worker-thread/session test, SDL compatibility patch validation, and the MojoExec namespace patch validation.
 - The test validates JNI lifecycle and callback delivery on a host JVM. It does not replace Android NDK compilation or real Minecraft/device presentation validation.
 - JNI test commits: `697c6f1bba5374743f93ee278fff3512d30a0a6f` and workflow integration `28b2e1efcae74c20e3c8ebc86f8206350d0c94a8`.
+
+
+### First-frame callback hardening
+
+- Marked the Activity callback with AndroidX Keep so R8 cannot strip or rename the JNI-resolved method.
+- Callback registration failure now aborts the game Activity with a clear toast instead of allowing a permanent loading overlay.
+- Renderer/bootstrap exceptions now transition the loading layer to a startup-failure status before the error dialog is presented.
+- Added native weak-reference cleanup when the Activity is collected, preventing repeated JNI retries after the callback target no longer exists.
+- Added overflow-safe session generation rollover. The Android-specific AttachCurrentThread signature is selected under __ANDROID__, while host JVM builds use the host JNI C signature.
