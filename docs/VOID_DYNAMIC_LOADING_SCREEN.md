@@ -58,3 +58,7 @@ This is an integration contract for the renderer/Activity owners; it is not impl
 - Surface recreation invalidates readiness from the previous generation. A new generation requires its own successful presentation.
 - Launch failure and Activity teardown remain separate terminal paths. They must dismiss/replace the overlay and release references without waiting for a first-frame event that can no longer arrive.
 - A successful EGL swap is the native presentation milestone; Java lifecycle/session checks establish that it belongs to the current visible game session. Do not treat EGL initialization, context creation, eglMakeCurrent, attempted swap, or process liveness as readiness.
+
+### Current native integration constraint
+
+The current VOID GLFW swap instrumentation stores the EGLBoolean result only inside the opt-in FPS profiling branch. Normal builds still call eglSwapBuffers and discard its result. A production first-presentation signal therefore needs a narrowly scoped renderer-owner change that captures the return value without adding per-frame clock reads, logging, allocation, or JNI traffic. Keep the existing profiling option and its timing overhead isolated from normal builds.
