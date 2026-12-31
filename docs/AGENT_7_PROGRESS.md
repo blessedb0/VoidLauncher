@@ -172,3 +172,5 @@
 - JVM unit-test jobs were repeatedly cancelled before the Gradle test task started. No successful unit-test, APK build, emulator launch or device validation is claimed.
 
 - Explicitly marked the new VOID exit, deferred-error and fatal-error Activities as non-exported. Their internal explicit Intents remain functional; no external component needs direct access.
+
+- Symlink detection uses Android `Os.lstat()` on the final path component (API 21+) rather than comparing whole canonical and absolute paths. This avoids falsely rejecting normal external-storage aliases whose ancestor path may itself resolve differently while still preventing traversal through actual symlink entries.
