@@ -2007,3 +2007,10 @@ GitHub Actions `VOID Java Unit Tests` run `52985359330` completed successfully o
 ## Checkpoint 118 — Java suite passed after first VOID game-runner migration
 
 GitHub Actions `VOID Java Unit Tests` run `52985581859` completed successfully on commit `8d0de770528af581f511451f0834ebfeceb8fd72`. This validates the full JVM suite after the runtime selection and initial game-runner utility migration. A subsequent `VoidGameRunner` refactor commit (`ca0a3e28436757508b31b7e96e037d657cab8b58`) had its Java workflow cancelled by a newer push, so that later source delta still needs a clean test run. Android APK/emulator validation remains separate.
+
+
+## Checkpoint 119 — Android 15 integrated run: APKs valid, emulator UI evidence blocked by SystemUI ANR
+
+Run `52983012673` built both full and no-runtime APKs successfully, passed manifest/version/signature/Mesa payload validation, generated checksums and uploaded both APK artifacts. The upgrade step installed the APK and `dumpsys activity` confirmed `git.artdeell.mjlaunch.debug/git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity` as the resumed Activity with a live launcher process. The loading-preview portion failed because the emulator displayed `System UI isn't responding`; captured system logs show repeated slow `com.android.systemui` dispatches and ANR reports for `com.android.phone`, while the app-process log contains no `FATAL EXCEPTION` or app ANR. The UI hierarchy dump therefore captured the system dialog instead of the loading preview. Classify this as **emulator validation inconclusive**, not an app pass or an app crash. Evidence artifact: `18339485023` (`void-android-emulator-evidence.zip`).
+
+The same app log also records `AssetUnpacker: Bundled component version is missing: noblocklist`, corroborating the still-open Checkpoint 106 stale-component reference. The launcher itself continued to `LauncherActivity.onCreate()` after that caught extraction error.
