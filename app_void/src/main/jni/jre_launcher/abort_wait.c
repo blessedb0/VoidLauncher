@@ -45,7 +45,7 @@ _Noreturn static void callExit(void) {
     JNIEnv *env = NULL;
     jint result = (*vm)->GetEnv(vm, (void**)&env, JNI_VERSION_1_6);
     if(result == JNI_EDETACHED) {
-        result = (*vm)->AttachCurrentThread(vm, &env, NULL);
+        result = (*vm)->AttachCurrentThread(vm, (void **)&env, NULL);
     }
     if(result != JNI_OK || env == NULL) {
         pthread_mutex_unlock(&vm_exit_mutex);
