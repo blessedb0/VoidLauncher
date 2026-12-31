@@ -5,6 +5,7 @@ set(VOID_GLFW_SOURCE_DIR "${VOID_JNI_ROOT}/glfw/src")
 
 set(VOID_ANDROID_INIT_FILE "${VOID_GLFW_SOURCE_DIR}/android_init.c")
 file(READ "${VOID_ANDROID_INIT_FILE}" VOID_ANDROID_INIT)
+set(VOID_ANDROID_INIT_ORIGINAL "${VOID_ANDROID_INIT}")
 if(NOT VOID_ANDROID_INIT MATCHES "VOID_PROVIDER_ADAPTER_HEADER")
     string(REPLACE
         [=[#include <mojoexec.h>]=]
@@ -76,10 +77,13 @@ endforeach()
 if(NOT VOID_ANDROID_MARKERS_OK)
     message(FATAL_ERROR "VOID provider: Android GLFW loader integration failed to match pinned source")
 endif()
-file(WRITE "${VOID_ANDROID_INIT_FILE}" "${VOID_ANDROID_INIT}")
+if(NOT "${VOID_ANDROID_INIT}" STREQUAL "${VOID_ANDROID_INIT_ORIGINAL}")
+    file(WRITE "${VOID_ANDROID_INIT_FILE}" "${VOID_ANDROID_INIT}")
+endif()
 
 set(VOID_EGL_CONTEXT_FILE "${VOID_GLFW_SOURCE_DIR}/egl_context.c")
 file(READ "${VOID_EGL_CONTEXT_FILE}" VOID_EGL_CONTEXT)
+set(VOID_EGL_CONTEXT_ORIGINAL "${VOID_EGL_CONTEXT}")
 if(NOT VOID_EGL_CONTEXT MATCHES "VOID_PROVIDER_GLES_CLIENT_HEADER")
     string(REPLACE
         [=[#include "mojoexec.h"]=]
@@ -155,10 +159,13 @@ endforeach()
 if(NOT VOID_EGL_MARKERS_OK)
     message(FATAL_ERROR "VOID provider: EGL loader integration failed to match pinned source")
 endif()
-file(WRITE "${VOID_EGL_CONTEXT_FILE}" "${VOID_EGL_CONTEXT}")
+if(NOT "${VOID_EGL_CONTEXT}" STREQUAL "${VOID_EGL_CONTEXT_ORIGINAL}")
+    file(WRITE "${VOID_EGL_CONTEXT_FILE}" "${VOID_EGL_CONTEXT}")
+endif()
 
 set(VOID_VULKAN_FILE "${VOID_GLFW_SOURCE_DIR}/vulkan.c")
 file(READ "${VOID_VULKAN_FILE}" VOID_VULKAN)
+set(VOID_VULKAN_ORIGINAL "${VOID_VULKAN}")
 if(NOT VOID_VULKAN MATCHES "VOID_PROVIDER_RELEASE_VULKAN_DECL")
     string(REPLACE
         [=[#include "internal.h"]=]
@@ -197,7 +204,9 @@ if(NOT VOID_VULKAN MATCHES "VOID_PROVIDER_RELEASE_VULKAN_DECL" OR
    NOT VOID_VULKAN MATCHES "VOID_PROVIDER_VULKAN_NO_FALLBACK")
     message(FATAL_ERROR "VOID provider: Vulkan loader integration failed to match pinned source")
 endif()
-file(WRITE "${VOID_VULKAN_FILE}" "${VOID_VULKAN}")
+if(NOT "${VOID_VULKAN}" STREQUAL "${VOID_VULKAN_ORIGINAL}")
+    file(WRITE "${VOID_VULKAN_FILE}" "${VOID_VULKAN}")
+endif()
 message(STATUS "VOID: GLFW EGL/Vulkan use VOID provider leases; explicit isolated paths remain MojoExec-owned")
 
 # VOID integration script is kept idempotent against the pinned GLFW source.
