@@ -25,7 +25,7 @@ public class VoidControlLayoutConverterTest {
     public void rejectsMalformedVersionValues() {
         try {
             VoidControlLayoutConverter.internalLoad(
-                    new Point(1920, 1080), "{\\"version\\":\\"invalid\\"}");
+                    new Point(1920, 1080), "{\"version\":\"invalid\"}");
             fail("Expected malformed version to be rejected");
         } catch (com.google.gson.JsonSyntaxException expected) {
             assertTrue(expected.getMessage().contains("version"));
@@ -36,7 +36,7 @@ public class VoidControlLayoutConverterTest {
     public void rejectsLayoutsNewerThanSupportedSchema() {
         try {
             VoidControlLayoutConverter.internalLoad(
-                    new Point(1920, 1080), "{\\"version\\":10}");
+                    new Point(1920, 1080), "{\"version\":10}");
             fail("Expected a newer layout schema to be rejected");
         } catch (com.google.gson.JsonSyntaxException expected) {
             assertTrue(expected.getMessage().contains("too new"));
