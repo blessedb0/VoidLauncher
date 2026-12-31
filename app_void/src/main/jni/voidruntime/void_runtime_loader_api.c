@@ -25,6 +25,12 @@ static void set_api_error(char *error, size_t capacity, const char *message)
         (void) snprintf(error, capacity, "%s", message != NULL ? message : "");
 }
 
+static void clear_api_error(char *error, size_t capacity)
+{
+    if (error != NULL && capacity != 0)
+        error[0] = '\\0';
+}
+
 static int resolve_egl_path(char *error, size_t error_capacity)
 {
     const char *egl_path = void_runtime_get_egl_library_path();
@@ -149,6 +155,7 @@ static void_glfw_loader_result_t ensure_adapter(char *error, size_t error_capaci
  */
 void *void_runtime_loader_open_egl(char *error, size_t error_capacity)
 {
+    clear_api_error(error, error_capacity);
     if (pthread_mutex_lock(&g_loader_api_mutex) != 0) {
         set_api_error(error, error_capacity, "could not lock VOID loader API");
         return NULL;
@@ -225,6 +232,7 @@ void *void_runtime_loader_open_egl(char *error, size_t error_capacity)
 void *void_runtime_loader_open_isolated_client(const char *library_path,
                                                char *error, size_t error_capacity)
 {
+    clear_api_error(error, error_capacity);
     if (library_path == NULL || library_path[0] == '\0') {
         set_api_error(error, error_capacity, "isolated GLES client path is empty");
         return NULL;
@@ -257,6 +265,7 @@ void *void_runtime_loader_open_isolated_client(const char *library_path,
 
 void *void_runtime_loader_open_vulkan(char *error, size_t error_capacity)
 {
+    clear_api_error(error, error_capacity);
     /*
      * The custom-driver path is implemented by VOID's Android namespace
      * loader, not by the generic public provider backend. Keep this API as
