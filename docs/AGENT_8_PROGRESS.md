@@ -308,3 +308,16 @@ Extended `check-glfw-provider-patch.sh` to hash the complete GLFW working-tree d
 Commit: `204be145813857fde90d965b2f24072b703e8981`.
 
 The native provider workflow will execute this new check. The second-pass idempotency assertion has not yet been validated by CI.
+
+
+### GLFW provider idempotency regression — root cause fixed
+
+The new second-pass check correctly found that the production CMake patch was not fully idempotent. The EGL and Vulkan release transformations wrapped the retained non-Android `_glfwPlatformFreeModule(...)` line on every run, because that line remains inside the generated `#else` branch. Repeated ABI configuration could therefore nest duplicate preprocessor blocks.
+
+The production script now checks the corresponding VOID release marker before applying each release transformation. The first pass still replaces the upstream call; subsequent passes leave the already-patched block unchanged.
+
+Failing evidence: native run `52869677473`, job `163671676864`, step “Validate GLFW provider patch against pinned source”. The provider/adapter host test step passed before this failure, including the GLES renderer DSO lifetime regression.
+
+Fix commit: `1d895513d288c15010aed0e92fdd6519236c01db`.
+
+The updated second-pass idempotency test must pass in the next complete native workflow before this fix is considered validated.
