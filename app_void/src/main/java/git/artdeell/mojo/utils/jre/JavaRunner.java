@@ -3,6 +3,7 @@ package git.artdeell.mojo.utils.jre;
 import android.content.Context;
 
 import git.artdeell.voidlauncher.runtime.VoidJvmController;
+import git.artdeell.voidlauncher.errors.VoidRuntimeLoadException;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 
 import java.io.File;
@@ -25,7 +26,11 @@ public class JavaRunner {
     public static void startJvm(VoidRuntimeDescriptor runtime, List<String> vmArgs,
                                 List<String> classpathEntries, String mainClass,
                                 List<String> applicationArgs) throws VMLoadException {
-        VoidJvmController.startJvm(runtime, vmArgs, classpathEntries, mainClass, applicationArgs);
+        try {
+            VoidJvmController.startJvm(runtime, vmArgs, classpathEntries, mainClass, applicationArgs);
+        } catch (VoidRuntimeLoadException exception) {
+            throw adapt(exception);
+        }
     }
 
     @Deprecated
@@ -42,8 +47,17 @@ public class JavaRunner {
     public static boolean nativeLoadJVM(String vmPath, long javaArgsL, String mainClass,
                                         long appArgsL, boolean hasJavaAgents)
             throws VMLoadException {
-        return VoidJvmController.nativeLoadJVM(
-                vmPath, javaArgsL, mainClass, appArgsL, hasJavaAgents);
+        try {
+            return VoidJvmController.nativeLoadJVM(
+                    vmPath, javaArgsL, mainClass, appArgsL, hasJavaAgents);
+        } catch (VoidRuntimeLoadException exception) {
+            throw adapt(exception);
+        }
+    }
+
+    private static VMLoadException adapt(VoidRuntimeLoadException exception) {
+        return new VMLoadException(exception.getMessage(), exception.getLoadStage(),
+                exception.getErrorCode(), exception);
     }
 
     @Deprecated
