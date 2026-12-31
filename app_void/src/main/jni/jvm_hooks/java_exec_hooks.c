@@ -10,6 +10,7 @@
 
 #include "utils.h"
 
+static void* g_libjava_handle = NULL;
 static jint (*orig_ProcessImpl_forkAndExec)(
         JNIEnv *env, jobject process, jint mode, jbyteArray helperpath,
         jbyteArray prog, jbyteArray argBlock, jint argc, jbyteArray envBlock,
@@ -193,23 +194,24 @@ static jint hooked_ProcessImpl_forkAndExec(
 void hookExec(JNIEnv *env) {
     if(env == NULL) return;
 
-    void* libjava = dlopen("libjava.so", RTLD_NOW | RTLD_NOLOAD);
-    if(libjava == NULL) {
+    g_libjava_handle = dlopen("libjava.so", RTLD_NOW | RTLD_NOLOAD);
+    if(g_libjava_handle == NULL) {
         printf("Failed to register forkAndExec: libjava not found\\n");
         return;
     }
 
     orig_ProcessImpl_forkAndExec = dlsym(
-            libjava, "Java_java_lang_UNIXProcess_forkAndExec");
+            g_libjava_handle, "Java_java_lang_UNIXProcess_forkAndExec");
     const char* class_name = "java/lang/UNIXProcess";
     if(orig_ProcessImpl_forkAndExec == NULL) {
         orig_ProcessImpl_forkAndExec = dlsym(
-                libjava, "Java_java_lang_ProcessImpl_forkAndExec");
+                g_libjava_handle, "Java_java_lang_ProcessImpl_forkAndExec");
         class_name = "java/lang/ProcessImpl";
     }
 
     if(orig_ProcessImpl_forkAndExec == NULL) {
         printf("Failed to register forkAndExec: original JNI entry point not found\\n");
+        releaseExecHooks();
         return;
     }
 
@@ -217,6 +219,7 @@ void hookExec(JNIEnv *env) {
     if(hookClass == NULL || (*env)->ExceptionCheck(env)) {
         (*env)->ExceptionDescribe(env);
         (*env)->ExceptionClear(env);
+        releaseExecHooks();
         return;
     }
 
@@ -229,8 +232,19 @@ void hookExec(JNIEnv *env) {
         (*env)->ExceptionDescribe(env);
         (*env)->ExceptionClear(env);
         printf("Failed to register forkAndExec hook: %d\\n", result);
-    } else {
-        printf("Registered forkAndExec\\n");
+        (*env)->DeleteLocalRef(env, hookClass);
+        releaseExecHooks();
+        return;
     }
+
+    printf("Registered forkAndExec\\n");
     (*env)->DeleteLocalRef(env, hookClass);
+}
+
+void releaseExecHooks(void) {
+    orig_ProcessImpl_forkAndExec = NULL;
+    if(g_libjava_handle != NULL) {
+        (void)dlclose(g_libjava_handle);
+        g_libjava_handle = NULL;
+    }
 }
