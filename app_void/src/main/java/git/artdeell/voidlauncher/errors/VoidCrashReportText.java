@@ -23,7 +23,10 @@ public final class VoidCrashReportText {
         } catch (Throwable ignored) {
             message = null;
         }
-        if (message == null || message.trim().isEmpty()) return prefix;
+        if (message == null || message.trim().isEmpty()) {
+            if (prefix.length() <= MAX_SUMMARY_CHARS) return prefix;
+            return prefix.substring(0, MAX_SUMMARY_CHARS - 1) + "…";
+        }
         String separator = ": ";
         int available = MAX_SUMMARY_CHARS - prefix.length() - separator.length();
         if (available >= 0 && message.length() <= available) return prefix + separator + message;
