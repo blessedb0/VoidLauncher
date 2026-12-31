@@ -292,3 +292,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Registered `VoidRemoteErrorActivity` in the existing lightweight `:crash` process. Its new text-only notification contract does not require launcher repositories, runtime extraction or the main process's fatal handler, so opening a background error no longer has to bootstrap the full launcher process.
 
 - The legacy serialized-error fallback in `VoidRemoteErrorActivity` now catches malformed/unparcelable extras and closes safely instead of crashing the lightweight error process.
+
+- Added a streaming bounded stack-trace writer to `VoidErrorFormatter`. Background and legacy-notification error paths now stop retaining stack output at 64 Ki characters during formatting, rather than building an unbounded string and truncating only after allocation.
