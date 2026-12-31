@@ -540,7 +540,10 @@ public final class VoidGameRunner {
     }
 
     public static @NonNull String pickRuntime(VoidInstance instance, int targetJavaVersion) {
-        String runtime = Tools.getSelectedRuntime(instance);
+        String runtime = VoidRuntimeManager.resolveSelectedRuntime(
+                VoidRuntimePaths.getRuntimeRoot(activity),
+                instance == null ? null : instance.selectedRuntime,
+                VoidLauncherPreferences.PREF_DEFAULT_RUNTIME);
         String profileRuntime = instance.selectedRuntime;
         VoidRuntimeDescriptor pickedRuntime = VoidRuntimeManager.read(
                 new File(Tools.MULTIRT_HOME), runtime);
