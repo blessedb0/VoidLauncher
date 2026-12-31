@@ -371,3 +371,10 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 
 - Full Java unit tests passed after the fatal-error restart action was changed to clear the crash task and relaunch the launcher cleanly.
 - The Android manifest/component checker had already passed on the prior manifest revision; the follow-up manifest commit now also marks the deprecated `TestStorageActivity` alias non-exported. Its next Android workflow is queued for validation.
+
+
+## Full Android workflow result — run 52878038603
+
+- Android component checker and explicit Activity-target validation passed.
+- Source-built LTW AAR verification, Mesa distribution setup, live Store smoke test, and the full Java unit-test task all passed.
+- The full APK build then failed at the same native restoreSignalHandlers declaration error in Agent 6's jre_launcher.c. APK packaging, manifest/signature validation, emulator installation and release steps were skipped. No APK is available from this run.
