@@ -1,4 +1,5 @@
 # VOID-owned, idempotent instrumentation for successful EGL buffer swaps.
+cmake_policy(SET CMP0007 NEW)
 # Included by the Android CMake build and executed directly by native host tests.
 
 set(VOID_GLFW_EGL_SWAP_SOURCE "${CMAKE_CURRENT_LIST_DIR}/../glfw/src/egl_context.c")
