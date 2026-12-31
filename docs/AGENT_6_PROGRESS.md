@@ -512,7 +512,7 @@ Validation: source and test are committed; latest Actions run `52984542682` was 
 Commit:
 - `0db2a8e50f5d196ed5dfc53db0f0938b576ad47c` — `fix(runtime): bound JNI argument buffer allocation`.
 
-Validation: native source was reviewed remotely. The Android workflow `52985504415` was queued for commit `0db2a8e50f5d196ed5dfc53db0f0938b576ad47c`; native compilation is NOT yet confirmed.
+Validation: native source was reviewed remotely. Android workflow `52985504415`, triggered for commit `0db2a8e50f5d196ed5dfc53db0f0938b576ad47c`, was later cancelled before any build job was created. Native compilation of this change is therefore NOT confirmed; the next integrated Android build must include this commit.
 
 ## Runtime regression suite — 2026-12-31
 
