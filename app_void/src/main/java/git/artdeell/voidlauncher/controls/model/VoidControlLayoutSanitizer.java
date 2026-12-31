@@ -13,6 +13,10 @@ public final class VoidControlLayoutSanitizer {
     private VoidControlLayoutSanitizer() { }
 
     private static final int MAX_FORMULA_LENGTH = 512;
+    private static final int MAX_CONTROL_ENTRIES = 256;
+    private static final int MAX_DRAWER_ENTRIES = 64;
+    private static final int MAX_JOYSTICK_ENTRIES = 16;
+    private static final int MAX_DRAWER_BUTTONS = 64;
     private static final float MAX_CONTROL_DIMENSION_PX = 32768f;
 
     private static boolean isValidFormula(String formula) {
@@ -78,6 +82,7 @@ public final class VoidControlLayoutSanitizer {
                 drawerData.buttonProperties = new ArrayList<>();
             }
             sanitizeList(drawerData.buttonProperties);
+            trimList(drawerData.buttonProperties, MAX_DRAWER_BUTTONS);
             return true;
         }
         return false;
@@ -92,6 +97,16 @@ public final class VoidControlLayoutSanitizer {
                 changed = true;
                 iterator.remove();
             }
+        }
+        return changed;
+    }
+
+    static boolean trimList(List<?> entries, int maximum) {
+        if (entries == null || maximum < 0) return false;
+        boolean changed = false;
+        while (entries.size() > maximum) {
+            entries.remove(entries.size() - 1);
+            changed = true;
         }
         return changed;
     }
@@ -114,6 +129,9 @@ public final class VoidControlLayoutSanitizer {
         if (sanitizeList(controls.mControlDataList)) changed = true;
         if (sanitizeList(controls.mDrawerDataList)) changed = true;
         if (sanitizeList(controls.mJoystickDataList)) changed = true;
+        if (trimList(controls.mControlDataList, MAX_CONTROL_ENTRIES)) changed = true;
+        if (trimList(controls.mDrawerDataList, MAX_DRAWER_ENTRIES)) changed = true;
+        if (trimList(controls.mJoystickDataList, MAX_JOYSTICK_ENTRIES)) changed = true;
         return changed;
     }
 }
