@@ -38,6 +38,20 @@ public class LoggerView extends ConstraintLayout {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (mLogToggle != null && mLogToggle.isChecked() && mLogListener != null) {
+            VoidLogger.setListener(mLogListener);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        VoidLogger.setListener(null);
+        super.onDetachedFromWindow();
+    }
+
+    @Override
     public void setVisibility(int visibility) {
         super.setVisibility(visibility);
         // Triggers the log view shown state by default when viewing it
@@ -93,6 +107,7 @@ public class LoggerView extends ConstraintLayout {
         mLogListener = text -> {
             if(mLogTextView.getVisibility() != VISIBLE) return;
             post(() -> {
+                if (mLogTextView.getVisibility() != VISIBLE) return;
                 mLogTextView.append(text + '\n');
                 if(mScrollView.isKeepFocusing()) mScrollView.fullScroll(View.FOCUS_DOWN);
             });
