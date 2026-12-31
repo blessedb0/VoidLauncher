@@ -1,0 +1,10 @@
+diff --git a/driver_helper/nsbypass.c b/driver_helper/nsbypass.c
+--- a/driver_helper/nsbypass.c
++++ b/driver_helper/nsbypass.c
+@@ -75,7 +75,7 @@ bool patch_elf_soname(int patchfd, int realfd, size_t size, const char* patchname) {
+     char* target = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, patchfd, 0);
+-    if(!target) return false;
++    if(target == MAP_FAILED) return false;
+     if(read(realfd, target, size) != size) goto fail;
+ 
+ 
