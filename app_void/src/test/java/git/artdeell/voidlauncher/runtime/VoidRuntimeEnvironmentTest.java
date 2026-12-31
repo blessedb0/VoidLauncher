@@ -4,12 +4,18 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 public class VoidRuntimeEnvironmentTest {
@@ -97,6 +103,33 @@ public class VoidRuntimeEnvironmentTest {
         environment.clear();
         environment.put("VOID_VALUE", "before" + (char) 0 + "after");
         assertInvalidEnvironment(environment);
+    }
+
+    @Test
+    public void forceDestroyUsesAvailableProcessEscalationApi() {
+        ForceableProcess process = new ForceableProcess();
+        assertTrue(VoidRuntimeEnvironment.forceDestroyProcess(process));
+        assertTrue(process.forceDestroyRequested);
+    }
+
+    @Test
+    public void forceDestroyRejectsNullProcess() {
+        assertFalse(VoidRuntimeEnvironment.forceDestroyProcess(null));
+    }
+
+    public static final class ForceableProcess extends Process {
+        boolean forceDestroyRequested;
+
+        @Override public OutputStream getOutputStream() { return new ByteArrayOutputStream(); }
+        @Override public InputStream getInputStream() { return new ByteArrayInputStream(new byte[0]); }
+        @Override public InputStream getErrorStream() { return new ByteArrayInputStream(new byte[0]); }
+        @Override public int waitFor() { return 0; }
+        @Override public int exitValue() { return 0; }
+        @Override public void destroy() { }
+        @Override public Process destroyForcibly() {
+            forceDestroyRequested = true;
+            return this;
+        }
     }
 
     private static void assertInvalidEnvironment(Map<String, String> environment) {
