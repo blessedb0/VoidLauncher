@@ -4,7 +4,6 @@ import git.artdeell.voidlauncher.controls.model.VoidControlLayoutBitmapDecoder;
 import git.artdeell.voidlauncher.controls.ui.VoidControlLayoutImportValidator;
 
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 
 import androidx.annotation.NonNull;
 
@@ -62,6 +61,8 @@ public class LayoutBitmaps {
 
     private static ControlsContainer loadFromZip(ZipInputStream zipIn) throws IOException {
         LayoutBitmaps layoutBitmaps = new LayoutBitmaps();
+        VoidControlLayoutBitmapDecoder.Session bitmapDecoder =
+                new VoidControlLayoutBitmapDecoder.Session();
         String layoutContent = null;
         for(ZipEntry entry = zipIn.getNextEntry(); entry != null; entry = zipIn.getNextEntry()) {
             if(entry.isDirectory()) continue;
@@ -70,7 +71,7 @@ public class LayoutBitmaps {
                 layoutContent = IOUtils.toString(zipIn, StandardCharsets.UTF_8);
                 continue;
             }
-            layoutBitmaps.mBitmaps.put(entryName, VoidControlLayoutBitmapDecoder.decode(zipIn));
+            layoutBitmaps.mBitmaps.put(entryName, bitmapDecoder.decode(zipIn));
             zipIn.closeEntry();
         }
         if(layoutContent == null) throw new ZipException("Incorrect ZIP file structure");
