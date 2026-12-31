@@ -1,0 +1,152 @@
+# VOID Laucher — Error Register
+
+Last reviewed: 2026-12-31 (UTC)
+Repository: `blessedb0/VoidLauncher`
+Required branch: `void-launcher`
+Baseline branch HEAD observed during initial Agent 10 preparation: `a143a278c841dfa7216bc6e1bc37a420a48710b6`. The branch was advancing rapidly; Agent 10 MUST refresh HEAD before acting. Do not treat this snapshot as current if GitHub shows a newer commit.
+
+This is the initial evidence-based register, not a claim that every repository defect has already been discovered. Agent 10 must expand it by auditing all available CI history, progress reports, source, tests, artifacts, crash logs and user reports.
+
+## Severity scale
+
+- P0 — app cannot reliably open/use, data loss/security issue, or widespread launch blocker.
+- P1 — major feature broken, build/installation blocked, repeated crash, or broad regression.
+- P2 — isolated feature/test/renderer failure with workaround.
+- P3 — minor defect, warning, documentation or maintainability issue.
+
+## Active / unresolved / needs revalidation
+
+### ERR-001 — Missing AWT native library at renderer discovery
+
+- Severity: P0/P1
+- Status: FIXED_UNVERIFIED (historical APK still affected; current artifact must be checked)
+- User evidence: crash reports from RMX3834 / Android 15, launcher `VOID-20261231-[593de57]-void-launcher`, debug build, 2026-12-31 01:12:15 and 01:12:56 GMT-03.
+- Root exception: `java.lang.UnsatisfiedLinkError: dlopen failed: library "libmojoawt.so" not found`.
+- Call path: `git.artdeell.mojo.utils.JREUtils.<clinit>` → `VoidGLESRenderSpec$LTWRenderSpec.compatibleDevice` → `VoidRendererCache.getCompatibleRenderers` → `VoidInstanceEditorFragment.onViewCreated`.
+- Confirmed causal defect: renderer compatibility enumeration initialized the legacy JRE utility class, whose static initializer attempted to load an unavailable inherited AWT library. Renderer discovery should not require JVM/AWT initialization.
+- Related code areas: `JREUtils.java`, `VoidGLESRenderSpec.java`, `VoidRendererCache.java`, native AWT packaging and ABI assets.
+- Required audit: inspect every `System.loadLibrary` and `System.load` call, all packaged `lib*.so` names per ABI, CMake targets/output names, APK contents and JNI consumers. Verify exact name agreement (including `lib` prefix and `.so` suffix conventions).
+- Closure: open Manage Instances, instance editor, Settings → Renderer on Android 15; no JVM/AWT class initialization during renderer enumeration; inspect Logcat; verify packaged AWT libraries for every supported ABI.
+- Evidence: user-supplied crash report; source path and call stack above.
+- Do not assume a source rename alone resolves this: packaged library and runtime loader must agree.
+
+### ERR-002 — Renderer menu/navigation crash caused by runtime initialization side effects
+
+- Severity: P0/P1
+- Status: FIXED_UNVERIFIED
+- User evidence: Manage Instances and Settings → Renderer close the application. The supplied crash stack identifies the AWT load failure during renderer compatibility discovery.
+- Confirmed relationship: ERR-001 is a demonstrated crash path for renderer enumeration. Other navigation crashes may have independent causes and must not be collapsed into this issue without evidence.
+- Required audit: exercise every navigation destination and fragment lifecycle, including cold start, back stack, Activity recreation, rapid taps, process restoration, and renderer-cache release before/after initialization.
+- Closure: Android 15 emulator plus physical RMX3834 where available; capture screenshot, hierarchy and Logcat for each route; zero app process deaths.
+
+### ERR-003 — Play reports no selected Minecraft version despite a selected instance
+
+- Severity: P1
+- Status: FIXED_UNVERIFIED
+- User evidence: Play displays “no version selected” even though the instance UI shows a version selected.
+- Candidate/confirmed code-path risks identified in source review: asynchronous version-manifest loading race; latest-release/latest-snapshot alias resolution before manifest availability; installed mod-loader profiles may have local JSON metadata not listed in Mojang's public manifest; selected instance/version persistence must be verified end-to-end.
+- Changes already present in earlier branch revisions: queue Play while manifest loads; retry once after manifest fetch; null-safe latest aliases; permit local installed profile JSON; use VOID renderer cache in video preferences.
+- Required audit: trace selected instance ID → persisted version ID → editor binding/save → home selected-instance state → launch request → normalized version ID → local JSON/manifest resolution → downloader → JVM launch. Confirm no stale default instance or asynchronous callback overwrites the selection.
+- Test matrix: fresh install; existing install/update; one vanilla release; one snapshot; latest_release; latest_snapshot; Fabric/Forge local profile; missing/corrupt JSON; offline/manifest failure; immediate Play during manifest fetch; change selected instance then restart.
+- Closure: each case either launches correct instance or shows a recoverable precise error; no false “no version selected”; test on Android 15 and inspect persisted data safely.
+
+### ERR-004 — Three Minecraft compatibility unit tests failed due Android framework logging in JVM tests
+
+- Severity: P2 (but blocks CI)
+- Status: FIXED_UNVERIFIED / VALIDATING — refresh against current HEAD
+- Evidence: Agent 4 Checkpoint 121; Java workflow run `52987251567`; later failures include runs `52988404399`, `52988669134`, and `52988888845` on earlier SHAs.
+- Tests: `VoidMinecraftCompatibilityTest.selectsLegacyOpenGlForVersionsBeforeThreshold`, `selectsModernOpenGlForVersionsAtOrAfterThreshold`, `fallsBackToModernOpenGlForMissingOrMalformedDates`.
+- Recorded root cause in Agent 4 report: direct `android.util.Log.i/e` in the compatibility selector invoked Android's unmocked stub and threw `RuntimeException: Method i in android.util.Log not mocked`.
+- Current source inspected during initial Agent 10 preparation: `VoidMinecraftCompatibility.java` no longer visibly imports or calls Android Log; it writes through `VoidExtraStore`. This suggests the direct logging issue may have been changed, but only a fresh passing test on the current SHA can close it.
+- Additional check: verify date threshold semantics (month indexing, timezone/date parsing) and ensure tests assert the intended historical boundary, not merely the implementation.
+- Closure: targeted three tests and full unit suite pass on exact current SHA; no Android framework calls leak into pure JVM logic.
+
+### ERR-005 — Version metadata resolver visibility compile error
+
+- Severity: P1
+- Status: FIXED_UNVERIFIED
+- Evidence: Java workflow run `52989288478`, job `164067557741`, SHA `5b0805f4e9d1743ee0eaafb397f3331d85353618`.
+- Compiler output: `VoidLegacyVersionInfoAdapter.java:49: resolveVersionFile(File,String) has private access in VoidVersionInfoResolver`.
+- Current source inspected during Agent 10 preparation shows `VoidVersionInfoResolver.resolveVersionFile(...)` declared `public static`, so the specific visibility mismatch appears corrected in a later revision.
+- Closure: full Java compilation and integrated Android compilation pass on current SHA; add/retain a compile-level test/contract preventing adapter/resolver visibility drift.
+
+### ERR-006 — Runtime adapter call signature mismatch in Minecraft downloader
+
+- Severity: P1
+- Status: FIXED_UNVERIFIED / VALIDATING — refresh current branch
+- Evidence: Java workflow run `52989556664`, job `164068468044`, source SHA `9a24642055fcb9ac2401e13d72c375fcb077ab9e`.
+- Compiler output: `VoidMinecraftDownloader.java:320: incompatible types: Version cannot be converted to int`.
+- Failing call in that revision passed `JVersionList.Version` to `VoidLegacyRuntimeUpdateAdapter.updateRuntimeIfNeeded`, whose method accepted a version DTO in the earlier source inspected; compare the exact SHA and overload resolution before assuming which side was stale.
+- Current branch had advanced beyond this SHA at last inspection; re-open the current downloader and adapter and run the compiler. Do not “fix” by unsafe casts or deleting runtime selection behavior.
+- Closure: Java compile and Android build pass on exact current SHA; runtime selection still honors Java component/major version and legacy JRE behavior.
+
+### ERR-007 — Android 15 emulator UI validation blocked by System UI / emulator ANR
+
+- Severity: P1 validation blocker; classify as INFRA_FAILURE unless app evidence proves otherwise
+- Status: INFRA_FAILURE (application startup extraction issue discovered separately)
+- Evidence: Android workflow run `52983012673`, artifact `18339485023`, documented in Agent 5 Checkpoint 50 and Agent 4 Checkpoint 119.
+- Observed: emulator displayed “System UI isn't responding”; QEMU TCG CPU pressure around 74%; system_server/SystemUI/Launcher3/SurfaceFlinger consumed high guest CPU; com.android.phone startup timeouts/ANRs; SwiftShader errors. No app `FATAL EXCEPTION` in captured launcher log.
+- Meaning: UI hierarchy/screenshot was inconclusive; neither an app pass nor an app crash.
+- Required audit: review current emulator image, CPU/RAM, renderer, boot readiness, command timeouts, process state, logcat filtering and screenshot timing. Keep app and system logs separate. Do not mask a genuine app crash as infra failure.
+- Closure: stable Android 15 emulator run with screenshot + hierarchy assertions for launcher home, Manage Instances, editor and Renderer settings; preserve evidence artifact.
+
+### ERR-008 — Stale bundled component reference: noblocklist
+
+- Severity: P2
+- Status: FIXED_UNVERIFIED
+- Evidence: Android emulator run `52983012673`; Agent 5 Checkpoint 50 and Agent 4 Checkpoint 119.
+- App log: `VoidAssetManager.unpackComponents()` attempted to unpack `noblocklist`, but APK had no `components/noblocklist/version` asset.
+- Source fix documented: removed stale extraction call in commit `645cb6cde3813190ff8948902e30e49844cb1c03`.
+- Closure: search all asset/component extraction names against actual APK asset inventory and manifests; cold-start/update test shows no missing-component warning or extraction failure.
+
+### ERR-009 — Excessive CI churn and canceled/redundant workflow runs
+
+- Severity: P1 process reliability
+- Status: OPEN
+- Evidence: on 2026-12-31 between 15:13 and 15:21 UTC, branch history advanced through many commits within minutes; Actions history includes numerous canceled runs, including Java runs `52989320134`, `52989347878`, `52989369958`, `52989490349`, `529893? ` and Android runs `52989490431` and `52989002335`. Some failures were real compiler/test failures, not cancellations.
+- Important distinction: cancellation is not a code failure. A failed run is not the same as a canceled run; queued/pending is not a pass.
+- Current `void-java-tests.yml` observed with `cancel-in-progress: false`; inspect every other workflow's concurrency group and branch filters. Rapid pushes can still build a long queue even when runs are not canceled.
+- Required response: coordinate batches; avoid committing each micro-change; run targeted checks locally/host where possible; then one integrated validation per coherent batch. Do not disable meaningful CI or hide failures.
+- Closure: a documented CI strategy, bounded relevant runs, exact SHA coverage, and no superseded required validation silently ignored.
+
+### ERR-010 — Repeated source revisions invalidate older test evidence
+
+- Severity: P1 process/release gate
+- Status: OPEN
+- Evidence: current branch changed from observed `a143a278c841dfa7216bc6e1bc37a420a48710b6` to a newer HEAD while this initial audit was in progress; earlier green test checkpoints are attached to older SHAs.
+- Rule: a green test on an older SHA does not validate later commits. Agent progress reports often contain historical run IDs; every claim must be tied to exact source SHA and current ancestry.
+- Closure: maintain an exact validation matrix: current HEAD SHA → unit test run → native test run → Android build → emulator install/navigation → game launch/first frame → physical ARM64 validation. Re-run gates after relevant source changes.
+
+## Historical successful checks — not current release approval
+
+- Agent 4 Checkpoint 120: Java run `52986177990`, SHA `e51523e870ddede63d5afd20ac5dfd6aea1aa274`, 321 tests / 0 failures / 0 errors / 0 skipped. This is historical and predates later changes.
+- Agent 5 Checkpoint 46: Java run `52984766337`, SHA `a45f4dc3cdb09ab74a4b601e7eb3c0518cf36f35`, 313 tests / 0 failures / 0 errors / 0 skipped.
+- Agent 5 Checkpoint 50 / Agent 4 Checkpoint 119: Android run `52983012673` built both APK variants and passed manifest/version/signature/Mesa payload validation, but emulator UI evidence was blocked by system ANR. Artifact generation is not a functional pass.
+- Mesa candidate run `52982374056` passed static packaging audit with no audit errors, but did not prove device renderer operation or Minecraft launch.
+
+## Required whole-repository audit still outstanding
+
+Agent 10 must search and classify at least:
+
+1. All failed, canceled, timed-out, queued and successful GitHub Actions runs relevant to current source; fetch job logs and artifacts, not just run summaries.
+2. All progress docs for Agents 1–9, including any newer appended checkpoints.
+3. All crash reports and error-report serialization/presentation paths.
+4. Every JNI/native library load, ABI packaging and CMake target/output mapping.
+5. Every renderer compatibility path and menu navigation lifecycle.
+6. Instance selection persistence, version manifest/cache/download, mod-loader local metadata and Play launch.
+7. Runtime/JVM bootstrap, native loading, environment variables, cleanup, thread attachment, signals and process lifecycle.
+8. Controls UI, JSON migration, gamepad persistence, editor viewport/layout and input injection.
+9. Loading screen lifecycle, first successful EGL swap callback, stale callbacks, overlay z-order and failure recovery.
+10. Dependencies/submodules, pinned sources, downloaded artifacts, licenses, build scripts and supply-chain assumptions.
+11. Android manifest, application/process identity, Activities/services/permissions/storage and update install.
+12. Regression risks in code that has already passed tests; success is historical evidence only until rerun on the relevant current SHA.
+
+## Append-only audit log
+
+### 2026-12-31 — Initial Agent 10 preparation
+- Confirmed user crash report ERR-001 and related renderer navigation symptom ERR-002.
+- Read Agent 5 checkpoints 41–51, Agent 4 checkpoints 117–121, and available Agent 2/3/6/7/8 progress excerpts. Agent 1 progress file was not present at the time of this read; do not infer Agent 1 inactivity.
+- Inspected current version resolver/adapter source; resolver method is public on the observed branch revision, while an older CI SHA failed visibility compilation.
+- Inspected current version compatibility helper and noted that historical Android-Log test failure needs a fresh run to close.
+- Inspected current Java workflow and observed a high rate of push-triggered runs. The latest run at the time of the initial audit was still in progress; refresh it before making claims.
+- No code defect has been declared resolved by this initial documentation audit.
