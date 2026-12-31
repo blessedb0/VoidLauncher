@@ -648,3 +648,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 
 - The mapper observes Android input-device removal and releases the active Gamepad on disconnect, device switch, pause and view destruction.
 - It unregisters the InputManager listener on destroy and cancels delayed exit callbacks during release. Physical controller regression remains pending.
+
+## Agent 03 — controls editor Activity attachment (2026-12-31)
+
+- Editor attachment now calls the Activity superclass and guards the initial layout load against duplicate scheduling and destroyed/finishing Activity state.
