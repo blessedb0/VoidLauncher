@@ -50,8 +50,8 @@ public class Platform {
     private static PlatformCursorImplementor mCursorImplementor = null;
     private static boolean isGrabbing = false;
     private static Surface mPendingSurface;
-    private static PlatformGamepad mPlatformGamepad = null;
-    private static int mGenericGamepadDeviceId = -1;
+    private static volatile PlatformGamepad mPlatformGamepad = null;
+    private static volatile int mGenericGamepadDeviceId = -1;
     private static PlatformCursor mPlatformCursor = null;
     private static AndroidClipboard mClipboard;
     private static VoidGameView mHostView;
@@ -173,14 +173,14 @@ public class Platform {
         mCursorImplementor = implementor;
     }
 
-    private static void setPlatformGamepad(PlatformGamepad gamepad){
+    private static synchronized void setPlatformGamepad(PlatformGamepad gamepad){
         if (mPlatformGamepad != null) mPlatformGamepad.onDestroy();
         mPlatformGamepad = gamepad;
         mGenericGamepadDeviceId = -1;
     }
 
     /** Release a generic emulated gamepad when Android reports its device disconnected. */
-    public static void removeGenericGamepadForDevice(int deviceId) {
+    public static synchronized void removeGenericGamepadForDevice(int deviceId) {
         if (mPlatformGamepad instanceof GenericGamepad
                 && mGenericGamepadDeviceId == deviceId) {
             setPlatformGamepad(null);
@@ -188,7 +188,7 @@ public class Platform {
     }
 
     /** Reconcile a generic gamepad after the host view reattaches. */
-    public static void removeGenericGamepadIfDisconnected() {
+    public static synchronized void removeGenericGamepadIfDisconnected() {
         if (mGenericGamepadDeviceId >= 0
                 && InputDevice.getDevice(mGenericGamepadDeviceId) == null) {
             setPlatformGamepad(null);
@@ -201,7 +201,7 @@ public class Platform {
      * @param device Input device to accept events from
      * @param touchpadView A view representing on-screen "trackpad"
      */
-    public static void createGenericGamepad(InputDevice device, View touchpadView){
+    public static synchronized void createGenericGamepad(InputDevice device, View touchpadView){
         if(mHostView == null || mInputManager == null) return; // Running in minimal mode
         Gamepad gamepad = new Gamepad(device, DefaultDataProvider.INSTANCE, touchpadView);
         setPlatformGamepad(new GenericGamepad(mHostView.getContext(), mInputManager, gamepad));
