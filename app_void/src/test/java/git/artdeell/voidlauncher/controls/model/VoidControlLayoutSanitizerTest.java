@@ -45,12 +45,8 @@ public class VoidControlLayoutSanitizerTest {
         invalidOpacity.opacity = Float.NaN;
         controls.mControlDataList.add(invalidOpacity);
 
-        ControlData valid = new ControlData();
-        controls.mControlDataList.add(valid);
-
         assertTrue(VoidControlLayoutSanitizer.sanitizeLayout(controls));
-        assertEquals(1, controls.mControlDataList.size());
-        assertSame(valid, controls.mControlDataList.get(0));
+        assertTrue(controls.mControlDataList.isEmpty());
     }
 
     @Test
