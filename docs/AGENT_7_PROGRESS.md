@@ -304,3 +304,10 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Three tests failed, all outside Agent 7 ownership: Agent 2's `VoidAccountRepositoryTest.rejectsOversizedAccountJsonWithoutParsingIt` and `VoidInstanceRepositoryTest.selectedInstancePreferenceCannotEscapeInstancesDirectory`; Agent 6's `VoidJavaArgumentPreprocessorTest.removesDanglingModuleAndClasspathSwitchesSafely`.
 - The Agent 7 crash-report, process-identity, storage-path, storage-permission and error-formatting tests were not listed as failures in this run.
 - The Mesa candidate APK build and AAR audit were skipped because the shared unit-test task failed. This is the first confirmed successful Java compilation of the integrated Agent 7 source set; it is not an APK or device validation.
+
+
+## Updated full Java test result — run 52874935797
+
+- Full-debug Java source and test compilation succeeded, then 270 unit tests executed.
+- The same three cross-agent tests failed: two Agent 2 repository tests and one Agent 6 Java-argument-preprocessor test. All Agent 7 tests, including the new streaming bounded-error formatter tests, passed.
+- No APK build was attempted by this unit-only workflow. The failure is isolated to the three named tests, not Java compilation.
