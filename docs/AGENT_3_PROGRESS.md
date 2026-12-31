@@ -233,3 +233,7 @@
 ## 2026-12-31 — malformed layout exception boundary
 
 - The converter now rethrows intentional `JsonSyntaxException` validation errors and wraps unexpected runtime failures from malformed legacy/current structures as `JsonSyntaxException`. Callers can reject corrupt local layouts consistently instead of leaking unchecked parser exceptions into the editor/game UI.
+
+## 2026-12-31 — bitmap decode exception normalization
+
+- The VOID bitmap decoder now wraps malformed-data runtime failures from `BitmapFactory` as `IOException`, releasing the reserved aggregate pixel budget when decode fails. Invalid image entries therefore follow the same controlled archive error path as other I/O failures.
