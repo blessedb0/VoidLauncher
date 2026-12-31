@@ -1,5 +1,7 @@
 package git.artdeell.voidlauncher.ui.launcher;
 
+import git.artdeell.mojo.R;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
