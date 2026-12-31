@@ -208,6 +208,12 @@ public class VoidInstanceSpinner extends ExtendedTextView {
 
         @Override
         public void onViewDetachedFromWindow(@NonNull View view) {
+            if (mPopupWindow != null) {
+                if (mPopupWindow.isShowing()) mPopupWindow.dismiss();
+                mPopupWindow = null;
+            }
+            mListView = null;
+            mPopupAnimation = null;
         }
 
 
