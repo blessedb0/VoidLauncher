@@ -142,7 +142,7 @@ public final class VoidControlLayoutConverter {
 
     private static CustomControls convertV2Layout(Point size, JSONObject oldLayoutJson) throws JSONException {
         requireValidSize(size);
-        CustomControls layout = Tools.GLOBAL_GSON.fromJson(oldLayoutJson.toString(), CustomControls.class);
+        CustomControls layout = VoidJson.GSON.fromJson(oldLayoutJson.toString(), CustomControls.class);
         if (layout == null) throw new JSONException("V2 control layout is empty");
         if (layout.mJoystickDataList == null) layout.mJoystickDataList = new ArrayList<>();
         if (!layout.mJoystickDataList.isEmpty()) {
@@ -152,7 +152,7 @@ public final class VoidControlLayoutConverter {
         layout.mControlDataList = new ArrayList<>(layoutMainArray.length());
         for (int i = 0; i < layoutMainArray.length(); i++) {
             JSONObject button = layoutMainArray.getJSONObject(i);
-            ControlData n_button = Tools.GLOBAL_GSON.fromJson(button.toString(), ControlData.class);
+            ControlData n_button = VoidJson.GSON.fromJson(button.toString(), ControlData.class);
             if (n_button == null) throw new JSONException("Control button is empty");
             if (!Tools.isValidString(n_button.dynamicX) && button.has("x")) {
                 double buttonC = button.getDouble("x");
@@ -173,7 +173,7 @@ public final class VoidControlLayoutConverter {
         for (int i = 0; i < layoutDrawerArray.length(); i++) {
             JSONObject button = layoutDrawerArray.getJSONObject(i);
             JSONObject buttonProperties = button.getJSONObject("properties");
-            ControlDrawerData n_button = Tools.GLOBAL_GSON.fromJson(button.toString(), ControlDrawerData.class);
+            ControlDrawerData n_button = VoidJson.GSON.fromJson(button.toString(), ControlDrawerData.class);
             if (n_button == null || n_button.properties == null) {
                 throw new JSONException("Drawer properties are missing");
             }
