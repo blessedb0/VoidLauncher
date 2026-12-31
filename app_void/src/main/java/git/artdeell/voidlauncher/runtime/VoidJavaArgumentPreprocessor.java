@@ -54,8 +54,8 @@ public final class VoidJavaArgumentPreprocessor {
                 case "-cp":
                     iterator.remove();
                     if (iterator.hasNext()) {
-                        String value = iterator.next();
-                        if (value.startsWith("-")) {
+                        String classpathValue = iterator.next();
+                        if (classpathValue.startsWith("-")) {
                             // Preserve and process the next option instead of consuming it as a path.
                             iterator.previous();
                         } else {
