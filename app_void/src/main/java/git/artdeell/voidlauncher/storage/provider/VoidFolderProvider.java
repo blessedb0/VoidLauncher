@@ -299,7 +299,7 @@ public class VoidFolderProvider extends DocumentsProvider {
             enforceCallerAllowed();
             File parent = getFileForDocId(parentDocumentId);
             File child = getFileForDocId(documentId);
-            return VoidDocumentPathPolicy.isDirectChild(parent, child);
+            return VoidDocumentPathPolicy.isDescendant(parent, child);
         } catch (IOException | SecurityException exception) {
             return false;
         }
