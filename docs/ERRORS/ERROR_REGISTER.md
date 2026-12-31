@@ -150,3 +150,16 @@ Agent 10 must search and classify at least:
 - Inspected current version compatibility helper and noted that historical Android-Log test failure needs a fresh run to close.
 - Inspected current Java workflow and observed a high rate of push-triggered runs. The latest run at the time of the initial audit was still in progress; refresh it before making claims.
 - No code defect has been declared resolved by this initial documentation audit.
+
+
+### ERR-011 — Unit-test source still passes legacy version DTO to VOID-only date resolver
+
+- Severity: P1 (blocks Java unit-test compilation)
+- Status: OPEN
+- Evidence: Java workflow run `52989843797`, job `164069849624`, source SHA `ff4a5609ffd4776962213dccecf6c2d787939d33`.
+- Compiler output: `VoidVersionDateTest.java:38: incompatible types: Version cannot be converted to VoidMinecraftVersion`.
+- Current test source inspected: `VoidVersionDateTest.resolvesOriginalParentReleaseDateForInheritedVersions()` loads a `JVersionList.Version` through `VoidLegacyVersionInfoAdapter.load(...)`, then passes it to `VoidVersionDate.getOriginalReleaseDate(File, VoidMinecraftVersion)`. The production helper accepts the new VOID-owned model only.
+- Likely defect: test fixture was not migrated with the production API/DTO ownership change. Verify whether a compatibility overload is required by real production callers before changing the API; do not reintroduce legacy DTO coupling merely to satisfy one test.
+- Preferred safe resolution: migrate the test to load `VoidMinecraftVersion` via `VoidVersionInfoResolver.loadVoid(...)` if it is intended to test the VOID-owned API, and add a separate adapter test only if a real compatibility contract requires it.
+- Closure: unit-test source compilation and complete Java suite pass on current branch HEAD; inspect production callers and preserve legacy compatibility only where actually required.
+
