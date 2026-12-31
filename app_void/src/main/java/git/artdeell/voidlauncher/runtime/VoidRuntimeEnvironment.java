@@ -251,6 +251,25 @@ public final class VoidRuntimeEnvironment {
                 || character == '_';
     }
 
+    /**
+     * Applies a fully validated environment map before JVM/native startup.
+     * A partial application is reported as failure; callers must not continue
+     * into native runtime loading with an unknown process environment.
+     */
+    public static void applyEnvironment(Map<String, String> environment) throws IOException {
+        Objects.requireNonNull(environment, "environment");
+        validateEnvironmentForNativeSetenv(environment);
+        for (Map.Entry<String, String> entry : environment.entrySet()) {
+            try {
+                Os.setenv(entry.getKey(), entry.getValue(), true);
+            } catch (ErrnoException | IllegalArgumentException | NullPointerException exception) {
+                String message = "Unable to set environment variable " + entry.getKey();
+                Log.e("VoidRuntimeEnvironment", message, exception);
+                throw new IOException(message, exception);
+            }
+        }
+    }
+
     public static void setGameEnvironment(Context context,
                                            Map<String, String> versionSpecificEnvironment)
             throws IOException {
@@ -272,14 +291,8 @@ public final class VoidRuntimeEnvironment {
         for (Map.Entry<String, String> entry : environment.entrySet()) {
             VoidLogger.append("Added custom env: "
                     + formatEnvironmentEntryForLog(entry.getKey(), entry.getValue()) + "\\n");
-            try {
-                Os.setenv(entry.getKey(), entry.getValue(), true);
-            } catch (ErrnoException | IllegalArgumentException | NullPointerException exception) {
-                String message = "Unable to set environment variable " + entry.getKey();
-                Log.e("VoidRuntimeEnvironment", message, exception);
-                throw new IOException(message, exception);
-            }
         }
+        applyEnvironment(environment);
     }
 
     public static ArrayList<String> parseJavaArguments(String arguments) {
