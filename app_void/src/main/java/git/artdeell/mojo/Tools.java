@@ -70,7 +70,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -489,23 +488,6 @@ public final class Tools {
             }
         } catch (InterruptedException e) {
             throw new RuntimeException();
-        }
-    }
-
-    // Prevent NullPointerException
-    private static void insertSafety(JVersionList.Version targetVer, JVersionList.Version fromVer, String... keyArr) {
-        for (String key : keyArr) {
-            Object value = null;
-            try {
-                Field fieldA = fromVer.getClass().getDeclaredField(key);
-                value = fieldA.get(fromVer);
-                if (((value instanceof String) && !((String) value).isEmpty()) || value != null) {
-                    Field fieldB = targetVer.getClass().getDeclaredField(key);
-                    fieldB.set(targetVer, value);
-                }
-            } catch (Throwable th) {
-                Log.w(APP_NAME, "Unable to insert " + key + "=" + value, th);
-            }
         }
     }
 
