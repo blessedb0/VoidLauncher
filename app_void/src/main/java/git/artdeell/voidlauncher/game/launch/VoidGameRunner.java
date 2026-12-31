@@ -272,7 +272,6 @@ public final class VoidGameRunner {
             }
         }
 
-        VoidGameOptions.fixOptions(gamedir, isLtw);
 
         if(isLtw && VoidGpuInfo.getInfo().forcedMsaa) {
             if(showDialog(activity, R.string.ltw_4x_msaa_warning_msg)) return;
