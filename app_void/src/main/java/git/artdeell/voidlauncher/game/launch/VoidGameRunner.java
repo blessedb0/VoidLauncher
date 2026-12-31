@@ -288,7 +288,8 @@ public final class VoidGameRunner {
             additionalNativesDir = natives.getLibraryPath();
             File dir = new File(additionalNativesDir);
             String[] overrideLibraries = dir.isDirectory()
-                    ? dir.list((f, s) -> s.toLowerCase(java.util.Locale.ROOT).endsWith(".so"))
+                    ? dir.list((parent, name) -> new File(parent, name).isFile()
+                            && name.toLowerCase(java.util.Locale.ROOT).endsWith(".so"))
                     : null;
             // Always replace the previous process-wide override state, including
             // when this launch has no native plugin or its directory is empty.
