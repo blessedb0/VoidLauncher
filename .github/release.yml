@@ -1,0 +1,23 @@
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+      - wontfix
+    authors: []
+  categories:
+    - title: "Highlights"
+      labels:
+        - enhancement
+    - title: "Bug fixes"
+      labels:
+        - bug
+    - title: "Documentation"
+      labels:
+        - documentation
+    - title: "Accessibility"
+      labels:
+        - accessibility
+    - title: "Other changes"
+      labels:
+        - "*"
