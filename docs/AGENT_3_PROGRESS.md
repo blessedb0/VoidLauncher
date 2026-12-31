@@ -194,3 +194,10 @@
 - The listener is registered/unregistered with the view attachment lifecycle. On reattachment, the Platform checks whether the recorded device still exists and clears stale state if it disconnected while detached.
 - Direct GLFW/SDL gamepad implementations are not replaced by this generic-device path; they retain their backend-specific ownership.
 - Physical controller disconnect/reconnect regression remains pending.
+
+## 2026-12-31 — current layout JSON parsing and pure sanitizer tests
+
+- Current v3–v9 layout documents are now parsed with Gson's JSON tree API; the Android `org.json` dependency is retained only for the v1/v2 compatibility converters.
+- Invalid/null version values are rejected with a `JsonSyntaxException`.
+- Extracted the sanitizer's scalar/array policy into a pure Java helper so keycode count, dimensions, opacity, stroke width, radius and formula bounds can be tested without constructing Android-backed legacy `ControlData` objects.
+- The prior CI run exposed two test-harness failures: Android `JSONObject` and `ArrayMap` methods are not mocked in local JVM tests. The converter and sanitizer tests were rewritten to avoid those Android stubs. A fresh CI run is required to confirm the corrections.
