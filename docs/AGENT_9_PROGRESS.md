@@ -267,3 +267,11 @@ Updated: 2026-12-31.
 - Native host workflow `52897406868` passed on test commit `be2396f16bd35a87a6bb1f7f606d3a4f9fab3c17`.
 - The host suite compiled and ran the added injected failure assertions for both the public Vulkan loader API and the direct system Vulkan handle API, then passed all provider/adapter and pinned integration checks.
 - The earlier intermediate run `52897265908` failed only because it executed between the test-source and linker-wrap script commits; the corrected combined harness passed in `52897276599`, and the expanded wrapper/direct assertions passed in `52897406868`.
+
+
+## Integrated Mesa candidate build evidence
+
+- Mesa integration candidate workflow `52896560637` completed successfully on source SHA `3c8dd86eae56a0240f796d86775da79694f68c11`.
+- Java unit tests passed, the launcher APK was built with the VOID Mesa candidate, the AAR payload audit passed, and the candidate APK/audit artifacts were uploaded.
+- This validates the integrated Android APK build and payload audit at that source revision. It does not validate the later Vulkan namespace allocation/diagnostic changes (`eec1f63`, `b3d747b`), Android emulator install, JVM launch, Minecraft first frame, or physical-device rendering.
+- No release was published by this candidate workflow.
