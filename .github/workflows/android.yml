@@ -301,6 +301,8 @@ jobs:
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareIsolatedEgl",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setDisplayParams",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setNativeLibraryDir",
+              "Java_git_artdeell_voidruntime_VoidRuntimeBridge_changeWorkingDirectory",
+              "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setLibraryOverrides",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_configureCustomVulkanDriver",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_setQglConfigPath",
               "Java_git_artdeell_voidruntime_VoidRuntimeBridge_preloadVulkan",
