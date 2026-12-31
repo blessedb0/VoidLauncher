@@ -84,6 +84,38 @@ if(NOT VOID_MOJOEXEC_PATCH_ALREADY_APPLIED EQUAL 0)
     endif()
 endif()
 
+# Fix the retained MojoExec unique-loader compatibility path: mmap() failure is
+# MAP_FAILED, never NULL. Keep this narrow safety patch separate from the larger
+# third-party runtime migration patch so its provenance and test stay explicit.
+set(VOID_MOJOEXEC_MMAP_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/mojoexec-nsbypass-mmap.patch")
+execute_process(
+    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --reverse --check "${VOID_MOJOEXEC_MMAP_PATCH_FILE}"
+    RESULT_VARIABLE VOID_MOJOEXEC_MMAP_PATCH_ALREADY_APPLIED
+    OUTPUT_QUIET
+    ERROR_QUIET
+)
+if(NOT VOID_MOJOEXEC_MMAP_PATCH_ALREADY_APPLIED EQUAL 0)
+    execute_process(
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --check "${VOID_MOJOEXEC_MMAP_PATCH_FILE}"
+        RESULT_VARIABLE VOID_MOJOEXEC_MMAP_PATCH_CHECK
+        OUTPUT_QUIET
+        ERROR_QUIET
+    )
+    if(NOT VOID_MOJOEXEC_MMAP_PATCH_CHECK EQUAL 0)
+        message(FATAL_ERROR "VOID MojoExec MAP_FAILED safety patch does not apply to the pinned source")
+    endif()
+    execute_process(
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply "${VOID_MOJOEXEC_MMAP_PATCH_FILE}"
+        RESULT_VARIABLE VOID_MOJOEXEC_MMAP_PATCH_RESULT
+    )
+    if(NOT VOID_MOJOEXEC_MMAP_PATCH_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to apply VOID MojoExec MAP_FAILED safety patch")
+    endif()
+endif()
+file(READ "${CMAKE_CURRENT_LIST_DIR}/mojoexec/driver_helper/nsbypass.c" VOID_MOJOEXEC_NSBYPASS_CONTENT)
+if(NOT VOID_MOJOEXEC_NSBYPASS_CONTENT MATCHES "target == MAP_FAILED")
+    message(FATAL_ERROR "VOID MojoExec mmap safety invariant is missing")
+endif()
 
 # ------ VOID-owned native runtime and isolated compatibility adapters ------
 
