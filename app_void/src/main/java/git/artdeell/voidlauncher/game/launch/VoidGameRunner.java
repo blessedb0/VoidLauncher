@@ -370,7 +370,7 @@ public final class VoidGameRunner {
                     + " with main class " + mainClass + " and runtime " + runtime.name);
             Logger.appendToLog("[VOID-BOOT] Entering JVM bootstrap: " + versionId
                     + ", mainClass=" + mainClass + ", runtime=" + runtime.name);
-            JavaRunner.nativeSetupExit(activity);
+            JavaRunner.nativeSetupExit(activity.getApplicationContext());
             JavaRunner.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
         }catch (VMLoadException e) {
             LifecycleAwareAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
