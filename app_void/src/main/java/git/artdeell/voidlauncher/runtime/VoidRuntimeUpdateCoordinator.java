@@ -7,10 +7,13 @@ import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.JVersionList;
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.instances.Instance;
+import git.artdeell.voidlauncher.VoidArchitecture;
+import git.artdeell.voidlauncher.instances.model.VoidInstance;
+import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.utils.jre.RuntimeSelectionException;
+import git.artdeell.voidlauncher.errors.VoidRuntimeSelectionException;
 import git.artdeell.voidlauncher.progress.VoidDownloadFeedback;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
 
@@ -34,15 +37,34 @@ public final class VoidRuntimeUpdateCoordinator {
 
     private VoidRuntimeUpdateCoordinator() { }
 
+    /** @deprecated Pass the required Java major version to the VOID runtime API. */
+    @Deprecated
     public static void updateRuntimeIfNeeded(AssetManager assets, JVersionList.Version versionInfo)
             throws IOException, RuntimeSelectionException {
         if (versionInfo == null || versionInfo.javaVersion == null
                 || "jre-legacy".equalsIgnoreCase(versionInfo.javaVersion.component)) return;
+        try {
+            updateRuntimeIfNeeded(assets, versionInfo.javaVersion.majorVersion);
+        } catch (VoidRuntimeSelectionException exception) {
+            RuntimeSelectionException compatibilityException = new RuntimeSelectionException(
+                    exception.getRuntimeState(), exception.getRuntimeVersion());
+            if (exception.getCause() != null) compatibilityException.initCause(exception.getCause());
+            throw compatibilityException;
+        }
+    }
 
-        int requiredVersion = versionInfo.javaVersion.majorVersion;
+    public static void updateRuntimeIfNeeded(AssetManager assets, int requiredVersion)
+            throws IOException, VoidRuntimeSelectionException {
+        if (requiredVersion < 1) return;
         File runtimeRoot = runtimeRoot();
-        Instance instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstance();
-        String selectedName = Tools.getSelectedRuntime(instance);
+        VoidInstance instance = VoidApplication.getInstance()
+                .getInstanceRepository().loadSelectedInstanceModel();
+        if (instance == null) {
+            throw new VoidRuntimeSelectionException(
+                    VoidVoidRuntimeSelectionException.RUNTIME_STATE_SELECTION_FAILED, requiredVersion);
+        }
+        String selectedName = VoidRuntimeManager.resolveSelectedRuntime(
+                runtimeRoot, instance.selectedRuntime, VoidLauncherPreferences.PREF_DEFAULT_RUNTIME);
         VoidRuntimeDescriptor selectedRuntime = VoidRuntimeManager.read(runtimeRoot, selectedName);
 
         if (selectedRuntime.javaVersion >= requiredVersion) {
@@ -63,8 +85,8 @@ public final class VoidRuntimeUpdateCoordinator {
         }
 
         if (selection == null) {
-            throw new RuntimeSelectionException(
-                    RuntimeSelectionException.RUNTIME_STATE_SELECTION_FAILED, requiredVersion);
+            throw new VoidRuntimeSelectionException(
+                    VoidRuntimeSelectionException.RUNTIME_STATE_SELECTION_FAILED, requiredVersion);
         }
 
         String appropriateRuntime;
@@ -88,10 +110,7 @@ public final class VoidRuntimeUpdateCoordinator {
     }
 
     private static File runtimeRoot() {
-        if (Tools.MULTIRT_HOME == null) {
-            throw new IllegalStateException("Runtime directory has not been initialized");
-        }
-        return new File(Tools.MULTIRT_HOME);
+        return VoidRuntimePaths.getRuntimeRoot(VoidApplication.getInstance());
     }
 
     private static String getRemoteRuntimeVersion(InternalRuntime runtime) throws IOException {
@@ -111,7 +130,7 @@ public final class VoidRuntimeUpdateCoordinator {
 
     private static void checkInternalRuntime(AssetManager assets, File runtimeRoot,
                                              InternalRuntime runtime)
-            throws RuntimeSelectionException {
+            throws VoidRuntimeSelectionException {
         String installedVersion =
                 VoidRuntimeManager.readInternalRuntimeVersion(runtimeRoot, runtime.name);
         if (installedVersion != null && isUpdateCheckRecent(runtimeRoot, runtime)) return;
@@ -122,7 +141,7 @@ public final class VoidRuntimeUpdateCoordinator {
         } catch (IOException e) {
             Log.i("VoidRuntimeUpdate", "Unable to query the runtime feed", e);
             if (installedVersion == null) {
-                throw new RuntimeSelectionException(
+                throw new VoidRuntimeSelectionException(
                         RuntimeSelectionException.RUNTIME_STATE_INTERNAL_RUNTIME_MISSING,
                         runtime.majorVersion);
             }
@@ -140,8 +159,8 @@ public final class VoidRuntimeUpdateCoordinator {
             throws RuntimeSelectionException {
         Map<String, byte[]> signatures =
                 VoidRuntimeSignatureVerifier.decodeSignatureBundle(signedManifest);
-        String platformArchive = "bin-" + git.artdeell.mojo.Architecture
-                .archAsString(Tools.DEVICE_ARCHITECTURE) + ".tar.xz";
+        String platformArchive = "bin-" + VoidArchitecture.archAsString(
+                VoidArchitecture.getDeviceArchitecture()) + ".tar.xz";
         if (!signatures.containsKey("universal.tar.xz")
                 || !signatures.containsKey(platformArchive)) {
             throwInstallFailure(runtime, null);
@@ -152,8 +171,10 @@ public final class VoidRuntimeUpdateCoordinator {
         try {
             VoidRuntimeSignatureVerifier verifier =
                     VoidRuntimeSignatureVerifier.create(assets);
-            universalCache = File.createTempFile("void-jre-", "-universal", Tools.DIR_CACHE);
-            platformCache = File.createTempFile("void-jre-", "-platform", Tools.DIR_CACHE);
+            universalCache = File.createTempFile("void-jre-", "-universal",
+                    VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()));
+            platformCache = File.createTempFile("void-jre-", "-platform",
+                    VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()));
 
             RuntimeArchiveDownloader downloader =
                     new RuntimeArchiveDownloader(signatures, runtime, verifier);
@@ -165,7 +186,8 @@ public final class VoidRuntimeUpdateCoordinator {
 
             try (FileInputStream universal = new FileInputStream(universalCache);
                  FileInputStream platform = new FileInputStream(platformCache)) {
-                VoidRuntimeManager.installRuntimeNamedBinpack(runtimeRoot, Tools.NATIVE_LIB_DIR,
+                VoidRuntimeManager.installRuntimeNamedBinpack(runtimeRoot,
+                        VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance()).getAbsolutePath(),
                         universal, platform, runtime.name, signedManifest);
                 VoidRuntimeManager.forceReread(runtimeRoot, runtime.name);
             }
