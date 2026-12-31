@@ -118,7 +118,7 @@ void void_runtime_first_present_notify(void)
     bool attached_here = false;
     jint env_status = (*vm)->GetEnv(vm, (void **) &env, JNI_VERSION_1_6);
     if (env_status == JNI_EDETACHED) {
-        if ((*vm)->AttachCurrentThread(vm, &env, NULL) != JNI_OK)
+        if ((*vm)->AttachCurrentThread(vm, (void **) &env, NULL) != JNI_OK)
             return;
         attached_here = true;
     } else if (env_status != JNI_OK || env == NULL) {
