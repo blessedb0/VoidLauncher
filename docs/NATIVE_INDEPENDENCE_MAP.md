@@ -138,3 +138,9 @@ The GLFW Android window source no longer includes `mojoexec.h` or reads `mojoexe
 ## Latest Vulkan state ownership (2026-12-25; unvalidated)
 
 The VOID-owned runtime now stores custom Vulkan driver library/search path and QGL config path. `GameRenderer` configures these through `VoidRuntimeBridge`; the patched MojoExec loader consumes immutable VOID-owned snapshots. Its legacy JNI methods are adapters only. The isolated Vulkan loader SONAME and custom driver namespace use VOID-specific names. This does not replace the linkerhook, Android namespace implementation or driver-loading algorithm.
+
+## Unified VOID Vulkan loading entry point — 2026-12-30
+
+The public VOID loader API now routes both system and custom Vulkan acquisition through the dedicated VOID Vulkan loader. The generic provider backend remains deliberately limited to system Vulkan; Android custom-driver support is implemented by the separate namespace loader, which prepares the selected driver, optional QGL fopen hook, VOID linker interposition hook and isolated unique Vulkan loader. The JNI preload path, SDL Android Vulkan integration and LWJGL Vulkan loader hook now converge on the same caller-owned acquisition API.
+
+This removes the previous mismatch where the shared loader API attempted custom-driver acquisition through a provider backend that did not advertise custom-driver capability. It does not yet remove MojoExec from the build: LWJGL still retains its compatibility fallback, and no Android custom-driver/Turnip device test has validated this change. The host test harness covers system loading and fail-closed behavior for unsupported custom loading on non-Android platforms.
