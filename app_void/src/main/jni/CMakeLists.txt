@@ -214,6 +214,7 @@ message(STATUS "VOID: GLFW Android monitor name set to Void Laucher")
 # does not change the requested Minecraft window dimensions.
 set(VOID_GLFW_ANDROID_MONITOR_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/android_monitor.c")
 file(READ "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" VOID_GLFW_ANDROID_MONITOR_CONTENT)
+set(VOID_GLFW_ANDROID_MONITOR_ORIGINAL "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
 if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_DISPLAY_PARAMS_HEADER")
     string(REPLACE
         [=[#include <mojoexec.h>]=]
@@ -242,7 +243,9 @@ endif()
 if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_DISPLAY_PARAMS_READ")
     message(FATAL_ERROR "VOID display bridge: failed to migrate GLFW monitor dimensions")
 endif()
-file(WRITE "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
+if(NOT "${VOID_GLFW_ANDROID_MONITOR_CONTENT}" STREQUAL "${VOID_GLFW_ANDROID_MONITOR_ORIGINAL}")
+    file(WRITE "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
+endif()
 message(STATUS "VOID: GLFW Android monitor metadata now comes from voidruntime")
 
 # ------   GLFW   ------
