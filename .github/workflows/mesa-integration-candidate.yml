@@ -109,7 +109,18 @@ jobs:
           echo "Candidate AAR SHA-256 verified: $EXPECTED_AAR_SHA256"
 
       - name: Run VOID Java unit tests
-        run: gradle :app_void:testNoruntimeDebugUnitTest
+        run: gradle :app_void:testNoruntimeDebugUnitTest --stacktrace
+
+      - name: Upload Mesa Java unit-test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: void-mesa-java-unit-test-reports
+          path: |
+            app_void/build/reports/tests/testNoruntimeDebugUnitTest/
+            app_void/build/test-results/testNoruntimeDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Build launcher APK with VOID Mesa candidate
         run: |

@@ -213,7 +213,18 @@ jobs:
           java-version: '17'
 
       - name: Run VOID utility unit tests
-        run: gradle :app_void:testFullDebugUnitTest
+        run: gradle :app_void:testFullDebugUnitTest --stacktrace
+
+      - name: Upload Android Java unit-test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: void-android-java-unit-test-reports
+          path: |
+            app_void/build/reports/tests/testFullDebugUnitTest/
+            app_void/build/test-results/testFullDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Setup CCache
         uses: jianmingyong/ccache-action@c31f64380632d9caeed1385ac306c556c02325a8 # v1

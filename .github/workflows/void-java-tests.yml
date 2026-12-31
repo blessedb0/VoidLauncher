@@ -71,4 +71,15 @@ jobs:
           gradle-version: "8.14.5"
 
       - name: Run app unit tests
-        run: gradle :app_void:testFullDebugUnitTest
+        run: gradle :app_void:testFullDebugUnitTest --stacktrace
+
+      - name: Upload Java unit-test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: void-java-unit-test-reports
+          path: |
+            app_void/build/reports/tests/testFullDebugUnitTest/
+            app_void/build/test-results/testFullDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
