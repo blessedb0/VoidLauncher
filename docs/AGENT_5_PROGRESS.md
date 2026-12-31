@@ -583,3 +583,9 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Downloaded the exact current `VoidJavaArgumentPreprocessor.java` source from the branch and compiled it with the local JDK using a small standalone harness.
 - Harness cases passed: dangling `--add-exports` followed by `-cp` removes both safely; valid `--add-exports` and classpath pairs are normalized/removed as intended; `-p` with a path containing spaces is preserved as `--module-path=...`; Java-agent detection remains true. Result: `javac + JVM argument harness: PASS`.
 - This verifies the corrected source compiles independently and the focused edge cases behave as expected. It does not replace the repository's Gradle test task; Java run `52875568171` on `2a68c9d7` was still running at the last poll.
+## Checkpoint 38 — full-debug Java unit suite green
+
+- Java workflow run `52875568171` completed successfully on commit `2a68c9d776a2dbc97eda87aa53746e5d10f86568`.
+- `:app_void:testFullDebugUnitTest` passed after the account/instance logging guards and JVM dangling-option/variable-scope fixes. The workflow's `Upload Java unit-test reports` step also succeeded.
+- Uploaded artifact: `void-java-unit-test-reports` (artifact ID `18292857805`, 157,117 bytes). This confirms the new report-retention path works on a successful test run.
+- The parallel Mesa candidate run `52875568186` was still executing `testNoruntimeDebugUnitTest`; Android run `52875568374` remained queued. Full Android build, APK install, emulator launch, device and Minecraft runtime checks remain unverified.
