@@ -39,9 +39,10 @@ public final class VoidErrorPresenter {
                 ((VoidContextExecutorTask) throwable).executeWithActivity(activity);
                 return;
             }
-            String stackTrace = VoidErrorFormatter.stackTraceToString(throwable);
-            String message = throwable == null || throwable.getMessage() == null
-                    ? stackTrace : throwable.getMessage();
+            String stackTrace = throwable == null
+                    ? VoidCrashReportText.summarize(null)
+                    : VoidErrorFormatter.stackTraceToString(throwable);
+            String message = VoidCrashReportText.summarize(throwable);
             new AlertDialog.Builder(activity)
                     .setTitle(R.string.mc_download_failed)
                     .setMessage(message)
