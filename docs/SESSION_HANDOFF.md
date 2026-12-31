@@ -635,3 +635,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — import viewport metrics initialization (2026-12-31)
 
 - Import validation initializes VOID's shared display metrics before sanitizing control dimensions, covering cold-start document imports before GameView exists.
+
+## Agent 03 — Unicode-safe layout filenames (2026-12-31)
+
+- Control-layout filename sanitization and validation now count Unicode code points, avoiding surrogate-pair truncation for supplementary-plane letters. Added a regression test.
