@@ -485,7 +485,7 @@ public final class VoidRuntimeManager {
         }
     }
 
-    private static void stopProcess(Process process, Thread outputReader) {
+    static void stopProcess(Process process, Thread outputReader) {
         boolean interrupted = false;
         if (process != null) {
             try {
