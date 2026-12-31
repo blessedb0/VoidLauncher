@@ -319,3 +319,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Added a process-local synchronized write boundary and an OS-level lock file around the `AtomicFile` replacement. This addresses the documented race where launcher, game and GUI-installer processes could concurrently write the shared `latestcrash.txt` and interfere with AtomicFile's backup/rename sequence.
 - Crash-report storage failures now log only a bounded exception summary rather than formatting the original exception graph into logcat a second time.
 - Source change is committed; the integrated Android build and crash-path behavior still require CI/device validation.
+
+- The crash-report interprocess lock now uses a bounded two-second acquisition window. If another process is stalled while holding the lock, the fatal-error path fails over to the summary instead of blocking indefinitely; interruption is preserved.
