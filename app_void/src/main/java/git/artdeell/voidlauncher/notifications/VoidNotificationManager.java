@@ -32,11 +32,15 @@ public final class VoidNotificationManager {
                                              int notificationId) {
         PendingIntent pendingIntent = null;
         if (actionIntent != null) {
+            int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 23) {
+                pendingIntentFlags |= PendingIntent.FLAG_IMMUTABLE;
+            }
             pendingIntent = PendingIntent.getActivity(
                     context,
                     pendingIntentCode,
                     actionIntent,
-                    Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0
+                    pendingIntentFlags
             );
         }
 
