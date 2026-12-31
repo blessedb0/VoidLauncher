@@ -24,6 +24,7 @@ public final class VoidHttpDownloader {
     private static final int CONNECT_TIMEOUT_MS = 10000;
     private static final int READ_TIMEOUT_MS = 30000;
     private static final int BUFFER_SIZE = 65535;
+    private static final int MAX_HTTPS_REDIRECTS = 5;
 
     private VoidHttpDownloader() { }
 
@@ -63,7 +64,8 @@ public final class VoidHttpDownloader {
         if (maximumBytes <= 0) throw new IllegalArgumentException("Metadata size limit must be positive");
         HttpURLConnection connection = null;
         try {
-            connection = openConnection(new URL(address), CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS, true);
+            connection = openHttpsConnection(new URL(address), CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS,
+                    "GET", USER_AGENT);
             int responseCode = connection.getResponseCode();
             requireHttpsFinalUrl(connection);
             if (responseCode < 200 || responseCode >= 300) {
@@ -136,7 +138,10 @@ public final class VoidHttpDownloader {
 
         HttpURLConnection connection = null;
         try {
-            connection = openConnection(new URL(address), CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS, httpsOnly);
+            connection = httpsOnly
+                    ? openHttpsConnection(new URL(address), CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS,
+                            "GET", USER_AGENT)
+                    : openConnection(new URL(address), CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS, false);
             int responseCode = connection.getResponseCode();
             if (httpsOnly) requireHttpsFinalUrl(connection);
             if (responseCode < 200 || responseCode >= 300) {
@@ -201,9 +206,8 @@ public final class VoidHttpDownloader {
         HttpURLConnection connection = null;
         try {
             URL url = new URL("https", address, "/");
-            connection = openConnection(url, 2000, 500, true);
-            connection.setRequestProperty("User-Agent", "Void Laucher-Ping/1.0");
-            connection.setRequestMethod("HEAD");
+            connection = openHttpsConnection(
+                    url, 2000, 500, "HEAD", "Void Laucher-Ping/1.0");
             connection.setDoInput(false);
             connection.setDoOutput(false);
             int responseCode = connection.getResponseCode();
@@ -213,6 +217,54 @@ public final class VoidHttpDownloader {
         } finally {
             if (connection != null) connection.disconnect();
         }
+    }
+
+    static URL resolveHttpsRedirect(URL currentUrl, String location) throws IOException {
+        if (currentUrl == null || location == null || location.trim().isEmpty()) {
+            throw new IOException("HTTPS redirect location is missing");
+        }
+        URL redirectedUrl = new URL(currentUrl, location);
+        if (!"https".equalsIgnoreCase(redirectedUrl.getProtocol())) {
+            throw new IOException("HTTPS redirect attempted to downgrade the connection");
+        }
+        return redirectedUrl;
+    }
+
+    private static HttpURLConnection openHttpsConnection(URL initialUrl, int connectTimeout,
+                                                          int readTimeout, String requestMethod,
+                                                          String userAgent) throws IOException {
+        URL currentUrl = initialUrl;
+        for (int redirectCount = 0; redirectCount <= MAX_HTTPS_REDIRECTS; redirectCount++) {
+            HttpURLConnection connection = openConnection(
+                    currentUrl, connectTimeout, readTimeout, true);
+            try {
+                connection.setInstanceFollowRedirects(false);
+                connection.setRequestMethod(requestMethod);
+                if (userAgent != null) connection.setRequestProperty("User-Agent", userAgent);
+
+                int responseCode = connection.getResponseCode();
+                if (responseCode != HttpURLConnection.HTTP_MOVED_PERM
+                        && responseCode != HttpURLConnection.HTTP_MOVED_TEMP
+                        && responseCode != HttpURLConnection.HTTP_SEE_OTHER
+                        && responseCode != 307 && responseCode != 308) {
+                    return connection;
+                }
+
+                String location = connection.getHeaderField("Location");
+                if (location == null || location.trim().isEmpty()) return connection;
+                if (redirectCount == MAX_HTTPS_REDIRECTS) {
+                    throw new IOException("Too many HTTPS redirects");
+                }
+
+                URL redirectedUrl = resolveHttpsRedirect(currentUrl, location);
+                connection.disconnect();
+                currentUrl = redirectedUrl;
+            } catch (IOException | RuntimeException error) {
+                connection.disconnect();
+                throw error;
+            }
+        }
+        throw new IOException("Too many HTTPS redirects");
     }
 
     private static HttpURLConnection openConnection(URL url, int connectTimeout, int readTimeout,
