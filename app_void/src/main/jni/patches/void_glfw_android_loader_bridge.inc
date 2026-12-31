@@ -83,8 +83,8 @@ static void* void_glfw_acquire_egl_handle(void)
         if (!module) {
             /* VOID_EGL_COMPAT_FALLBACK_DIAGNOSTIC: make the compatibility path observable. */
             fprintf(stderr,
-                    "[VOID] isolated EGL provider failed (%s); using MojoExec compatibility loader\\n",
-                    error[0] != '\\0' ? error : "unknown error");
+                    "[VOID] isolated EGL provider failed (%s); using MojoExec compatibility loader\n",
+                    error[0] != '\0' ? error : "unknown error");
             module = mojoexec_acq_egl_handle();
         }
         if (!module) {
@@ -123,8 +123,8 @@ static void* void_glfw_acquire_vulkan_handle(void)
         if (!module) {
             /* VOID_VULKAN_COMPAT_FALLBACK_DIAGNOSTIC: do not hide provider failure. */
             fprintf(stderr,
-                    "[VOID] custom Vulkan provider failed (%s); using MojoExec compatibility loader\\n",
-                    error[0] != '\\0' ? error : "unknown error");
+                    "[VOID] custom Vulkan provider failed (%s); using MojoExec compatibility loader\n",
+                    error[0] != '\0' ? error : "unknown error");
             module = mojoexec_acq_vulkan_handle();
         }
         if (!module) {
