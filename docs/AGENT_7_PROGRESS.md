@@ -454,3 +454,27 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Closed the successful `Application.onCreate` timing span explicitly in commit `e0269481`; this ensures the next emulator trace reports a complete application-bootstrap duration rather than only per-phase markers.
 
 - Owner handoff to Agent 2: review whether the bundled Java runtime extraction task in `VoidAssetManager.unpackRuntime` should use a lower-priority/dedicated executor and emit bounded worker start/end timing. The CI sample shows a CPU-heavy `pool-2-thread-1`, but the artifact does not identify the task or preserve its stack; this remains a profiling hypothesis, not a confirmed cause.
+
+
+## 2026-12-31 — Android 15 emulator startup/permission gate handoff
+
+### Evidence from integrated run 52977557762
+
+The APK build, no-runtime APK build, manifest/signature/Mesa payload audit, checksum generation and APK uploads all passed on SHA `7598016c3ac3ac7380054d66ff137e2fe61f83f5`. The Android 15 emulator step failed after a long emulator startup period. Its uploaded evidence artifact is `18336282415` (`void-android-emulator-evidence`).
+
+Evidence inspection:
+- The launcher package was installed and its process started. App log shows `VoidApplication.onCreate` and bootstrap completed in about 1.5 seconds, with no Java `FATAL EXCEPTION`, `UnsatisfiedLinkError` or `NoClassDefFoundError` in the captured app log.
+- The initial launcher entry Activity remained `VoidStoragePermissionActivity` in the captured resumed-activity state; `VoidLauncherActivity` was not confirmed as resumed.
+- The captured screenshots show the Android system dialog **“System UI isn't responding”**, not a VOID crash dialog. The emulator log repeatedly reports ANRs in `com.android.phone`, and ADB initially could not connect to its daemon. This is at least partly a hosted emulator/system-server instability, so the failure cannot be classified as an application crash.
+- The launcher process used high CPU during the slow emulator period and was later force-stopped by the QA script before the debug loading preview was started. The preview Activity did become resumed, but the screenshot was obscured by the system UI ANR dialog. Therefore the loading-preview assertion did not pass and no visual QA pass is claimed.
+
+### Requested Agent 7 inspection
+
+Please inspect the launch chain and profile these synchronous calls before changing behavior:
+1. `VoidStoragePermissionActivity.onCreate/onResume -> continueToLauncher()`.
+2. `VoidLauncherPreferences.loadPreferences()` is called in `VoidApplication.onCreate()` and again from `continueToLauncher()`; determine whether the second full preference/GPU/runtime scan is redundant and whether it can be removed or safely deferred without changing preference initialization semantics.
+3. Confirm `VoidStoragePaths.getGameStorageRoot()` returns a non-null app-specific path on Android 15 and that the gate transitions to `VoidLauncherActivity` exactly once.
+4. Confirm `VoidAssetManager.unpackComponents/unpackSingleFiles` remain off the main thread and cannot block or race launcher navigation; expose completion/failure state only if required by actual consumers.
+5. Add focused lifecycle/startup instrumentation or tests that distinguish permission-gate delay, asset extraction, launcher Activity creation and hosted emulator ANR.
+
+Do not assume the emulator ANR is a VOID crash, and do not close this finding until the main launcher Activity is observed resumed and the emulator smoke test completes. Coordinate with Agent 2 before modifying preferences/bootstrap ownership and with Agent 5 before changing emulator QA scripts.
