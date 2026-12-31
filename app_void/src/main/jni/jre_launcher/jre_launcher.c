@@ -231,6 +231,13 @@ static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring* vmpath,
     return false;
 }
 
+static void describeAndClearVmException(JNIEnv *vm_env) {
+    if(vm_env != NULL && (*vm_env)->ExceptionCheck(vm_env)) {
+        (*vm_env)->ExceptionDescribe(vm_env);
+        (*vm_env)->ExceptionClear(vm_env);
+    }
+}
+
 static bool executeMain(JNIEnv* vm_env, const char* mainClass, jobjectArray vm_appArgs) {
     if(mainClass == NULL || vm_appArgs == NULL) return false;
 
@@ -244,18 +251,23 @@ static bool executeMain(JNIEnv* vm_env, const char* mainClass, jobjectArray vm_a
 
     jclass mainClassObj = (*vm_env)->FindClass(vm_env, mainClassSlashed);
     free(mainClassSlashed);
-    if(mainClassObj == NULL || (*vm_env)->ExceptionCheck(vm_env)) return false;
+    if(mainClassObj == NULL || (*vm_env)->ExceptionCheck(vm_env)) {
+        describeAndClearVmException(vm_env);
+        if(mainClassObj != NULL) (*vm_env)->DeleteLocalRef(vm_env, mainClassObj);
+        return false;
+    }
 
     jmethodID mainMethod = (*vm_env)->GetStaticMethodID(
             vm_env, mainClassObj, "main", "([Ljava/lang/String;)V");
     if(mainMethod == NULL || (*vm_env)->ExceptionCheck(vm_env)) {
+        describeAndClearVmException(vm_env);
         (*vm_env)->DeleteLocalRef(vm_env, mainClassObj);
         return false;
     }
 
     (*vm_env)->CallStaticVoidMethod(vm_env, mainClassObj, mainMethod, vm_appArgs);
     const bool success = !(*vm_env)->ExceptionCheck(vm_env);
-    if(!success) (*vm_env)->ExceptionDescribe(vm_env);
+    if(!success) describeAndClearVmException(vm_env);
     (*vm_env)->DeleteLocalRef(vm_env, mainClassObj);
     return success;
 }
@@ -368,6 +380,7 @@ Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass cl
 
     jobjectArray vm_appArgs = hstr_to_jni(vm_env, appArgs, true);
     if(vm_appArgs == NULL || (*vm_env)->ExceptionCheck(vm_env)) {
+        describeAndClearVmException(vm_env);
         unloadJavaVM(&java_vm);
         throwException(env, STAGE_RUN_MAIN, JNI_ERR, "Failed to convert application arguments");
         return JNI_FALSE;
