@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import git.artdeell.voidlauncher.ui.VoidShowErrorActivity;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
+import git.artdeell.voidlauncher.concurrent.VoidContextExecutorTask;
 import git.artdeell.voidlauncher.errors.VoidCrashReportText;
 import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
 import git.artdeell.voidlauncher.ui.VoidRemoteErrorActivity;
@@ -31,8 +32,8 @@ public class ShowErrorActivity extends VoidShowErrorActivity {
 
         @Override
         public void executeWithActivity(Activity activity) {
-            if (mThrowable instanceof ContextExecutorTask) {
-                ((ContextExecutorTask) mThrowable).executeWithActivity(activity);
+            if (mThrowable instanceof VoidContextExecutorTask) {
+                ((VoidContextExecutorTask) mThrowable).executeWithActivity(activity);
             } else {
                 Tools.showError(activity, mRolledMsg, mThrowable,
                         activity instanceof VoidShowErrorActivity);
