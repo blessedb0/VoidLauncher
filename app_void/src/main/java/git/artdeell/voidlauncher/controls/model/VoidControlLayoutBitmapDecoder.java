@@ -46,6 +46,9 @@ public final class VoidControlLayoutBitmapDecoder {
             } catch (OutOfMemoryError error) {
                 decodedPixels -= pixels;
                 throw new IOException("Insufficient memory to decode control-layout bitmap", error);
+            } catch (RuntimeException error) {
+                decodedPixels -= pixels;
+                throw new IOException("Invalid control-layout bitmap data", error);
             }
         }
 
