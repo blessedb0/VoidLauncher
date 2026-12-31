@@ -5,6 +5,7 @@
 #include "void_runtime_vulkan_config.h"
 
 #include <dlfcn.h> /* RTLD_LOCAL / RTLD_NOW used by the VOID loader bridge. */
+#include <stdio.h> /* Startup-only diagnostics for explicit compatibility fallbacks. */
 
 /*
  * GLFW owns the borrowed module pointers; the VOID adapter owns provider
@@ -80,7 +81,10 @@ static void* void_glfw_acquire_egl_handle(void)
     if (void_runtime_egl_uses_isolated_namespace()) {
         module = void_runtime_loader_open_egl(error, sizeof(error));
         if (!module) {
-            /* Keep System ANGLE working while the VOID private-API path is unavailable. */
+            /* VOID_EGL_COMPAT_FALLBACK_DIAGNOSTIC: make the compatibility path observable. */
+            fprintf(stderr,
+                    "[VOID] isolated EGL provider failed (%s); using MojoExec compatibility loader\\n",
+                    error[0] != '\\0' ? error : "unknown error");
             module = mojoexec_acq_egl_handle();
         }
         if (!module) {
@@ -117,7 +121,10 @@ static void* void_glfw_acquire_vulkan_handle(void)
         module = void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
                                                     error, sizeof(error));
         if (!module) {
-            /* Retain the legacy loader only as a compatibility fallback. */
+            /* VOID_VULKAN_COMPAT_FALLBACK_DIAGNOSTIC: do not hide provider failure. */
+            fprintf(stderr,
+                    "[VOID] custom Vulkan provider failed (%s); using MojoExec compatibility loader\\n",
+                    error[0] != '\\0' ? error : "unknown error");
             module = mojoexec_acq_vulkan_handle();
         }
         if (!module) {
