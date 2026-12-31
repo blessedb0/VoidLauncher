@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Bundle;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -21,8 +20,6 @@ import java.io.Serializable;
 /** @deprecated Background error presentation is implemented by VOID. */
 @Deprecated
 public class ShowErrorActivity extends VoidShowErrorActivity {
-    private static final String ERROR_ACTIVITY_REMOTE_TASK = "remoteTask";
-
     public static class RemoteErrorTask implements ContextExecutorTask, Serializable {
         private final Throwable mThrowable;
         private final String mRolledMsg;
