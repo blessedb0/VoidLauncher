@@ -323,7 +323,12 @@ public class GamepadMapperAdapter extends RecyclerView.Adapter<GamepadMapperAdap
     @Override
     public void attachGrabListener(PlatformGrabListener grabListener) {
         mGamepadGrabListener = grabListener;
-        grabListener.onGrabState(mGrabState);
+        if (grabListener != null) grabListener.onGrabState(mGrabState);
+    }
+
+    @Override
+    public void detachGrabListener(PlatformGrabListener grabListener) {
+        if (mGamepadGrabListener == grabListener) mGamepadGrabListener = null;
     }
 
     public void setGrabState(boolean newState) {
