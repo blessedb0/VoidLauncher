@@ -12,7 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 
-import git.artdeell.mojo.Logger;
+import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.mojo.R;
 
 /**
@@ -20,7 +20,7 @@ import git.artdeell.mojo.R;
  * It has support for the Logger class
  */
 public class LoggerView extends ConstraintLayout {
-    private Logger.eventLogListener mLogListener;
+    private VoidLogger.EventLogListener mLogListener;
     private ToggleButton mLogToggle;
     private DefocusableScrollView mScrollView;
     private TextView mLogTextView;
@@ -60,7 +60,7 @@ public class LoggerView extends ConstraintLayout {
                 (compoundButton, isChecked) -> {
                     mLogTextView.setVisibility(isChecked ? VISIBLE : GONE);
                     if(isChecked) {
-                        Logger.setLogListener(mLogListener);
+                        VoidLogger.setListener(mLogListener);
                     }else{
                         mLogTextView.setText("");
                         Logger.setLogListener(null); // Makes the JNI code be able to skip expensive logger callbacks
