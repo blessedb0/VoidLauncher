@@ -2,7 +2,8 @@
 
 This document contains reusable, non-spam outreach copy. Adapt each post to the rules and audience of the destination community. Do not mass-post, solicit artificial engagement, or claim features and compatibility that have not been verified.
 
-Project: https://github.com/blessedb0/VoidLauncher
+Project: https://github.com/blessedb0/VoidLauncher  
+Official community: https://discord.gg/XZqdSvHgx6
 
 ## Positioning
 
@@ -24,7 +25,8 @@ It is actively evolving, and compatibility depends on the device, Android versio
 
 If this fits the scope of this community, I'd appreciate technical feedback, reproducible bug reports and contributions.
 
-Repository, source code and releases: https://github.com/blessedb0/VoidLauncher
+Repository, source code and releases: https://github.com/blessedb0/VoidLauncher  
+Community: https://discord.gg/XZqdSvHgx6
 
 Please check the community's self-promotion rules before posting. Share only where project showcases are allowed.
 
@@ -42,7 +44,8 @@ O desenvolvimento continua ativo. A compatibilidade depende do dispositivo, vers
 
 Se o tema for permitido nesta comunidade, feedback técnico, relatos reproduzíveis de bugs e contribuições serão bem-vindos.
 
-Código-fonte, versões e informações: https://github.com/blessedb0/VoidLauncher
+Código-fonte e versões: https://github.com/blessedb0/VoidLauncher  
+Comunidade: https://discord.gg/XZqdSvHgx6
 
 Confira as regras de autopromoção da comunidade antes de publicar.
 
@@ -50,15 +53,19 @@ Confira as regras de autopromoção da comunidade antes de publicar.
 
 Building Void Laucher: an open-source Android launcher project for Minecraft: Java Edition. Instance management, loader workflows and a minimal monochrome UI. Development is ongoing, and compatibility varies by device and configuration.
 
-Source and releases: https://github.com/blessedb0/VoidLauncher
+Source and releases: https://github.com/blessedb0/VoidLauncher  
+Join the community: https://discord.gg/XZqdSvHgx6
 
 ## Post curto — Português
 
 Desenvolvendo o Void Laucher: projeto open source de launcher Android para Minecraft: Java Edition. Gerenciamento de instâncias, fluxos de instalação de loaders e interface monocromática minimalista. O desenvolvimento continua, e a compatibilidade varia conforme o dispositivo e a configuração.
 
-Código e versões: https://github.com/blessedb0/VoidLauncher
+Código e versões: https://github.com/blessedb0/VoidLauncher  
+Entre na comunidade: https://discord.gg/XZqdSvHgx6
 
-## GitHub Discussions — welcome thread
+## GitHub Discussions — welcome thread draft
+
+**Availability note:** GitHub Discussions is currently disabled in repository settings. This is a draft to use only after maintainers enable Discussions.
 
 **Title:** Welcome to the Void Laucher community
 
@@ -68,7 +75,7 @@ Welcome! Use this space to share device compatibility reports, installation expe
 
 When reporting a problem, include the launcher build, Android/device details, Minecraft version, loader and clear reproduction steps. Remove credentials and personal data from logs.
 
-Before opening a new discussion, search existing topics and keep feedback constructive. Feature requests are not promises or committed roadmap items until reviewed by maintainers.
+Before opening a new discussion, search existing topics and keep feedback constructive. Feature requests are not promises or committed roadmap items until reviewed.
 
 ## Posting checklist
 
