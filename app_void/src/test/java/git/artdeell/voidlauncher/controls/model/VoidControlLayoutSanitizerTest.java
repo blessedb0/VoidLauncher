@@ -45,6 +45,8 @@ public class VoidControlLayoutSanitizerTest {
                 new int[4], 50f, 50f, Float.NaN, 0f, 0f, "0", "0"));
         assertFalse(VoidControlLayoutSanitizer.isSaneProperties(
                 new int[4], Float.POSITIVE_INFINITY, 50f, 1f, 0f, 0f, "0", "0"));
+        assertFalse(VoidControlLayoutSanitizer.isSaneProperties(
+                new int[4], 50f, 50f, 1f, 129f, 0f, "0", "0"));
         assertTrue(VoidControlLayoutSanitizer.isSaneProperties(
                 new int[4], 50f, 50f, 1f, 0f, 0f, "0", "0"));
     }
