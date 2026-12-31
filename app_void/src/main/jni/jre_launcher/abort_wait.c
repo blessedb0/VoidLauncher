@@ -62,7 +62,6 @@ _Noreturn static void callExit(void) {
 
     // The Java exit callback normally terminates the process. Keep a native
     // fallback so a failed callback cannot leave the launcher permanently hung.
-    if(is_signal) abort();
     _exit(code);
 }
 
@@ -96,7 +95,6 @@ _Noreturn void abort_call(int code, bool is_signal) {
     if(__atomic_exchange_n(&exit_in_progress, true, __ATOMIC_ACQ_REL)) {
         // System.exit() from the Java exit callback can re-enter this hook.
         // The second invocation must terminate instead of waiting on itself.
-        if(is_signal) abort();
         _exit(code);
     }
 
@@ -105,16 +103,12 @@ _Noreturn void abort_call(int code, bool is_signal) {
     __atomic_store_n(&futex_word, 0, __ATOMIC_RELEASE);
 
     if(!__atomic_load_n(&abort_wait_started, __ATOMIC_ACQUIRE)) {
-        if(is_signal) abort();
         _exit(code);
     }
 
     const long wake_result = syscall(
             SYS_futex, &futex_word, FUTEX_WAKE, 1, NULL, NULL, 0);
-    if(wake_result < 0) {
-        if(is_signal) abort();
-        _exit(code);
-    }
+    if(wake_result < 0) _exit(code);
 
     // Do not return into a JVM whose exit/abort hook has already fired.
     while(true) {
