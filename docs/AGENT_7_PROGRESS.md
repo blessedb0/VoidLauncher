@@ -390,3 +390,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The notification PendingIntent policy tests passed in full-debug unit workflow `52879519418`; the Java test report artifact upload also succeeded.
 
 - Removed the remaining active remote-error Binder payload that serialized `ShowErrorActivity.RemoteErrorTask` (including its Throwable) into a PendingIntent. New remote notifications now target `VoidRemoteErrorActivity` with a bounded 64 Ki-character stack string, a bounded summary/rolled message and a title resource ID. `VoidShowErrorActivity` retains its old serialized-task reader solely for notifications created by earlier builds.
+
+- Hardened the old `VoidShowErrorActivity` compatibility reader: malformed or wrong-type serialized `remoteTask` extras now close the legacy screen safely rather than crashing the launcher process.
