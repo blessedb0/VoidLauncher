@@ -81,11 +81,7 @@ public class Gamepad implements PlatformGrabListener, GamepadHandler {
         Settings.setDeadzoneScale(PREF_DEADZONE_SCALE);
 
         mScreenChoreographer = Choreographer.getInstance();
-        mFrameCallback = frameTimeNanos -> {
-            if (mRemoved) return;
-            tick(frameTimeNanos);
-            if (!mRemoved) mScreenChoreographer.postFrameCallback(mFrameCallback);
-        };
+        mFrameCallback = this::onFrame;
         mScreenChoreographer.postFrameCallback(mFrameCallback);
         mLastFrameTime = System.nanoTime();
 
@@ -104,6 +100,12 @@ public class Gamepad implements PlatformGrabListener, GamepadHandler {
         mMapProvider.attachGrabListener(this);
     }
 
+
+    private void onFrame(long frameTimeNanos) {
+        if (mRemoved) return;
+        tick(frameTimeNanos);
+        if (!mRemoved) mScreenChoreographer.postFrameCallback(mFrameCallback);
+    }
 
     public void reloadGamepadMaps() {
         if(mGameMap != null) mGameMap.resetPressedState();
