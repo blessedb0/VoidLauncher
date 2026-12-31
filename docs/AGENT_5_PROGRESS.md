@@ -567,3 +567,9 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - The runtime owner fixed dangling JVM option handling in `VoidJavaArgumentPreprocessor` (commit `8a3921ba`): when a module/classpath option is followed by another switch, the parser rewinds and processes that switch instead of consuming it as a value. The exact failing regression case is now addressed at source level.
 - These owner changes address all three failures from the 267-test run. No post-fix test pass is claimed yet.
 - Latest Java run `52875062093`, Mesa candidate run `52875062140`, and Android run `52875062121` are pending on `8a3921ba`. The workflow definitions include the new `--stacktrace` and Gradle XML/HTML artifact upload steps from commit `279d5848`.
+## Checkpoint 35 — compile regression in the first dangling-option fix
+
+- Java run `52875062093` on `8a3921ba` failed before tests: javac reported `VoidJavaArgumentPreprocessor.java:57: variable value is already defined in method preprocess(List<String>)`.
+- Re-fetched the latest implementation at HEAD `cad7e1cb` after the follow-up commit `cad7e1cb42f30e9900ec9e1ba9c0ee8edb9b87b3`; it still declares `String value` in the module-option case and another `String value` in the nested `-cp` case. Java forbids this local-variable redeclaration even though the latter is inside an `if` block.
+- Reproduced the same compiler error with the exact current method in a standalone `javac` check. This is a confirmed P0 source compile blocker. The narrow correction is to rename the classpath local (for example `classpathValue`) or scope the module-option case separately. Owner: Agent 2.
+- Java run `52875477225` on `cad7e1cb` was in progress at the last poll; its result will confirm the CI impact. No post-fix compile pass is claimed.
