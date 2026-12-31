@@ -4,6 +4,7 @@
 #include "void_runtime_paths.h"
 #include "void_runtime_android_namespace.h"
 #include "void_runtime_vulkan_config.h"
+#include "void_runtime_vulkan_loader.h"
 
 #include <dlfcn.h>
 #include <pthread.h>
@@ -256,56 +257,14 @@ void *void_runtime_loader_open_isolated_client(const char *library_path,
 
 void *void_runtime_loader_open_vulkan(char *error, size_t error_capacity)
 {
-    if (pthread_mutex_lock(&g_loader_api_mutex) != 0) {
-        set_api_error(error, error_capacity, "could not lock VOID loader API");
-        return NULL;
-    }
-
-    void_glfw_loader_result_t result = ensure_adapter(error, error_capacity);
-    if (result != VOID_GLFW_LOADER_OK) {
-        (void) pthread_mutex_unlock(&g_loader_api_mutex);
-        return NULL;
-    }
-
-    void *borrowed_module = NULL;
-    void_glfw_loader_lease_t *lease = NULL;
-    result = void_glfw_loader_acquire_vulkan(
-        g_loader_api_adapter, &borrowed_module, &lease, error, error_capacity);
-    if (result != VOID_GLFW_LOADER_OK) {
-        (void) reset_adapter(NULL, 0);
-        (void) pthread_mutex_unlock(&g_loader_api_mutex);
-        return NULL;
-    }
-
-    void *owned_module = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
-    const char *dl_error = owned_module == NULL ? dlerror() : NULL;
-    char release_error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
-    void_glfw_loader_result_t release_result =
-        void_glfw_loader_release(g_loader_api_adapter, lease,
-                                 release_error, sizeof(release_error));
-    if (owned_module == NULL) {
-        set_api_error(error, error_capacity,
-                      dl_error != NULL ? dl_error : "dlopen failed for system Vulkan loader");
-    } else if (release_result != VOID_GLFW_LOADER_OK) {
-        (void) dlclose(owned_module);
-        set_api_error(error, error_capacity,
-                      release_error[0] != '\0' ? release_error : "failed to release temporary Vulkan provider lease");
-        owned_module = NULL;
-    }
-
-    if (release_result == VOID_GLFW_LOADER_OK) {
-        char reset_error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
-        if (!reset_adapter(reset_error, sizeof(reset_error))) {
-            if (owned_module != NULL)
-                (void) dlclose(owned_module);
-            set_api_error(error, error_capacity,
-                          reset_error[0] != '\0' ? reset_error : "failed to reset VOID Vulkan adapter");
-            owned_module = NULL;
-        }
-    } else {
-        owned_module = NULL;
-    }
-
-    (void) pthread_mutex_unlock(&g_loader_api_mutex);
-    return owned_module;
+    /*
+     * The custom-driver path is implemented by VOID's Android namespace
+     * loader, not by the generic public provider backend. Keep this API as
+     * the single caller-owned entry point for both system and custom modes.
+     */
+    void *handle = void_runtime_vulkan_acquire_handle(
+        RTLD_NOW | RTLD_LOCAL, error, error_capacity);
+    if (handle == NULL && error != NULL && error_capacity != 0 && error[0] == '\0')
+        set_api_error(error, error_capacity, "VOID Vulkan loader could not be acquired");
+    return handle;
 }
