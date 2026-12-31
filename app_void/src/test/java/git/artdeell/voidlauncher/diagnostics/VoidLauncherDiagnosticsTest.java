@@ -26,6 +26,11 @@ public class VoidLauncherDiagnosticsTest {
         assertEquals("unavailable", VoidLauncherDiagnostics.formatRendererForLog(null));
     }
     @Test
+    public void missingContextDoesNotAbortMemoryDiagnostics() {
+        assertEquals("unavailable", VoidLauncherDiagnostics.formatTotalMemoryForLog(null));
+    }
+
+    @Test
     public void rendererWithMissingOptionalNameUsesAvailableTag() {
         assertEquals("void-egl", VoidLauncherDiagnostics.formatRendererForLog(
                 new StubRenderer("void-egl", null)));
