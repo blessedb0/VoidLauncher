@@ -500,3 +500,14 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - CI change commit: `a30c89e13eecd5b4b182f9b31ae3cbc9b7db39d4`.
 - The Android workflow run for that CI change (`52873001421`) was cancelled after subsequent shared-branch commits arrived, before the updated assertion executed. It is not a pass. Newer Android run `52873029022` and Java run `52873029044` are pending on `0eef065eaab3c69cdd9780ef6d0e8a3f3cb79225`.
 - No full Android build, APK install, Activity launch, emulator interaction, ARM64 device run, JVM startup or Minecraft launch is claimed as passed.
+
+## Checkpoint 26 — post-failure compile triage and owner corrections
+
+- Java unit-test run `52872893324` on commit `e006853d` reached `:app_void:compileFullDebugJavaWithJavac` and failed with six source errors:
+  - `VoidStoragePermissionActivity` referenced `VoidMissingStorageActivity` through the wrong package.
+  - `VoidDownloader` passed a buffer size where the HTTP transport expected a reusable byte array.
+  - `VoidMinecraftDownloader` referenced a missing mirrored-download entry point and an obsolete `MoJsonExtras` lookup.
+  - `VoidGameActivity` passed `VoidInstance` to the legacy `Instance` game-runner signature.
+- These failures were verified from the completed Gradle log, not inferred from source inspection. They were subsequently addressed by owner commits `783a124a`, `01b44bf5`, `d7c97c2d`, `ed38df67`, and `2c737ef4`. Agent 5 did not edit those protected implementation files.
+- The same log's storage package error was independently rechecked against the live source tree; the owner corrected the import/package reference in `2c737ef4`.
+- Post-correction validation remains pending: Java run `52873029044` (commit `0eef065e`) was still executing Gradle unit tests at the last poll; later Java run `52873244019` and Android run `52873244017` were queued for commit `2c737ef4`. No compile pass is claimed until one of those post-fix runs completes successfully.
