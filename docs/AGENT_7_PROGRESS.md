@@ -357,3 +357,8 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Both Mesa and regular Android component/manifest checks passed, and the Mesa workflow's Java unit-test task passed.
 - Native APK integration then failed at the same Agent 6-owned C compile blocker in `jre_launcher.c` (`restoreSignalHandlers` called before its static declaration). No APK, AAR audit or device launch was produced by this candidate.
 - The Android full workflow for the same revision is still progressing through LTW dependency preparation; it has not yet reached launcher compilation.
+
+## Latest Java validation — run 52878205528
+
+- The full `:app_void:testFullDebugUnitTest` step passed on the revision containing the bounded crash writer, credential backup exclusions, VOID installer context/notification/path migration and remote-error Binder cap.
+- The Java test-report upload step also succeeded. This confirms the current Java unit suite is green; it does not validate APK packaging or Android runtime behavior.
