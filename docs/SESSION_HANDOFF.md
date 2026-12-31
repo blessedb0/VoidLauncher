@@ -656,3 +656,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — import worker viewport isolation (2026-12-31)
 
 - Import viewport and shared display metrics are now captured on the UI thread; the background worker receives a `Point` and does not query Activity/window APIs during parsing.
+
+## Agent 03 — mapper paused-input guard (2026-12-31)
+
+- Mapper key/motion callbacks now require the Fragment to be resumed, preventing queued input from recreating a Gamepad after pause teardown.
