@@ -16,6 +16,7 @@ import com.google.gson.JsonParser;
 
 import git.artdeell.mojo.LwjglGlfwKeycode;
 import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.json.VoidJson;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -75,7 +76,7 @@ public final class VoidControlLayoutConverter {
             // On version 3 and above, the data structure is pretty much fixed. Changes were
             // only made to fix bugs or improve scalability.
 
-            CustomControls layout = Tools.GLOBAL_GSON.fromJson(jsonLayoutData, CustomControls.class);
+            CustomControls layout = VoidJson.GSON.fromJson(jsonLayoutData, CustomControls.class);
             if (layout == null) throw new JsonSyntaxException("Control layout data is empty");
             if (layout.version < 3) {
                 throw new JsonSyntaxException("Unsupported control layout version: " + layout.version);
