@@ -875,3 +875,36 @@ A host JNI test harness exists for worker-thread attach, one-shot delivery, gene
 - A real Minecraft launch through JVM + EGL/GLFW and confirmation that the overlay disappears only after an actual successful swap still requires a configured game instance and Android device/emulator runtime environment capable of running the Java game. Physical ARM64 graphics validation remains separate.
 
 No release, tag, version bump or APK publication was made by Agent 5 in this checkpoint.
+
+
+## Checkpoint 44 — prevent premature GLFW loading-screen dismissal
+
+Updated: 2026-12-31 11:35 -03:00
+
+### Defect reproduced by source-path analysis
+
+- `Platform.onInit(impl)` is invoked when GLFW initializes, before GLFW's first EGL buffer swap.
+- That method calls `VoidGameActivity.hideLoadingScreen()` through `ContextExecutor`.
+- The Activity already had a native first-frame callback, but the public `hideLoadingScreen()` method did not enforce it. Consequently, the early backend-init callback could still dismiss the loading overlay before the native successful-swap notification arrived.
+
+### Correction committed
+
+- Added `VoidLoadingScreenPolicy` and guarded `VoidGameActivity.hideLoadingScreen()` so GLFW can dismiss only after `mFirstGameFramePresented` becomes true.
+- Non-GLFW backend behavior remains unchanged; this avoids disabling the existing SDL/AWT fallback while the GLFW path waits for the real EGL swap signal.
+- Added JUnit coverage for GLFW pre-frame rejection, post-frame acceptance, and unchanged non-GLFW behavior.
+- Commit: `6fb5c9abac739b7a53e5bfc06af9c2ef87da7513`.
+
+### Emulator workflow coverage
+
+- Android workflow path filters now include debug-only QA sources, game UI/render Java, VOID runtime Java, asset extraction Java, and main assets. Changes to these launch/UI components will trigger the integrated Android build/emulator QA instead of silently skipping it.
+- UIAutomator hierarchy assertions were added in commit `e91b2b975a20f0cedabc3bc7b2bc31472dde7f21` and the broader Android path filters are in `7eb6fb6b13b6fb6dc0c18698bdbfdd0f83d43065`.
+
+### Validation state at update
+
+- Mesa integration run `52982374056` (source SHA `6fb5c9ab`): in progress.
+- Java unit run `52982374050` (source SHA `6fb5c9ab`): in progress.
+- Java unit run `52982516816` (source SHA `dbd17ae6`, includes the loading policy fix plus subsequent asset worker changes): queued.
+- Integrated Android/emulator run `52982590077` (source SHA `7eb6fb6b`): queued. It includes the loading policy fix, emulator screenshot capture and UIAutomator hierarchy assertions.
+- No emulator screenshot, UI hierarchy, APK install/launch, Minecraft first frame or physical device result is claimed yet.
+
+No release, tag, version bump or APK publication was made.
