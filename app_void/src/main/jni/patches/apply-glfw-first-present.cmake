@@ -1,6 +1,6 @@
 # VOID-owned one-shot notification after GLFW's first successful EGL presentation.
-# Run after apply-glfw-egl-swap-counter.cmake, which provides the success-gated
-# profiling branch and the uninstrumented normal-build branch.
+# Run after apply-glfw-egl-swap-counter.cmake, which provides the profiling
+# success gate and the uninstrumented normal-build branch.
 
 set(VOID_GLFW_FIRST_PRESENT_SOURCE "${CMAKE_CURRENT_LIST_DIR}/../glfw/src/egl_context.c")
 if(NOT EXISTS "${VOID_GLFW_FIRST_PRESENT_SOURCE}")
@@ -26,42 +26,39 @@ if(NOT VOID_FIRST_PRESENT_HEADER_POSITION EQUAL -1 OR
     endif()
     message(STATUS "VOID: first successful EGL presentation callback already applied")
 else()
-    string(REGEX MATCHALL "if \\(void_fps_swap_succeeded == EGL_TRUE\\) \\{ /\\* VOID_NATIVE_FPS_SUCCESS_GATE \\*/" VOID_FIRST_PRESENT_PROFILE_ANCHORS "${VOID_GLFW_FIRST_PRESENT_CONTENT}")
-    list(LENGTH VOID_FIRST_PRESENT_PROFILE_ANCHORS VOID_FIRST_PRESENT_PROFILE_ANCHOR_COUNT)
-    if(NOT VOID_FIRST_PRESENT_PROFILE_ANCHOR_COUNT EQUAL 1)
-        message(FATAL_ERROR "VOID first-presentation hook: expected exactly one profiling success gate")
-    endif()
+    set(VOID_FIRST_PRESENT_PROFILE_ANCHOR
+        "if (void_fps_swap_succeeded == EGL_TRUE) { /* VOID_NATIVE_FPS_SUCCESS_GATE */")
+    set(VOID_FIRST_PRESENT_NORMAL_ANCHOR [=[#else
+    eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
+#endif]=])
+    set(VOID_FIRST_PRESENT_INCLUDE_ANCHOR "#include <assert.h>")
 
-    string(REGEX MATCHALL "#else[\n ]+eglSwapBuffers\\(_glfw\\.egl\\.display, window->context\\.egl\\.surface\\);[\n ]+#endif" VOID_FIRST_PRESENT_NORMAL_ANCHORS "${VOID_GLFW_FIRST_PRESENT_CONTENT}")
-    list(LENGTH VOID_FIRST_PRESENT_NORMAL_ANCHORS VOID_FIRST_PRESENT_NORMAL_ANCHOR_COUNT)
-    if(NOT VOID_FIRST_PRESENT_NORMAL_ANCHOR_COUNT EQUAL 1)
-        message(FATAL_ERROR "VOID first-presentation hook: expected exactly one normal-build EGL swap branch")
-    endif()
+    string(FIND "${VOID_GLFW_FIRST_PRESENT_CONTENT}" "${VOID_FIRST_PRESENT_PROFILE_ANCHOR}" VOID_FIRST_PRESENT_PROFILE_POSITION)
+    string(FIND "${VOID_GLFW_FIRST_PRESENT_CONTENT}" "${VOID_FIRST_PRESENT_NORMAL_ANCHOR}" VOID_FIRST_PRESENT_NORMAL_POSITION)
+    string(FIND "${VOID_GLFW_FIRST_PRESENT_CONTENT}" "${VOID_FIRST_PRESENT_INCLUDE_ANCHOR}" VOID_FIRST_PRESENT_INCLUDE_POSITION)
 
-    string(REGEX MATCHALL "#include \\<assert\\.h\\>" VOID_FIRST_PRESENT_INCLUDE_ANCHORS "${VOID_GLFW_FIRST_PRESENT_CONTENT}")
-    list(LENGTH VOID_FIRST_PRESENT_INCLUDE_ANCHORS VOID_FIRST_PRESENT_INCLUDE_COUNT)
-    if(NOT VOID_FIRST_PRESENT_INCLUDE_COUNT EQUAL 1)
-        message(FATAL_ERROR "VOID first-presentation hook: expected exactly one assert.h include")
+    if(VOID_FIRST_PRESENT_PROFILE_POSITION EQUAL -1 OR
+       VOID_FIRST_PRESENT_NORMAL_POSITION EQUAL -1 OR
+       VOID_FIRST_PRESENT_INCLUDE_POSITION EQUAL -1)
+        message(FATAL_ERROR "VOID first-presentation hook: expected GLFW EGL swap anchors were not found exactly")
     endif()
 
     string(REPLACE
-        "#include <assert.h>"
+        "${VOID_FIRST_PRESENT_INCLUDE_ANCHOR}"
         [=[#include <assert.h>
 #include "void_runtime_first_present.h" /* VOID_FIRST_PRESENT_HEADER */]=]
         VOID_GLFW_FIRST_PRESENT_CONTENT
         "${VOID_GLFW_FIRST_PRESENT_CONTENT}")
 
     string(REPLACE
-        "if (void_fps_swap_succeeded == EGL_TRUE) { /* VOID_NATIVE_FPS_SUCCESS_GATE */"
+        "${VOID_FIRST_PRESENT_PROFILE_ANCHOR}"
         [=[if (void_fps_swap_succeeded == EGL_TRUE) { /* VOID_NATIVE_FPS_SUCCESS_GATE */
         void_runtime_first_present_notify(); /* VOID_FIRST_PRESENT_PROFILE_CALLBACK */]=]
         VOID_GLFW_FIRST_PRESENT_CONTENT
         "${VOID_GLFW_FIRST_PRESENT_CONTENT}")
 
     string(REPLACE
-        [=[#else
-    eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
-#endif]=]
+        "${VOID_FIRST_PRESENT_NORMAL_ANCHOR}"
         [=[#else
     if (eglSwapBuffers(_glfw.egl.display, window->context.egl.surface) == EGL_TRUE) {
         void_runtime_first_present_notify(); /* VOID_FIRST_PRESENT_NORMAL_CALLBACK */
