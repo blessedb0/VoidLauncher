@@ -158,3 +158,9 @@
 ## 2026-12-31 — first captured-device initialization
 
 - Pointer capture now uses an impossible initial device-ID sentinel so the first captured MotionEvent always initializes relative-axis capability. Device ID zero can no longer accidentally skip capability detection.
+
+## 2026-12-31 — mapper controller disconnect and pause lifecycle
+
+- `VoidGamepadMapperFragment` now registers an Android `InputDeviceListener`, releases the active emulated Gamepad when its device disconnects, and unregisters the listener when the view is destroyed.
+- The mapper also releases its Gamepad on fragment pause and when switching to another device. Delayed exit callbacks are cancelled during release.
+- This prevents a disconnected/background mapper from retaining its Choreographer loop or leaving emulated keys/buttons active. Physical controller regression remains pending.
