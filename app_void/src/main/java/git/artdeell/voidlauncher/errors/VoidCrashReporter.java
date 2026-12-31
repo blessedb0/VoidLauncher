@@ -20,11 +20,14 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
 import java.io.RandomAccessFile;
+import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 
 /** VOID-owned crash report persistence. */
 public final class VoidCrashReporter {
@@ -72,7 +75,7 @@ public final class VoidCrashReporter {
         try {
             VoidFiles.ensureParentDirectory(crashFile);
             try (RandomAccessFile lockHandle = new RandomAccessFile(lockFile, "rw");
-                 FileLock ignored = lockHandle.getChannel().lock()) {
+                 FileLock ignored = acquireCrashReportLock(lockHandle.getChannel())) {
                 AtomicFile atomicFile = new AtomicFile(crashFile);
                 FileOutputStream stream = null;
                 boolean committed = false;
@@ -108,6 +111,28 @@ public final class VoidCrashReporter {
                     + VoidCrashReportText.summarize(saveFailure));
         }
         return new CrashReport(crashFile, savedSuccessfully);
+    }
+
+    private static FileLock acquireCrashReportLock(FileChannel channel) throws java.io.IOException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        do {
+            try {
+                FileLock lock = channel.tryLock();
+                if (lock != null) return lock;
+            } catch (OverlappingFileLockException ignored) {
+                // Another writer in this process owns the lock; wait only within the deadline.
+            }
+            if (Thread.currentThread().isInterrupted()) {
+                throw new java.io.IOException("Interrupted while waiting for crash-report lock");
+            }
+            try {
+                Thread.sleep(25L);
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw new java.io.IOException("Interrupted while waiting for crash-report lock", exception);
+            }
+        } while (System.nanoTime() < deadline);
+        throw new java.io.IOException("Timed out waiting for crash-report lock");
     }
 
     public static final class CrashReport {
