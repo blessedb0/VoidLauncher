@@ -59,6 +59,10 @@ public final class VoidControlLayoutSanitizer {
                 controlData.cornerRadius, controlData.dynamicX, controlData.dynamicY);
     }
 
+    static boolean isValidDrawerOrientation(ControlDrawerData.Orientation orientation) {
+        return orientation != null;
+    }
+
     private static boolean checkEntry(Object entry) {
         if (entry == null) return false;
         if (entry instanceof ControlData) {
@@ -67,6 +71,9 @@ public final class VoidControlLayoutSanitizer {
         if (entry instanceof ControlDrawerData) {
             ControlDrawerData drawerData = (ControlDrawerData) entry;
             if (!isSaneData(drawerData.properties)) return false;
+            if (!isValidDrawerOrientation(drawerData.orientation)) {
+                drawerData.orientation = ControlDrawerData.Orientation.LEFT;
+            }
             if (drawerData.buttonProperties == null) {
                 drawerData.buttonProperties = new ArrayList<>();
             }
