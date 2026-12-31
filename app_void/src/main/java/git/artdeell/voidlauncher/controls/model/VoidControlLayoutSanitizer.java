@@ -29,6 +29,22 @@ public final class VoidControlLayoutSanitizer {
         return isFinite(value) && value > 0f;
     }
 
+    static boolean isSaneProperties(int[] keycodes, float width, float height,
+                                    float opacity, float strokeWidth, float cornerRadius,
+                                    String dynamicX, String dynamicY) {
+        if (keycodes == null || keycodes.length != 4
+                || !isFinitePositive(width) || !isFinitePositive(height)
+                || width > MAX_CONTROL_DIMENSION_PX || height > MAX_CONTROL_DIMENSION_PX) {
+            return false;
+        }
+        if (!isFinite(opacity) || opacity < 0f || opacity > 1f
+                || !isFinite(strokeWidth) || strokeWidth < 0f
+                || !isFinite(cornerRadius) || cornerRadius < 0f || cornerRadius > 100f) {
+            return false;
+        }
+        return isValidFormula(dynamicX) && isValidFormula(dynamicY);
+    }
+
     private static boolean isSaneData(ControlData controlData) {
         if (controlData == null || controlData.keycodes == null
                 || controlData.keycodes.length != 4) return false;
@@ -38,13 +54,9 @@ public final class VoidControlLayoutSanitizer {
                 || controlData.cornerRadius < 0f || controlData.cornerRadius > 100f) {
             return false;
         }
-        float width = controlData.getWidth();
-        float height = controlData.getHeight();
-        if (!isFinitePositive(width) || !isFinitePositive(height)
-                || width > MAX_CONTROL_DIMENSION_PX || height > MAX_CONTROL_DIMENSION_PX) {
-            return false;
-        }
-        return isValidFormula(controlData.dynamicX) && isValidFormula(controlData.dynamicY);
+        return isSaneProperties(controlData.keycodes, controlData.getWidth(),
+                controlData.getHeight(), controlData.opacity, controlData.strokeWidth,
+                controlData.cornerRadius, controlData.dynamicX, controlData.dynamicY);
     }
 
     private static boolean checkEntry(Object entry) {
