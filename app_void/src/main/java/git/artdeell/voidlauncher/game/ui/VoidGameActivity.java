@@ -39,6 +39,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Keep;
 import androidx.annotation.RequiresApi;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
@@ -569,6 +570,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     }
 
     /** Called once by VOID runtime after GLFW successfully presents the first game frame. */
+    @Keep
     public void onVoidFirstFrameFromNative(long generation) {
         runOnUiThread(() -> {
             if (generation != mLoadingSessionGeneration || isFinishing() || isDestroyed())
