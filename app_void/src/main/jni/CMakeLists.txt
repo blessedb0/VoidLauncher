@@ -140,6 +140,7 @@ add_library(voidruntime SHARED
         voidruntime/void_glfw_loader_adapter.c
         voidruntime/void_runtime_loader_api.c
         voidruntime/void_runtime_vulkan_loader.c
+        voidruntime/void_runtime_logger.c
 )
 
 get_target_property(VOID_RUNTIME_TARGET_TYPE voidruntime TYPE)
