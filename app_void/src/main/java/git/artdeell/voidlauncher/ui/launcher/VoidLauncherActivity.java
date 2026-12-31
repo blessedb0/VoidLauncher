@@ -392,6 +392,9 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         int selectedItem = fragment instanceof VoidHomeFragment ? R.id.void_nav_home
                 : fragment instanceof git.artdeell.voidlauncher.store.ui.VoidStoreFragment ? R.id.void_nav_store
                 : fragment instanceof VoidPreferenceFragment ? R.id.void_nav_settings
+                : fragment instanceof git.artdeell.voidlauncher.instances.ui.VoidInstanceEditorFragment
+                        || fragment instanceof git.artdeell.voidlauncher.instances.ui.VoidProfileTypeSelectFragment
+                        ? R.id.void_nav_instances
                 : View.NO_ID;
         mVoidNavigationController.select(selectedItem);
     }
