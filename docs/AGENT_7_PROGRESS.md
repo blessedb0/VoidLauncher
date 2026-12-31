@@ -384,3 +384,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Follow-up unit workflow `52878891031` passed after the manifest change that made the legacy storage test Activity non-exported. The Android component checker and explicit Activity-target validation also passed in the corresponding Android workflow before LTW preparation.
 
 - Extracted the notification PendingIntent flag policy into a package-local helper and added JVM tests covering API 22, API 23 and a current API level. The tests assert update-current is always set and immutability begins at API 23.
+
+- Mesa candidate run `52878891176` on the manifest-hardened revision passed its Java unit tests and report upload, then failed again at the same Agent 6 native `restoreSignalHandlers` declaration error during APK integration. No candidate APK or AAR audit was produced.
