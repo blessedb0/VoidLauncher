@@ -115,7 +115,7 @@ public class VoidApplication extends Application {
             }
             processName = currentProcess;
         }
-        return processName != null && processName.equals(getPackageName() + ":crash");
+        return VoidProcessIdentity.isCrashProcess(getPackageName(), processName);
     }
 
     private void installFatalErrorHandler() {
