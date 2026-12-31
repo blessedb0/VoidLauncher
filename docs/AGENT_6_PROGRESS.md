@@ -449,6 +449,14 @@ Recent Agent 6 implementation commits:
 - Unit tests are added but NOT RUN.
 - No Android build, process integration test, Java 8 archive installation, device test, JVM startup or Minecraft launch was performed.
 
+## Shared process cleanup coverage — 2026-12-31
+
+- Applied the same bounded graceful-then-forced termination policy to both helper-process paths: Android logcat capture and Java 8 `unpack200` conversion.
+- Both paths now close the child output stream after termination requests, bound the second wait, and preserve interruption after cleanup.
+- Graceful termination exceptions are logged; a process that remains alive after available termination APIs is reported rather than silently treated as stopped.
+- Additional commit: `1433055b8518f4150bd979f55a5f42feeeb06e76` — `fix(runtime): close helper output after termination escalation`.
+- The process cleanup tests have been added but remain NOT RUN. No claim of Android API 21 forced-kill capability is made: if `destroyForcibly()` is absent on that platform, the fallback remains best-effort.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
