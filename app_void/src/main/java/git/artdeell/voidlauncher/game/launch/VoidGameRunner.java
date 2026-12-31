@@ -13,7 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import git.artdeell.mojo.Architecture;
 import git.artdeell.mojo.JVersionList;
-import git.artdeell.mojo.Logger;
+import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.mojo.game.renderer.def.Renderers;
@@ -345,7 +345,7 @@ public final class VoidGameRunner {
         JREUtils.setGameEnvironment(activity, versionEnvMap);
         Log.i("VOID-BOOT", "Configuring renderer environment for " + renderer.name());
         gameRenderer.setupEnvironment(activity);
-        Logger.appendToLog("[VOID-BOOT] Renderer environment configured: " + renderer.name());
+        VoidLogger.append("[VOID-BOOT] Renderer environment configured: " + renderer.name());
         JREUtils.chdir(instance.getGameDirectory().getAbsolutePath());
 
         // Sodium and its derivatives require a modern GLES path. Falling back to GL4ES
