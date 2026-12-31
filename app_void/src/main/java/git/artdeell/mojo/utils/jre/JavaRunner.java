@@ -159,7 +159,13 @@ public class JavaRunner {
 
         System.gc();
 
-        nativeLoadJVM(vmPath.getAbsolutePath(), javaArgsL, mainClass, appArgsL, hasJavaAgent);
+        boolean vmStarted = nativeLoadJVM(
+                vmPath.getAbsolutePath(), javaArgsL, mainClass, appArgsL, hasJavaAgent);
+        if (!vmStarted) {
+            throw new VMLoadException(
+                    "The native JVM controller returned failure without a diagnostic",
+                    6, -1);
+        }
     }
 
     public static native long nativeTransferArguments(String[] args);
