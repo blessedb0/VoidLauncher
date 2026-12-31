@@ -118,7 +118,7 @@ _Noreturn void abort_call(int code, bool is_signal) {
 }
 
 JNIEXPORT void JNICALL
-Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeSetupExit(
+Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeSetupExit(
         JNIEnv *env, jclass clazz, jobject context) {
     (void)clazz;
     if(env == NULL || context == NULL) return;
