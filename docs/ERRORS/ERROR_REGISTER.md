@@ -212,3 +212,16 @@ Agent 10 must search and classify at least:
 - Updated the Android workflow's `required_jni` ELF export list to include all four omitted exports. This makes the APK symbol check fail early if a future link/packaging change drops them.
 - Workflow change commit: `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`.
 - Closure: integrated Android workflow reaches APK validation and confirms all four exports for every supported ABI; do not close from source inspection alone.
+
+
+### ERR-013 — Inherited game arguments are discarded when the parent has no game-argument array
+
+- Severity: P1 for affected mod-loader/version profiles; scope not yet measured
+- Status: OPEN — source-level defect identified; regression reproduction pending
+- Owner handoff: Agent 2 (VOID version metadata/runtime model); Agent 10 found the issue during ERR-003 launch-path audit.
+- Affected source: `app_void/src/main/java/git/artdeell/voidlauncher/version/VoidVersionInfoResolver.java`, method `mergeGameArguments(parent, custom)`.
+- Root cause: the method returns immediately when `parent.arguments == null` or `parent.arguments.game == null`. If a child profile defines `arguments.game` but its inherited parent uses the legacy `minecraftArguments` field or has no `arguments` object, the child structured game arguments are not propagated into the resolved model. The launcher later builds client arguments from the resolved `arguments.game` array, so those child arguments can be silently lost.
+- Minimal reproduction fixture: parent JSON with `{"id":"base","minecraftArguments":"--username ${auth_player_name}"}`; child JSON with `{"id":"child","inheritsFrom":"base","arguments":{"game":["--width","800"]}}`. After `VoidVersionInfoResolver.loadVoid(gameDir,"child")`, `resolved.arguments` is currently null, so the child width arguments are absent.
+- Required correction: initialize the resolved parent's `arguments` container when the child supplies it, then merge/copy `game` safely when the parent game array is null. Preserve current JVM-argument ownership/semantics; do not merge `arguments.jvm` without checking the separate Forge JVM-argument path.
+- Required regression tests: parent has no `arguments`; parent has `arguments` but no `game`; child has no `game`; parent legacy `minecraftArguments` plus child structured `game`; ensure existing parent+child merge tests remain unchanged.
+- No production code was changed for ERR-013 in this Agent 10 cycle to avoid overlapping Agent 2's version-resolver ownership. Validate against installed Forge/Fabric profile fixtures before closing.
