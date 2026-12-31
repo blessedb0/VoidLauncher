@@ -269,3 +269,24 @@ The Android workflow for commit `3de3f888a546621ea947e0035b79ab7f8603fb8e` stopp
 Commit: `03d5defca873ba1e1e8faccb355dd85e1e5668fc`.
 
 The corrected workflow must still complete its NDK installation and Android build; this change addresses the observed shell-pipeline failure, not a successful build result.
+
+
+## Eighth implementation — pin superseded GLES renderer modules
+
+The GLES client manager documented a process-lifetime module pin but contradicted that contract when the renderer path changed: both app-namespace and isolated-namespace preparation replaced the active handle and called `dlclose()` on the previous process-owned reference. GLFW/LWJGL or renderer code can retain resolved GL entry points beyond a context teardown, so switching renderer paths could unload a DSO while a cached function pointer remained reachable.
+
+VOID now keeps each successfully prepared renderer DSO pinned for the process lifetime. The active path/handle still moves to the newly selected renderer, while the old process-owned loader reference is deliberately retained. This applies to both normal and isolated namespace clients; caller-owned GLFW references remain independently released as before.
+
+Regression coverage now builds two distinct fake GLES DSOs, resolves a function from the first, releases the caller-owned reference, switches to the second renderer path, and calls the original function pointer. This fails if the first DSO was unloaded during the switch.
+
+Files:
+- `app_void/src/main/jni/voidruntime/void_runtime_gles_client.c`
+- `app_void/src/test/native/void_runtime_gles_client_test.c`
+- `app_void/src/test/native/voidruntime_adapter/run-host-tests.sh`
+
+Commits:
+- `8ccec35ebb6b410222224b99b6df6c9707004286` — retain superseded GLES modules in both namespace modes.
+- `fde965aec3e3055689785bbce1b33383fb06e896` — add function-pointer lifetime regression test.
+- `23f25a71e4639b1615ba2f7f945d7e879941e818` — build the second test DSO and pass both paths to the test.
+
+The new regression has been added to the native host suite but has not yet been executed by CI.
