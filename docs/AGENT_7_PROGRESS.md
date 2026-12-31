@@ -278,3 +278,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Corrected the missing-storage screen reference after the next compile showed that `VoidMissingStorageActivity` lives in the same `storage.ui` package, not `ui`; the erroneous import was removed.
 
 - The remaining `VoidGameActivity` launch-type mismatch has a narrow compatibility path: the legacy `git.artdeell.mojo.instances.Instance` adapter already extends `VoidInstance`. Agent 6 can widen `VoidGameRunner.launchGame` (and any private helpers) to accept `VoidInstance`; existing callers passing legacy `Instance` remain source-compatible while the VOID Activity can pass its repository-backed model without copying state.
+
+- Agent 6 has now widened `VoidGameRunner.launchGame` to accept `VoidInstance` and uses `VoidRuntimeManager.resolveSelectedRuntime`, eliminating the earlier model-type mismatch. The remaining runtime-path bridge in that method still constructs its root from `Tools.MULTIRT_HOME`; the next cleanup is to use `VoidRuntimePaths.getRuntimeRoot(activity)` while preserving the existing runtime-selection fallback.
