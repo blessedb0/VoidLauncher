@@ -16,6 +16,7 @@ on:
       - "app_void/src/main/jni/patches/apply-glfw-egl-swap-counter.cmake"
       - "app_void/src/main/jni/patches/apply-sdl-android-gamepad.cmake"
       - "app_void/src/main/jni/patches/mojoexec-void-runtime-bridge.patch"
+      - "app_void/src/main/jni/patches/mojoexec-nsbypass-mmap.patch"
       - "app_void/src/test/native/void_runtime_android_namespace_test.c"
       - "app_void/src/test/native/void_runtime_loader_api_test.c"
       - "app_void/src/test/native/void_runtime_vulkan_hook_test.c"
