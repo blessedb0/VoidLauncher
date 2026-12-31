@@ -17,6 +17,6 @@ Se você deseja remover uma conta local ou uma conta Microsoft do launcher:<br>
 2. Pressione o botão da lixeira
 3. Todas as contas serão removidas 
 
-Os dados da sua conta não são compartilhados com terceiros (exceto com a Microsoft, é claro).<br>Os dados da sua conta não são compartilhados com terceiros (exceto com a Microsoft, é claro).<br>
+Os dados da sua conta não são compartilhados com terceiros (exeto a Microsoft, é claro)
 Se precisar remover todos os dados da sua conta Microsoft, acesse:<br>
 https://aka.ms/CloseAccount
