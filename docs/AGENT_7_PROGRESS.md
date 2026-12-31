@@ -362,3 +362,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 
 - The full `:app_void:testFullDebugUnitTest` step passed on the revision containing the bounded crash writer, credential backup exclusions, VOID installer context/notification/path migration and remote-error Binder cap.
 - The Java test-report upload step also succeeded. This confirms the current Java unit suite is green; it does not validate APK packaging or Android runtime behavior.
+
+- The fatal-error dialog's Restart action now starts `VoidLauncherActivity` in a clean task and finishes the crash-process Activity, preventing Back from reopening the stale fatal dialog after a restart.
