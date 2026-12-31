@@ -102,3 +102,12 @@
 - Replaced the legacy monitor/notify handoff with `CountDownLatch`, including an inline path when invoked on the main looper to avoid posting to and blocking the same UI thread.
 - Log sharing still delegates to the existing Tools compatibility API because its file-provider/authority contract remains shared with the legacy document provider.
 - Native/JNI invocation, game-process shutdown and exit-dialog display have not been runtime-tested; preserve the legacy callback adapter until native integration validation passes.
+
+
+## 2026-12-30 — VOID-owned deferred error presentation
+
+- Added and registered `VoidShowErrorActivity` as the implementation for background/deferred error dialogs.
+- Preserved the legacy `ShowErrorActivity.RemoteErrorTask` binary name and serializable payload contract so already-created notification intents and existing callers remain compatible.
+- The legacy `ShowErrorActivity` is now a compatibility subclass. Its remote task routes new notification intents to the VOID Activity and recognizes either the new Activity or its legacy subclass when closing dialogs.
+- Kept the existing notification channel/ID and Tools error-dialog renderer contract unchanged; those APIs remain compatibility dependencies for this migration.
+- Static review only; pending-intent compatibility, notification tap flow and Android build have not yet been validated.
