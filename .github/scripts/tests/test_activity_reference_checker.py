@@ -190,6 +190,7 @@ class ActivityReferenceCheckerTest(unittest.TestCase):
             providers=["MissingProvider"],
             application="MainApplication",
         )
+        self.write_java("MainApplication.java", "public class MainApplication extends android.app.Application {}")
         result = self.run_checker()
         self.assertEqual(result.returncode, 1)
         self.assertIn("declared VOID component has no source class", result.stdout)
