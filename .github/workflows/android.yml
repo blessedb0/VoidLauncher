@@ -5,7 +5,7 @@ name: Void Laucher • Android
 # workflow manually when a broader integrated APK validation is needed.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   # Native, packaging, resource, or workflow changes need integrated APK validation.
