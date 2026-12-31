@@ -339,7 +339,7 @@ public final class Tools {
      * Show the error remotely in a context-aware fashion. Has generally the same behaviour as
      * Tools.showError when in an activity, but when not in one, sends a notification that opens an
      * activity and calls Tools.showError().
-     * NOTE: If the Throwable is a ContextExecutorTask and when not in an activity,
+     * NOTE: If the Throwable is a VoidContextExecutorTask and when not in an activity,
      * its executeWithApplication() method will never be called.
      * @param e the error (throwable)
      */
