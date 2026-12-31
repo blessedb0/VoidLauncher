@@ -340,6 +340,17 @@ Commits:
 - 505295d5ff4804cdf529f8e373cb1d262f061556 — clarify bounded logcat lifecycle and cleanup.
 - 4f47e1d1b546757e12e10fe015f0ee527ec6164f — close-on-exec logger pipe descriptors.
 
+## Runtime archive process hardening — 2026-12-30
+
+- Replaced the unbounded Java 8 unpack200 wait with a 180-second per-process timeout, concurrent output draining, interruption handling, process destruction and bounded reader cleanup.
+- The unpack200 file scan now uses lstat and ignores symbolic links, preventing recursive traversal through archive-created directory symlinks.
+- Added host-testable process wait/drain helpers and unit tests for output larger than a typical pipe buffer and timeout expiration.
+
+Commits:
+- 0eef065eaab3c69cdd9780ef6d0e8a3f3cb79225 — bound unpack200 and skip symlink traversal.
+- eca98fa9cf538c3f67b3a593c7fb8a6e45816a3f — use monotonic host-testable timeout helpers.
+- 50628837bc22968f0358de976cb6db4919754b60 — test process output draining and timeout behavior.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
