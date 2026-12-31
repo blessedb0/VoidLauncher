@@ -25,7 +25,7 @@ import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.voidlauncher.game.renderer.spec.VoidGLESRenderSpec;
 import git.artdeell.voidlauncher.instances.model.VoidInstance;
-import git.artdeell.mojo.utils.DownloadUtils;
+import git.artdeell.voidlauncher.net.VoidHttpDownloader;
 import git.artdeell.mojo.utils.lifecycle.LifecycleAwareAlertDialog;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
@@ -33,12 +33,12 @@ import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.utils.DateUtils;
-import git.artdeell.mojo.utils.FileUtils;
+import git.artdeell.voidlauncher.io.VoidFiles;
 import git.artdeell.voidlauncher.graphics.VoidGpuInfo;
 import git.artdeell.mojo.utils.GameOptionsUtils;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
-import git.artdeell.mojo.utils.JSONUtils;
+import git.artdeell.voidlauncher.json.VoidJson;
 import git.artdeell.voidlauncher.minecraft.options.VoidMinecraftOptions;
 import git.artdeell.mojo.utils.OldVersionsUtils;
 import git.artdeell.voidlauncher.plugins.VoidLibraryPlugin;
@@ -353,7 +353,7 @@ public final class VoidGameRunner {
         javaArgList.add("-Dorg.lwjgl.librarypath="+lwjglLibraryPath);
 
         File lwjglExtractDir = new File(cacheDirectory(), "lwjgl_native/"+versionId);
-        FileUtils.ensureDirectory(lwjglExtractDir);
+        VoidFiles.ensureDirectory(lwjglExtractDir);
         javaArgList.add("-Dorg.lwjgl.system.SharedLibraryExtractPath="+lwjglExtractDir.getAbsolutePath());
 
         addAuthlibInjectorArgs(javaArgList, account);
@@ -425,7 +425,7 @@ public final class VoidGameRunner {
 
     private static void disableSplash(File dir) {
         File configDir = new File(dir, "config");
-        if(FileUtils.ensureDirectorySilently(configDir)) {
+        if(VoidFiles.ensureDirectorySilently(configDir)) {
             File forgeSplashFile = new File(dir, "config/splash.properties");
             String forgeSplashContent = "enabled=true";
             try {
@@ -448,7 +448,11 @@ public final class VoidGameRunner {
         String injectorUrl = account.authType.injectorUrl;
         if(injectorUrl == null) return true;
         VoidLogger.append("Pinging authentication service...");
-        if(DownloadUtils.pingInjectorUrl(injectorUrl)) return true;
+        try {
+            if (VoidHttpDownloader.pingInjectorUrl(injectorUrl)) return true;
+        } catch (IOException exception) {
+            Log.w("VoidGameRunner", "Authentication injector endpoint is unavailable", exception);
+        }
         VoidLogger.append("Authentication service did not respond, disabling");
         VoidMainThread.post(()-> Toast.makeText(context, context.getString(R.string.warn_auth_type_missing, injectorUrl), Toast.LENGTH_SHORT).show());
         return false;
@@ -507,7 +511,7 @@ public final class VoidGameRunner {
                 } //TODO: implement (?maybe?)
             }
         }
-        return JSONUtils.insertJSONValueList(clientVmArgs, varArgMap);
+        return VoidJson.insertJSONValueList(clientVmArgs, varArgMap);
     }
 
     private static List<String> getMoJsonClientArgs(Account profile, JVersionList.Version versionInfo, File gameDir) {
@@ -558,7 +562,7 @@ public final class VoidGameRunner {
         if(versionInfo.minecraftArguments != null){
             clientArgs.addAll(splitAndFilterEmpty(versionInfo.minecraftArguments));
         }
-        return JSONUtils.insertJSONValueList(clientArgs, varArgMap);
+        return VoidJson.insertJSONValueList(clientArgs, varArgMap);
     }
 
     private static List<String> splitAndFilterEmpty(String argStr) {
