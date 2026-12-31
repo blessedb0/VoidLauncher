@@ -710,3 +710,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — bitmap decode exception normalization (2026-12-31)
 
 - Runtime decode failures from Android `BitmapFactory` are wrapped as `IOException` and release the session's reserved pixel budget, keeping malformed archive handling within the I/O error contract.
+
+## Agent 03 — export archive validation (2026-12-31)
+
+- Saved control-layout archives are preflight-validated before atomic publication using the same import validator, preserving the previous file if the new archive violates archive limits or structure.
