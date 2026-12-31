@@ -18,8 +18,17 @@ static jmethodID g_log_listener_method;
 static int g_latest_log_fd = -1;
 static bool g_logger_thread_started;
 
-static bool should_record(const char *text) {
-    return text != NULL && strstr(text, "Session ID is") == NULL;
+#define VOID_LOG_MAX_LINE_BYTES 8192
+
+static bool should_record(const char *text, size_t length) {
+    static const char session_marker[] = "Session ID is";
+    const size_t marker_length = sizeof(session_marker) - 1;
+    if (text == NULL) return false;
+    if (length < marker_length) return true;
+    for (size_t i = 0; i <= length - marker_length; i++) {
+        if (memcmp(text + i, session_marker, marker_length) == 0) return false;
+    }
+    return true;
 }
 
 static bool write_all(int fd, const char *data, size_t length) {
@@ -67,6 +76,24 @@ static void notify_listener(JNIEnv *env, const char *text) {
     (*env)->DeleteLocalRef(env, listener);
 }
 
+
+static void record_line(JNIEnv *env, const char *line, size_t length,
+                        bool include_newline) {
+    if (line == NULL || length > VOID_LOG_MAX_LINE_BYTES
+            || !should_record(line, length)) return;
+    if (length > 0) record_bytes(line, length);
+    if (include_newline) record_bytes("\n", 1);
+
+    if (env != NULL) {
+        char *copy = malloc(length + 1);
+        if (copy == NULL) return;
+        if (length > 0) memcpy(copy, line, length);
+        copy[length] = '\0';
+        notify_listener(env, copy);
+        free(copy);
+    }
+}
+
 static void *logger_thread(void *argument) {
     const int read_fd = (int)(intptr_t)argument;
     JNIEnv *env = NULL;
@@ -84,24 +111,36 @@ static void *logger_thread(void *argument) {
     }
 
     char buffer[2048];
+    char line[VOID_LOG_MAX_LINE_BYTES];
+    size_t line_length = 0;
+    bool line_overflow = false;
     ssize_t count;
     while (true) {
-        count = read(read_fd, buffer, sizeof(buffer) - 1);
+        count = read(read_fd, buffer, sizeof(buffer));
         if (count < 0 && errno == EINTR) continue;
         if (count <= 0) break;
 
-        buffer[count] = '\0';
-        bool record = should_record(buffer);
-        if (record) record_bytes(buffer, (size_t)count);
-
-        if (record && env != NULL) {
-            if (count > 0 && buffer[count - 1] == '\n') {
-                buffer[count - 1] = '\0';
+        for (ssize_t i = 0; i < count; i++) {
+            const char value = buffer[i];
+            if (value == '\n') {
+                if (!line_overflow) record_line(env, line, line_length, true);
+                line_length = 0;
+                line_overflow = false;
+            } else if (!line_overflow) {
+                if (line_length < sizeof(line)) {
+                    line[line_length++] = value;
+                } else {
+                    // Drop an oversized line as a whole so a sensitive marker
+                    // after the retained prefix cannot leak into the crash log.
+                    line_overflow = true;
+                }
             }
-            notify_listener(env, buffer);
         }
     }
 
+    if (!line_overflow && line_length > 0) {
+        record_line(env, line, line_length, false);
+    }
     close(read_fd);
     if (attached_here) (*g_logger_vm)->DetachCurrentThread(g_logger_vm);
     return NULL;
@@ -214,21 +253,23 @@ Java_git_artdeell_voidlauncher_diagnostics_VoidLogger_append(
     const char *text = (*env)->GetStringUTFChars(env, message, NULL);
     if (text == NULL) return;
     const jsize length = (*env)->GetStringUTFLength(env, message);
-    if (length < 0 || (size_t)length > SIZE_MAX - 2) {
+    if (length < 0) {
         (*env)->ReleaseStringUTFChars(env, message, text);
         return;
     }
 
-    bool record = should_record(text);
-    if (record) {
-        char *line = malloc((size_t)length + 1);
-        if (line != NULL) {
-            memcpy(line, text, (size_t)length);
-            line[length] = '\n';
-            record_bytes(line, (size_t)length + 1);
-            free(line);
-            notify_listener(env, text);
-        }
+    size_t offset = 0;
+    const size_t total_length = (size_t)length;
+    if (total_length == 0) {
+        record_line(env, "", 0, true);
+    }
+    while (offset < total_length) {
+        const char *line = text + offset;
+        const char *newline = memchr(line, '\n', total_length - offset);
+        const size_t line_length = newline != NULL
+                ? (size_t)(newline - line) : total_length - offset;
+        record_line(env, line, line_length, true);
+        offset += line_length + (newline != NULL ? 1 : 0);
     }
     (*env)->ReleaseStringUTFChars(env, message, text);
 }
