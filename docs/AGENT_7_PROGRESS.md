@@ -478,3 +478,11 @@ Please inspect the launch chain and profile these synchronous calls before chang
 5. Add focused lifecycle/startup instrumentation or tests that distinguish permission-gate delay, asset extraction, launcher Activity creation and hosted emulator ANR.
 
 Do not assume the emulator ANR is a VOID crash, and do not close this finding until the main launcher Activity is observed resumed and the emulator smoke test completes. Coordinate with Agent 2 before modifying preferences/bootstrap ownership and with Agent 5 before changing emulator QA scripts.
+
+
+## Android startup gate profiling and duplicate initialization removal — 2026-12-31
+
+- `VoidApplication.onCreate()` already loads `VoidLauncherPreferences` before the launcher entry Activity is created whenever the game-storage root is available. `VoidStoragePermissionActivity.continueToLauncher()` was loading the full preference set a second time, repeating device capability detection (RAM/CPU/display/sysfs), GPU/Vulkan probing and, when no runtime preference existed, a runtime-directory scan. Removed that redundant second call. The storage gate still checks the game root and retains the same missing-storage route; component/single-file extraction scheduling and launcher navigation are unchanged.
+- Added debug-only timing spans around the storage permission gate, storage-root resolution, asset extraction scheduling, launcher Activity handoff and preference initialization sub-phases (device profile, Vulkan probe, runtime scan). These are observational markers only and do not run in release builds.
+- Added worker duration markers for bundled runtime install, component extraction and single-file extraction. This will distinguish the high-CPU worker activity seen in the prior emulator sample without changing executor priority or extraction semantics.
+- Commits: `04302a50` (remove duplicate preference scan), `d82f0ad0` (asset worker timings), `3d140662` (preference phase timings). Full Java unit test run `52982248923` is queued; the earlier run `52982159578` was superseded/cancelled by the subsequent commit. No integrated Android emulator validation for these changes has completed yet.
