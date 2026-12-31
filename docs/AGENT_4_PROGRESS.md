@@ -1997,3 +1997,8 @@ This re-audit supersedes the original source snapshots in Checkpoints 98–107. 
 ## Checkpoint 116 — current Java unit-test batch passed
 
 The full `:app_void:testFullDebugUnitTest` suite completed successfully in GitHub Actions run `52984766337` on commit `a45f4dc3cdb09ab74a4b601e7eb3c0518cf36f35`. This run includes the VOID diagnostics redaction/defensive formatting tests, the corrected legacy options-list whitespace expectation, and the corrected custom environment fixture newline delimiters. The earlier failures were test-fixture expectation/escaping defects, not production-code failures; both fixtures have been corrected. The integrated Android run for the same commit (`52984766402`) was cancelled before completion, so Android packaging/device validation of this exact source state remains open.
+
+
+## Checkpoint 117 — Java suite passed after runtime-selection migration
+
+GitHub Actions `VOID Java Unit Tests` run `52985359330` completed successfully on commit `a072abcd43104c50d341e799f7cc9eefa4c84272`. This is a later full-suite pass than Checkpoint 116 and includes the runtime-selection exception migration, custom environment fixture correction, diagnostics regression tests and options observer/parser coverage present at that commit. Subsequent `VoidGameRunner` and native JNI argument-buffer changes are newer than this pass and remain under their own queued CI runs.
