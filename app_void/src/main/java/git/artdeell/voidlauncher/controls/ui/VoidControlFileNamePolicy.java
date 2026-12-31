@@ -41,7 +41,10 @@ public final class VoidControlFileNamePolicy {
             result = result.substring(0, result.length() - 1);
         }
         while (result.contains("..")) result = result.replace("..", ".");
-        if (result.length() > MAX_LENGTH) result = result.substring(0, MAX_LENGTH).trim();
+        if (result.codePointCount(0, result.length()) > MAX_LENGTH) {
+            int end = result.offsetByCodePoints(0, MAX_LENGTH);
+            result = result.substring(0, end).trim();
+        }
         while (result.endsWith(".") || result.endsWith(" ")) {
             result = result.substring(0, result.length() - 1);
         }
@@ -50,7 +53,7 @@ public final class VoidControlFileNamePolicy {
 
     /** Returns true only when the supplied value is already a safe canonical filename stem. */
     public static boolean isValid(String value) {
-        if (value == null || value.isEmpty() || value.length() > MAX_LENGTH
+        if (value == null || value.isEmpty() || value.codePointCount(0, value.length()) > MAX_LENGTH
                 || value.startsWith(".") || value.endsWith(".") || value.endsWith(" ")
                 || value.contains("..") || value.toLowerCase(Locale.ROOT).endsWith(".json")) return false;
         for (int offset = 0; offset < value.length();) {
