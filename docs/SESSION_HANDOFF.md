@@ -626,3 +626,8 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 
 - `Gamepad.removeSelf()` removes the pending Choreographer frame callback and marks the instance removed before unregistering its grab listener.
 - Late grab/input callbacks are ignored after removal. Java CI and physical-controller validation remain pending.
+
+## Agent 03 — control-layout model bounds (2026-12-31)
+
+- Sanitizer enforces the persisted four-slot keycode schema, finite opacity/stroke/radius values, bounded positive dimensions and a 512-character cap on position formulas.
+- Added tests for malformed key arrays and non-finite properties. Legacy v1/v2 conversion and Android device regression still require CI/device confirmation.
