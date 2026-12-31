@@ -83,7 +83,7 @@ public class VoidInstanceAdapter extends BaseAdapter {
         // We consider "New" the same as putting no name at all
 
         String profileName = VoidText.validOrNullString(i.name);
-        String versionName = Tools.validOrNullString(i.versionId);
+        String versionName = VoidText.validOrNullString(i.versionId);
 
         if (VoidInstance.VERSION_LATEST_RELEASE.equalsIgnoreCase(versionName))
             versionName = v.getContext().getString(R.string.profiles_latest_release);
