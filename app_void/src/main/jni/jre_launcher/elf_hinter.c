@@ -11,6 +11,7 @@
 #include <unistd.h>
 
 #include "elf_hinter.h"
+#include "void_runtime_library_overrides.h"
 
 #define TAG __FILE_NAME__
 #include <log.h>
@@ -81,6 +82,15 @@ static bool lookup_lib(const char *name, char out[PATH_MAX]) {
         if(length >= PATH_MAX) return false;
         memcpy(out, name, length + 1);
         return access(out, F_OK) == 0;
+    }
+
+    char *override_path = void_runtime_resolve_library_override(name);
+    if(override_path != NULL) {
+        const size_t override_length = strlen(override_path);
+        const bool valid = override_length < PATH_MAX;
+        if(valid) memcpy(out, override_path, override_length + 1);
+        free(override_path);
+        if(valid) return access(out, F_OK) == 0;
     }
 
     const char *paths = getenv("LD_LIBRARY_PATH");
