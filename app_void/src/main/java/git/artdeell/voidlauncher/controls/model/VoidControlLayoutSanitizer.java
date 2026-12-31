@@ -12,17 +12,36 @@ import java.util.List;
 public final class VoidControlLayoutSanitizer {
     private VoidControlLayoutSanitizer() { }
 
+    private static final int MAX_FORMULA_LENGTH = 512;
+    private static final float MAX_CONTROL_DIMENSION_PX = 32768f;
+
     private static boolean isValidFormula(String formula) {
         return formula != null && !formula.trim().isEmpty()
+                && formula.length() <= MAX_FORMULA_LENGTH
                 && !formula.contains("Infinity") && !formula.contains("NaN");
     }
 
+    private static boolean isFinite(float value) {
+        return !Float.isNaN(value) && !Float.isInfinite(value);
+    }
+
+    private static boolean isFinitePositive(float value) {
+        return isFinite(value) && value > 0f;
+    }
+
     private static boolean isSaneData(ControlData controlData) {
-        if (controlData == null || controlData.keycodes == null) return false;
+        if (controlData == null || controlData.keycodes == null
+                || controlData.keycodes.length != 4) return false;
         float width = controlData.getWidth();
         float height = controlData.getHeight();
-        if (Float.isNaN(width) || Float.isInfinite(width) || width <= 0f
-                || Float.isNaN(height) || Float.isInfinite(height) || height <= 0f) {
+        if (!isFinitePositive(width) || !isFinitePositive(height)
+                || width > MAX_CONTROL_DIMENSION_PX || height > MAX_CONTROL_DIMENSION_PX) {
+            return false;
+        }
+        if (!isFinite(controlData.opacity) || controlData.opacity < 0f || controlData.opacity > 1f
+                || !isFinite(controlData.strokeWidth) || controlData.strokeWidth < 0f
+                || !isFinite(controlData.cornerRadius)
+                || controlData.cornerRadius < 0f || controlData.cornerRadius > 100f) {
             return false;
         }
         return isValidFormula(controlData.dynamicX) && isValidFormula(controlData.dynamicY);
