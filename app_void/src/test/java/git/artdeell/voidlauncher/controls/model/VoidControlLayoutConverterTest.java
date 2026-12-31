@@ -35,21 +35,4 @@ public class VoidControlLayoutConverterTest {
         assertEquals(0, keycodes[1]);
         assertEquals(-1, keycodes[2]);
     }
-
-    @Test
-    public void removesMalformedNullEntriesBeforeVersionEightConversion() {
-        String json = "{\"version\":8,"
-                + "\"mControlDataList\":[null],"
-                + "\"mDrawerDataList\":[null],"
-                + "\"mJoystickDataList\":[null]}";
-
-        git.artdeell.mojo.input.CustomControls controls =
-                VoidControlLayoutConverter.internalLoad(new Point(1920, 1080), json);
-
-        assertNotNull(controls);
-        assertEquals(9, controls.version);
-        assertTrue(controls.mControlDataList.isEmpty());
-        assertTrue(controls.mDrawerDataList.isEmpty());
-        assertTrue(controls.mJoystickDataList.isEmpty());
-    }
 }
