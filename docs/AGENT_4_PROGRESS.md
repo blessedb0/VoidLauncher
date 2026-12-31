@@ -1967,3 +1967,8 @@ Rechecked the current branch source after the original findings:
 - Finding 112 (fatal UI killed with launcher process): current manifest declares `VoidFatalErrorActivity` in `:crash`; `VoidApplication.onCreate()` detects that process and exits before launcher-only startup. The earlier architectural mitigation is implemented in source.
 
 These are **source-level mitigations, not closed QA findings**. Agent 2 has been asked to add/run process identity, process startup, multi-origin crash delivery, Binder-size and merged-manifest regression checks. Keep both findings open until the checks pass on a current integrated Android build and emulator. Do not continue reporting the old code as if the fixes are absent.
+
+
+## Checkpoint 113 — renderer diagnostics tolerate incomplete metadata
+
+`VoidLauncherDiagnostics.formatRendererForLog()` now treats null renderers as unavailable, falls back to the available tag or name when one optional field is blank, reports unknown when both are blank, and contains `RuntimeException` from metadata access so optional diagnostics cannot abort game startup. Added unit coverage for null renderer, missing name and a renderer whose metadata accessor throws. Commits: `342fcf804504acbc3bd262674f843ff4026994da` and `eb4bdbe164efcb6312cf085f3341c7e5a0c79289`. The Java unit-test workflow has been queued for these commits; validation is pending.
