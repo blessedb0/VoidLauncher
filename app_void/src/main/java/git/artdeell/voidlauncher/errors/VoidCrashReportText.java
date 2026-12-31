@@ -21,9 +21,12 @@ public final class VoidCrashReportText {
         if (message == null || message.trim().isEmpty()) return prefix;
         String separator = ": ";
         int available = MAX_SUMMARY_CHARS - prefix.length() - separator.length();
-        if (available <= 0) return prefix.substring(0, Math.min(prefix.length(), MAX_SUMMARY_CHARS)) + "…";
-        if (message.length() <= available) return prefix + separator + message;
-        return prefix + separator + message.substring(0, available) + "…";
+        if (available >= 0 && message.length() <= available) return prefix + separator + message;
+        int messageChars = MAX_SUMMARY_CHARS - prefix.length() - separator.length() - 1;
+        if (messageChars < 0) {
+            return prefix.substring(0, MAX_SUMMARY_CHARS - 1) + "…";
+        }
+        return prefix + separator + message.substring(0, Math.min(message.length(), messageChars)) + "…";
     }
 
     public static String read(File file, String fallback) {
@@ -48,6 +51,6 @@ public final class VoidCrashReportText {
     private static String safeFallback(String fallback) {
         if (fallback == null || fallback.trim().isEmpty()) return "Crash report is unavailable.";
         if (fallback.length() <= MAX_SUMMARY_CHARS) return fallback;
-        return fallback.substring(0, MAX_SUMMARY_CHARS) + "…";
+        return fallback.substring(0, MAX_SUMMARY_CHARS - 1) + "…";
     }
 }
