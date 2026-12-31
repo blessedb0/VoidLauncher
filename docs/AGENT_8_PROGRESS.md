@@ -236,3 +236,20 @@ GitHub Actions run [`52867950387`](https://github.com/blessedb0/VoidLauncher/act
 - MojoExec-to-VOID namespace patch validation, including the new `MAP_FAILED` patch application.
 
 This is host-side and patch-integration validation only. It does not prove Android NDK compilation, AAR/APK packaging, EGL/Vulkan driver initialization, Minecraft startup, or physical-device rendering.
+
+
+## Seventh implementation — prevent redundant GLFW source rewrites between ABI builds
+
+A follow-up race review found that the new patch lock alone was not sufficient: several root-CMake and provider-patch paths still called `file(WRITE)` on already-patched GLFW files during every ABI configure. A second ABI configure could therefore rewrite an identical file after the first ABI had released the patch lock and started compiling.
+
+Changed the GLFW monitor, EGL context and provider-loader transformations to snapshot their original file contents and write only when the transformed content differs. The isolated EGL helper already writes only on first application. The shared GLFW patch lock is released only after all source transforms have completed, and later ABI configurations now leave already-patched files untouched.
+
+Files:
+- `app_void/src/main/jni/CMakeLists.txt`
+- `app_void/src/main/jni/patches/apply-glfw-provider-loader.cmake`
+
+Commits:
+- `b114fdbbf2594235c05af125382859d8469501ea` — write provider-patched GLFW sources only when content changes.
+- `5d366922d9b3faf2210b7a53480664c8e9ab9105` and `7ad95725db71fbf8590d69c64c5ed5e4820113a6` — guard root-CMake GLFW rewrites for monitor identity, display metadata and EGL context patches.
+
+This reduces cross-ABI source mutation risk; the Android multi-ABI configure/build still needs to complete to validate the lock and write guards in the real Gradle flow.
