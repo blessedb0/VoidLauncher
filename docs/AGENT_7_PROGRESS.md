@@ -334,3 +334,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Manifest and rules are committed; the next Android build validates resource/manifest integration.
 
 - Migrated `VoidInstanceInstaller`'s task contract and dispatch from the deprecated Mojo `ContextExecutor` adapter to `VoidContextExecutorTask` / `VoidContextExecutor`. The legacy interface already delegates to VOID, so this removes a direct legacy lifecycle dependency without changing the activity/application fallback behavior.
+
+- Continued the installer migration by replacing the deprecated Mojo `NotificationUtils` adapter with `VoidNotificationManager` for completion notifications. PendingIntent request codes and notification IDs remain the same.
