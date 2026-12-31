@@ -51,6 +51,7 @@ public class Platform {
     private static boolean isGrabbing = false;
     private static Surface mPendingSurface;
     private static PlatformGamepad mPlatformGamepad = null;
+    private static int mGenericGamepadDeviceId = -1;
     private static PlatformCursor mPlatformCursor = null;
     private static AndroidClipboard mClipboard;
     private static VoidGameView mHostView;
@@ -173,9 +174,25 @@ public class Platform {
     }
 
     private static void setPlatformGamepad(PlatformGamepad gamepad){
-        if(mPlatformGamepad != null)
-            mPlatformGamepad.onDestroy();
+        if (mPlatformGamepad != null) mPlatformGamepad.onDestroy();
         mPlatformGamepad = gamepad;
+        mGenericGamepadDeviceId = -1;
+    }
+
+    /** Release a generic emulated gamepad when Android reports its device disconnected. */
+    public static void removeGenericGamepadForDevice(int deviceId) {
+        if (mPlatformGamepad instanceof GenericGamepad
+                && mGenericGamepadDeviceId == deviceId) {
+            setPlatformGamepad(null);
+        }
+    }
+
+    /** Reconcile a generic gamepad after the host view reattaches. */
+    public static void removeGenericGamepadIfDisconnected() {
+        if (mGenericGamepadDeviceId >= 0
+                && InputDevice.getDevice(mGenericGamepadDeviceId) == null) {
+            setPlatformGamepad(null);
+        }
     }
 
     /**
@@ -188,6 +205,7 @@ public class Platform {
         if(mHostView == null || mInputManager == null) return; // Running in minimal mode
         Gamepad gamepad = new Gamepad(device, DefaultDataProvider.INSTANCE, touchpadView);
         setPlatformGamepad(new GenericGamepad(mHostView.getContext(), mInputManager, gamepad));
+        mGenericGamepadDeviceId = device.getId();
     }
 
     /**
