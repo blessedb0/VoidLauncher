@@ -335,7 +335,7 @@ public class VoidMinecraftDownloader extends VoidDownloader {
         if(verInfo.logging != null) scheduleLoggingAssetDownloadIfNeeded(verInfo.logging);
 
         if(VoidText.isValidString(verInfo.inheritsFrom)) {
-            JVersionList.Version inheritedVersion = MoJsonExtras.getListedVersion(verInfo.inheritsFrom);
+            JVersionList.Version inheritedVersion = VoidMinecraftMetadata.getListedVersion(verInfo.inheritsFrom);
             // Infinite inheritance !?! :noway:
             downloadAndProcessMetadata(assetManager, inheritedVersion, verInfo.inheritsFrom);
         }
