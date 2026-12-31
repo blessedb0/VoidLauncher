@@ -118,3 +118,10 @@
 - Import validation now catches malformed-layout runtime parser failures and rejects the import rather than allowing an unchecked worker-thread exception.
 - Added tests for the aggregate decoded-pixel budget and malformed v8 layout entries.
 - GitHub Actions validation is in progress; no result is claimed here. Device pointer-capture, touchpad, mouse and controller regression remains pending.
+
+## 2026-12-31 — gamepad listener lifecycle
+
+- Added an explicit detach operation to the gamepad data-provider contract and implemented it for both the runtime provider and mapper adapter.
+- `Gamepad.removeSelf()` now unregisters its platform grab listener before releasing active mappings and stopping its frame callback.
+- Platform grab-listener registration/removal is synchronized, duplicate registration is prevented, and dispatch iterates a stable snapshot. This prevents stale Gamepad instances from being retained and receiving later grab transitions after device replacement or mapper destruction.
+- Android/controller regression remains pending; Java CI is required to validate all provider implementations.
