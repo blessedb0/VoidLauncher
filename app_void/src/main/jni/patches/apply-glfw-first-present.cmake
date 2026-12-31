@@ -60,7 +60,7 @@ else()
     string(REPLACE
         "${VOID_FIRST_PRESENT_NORMAL_ANCHOR}"
         [=[#else
-    if (eglSwapBuffers(_glfw.egl.display, window->context.egl.surface) == EGL_TRUE) {
+    if (eglSwapBuffers(_glfw.egl.display, window->context.egl.surface) != 0) {
         void_runtime_first_present_notify(); /* VOID_FIRST_PRESENT_NORMAL_CALLBACK */
     }
 #endif]=]
