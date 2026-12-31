@@ -45,7 +45,7 @@ The generic provider backend in `void_runtime_loader_backend.c` advertises only 
 
 ## Error handling
 
-- Treat null handles as failure.
+- Treat null handles as failure; the Vulkan handle API writes the platform loader diagnostic when system Vulkan acquisition fails.
 - Preserve bounded diagnostics supplied by backend callbacks.
 - Do not retry a failed isolated operation in the app namespace.
 - Do not convert unsupported private Android linker symbols into success.
