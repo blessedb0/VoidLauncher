@@ -38,7 +38,8 @@ public class VoidControlFileNamePolicyTest {
         for (int i = 0; i < 70; i++) source.append(supplementaryLetter);
 
         String sanitized = VoidControlFileNamePolicy.sanitize(source.toString());
-        assertEquals(64, sanitized.codePointCount(0, sanitized.length()));
+        assertEquals(50, sanitized.codePointCount(0, sanitized.length()));
+        assertEquals(200, sanitized.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
         assertTrue(VoidControlFileNamePolicy.isValid(sanitized));
     }
 }
