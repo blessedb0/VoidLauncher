@@ -19,7 +19,7 @@ import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.io.VoidFileIO;
 import git.artdeell.voidlauncher.concurrent.VoidMainThread;
 import git.artdeell.voidlauncher.lifecycle.VoidLauncherLifecycle;
-import git.artdeell.mojo.JVersionList;
+import git.artdeell.voidlauncher.version.VoidMinecraftVersion;
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
 import git.artdeell.voidlauncher.auth.accounts.Account;
@@ -130,7 +130,7 @@ public final class VoidGameRunner {
      * @return whether the GPU is affected by the Large Thin Wrapper render distance issue on vanilla
      */
 
-    private static boolean affectedByRenderDistanceIssue(JVersionList.Version version, File gameDirectory) throws ParseException, IOException {
+    private static boolean affectedByRenderDistanceIssue(VoidMinecraftVersion version, File gameDirectory) throws ParseException, IOException {
         if(VoidLauncherPreferences.PREF_USE_ANGLE) return false;
         VoidGpuInfo.Info info = VoidGpuInfo.getInfo();
         return info.isAdreno() &&
@@ -139,7 +139,7 @@ public final class VoidGameRunner {
                 VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(gameDirectory, version), 2025, 2, 25);
     }
 
-    private static boolean checkRenderDistance(JVersionList.Version version, boolean hasSodium, File gameDirectory) throws ParseException, IOException {
+    private static boolean checkRenderDistance(VoidMinecraftVersion version, boolean hasSodium, File gameDirectory) throws ParseException, IOException {
         if(!affectedByRenderDistanceIssue(version, gameDirectory)) return false;
         if(hasSodium) return false;
         try {
@@ -153,11 +153,11 @@ public final class VoidGameRunner {
         return renderDistance > 7;
     }
 
-    private static boolean isGl4esCompatible(JVersionList.Version version, File gameDirectory) throws Exception{
+    private static boolean isGl4esCompatible(VoidMinecraftVersion version, File gameDirectory) throws Exception{
         return VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(gameDirectory, version), 2025, 1, 7);
     }
 
-    private static boolean isCompatContext(JVersionList.Version version, File gameDirectory) throws Exception{
+    private static boolean isCompatContext(VoidMinecraftVersion version, File gameDirectory) throws Exception{
         // Day before the release date of 21w10a, the first OpenGL 3 Core Minecraft version
         return VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(gameDirectory, version), 2021, 3, 9);
     }
@@ -227,10 +227,7 @@ public final class VoidGameRunner {
             }
         File gamedir = instance.getGameDirectory();
         ModCapabilities modCapabilities = detectModCapabilities(gamedir);
-        JVersionList.Version versionInfo = VoidVersionInfoResolver.load(gamedir, versionId);
-        // We don't need the library list, the asset index, client download info for the code below
-        versionInfo.libraries = null;
-        versionInfo.downloads = null;
+        VoidMinecraftVersion versionInfo = VoidVersionInfoResolver.loadVoid(gamedir, versionId);
 
         RenderSpec renderer = gameRenderer.getCurrentRenderer();
 
@@ -485,7 +482,7 @@ public final class VoidGameRunner {
     }
 
     private static List<String> getMoJsonJvmArgs(File gameDirectory, String versionName) throws IOException {
-        JVersionList.Version versionInfo = VoidVersionInfoResolver.load(gameDirectory, versionName, true);
+        VoidMinecraftVersion versionInfo = VoidVersionInfoResolver.loadVoid(gameDirectory, versionName, true);
         // Parse Forge 1.17+ additional JVM Arguments
         if (versionInfo.arguments == null || versionInfo.arguments.jvm == null) {
             return Collections.emptyList();
@@ -508,7 +505,7 @@ public final class VoidGameRunner {
         return VoidJson.insertJSONValueList(clientVmArgs, varArgMap);
     }
 
-    private static List<String> getMoJsonClientArgs(Account profile, JVersionList.Version versionInfo, File gameDir) throws ParseException, IOException {
+    private static List<String> getMoJsonClientArgs(Account profile, VoidMinecraftVersion versionInfo, File gameDir) throws ParseException, IOException {
         String username = profile.username;
         String versionName = versionInfo.id;
         if (versionInfo.inheritsFrom != null) {
