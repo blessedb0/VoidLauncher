@@ -138,11 +138,26 @@ Java_git_artdeell_mojo_utils_JREUtils_setLdLibraryPath(
 }
 
 
-JNIEXPORT jint JNICALL Java_git_artdeell_mojo_utils_JREUtils_chdir(JNIEnv *env, jclass clazz, jstring nameStr) {
-	const char *name = (*env)->GetStringUTFChars(env, nameStr, NULL);
-	int retval = chdir(name);
-	(*env)->ReleaseStringUTFChars(env, nameStr, name);
-	return retval;
+JNIEXPORT jint JNICALL
+Java_git_artdeell_mojo_utils_JREUtils_chdir(
+        JNIEnv *env, jclass clazz, jstring nameStr) {
+    (void) clazz;
+    if(env == NULL) return -1;
+
+    // Compatibility adapter; working-directory ownership now lives in VOID.
+    jclass bridge = (*env)->FindClass(env, "git/artdeell/voidruntime/VoidRuntimeBridge");
+    if(bridge == NULL || (*env)->ExceptionCheck(env)) return -1;
+
+    jmethodID method = (*env)->GetStaticMethodID(
+            env, bridge, "changeWorkingDirectory", "(Ljava/lang/String;)I");
+    if(method == NULL || (*env)->ExceptionCheck(env)) {
+        (*env)->DeleteLocalRef(env, bridge);
+        return -1;
+    }
+
+    const jint result = (*env)->CallStaticIntMethod(env, bridge, method, nameStr);
+    (*env)->DeleteLocalRef(env, bridge);
+    return result;
 }
 
 JNIEnv* get_attached_env(JavaVM* jvm) {
