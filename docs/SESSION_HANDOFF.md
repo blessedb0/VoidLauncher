@@ -726,3 +726,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — raw JSON import size bound (2026-12-31)
 
 - Raw control-layout JSON is capped at 1 MiB before parsing. ZIP archives retain their separate bounded layout-entry and bitmap-entry limits.
+
+## Agent 03 — legacy conversion sanitizer integration (2026-12-31)
+
+- v1/v2 conversion paths now invoke the VOID sanitizer before returning the v9 model, so import verification and runtime loading apply the same data bounds to legacy formats.
