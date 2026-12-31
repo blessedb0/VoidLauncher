@@ -71,6 +71,13 @@ public final class VoidGamepadMapRepository {
     /** Writes a complete sibling file and publishes it without truncating the previous map. */
     public synchronized void save() throws IOException {
         ensureLoaded();
+        if (mInGameMap == null || !mInGameMap.isUsable()
+                || mInMenuMap == null || !mInMenuMap.isUsable()) {
+            throw new IOException("Refusing to persist an incomplete gamepad mapping");
+        }
+        if (storeFile.exists() && !storeFile.isFile()) {
+            throw new IOException("Gamepad mapping destination is not a regular file");
+        }
         File parent = storeFile.getAbsoluteFile().getParentFile();
         if (parent == null || (!parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory())) {
             throw new IOException("Unable to create gamepad mapping directory");
