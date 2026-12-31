@@ -2,6 +2,8 @@ package git.artdeell.voidruntime;
 
 import android.app.Activity;
 
+import androidx.annotation.Keep;
+
 /**
  * VOID-owned Android runtime helpers independent from the renderer API.
  * The existing launcher preference still controls the affinity behavior.
@@ -52,9 +54,11 @@ public final class VoidRuntimeBridge {
      * CPU core available through Android's cpufreq sysfs interface.
      */
     /** Register the active game Activity for a one-shot successful first-frame notification. */
+    @Keep
     public static native long beginGameSession(Activity activity);
 
     /** Clear the first-frame callback when the matching game Activity is destroyed. */
+    @Keep
     public static native void endGameSession(long generation);
 
     public static native void setBigCoreAffinityEnabled(boolean enabled);
