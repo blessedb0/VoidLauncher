@@ -42,6 +42,7 @@ public class VoidCustomControlsActivity extends VoidBaseActivity implements Edit
 	private CropperUtils.CropperReceiver mCropperReceiver;
 	private ActivityResultLauncher<?> mCropperLauncher;
 	private boolean mInitialLayoutLoadScheduled;
+	private View.OnLayoutChangeListener mInitialLayoutListener;
 
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
@@ -124,14 +125,37 @@ public class VoidCustomControlsActivity extends VoidBaseActivity implements Edit
 		super.onAttachedToWindow();
 		if (mInitialLayoutLoadScheduled) return;
 		mInitialLayoutLoadScheduled = true;
-		mControlLayout.post(() -> {
-			if (isFinishing() || isDestroyed()) return;
-			try {
-				mControlLayout.loadLayout(VoidLauncherPreferences.PREF_DEFAULTCTRL_PATH);
-			} catch (IOException | RuntimeException e) {
-				if (!isFinishing() && !isDestroyed()) Tools.showError(this, e);
-			}
-		});
+		// Legacy v1/v2 layouts need the measured editor viewport to convert
+		// their absolute coordinates. A post() from onAttachedToWindow can run
+		// before the first measure/layout pass, leaving a zero-sized viewport.
+		mInitialLayoutListener = (view, left, top, right, bottom,
+				oldLeft, oldTop, oldRight, oldBottom) -> loadInitialLayoutIfMeasured();
+		mControlLayout.addOnLayoutChangeListener(mInitialLayoutListener);
+		mControlLayout.post(this::loadInitialLayoutIfMeasured);
+	}
+
+	private void loadInitialLayoutIfMeasured() {
+		if (mControlLayout == null || mControlLayout.getWidth() <= 0
+				|| mControlLayout.getHeight() <= 0) return;
+		if (mInitialLayoutListener != null) {
+			mControlLayout.removeOnLayoutChangeListener(mInitialLayoutListener);
+			mInitialLayoutListener = null;
+		}
+		if (isFinishing() || isDestroyed()) return;
+		try {
+			mControlLayout.loadLayout(VoidLauncherPreferences.PREF_DEFAULTCTRL_PATH);
+		} catch (IOException | RuntimeException e) {
+			if (!isFinishing() && !isDestroyed()) Tools.showError(this, e);
+		}
+	}
+
+	@Override
+	protected void onDestroy() {
+		if (mControlLayout != null && mInitialLayoutListener != null) {
+			mControlLayout.removeOnLayoutChangeListener(mInitialLayoutListener);
+			mInitialLayoutListener = null;
+		}
+		super.onDestroy();
 	}
 
 	public void startCropping(CropperUtils.CropperReceiver cropperReceiver) {
