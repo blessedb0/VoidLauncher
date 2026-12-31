@@ -75,6 +75,8 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
     private VoidProgressServiceKeeper mProgressServiceKeeper;
     private NotificationManager mNotificationManager;
     private boolean mFragmentCallbacksRegistered;
+    private boolean mVersionCatalogLoading;
+    private boolean mLaunchPendingVersionCatalog;
     private ActivityResultLauncher<String> mRequestPermissionLauncher;
 
     /* Allows to switch from one button "type" to another */
@@ -133,6 +135,12 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
             onAuthenticationMethodRequested();
             return;
         }
+        if (VoidMinecraftMetadata.getManifest() == null) {
+            loadVersionCatalog(true);
+            Toast.makeText(this, R.string.downloading_version_list, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         String normalizedVersionId = VoidMinecraftMetadata.normalizeVersionId(selectedInstance.versionId);
         JVersionList.Version mcVersion = VoidMinecraftMetadata.getListedVersion(normalizedVersionId);
         if (mcVersion == null) {
@@ -147,6 +155,29 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
         );
         return;
     
+    }
+
+
+    /** Load the Minecraft manifest once and resume a queued Play action only after it is ready. */
+    private void loadVersionCatalog(boolean launchWhenReady) {
+        if (launchWhenReady) mLaunchPendingVersionCatalog = true;
+        if (mVersionCatalogLoading) return;
+        mVersionCatalogLoading = true;
+        new VoidVersionCatalogDownloader().getVersionList(versions -> runOnUiThread(() -> {
+            mVersionCatalogLoading = false;
+            if (versions != null) {
+                VoidExtraStore.setValue(VoidExtraKeys.RELEASE_TABLE, versions);
+            } else {
+                VoidExtraStore.removeValue(VoidExtraKeys.RELEASE_TABLE);
+            }
+            if (!mLaunchPendingVersionCatalog) return;
+            mLaunchPendingVersionCatalog = false;
+            if (versions == null) {
+                Toast.makeText(this, R.string.error_no_version, Toast.LENGTH_LONG).show();
+                return;
+            }
+            launchSelectedInstance();
+        }));
     }
 
     @Override
@@ -237,7 +268,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
 
         VoidExtraStore.addListener(VoidExtraKeys.LAUNCH_GAME, mLaunchGameListener);
 
-        new VoidVersionCatalogDownloader().getVersionList(versions -> VoidExtraStore.setValue(VoidExtraKeys.RELEASE_TABLE, versions));
+        loadVersionCatalog(false);
 
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_GAME);
         mProgressLayout.observe(ProgressLayout.UNPACK_RUNTIME);
