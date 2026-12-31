@@ -48,8 +48,8 @@ import git.blessed.voidlauncher.awt.AWTActivity;
 import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.instances.Instance;
-import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
-import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
+import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
+import git.artdeell.voidlauncher.concurrent.VoidContextExecutorTask;
 import git.artdeell.mojo.utils.HashUtils;
 import git.artdeell.mojo.utils.maven.MavenName;
 import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
@@ -289,8 +289,8 @@ public final class Tools {
     }
 
     private static void showError(final Context ctx, final int titleId, final String rolledMessage, final Throwable e, final boolean exitIfOk, final boolean showMore) {
-        if(e instanceof ContextExecutorTask) {
-            ContextExecutor.execute((ContextExecutorTask) e);
+        if(e instanceof VoidContextExecutorTask) {
+            VoidContextExecutor.execute((VoidContextExecutorTask) e);
             return;
         }
 
@@ -355,7 +355,7 @@ public final class Tools {
         // abstraction?
 
         // Add your Context-related rage here
-        ContextExecutor.execute(new ShowErrorActivity.RemoteErrorTask(e, rolledMessage));
+        VoidContextExecutor.execute(new ShowErrorActivity.RemoteErrorTask(e, rolledMessage));
     }
 
 
