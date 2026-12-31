@@ -176,3 +176,12 @@
 - Symlink detection uses Android `Os.lstat()` on the final path component (API 21+) rather than comparing whole canonical and absolute paths. This avoids falsely rejecting normal external-storage aliases whose ancestor path may itself resolve differently while still preventing traversal through actual symlink entries.
 
 - Added `VoidLogSharing` for the exit dialog's latest-log share action. It now uses VOID storage-path and MIME helpers, preserves the existing DocumentsProvider authority/document-ID contract, grants read access through both stream and ClipData, and handles missing storage/log/share targets without calling `Tools.shareLog`.
+
+
+## 2026-12-30 — VOID-owned window and display controller
+
+- Added `VoidWindowController` and `VoidInsetBackground`, transferring system-bar visibility, fullscreen flags, display-cutout policy, edge-to-edge insets rendering and display metric calculation out of `Tools`.
+- `VoidBaseActivity` now uses the VOID controller for creation, post-resume and multi-window transitions.
+- The base Activity still assigns the returned metrics to `Tools.currentDisplayMetrics` as a temporary compatibility bridge for any remaining legacy `Tools.dpToPx/pxToDp` consumers; it no longer delegates window or insets behavior to `Tools`.
+- The new inset drawable owns its paint alpha/color-filter behavior and no longer logs on every drawable creation.
+- Visual/system-bar behavior has only been compared statically against the former implementation. API 21–35 window, cutout, multi-window, PIP and edge-to-edge behavior has not yet been instrumented on devices.
