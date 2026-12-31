@@ -718,3 +718,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — archive/decoder entry-limit alignment (2026-12-31)
 
 - Archive validation caps non-layout entries at 8 MiB to match the bitmap decoder's per-entry bound, preventing successful export of layouts that would fail on next load. Added validator coverage.
+
+## Agent 03 — export-side bitmap budget (2026-12-31)
+
+- Layout export validates retained Bitmap instances and their aggregate 16 Mi-pixel budget before ZIP encoding, matching the loader's memory policy.
