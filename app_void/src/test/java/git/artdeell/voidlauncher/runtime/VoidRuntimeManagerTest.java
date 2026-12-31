@@ -135,6 +135,14 @@ public class VoidRuntimeManagerTest {
     }
 
     @Test
+    public void stopProcessEscalatesWhenGracefulTerminationTimesOut() {
+        ForceableProcess process = new ForceableProcess();
+        VoidRuntimeManager.stopProcess(process, null);
+        assertTrue("Timed-out helper should receive forced termination",
+                process.forceDestroyRequested);
+    }
+
+    @Test
     public void forceDestroyRejectsNullProcess() {
         assertFalse(VoidRuntimeManager.forceDestroyProcess(null));
     }
@@ -145,8 +153,11 @@ public class VoidRuntimeManagerTest {
         @Override public OutputStream getOutputStream() { return new ByteArrayOutputStream(); }
         @Override public InputStream getInputStream() { return new ByteArrayInputStream(new byte[0]); }
         @Override public InputStream getErrorStream() { return new ByteArrayInputStream(new byte[0]); }
-        @Override public int waitFor() { return 0; }
-        @Override public int exitValue() { return 0; }
+        @Override public int waitFor() { return exitValue(); }
+        @Override public int exitValue() {
+            if (!forceDestroyRequested) throw new IllegalThreadStateException("still running");
+            return 137;
+        }
         @Override public void destroy() { }
         @Override public Process destroyForcibly() {
             forceDestroyRequested = true;
