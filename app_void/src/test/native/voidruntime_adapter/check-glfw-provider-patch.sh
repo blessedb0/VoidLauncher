@@ -37,17 +37,17 @@ grep -q "VOID_NATIVE_FPS_SUCCESS_GATE" "$GLFW/src/egl_context.c"
 cmake -P "$PATCHES/apply-glfw-egl-swap-counter.cmake"
 git -C "$GLFW" diff --check
 
-echo "Checking existing VOID GLES client patch"
-git -C "$GLFW" apply --check "$PATCHES/glfw-void-gles-client-loader.patch"
-echo "Applying existing VOID GLES client patch"
-git -C "$GLFW" apply "$PATCHES/glfw-void-gles-client-loader.patch"
-
 echo "Applying VOID provider integration with the production CMake script"
 cmake -P "$PATCHES/apply-glfw-provider-loader.cmake"
 git -C "$GLFW" diff --check
 grep -q "VOID_PROVIDER_VULKAN_ACQUIRE" "$GLFW/src/android_init.c"
 grep -q "VOID_PROVIDER_EGL_RELEASE" "$GLFW/src/egl_context.c"
 grep -q "VOID_PROVIDER_EGL_SONAME_PREFIX" "$GLFW/src/egl_context.c"
+grep -q "VOID_PROVIDER_NO_MOJOEXEC_HEADER" "$GLFW/src/egl_context.c"
+if grep -qi "mojoexec" "$GLFW/src/egl_context.c"; then
+    echo "GLFW EGL context still depends on MojoExec after VOID provider migration" >&2
+    exit 1
+fi
 grep -q "VOID_PROVIDER_VULKAN_RELEASE" "$GLFW/src/vulkan.c"
 grep -q "VOID_EGL_COMPAT_FALLBACK_DIAGNOSTIC" "$GLFW/src/android_init.c"
 grep -q "VOID_VULKAN_COMPAT_FALLBACK_DIAGNOSTIC" "$GLFW/src/android_init.c"
