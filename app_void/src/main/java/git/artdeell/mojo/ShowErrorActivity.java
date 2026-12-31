@@ -42,8 +42,8 @@ public class ShowErrorActivity extends VoidShowErrorActivity {
         @Override
         public void executeWithApplication(Context context) {
             Intent showErrorIntent = new Intent(context, VoidRemoteErrorActivity.class);
-            String message = mRolledMsg != null
-                    ? mRolledMsg : VoidCrashReportText.summarize(mThrowable);
+            String message = VoidCrashReportText.limitSummary(mRolledMsg != null
+                    ? mRolledMsg : VoidCrashReportText.summarize(mThrowable));
             String stackTrace = mThrowable == null
                     ? message : VoidErrorFormatter.stackTraceToString(mThrowable, 64 * 1024);
             showErrorIntent.putExtra("void.remote.error.title", R.string.global_error);
