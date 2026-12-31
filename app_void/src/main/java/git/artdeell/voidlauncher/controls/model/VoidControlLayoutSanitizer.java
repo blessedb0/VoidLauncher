@@ -32,16 +32,16 @@ public final class VoidControlLayoutSanitizer {
     private static boolean isSaneData(ControlData controlData) {
         if (controlData == null || controlData.keycodes == null
                 || controlData.keycodes.length != 4) return false;
-        float width = controlData.getWidth();
-        float height = controlData.getHeight();
-        if (!isFinitePositive(width) || !isFinitePositive(height)
-                || width > MAX_CONTROL_DIMENSION_PX || height > MAX_CONTROL_DIMENSION_PX) {
-            return false;
-        }
         if (!isFinite(controlData.opacity) || controlData.opacity < 0f || controlData.opacity > 1f
                 || !isFinite(controlData.strokeWidth) || controlData.strokeWidth < 0f
                 || !isFinite(controlData.cornerRadius)
                 || controlData.cornerRadius < 0f || controlData.cornerRadius > 100f) {
+            return false;
+        }
+        float width = controlData.getWidth();
+        float height = controlData.getHeight();
+        if (!isFinitePositive(width) || !isFinitePositive(height)
+                || width > MAX_CONTROL_DIMENSION_PX || height > MAX_CONTROL_DIMENSION_PX) {
             return false;
         }
         return isValidFormula(controlData.dynamicX) && isValidFormula(controlData.dynamicY);
