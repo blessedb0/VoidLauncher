@@ -32,6 +32,15 @@ public class VoidControlLayoutImportValidatorTest {
     }
 
     @Test
+    public void rejectsBitmapEntryBeyondDecoderLimit() throws Exception {
+        byte[] archive = archive(new String[][] {
+                {"layout.json", "{}"},
+                {"bitmap", "123456789"}
+        });
+        assertRejected(archive, 128, 128, 8, 8);
+    }
+
+    @Test
     public void rejectsOversizedLayoutJsonEntry() throws Exception {
         byte[] archive = archive(new String[][] {
                 {"layout.json", "123456789"}
