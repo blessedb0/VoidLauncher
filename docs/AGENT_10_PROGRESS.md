@@ -40,3 +40,14 @@ The exact cause and safe correction guidance are now ERR-011 in the central regi
 ## Operating rule
 
 This file is a handoff, not a completion report. Agent 10 must refresh current HEAD, inspect new commits/runs, read the error register first on every cycle, continue the audit and update both this file and the central register. No issue is considered fixed merely because a source change exists.
+
+
+## 2026-12-31 — Agent 10 execution cycle: ERR-011 correction
+
+- Refreshed the official branch ref: `void-launcher` HEAD was `d4133937aa75f5f40cb4e99acd5be95b18b27cdc` before this batch.
+- Re-read the master mission, error protocol, complete error register and current Agent 5/9 handoff material. Confirmed the branch has 1,445 tracked tree entries and the active Java/Android/native workflows.
+- Audited the recent Actions history. The latest Java failure `52989843797` failed at the unit-test step on `ff4a5609ffd4776962213dccecf6c2d787939d33`; its compile error was the legacy `JVersionList.Version` fixture passed into a VOID-only API. Numerous intervening cancellations were kept distinct from genuine failures.
+- Implemented the minimal regression-test correction in `VoidVersionDateTest`: the legacy adapter test now validates its own DTO mapping, while the existing VOID-owned test continues validating inherited original-release-date resolution. Production API boundaries were not weakened.
+- Source commit: `c26e0cda34a2e693ea290209e4d9cf364582626c`.
+- Updated ERR-011 to FIXED_UNVERIFIED. A new Java CI run is required before the issue can be closed; no test pass, Android emulator result, APK, or runtime result is claimed here.
+- Next audit work remains: refresh CI for the correction SHA; inspect all active agent progress reports and current workflow histories; continue ERR-001/002 AWT initialization isolation, runtime/library packaging audit, Play/version persistence and remaining P0/P1 issues. No release was created.
