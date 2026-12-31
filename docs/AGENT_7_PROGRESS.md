@@ -145,3 +145,5 @@
 - Corrected direct-child comparison to use canonical path boundaries rather than a raw string prefix. Cursor rows now add only columns requested by the caller, avoiding projection-dependent row construction failures.
 - Added pure-Java `VoidDocumentPathPolicy` and tests for root containment, sibling prefixes, traversal, symlink escape, display-name validation and direct-child checks.
 - Validation remains pending: provider instrumentation, SAF picker integration, URI-grant regression, and Android build/device tests have not yet run.
+
+- Preserved the SAF contract that `isChildDocument` recognizes descendants at any depth while replacing unsafe string-prefix checks with canonical separator-aware containment; added nested-descendant regression coverage.
