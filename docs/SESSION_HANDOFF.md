@@ -595,3 +595,11 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 
 - `GamepadMap.isUsable()` now requires 1–4 keycodes per mapping. Empty arrays do not function; arrays larger than four exceed the editor's spinner count and could crash binding.
 - Malformed persisted maps therefore fall back to defaults. Added JVM tests for empty/oversized arrays.
+
+
+## Unified VOID Vulkan caller path — 2026-12-30
+
+- void_runtime_loader_open_vulkan() now delegates to void_runtime_vulkan_acquire_handle() rather than the generic provider adapter. The provider backend intentionally supports only system Vulkan; the dedicated VOID Android loader owns custom-driver namespace setup, QGL interception, linker hooks and libvoidvk.so.
+- This makes the same VOID caller-owned API serve both system and configured custom Vulkan for the JNI preload path, SDL's Android Vulkan patch and LWJGL's libvulkan.so hook. The LWJGL MojoExec fallback remains only as compatibility fallback if VOID acquisition fails.
+- The existing native host test target already compiles void_runtime_vulkan_loader.c with void_runtime_loader_api_test.c; it covers system loader acquisition and ensures custom-driver requests fail closed on host platforms. This is not Android custom-driver validation.
+- No successful CI result for the latest integrated changes, no Turnip/Zink physical-device test, and no release publication are claimed. Check the current workflow status and source HEAD before the next write.
