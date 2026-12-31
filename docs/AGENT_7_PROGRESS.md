@@ -131,3 +131,5 @@
 - Fatal-error UI now says the report was saved only when `AtomicFile.finishWrite()` completed; internal app-data/cache fallback is correctly described as a saved report rather than a missing storage permission.
 - Startup and uncaught-exception handoffs pass the actual persistence result.
 - Crash path resolution is now guarded; if the preferred game/app-data path fails, the reporter attempts the app cache directory, and the fatal UI still receives a bounded summary if all file paths fail.
+
+- Hardened crash-summary generation against a Throwable subclass whose `getMessage()` throws, and guarded crash-report file checks/reads against storage `SecurityException`; added a regression test for the unusual Throwable contract.
