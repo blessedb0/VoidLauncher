@@ -260,3 +260,12 @@ This reduces cross-ABI source mutation risk; the Android multi-ABI configure/bui
 GitHub Actions run [`52868223358`](https://github.com/blessedb0/VoidLauncher/actions/runs/52868223358), for the GLFW source write-guard batch, completed with **success**. The native host tests, pinned GLFW provider patch, isolated EGL swap-counter compile/behavior test, SDL patch validation and MojoExec namespace/mmap patch validation all passed.
 
 The Android build runs created during this interval were repeatedly cancelled by newer pushes from concurrent project work before reaching build steps. Therefore the CMake multi-ABI lock and Android JNI/configuration changes still lack an integrated Android build result. No APK or device-rendering validation is claimed.
+
+
+### Android CI setup correction
+
+The Android workflow for commit `3de3f888a546621ea947e0035b79ab7f8603fb8e` stopped before compilation because `yes | sdkmanager --licenses` ran under `set -o pipefail`. On a runner where licenses were already accepted, `sdkmanager` closed the pipe immediately and the `yes` process received SIGPIPE, incorrectly failing the step with exit code 1. The workflow now disables pipefail only for that license-acceptance pipeline, then restores it before the pinned NDK/CMake installation command. The actual sdkmanager command remains fail-fast.
+
+Commit: `03d5defca873ba1e1e8faccb355dd85e1e5668fc`.
+
+The corrected workflow must still complete its NDK installation and Android build; this change addresses the observed shell-pipeline failure, not a successful build result.
