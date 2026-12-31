@@ -111,3 +111,36 @@ The Android CMake file now includes the helper rather than carrying the source-r
 - Agent 1's dedicated `docs/AGENT_1_PROGRESS.md` is not present in the current repository tree. Mesa source build/pipeline work remains outside Agent 8's scope until its current handoff can be confirmed.
 - Agent 6 continues to own runtime/JVM loading contracts; Agent 7 owns Activity/Surface lifecycle. Agent 8 will not change those contracts or EGL context lifecycle without reviewing their current implementations and coordinating shared-file ownership.
 - The pinned GLFW source is a MojoLauncher fork. Its license header is retained. The new patch is a VOID-owned, separately traceable adaptation; GLFW is not removed or relabeled as VOID-owned upstream.
+
+
+## Third implementation — transactional Vulkan driver configuration snapshots
+
+### Finding
+
+The previous Vulkan configuration setter independently allocated and published the driver library and search path. If allocation of one value failed while the other succeeded, the configuration could become a mixed pair (new library with old search path, or vice versa). The setters returned `void`, so JNI could not distinguish successful updates from allocation failure. That could make the selected Vulkan driver fail later during preload without a precise configuration-update diagnostic.
+
+### Change
+
+- Replaced independent snapshot updates with an allocate-before-lock transaction for the driver library/search-path pair.
+- Both new values are allocated before publication. If either allocation or mutex acquisition fails, temporary allocations are released and the previous complete pair remains active.
+- Published snapshots remain immutable and are not freed while readers may retain pointers returned by `void_runtime_get_vulkan_config()`.
+- Same-value updates are successful no-ops and release their temporary copies.
+- QGL configuration path updates now return status and preserve the previous path if allocation or mutex acquisition fails.
+- JNI setters log a bounded error when a configuration update is rejected instead of silently continuing with stale configuration.
+- Updated the native configuration test to assert setter success and idempotent same-value updates; NULL continues to explicitly clear settings.
+
+### Files
+
+- `app_void/src/main/jni/voidruntime/void_runtime_vulkan_config.c`
+- `app_void/src/main/jni/voidruntime/void_runtime_vulkan_config.h`
+- `app_void/src/main/jni/voidruntime/void_runtime_vulkan_config_jni.c`
+- `app_void/src/test/native/void_runtime_vulkan_config_test.c`
+
+### Commits
+
+- `eb61832aa947ad160f89be19536f304b0620e121` — transactional immutable config snapshots.
+- `4288d1c1aa7d5dceabaec00436333a603b86365a` — status-returning setter API.
+- `d00abe1a091598ea70d1aa22a77c8c98e4a84f60` — JNI diagnostics on rejected updates.
+- `b2d873bdc63229825c0238c30ca9cbf0a1f9dcaf` — setter result/idempotency regression assertions.
+
+The native host test workflow run `52866574148` was observed queued for commit `b2d873bd`. No test pass is claimed until its job and all steps complete successfully.
