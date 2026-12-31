@@ -1,11 +1,13 @@
 package git.artdeell.voidlauncher.controls.ui;
 
 import java.text.Normalizer;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /** Filename policy for imported control layouts. */
 public final class VoidControlFileNamePolicy {
     private static final int MAX_LENGTH = 64;
+    private static final int MAX_UTF8_BYTES = 200;
 
     private VoidControlFileNamePolicy() { }
 
@@ -41,8 +43,9 @@ public final class VoidControlFileNamePolicy {
             result = result.substring(0, result.length() - 1);
         }
         while (result.contains("..")) result = result.replace("..", ".");
-        if (result.codePointCount(0, result.length()) > MAX_LENGTH) {
-            int end = result.offsetByCodePoints(0, MAX_LENGTH);
+        while (result.codePointCount(0, result.length()) > MAX_LENGTH
+                || result.getBytes(StandardCharsets.UTF_8).length > MAX_UTF8_BYTES) {
+            int end = result.offsetByCodePoints(0, result.codePointCount(0, result.length()) - 1);
             result = result.substring(0, end).trim();
         }
         while (result.endsWith(".") || result.endsWith(" ")) {
@@ -54,6 +57,7 @@ public final class VoidControlFileNamePolicy {
     /** Returns true only when the supplied value is already a safe canonical filename stem. */
     public static boolean isValid(String value) {
         if (value == null || value.isEmpty() || value.codePointCount(0, value.length()) > MAX_LENGTH
+                || value.getBytes(StandardCharsets.UTF_8).length > MAX_UTF8_BYTES
                 || value.startsWith(".") || value.endsWith(".") || value.endsWith(" ")
                 || value.contains("..") || value.toLowerCase(Locale.ROOT).endsWith(".json")) return false;
         for (int offset = 0; offset < value.length();) {
