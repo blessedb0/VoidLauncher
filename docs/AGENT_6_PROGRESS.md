@@ -263,6 +263,33 @@ The active `VoidRuntimeEnvironment.setGameEnvironment` path logged every custom 
 - Java unit tests and Android build: the workflow runs for the current branch are being repeatedly superseded/cancelled by concurrent commits; no successful result is claimed yet.
 - JNI execution, Android device test, real JVM startup, and Minecraft launch: not performed.
 
+## VOID logger ownership migration — 2026-12-30
+
+### IMPLEMENTED
+
+- The process logger is now implemented in libvoidruntime; Java callers use VoidLogger for direct messages, stdout/stderr capture, and listener events.
+- Converted the historical git.artdeell.mojo.Logger API into a source-compatible Java facade that delegates to VoidLogger, removing its native method boundary.
+- Migrated JavaRunner, VoidGameRunner, VoidGameActivity, and LoggerView to the VOID logger API.
+- The legacy Mojo logger JNI implementation was detached from the mojort target by the Android independence work; the Java facade preserves source compatibility for remaining callers.
+- Native log capture now filters complete lines containing the session-ID marker, including markers split across read chunks, and drops oversized lines rather than risking partial sensitive output.
+- Added recovery for the process-wide stdout/stderr pipe: if the reader exits, the original file descriptors are restored and the logger can be initialized again instead of leaving the process writing to a pipe with no reader.
+
+### Commits
+
+- 68579890e90c678aef24b43d4fa11a6aee9f8cf4 — introduce the VOID native logger API.
+- bad31f82f6b186e20bfc7ae533f2a7a976464d73 — migrate JavaRunner logging.
+- bba7d250088842b6b1354750fd4732d39e26d65a and da61d5204b74b9dd4e345ad85303b57ed3181cc5 — migrate game launch logging.
+- 48300728d2eec54a425e5fa863c2c76d658e6b79 — migrate LoggerView listener.
+- 58c886bb3b82f324fd5c9223befe866369d1128d and 413ccf86c8ce7d78c8ee503b13c2706e1f739724 — preserve the legacy Logger Java API as a VOID facade.
+- edb92b971043ef717dd57678268c376b47919a1b — detach the legacy logger JNI implementation from mojort.
+- 405c4f8cdc3b849a835784ef7a6894a8069e60ef and cf2301c643ce3c4a3b0bbeb44512c74a81cddff1 — filter complete log lines and write them atomically.
+- a2d97fafae3c04fde58ece4f456ab9b7670b5f01 — restore stdout/stderr if the native logger reader exits.
+
+### Validation
+
+- Native override host tests passed in the host-test workflow before later workflow cancellation; this includes exact token matching, no partial filename matches, and configuration replacement.
+- The combined Android build and Java unit-test workflows are still being rerun against the current branch after concurrent commits. No Android build, JNI execution, device, or Minecraft success is claimed.
+
 ## Remaining risks and next tasks
 
 1. JVM lifecycle source audit is complete for the active entry path: argument transfer, VM creation, class-loader hook installation, main invocation, and the single DestroyJavaVM owner are mapped. The state machine still requires compilation and real-runtime validation before it can be considered proven.
