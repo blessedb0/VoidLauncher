@@ -18,7 +18,7 @@ public final class VoidControlLayoutImportValidator {
     static final long MAX_COMPRESSED_BYTES = 25L * 1024L * 1024L;
     private static final long MAX_EXPANDED_BYTES = 25L * 1024L * 1024L;
     private static final long MAX_LAYOUT_JSON_BYTES = 16L * 1024L * 1024L;
-    private static final long MAX_ENTRY_BYTES = 16L * 1024L * 1024L;
+    private static final long MAX_ENTRY_BYTES = 8L * 1024L * 1024L;
     private static final int MAX_ENTRIES = 128;
 
     private VoidControlLayoutImportValidator() { }
