@@ -338,3 +338,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Continued the installer migration by replacing the deprecated Mojo `NotificationUtils` adapter with `VoidNotificationManager` for completion notifications. PendingIntent request codes and notification IDs remain the same.
 
 - Installer completion notification dispatch now posts through `VoidMainThread` directly instead of the deprecated `Tools.runOnUiThread` wrapper, keeping the installer completion path inside VOID-owned lifecycle and notification APIs.
+
+- Removed `VoidInstanceInstaller`'s dependency on the legacy static `Tools.DIR_CACHE` field. Its installer-state file now resolves lazily through `VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance())`, preserving the same cache location while avoiding initialization-order dependence on deprecated storage globals.
