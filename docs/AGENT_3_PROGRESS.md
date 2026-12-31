@@ -169,3 +169,8 @@
 
 - `VoidCustomControlsActivity.onAttachedToWindow()` now calls its superclass and schedules the initial layout load only once per Activity instance.
 - The posted load checks the Activity lifecycle before touching UI, and malformed persisted layouts are surfaced through the existing error UI instead of escaping as unchecked parser failures.
+
+## 2026-12-31 — import worker viewport isolation
+
+- The import Activity now captures the current display viewport and initializes VOID display metrics on the main thread before starting the background import.
+- The worker receives an immutable `Point` and no longer calls Activity/window APIs while decoding and validating the external document. This reduces Activity lifecycle coupling during cancellation and destruction.
