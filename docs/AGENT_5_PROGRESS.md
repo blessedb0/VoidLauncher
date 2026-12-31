@@ -938,3 +938,10 @@ Updated: 2026-12-31
 - Downloaded and inspected artifact `18338895638`: 64 suites, **313 tests, 0 failures, 0 errors, 0 skipped**.
 - This is a second independent clean 313-test report after the earlier pass on SHA `a45f4dc3`, and includes the corrected custom-environment newline fixture and the first-frame loading policy tests.
 - Android 15 emulator run `52983012673` has completed APK build, validation and artifact uploads; the emulator/upgrade-check step remains active. The latest queued Android run `52985316951` is based on a newer source revision and includes the launcher home UI hierarchy assertions plus the notification-permission pregrant.
+
+
+## Checkpoint 48 — native first-presentation test harness green
+
+- Native provider/adapter workflow `52977557672` completed successfully on source SHA `7598016c`.
+- The workflow explicitly passed: provider/adapter compile and tests; isolated EGL swap instrumentation compile/test; first-presentation GLFW patch validation and idempotency; and JNI session/render-thread delivery tests.
+- This validates the native patch and JNI callback harness. It does not substitute for the Android emulator's actual EGL/GLFW rendering or a Minecraft game launch.
