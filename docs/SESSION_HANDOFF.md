@@ -652,3 +652,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — controls editor Activity attachment (2026-12-31)
 
 - Editor attachment now calls the Activity superclass and guards the initial layout load against duplicate scheduling and destroyed/finishing Activity state.
+
+## Agent 03 — import worker viewport isolation (2026-12-31)
+
+- Import viewport and shared display metrics are now captured on the UI thread; the background worker receives a `Point` and does not query Activity/window APIs during parsing.
