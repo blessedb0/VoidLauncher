@@ -281,7 +281,7 @@ public class VoidImportControlActivity extends Activity {
             // LayoutBitmaps performs the archive preflight before decoding, so the
             // import path must not decompress the same archive twice.
             LayoutBitmaps.ControlsContainer layout = LayoutBitmaps.load(file);
-            DisplayMetrics metrics = getResources().getDisplayMetrics();
+            DisplayMetrics metrics = Tools.getDisplayMetrics(this);
             Point viewport = new Point(metrics.widthPixels, metrics.heightPixels);
             // Run the real version converter before publishing the imported file.
             // This accepts supported v1/v2 layouts without a version field and
