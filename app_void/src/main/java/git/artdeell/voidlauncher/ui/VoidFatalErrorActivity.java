@@ -29,7 +29,9 @@ public class VoidFatalErrorActivity extends AppCompatActivity {
         boolean reportSaved = extras.getBoolean("reportSaved", false);
         String savePath = extras.getString("savePath");
         String errorSummary = extras.getString("errorSummary", "The launcher encountered an unexpected error.");
-        String stackTrace = VoidCrashReportText.read(new File(savePath == null ? "" : savePath), errorSummary);
+        String stackTrace = reportSaved
+                ? VoidCrashReportText.read(new File(savePath == null ? "" : savePath), errorSummary)
+                : errorSummary;
         String errorHeader = reportSaved
                 ? "Crash stack trace saved to " + savePath + "."
                 : "The crash report could not be saved. Showing the available error summary.";
