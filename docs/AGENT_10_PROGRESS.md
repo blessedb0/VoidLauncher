@@ -73,3 +73,12 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Re-inspected recent Android and Mesa workflow failures. Android runs `52989556655` and `52989466845` failed during Java compile/test on older SHAs, not during APK packaging. Mesa runs `52987538735`, `52986760856`, and `52986753687` failed on earlier VoidGameRunner signature/exception source revisions; they are historical failures and do not prove current source is broken.
 - Current exact validation matrix: Java JVM suite PASS on source SHA `c26e0cda`; integrated Android APK/ABI build NOT RUN on this source; Android 15 emulator UI NOT VALIDATED; renderer menu NOT VALIDATED; JVM launch/Minecraft first frame NOT VALIDATED; physical RMX3834 NOT VALIDATED.
 - No code outside the targeted regression test was changed in this cycle; no release was published.
+
+
+## 2026-12-31 — Agent 10: expanded APK JNI export regression audit
+
+- Audited the Java native declarations against the C JNI definitions and the Android workflow's per-ABI `readelf -Ws` checks.
+- Found a coverage gap: the APK audit checked most active `VoidRuntimeBridge` symbols but omitted `updateLdLibraryPath`, plus the three supported legacy `JREUtils` JNI adapter exports implemented in `utils.c` and linked into `libvoidruntime.so`.
+- Added those four exact JNI symbols to the workflow's required export list. The change is on official branch `void-launcher` as `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`.
+- Registered ERR-012 as FIXED_UNVERIFIED until an integrated APK workflow runs and verifies these exports for all four supported ABIs.
+- No production runtime behavior or graphics settings were changed. No release was published.
