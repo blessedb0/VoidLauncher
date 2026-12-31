@@ -346,3 +346,10 @@ Updated: 2026-12-31.
 
 - Added explicit default symbol visibility to the first-presentation C API declaration so the shared GLFW target can resolve the callback even if runtime visibility defaults change.
 - Added AndroidX Keep to both JNI entry points on VoidRuntimeBridge as well as the Activity callback, protecting the native symbol names and Java callback method from R8 shrinking/obfuscation.
+
+
+### Native callback cleanup validation
+
+- Native provider workflow `52974275093` passed on commit `3df4781fc10e16aa328f5a4071ecf226f289802b`, including the production JNI source host test, one-shot delivery, session replacement, stale teardown and worker-thread attach/detach.
+- The JNI bridge class itself is now annotated Keep as well as its native entry points, preserving the class name required by exported JNI symbol lookup.
+- The current Android build remains the required gate for NDK-specific compilation and APK symbol audit.
