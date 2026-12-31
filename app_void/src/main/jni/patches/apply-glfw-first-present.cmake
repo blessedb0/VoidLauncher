@@ -52,7 +52,7 @@ else()
 
     string(REPLACE
         "${VOID_FIRST_PRESENT_PROFILE_ANCHOR}"
-        [=[if (void_fps_swap_succeeded == EGL_TRUE) { /* VOID_NATIVE_FPS_SUCCESS_GATE */
+        [=[if (void_fps_swap_succeeded != 0) { /* VOID_NATIVE_FPS_SUCCESS_GATE */
         void_runtime_first_present_notify(); /* VOID_FIRST_PRESENT_PROFILE_CALLBACK */]=]
         VOID_GLFW_FIRST_PRESENT_CONTENT
         "${VOID_GLFW_FIRST_PRESENT_CONTENT}")
