@@ -340,3 +340,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Installer completion notification dispatch now posts through `VoidMainThread` directly instead of the deprecated `Tools.runOnUiThread` wrapper, keeping the installer completion path inside VOID-owned lifecycle and notification APIs.
 
 - Removed `VoidInstanceInstaller`'s dependency on the legacy static `Tools.DIR_CACHE` field. Its installer-state file now resolves lazily through `VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance())`, preserving the same cache location while avoiding initialization-order dependence on deprecated storage globals.
+
+- Tightened the background error notification Binder payload to 64 Ki characters at the producer and added a second defensive cap in `VoidRemoteErrorActivity` before display/copy. Legacy serialized-error notifications remain supported with bounded formatting.
