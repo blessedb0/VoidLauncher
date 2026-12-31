@@ -15,7 +15,7 @@ import com.kdt.mcgui.ProgressLayout;
 import git.artdeell.mojo.JAssetInfo;
 import git.artdeell.mojo.JAssets;
 import git.artdeell.mojo.JVersionList;
-import git.artdeell.voidlauncher.runtime.VoidRuntimeUpdateCoordinator;
+import git.artdeell.voidlauncher.runtime.compat.VoidLegacyRuntimeUpdateAdapter;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.voidlauncher.minecraft.VoidLibraryCompatibilityPolicy;
@@ -317,7 +317,7 @@ public class VoidMinecraftDownloader extends VoidDownloader {
 
         try {
             if (assetManager != null)
-                VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded(assetManager, verInfo);
+                VoidLegacyRuntimeUpdateAdapter.updateRuntimeIfNeeded(assetManager, verInfo);
         }catch (IOException e) {
             throw new VoidPresentableException(R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_2);
         }
