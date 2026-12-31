@@ -13,6 +13,7 @@
     native <methods>;
 }
 -keep class git.artdeell.mojo.utils.jre.VMLoadException { *; }
+-keep class git.artdeell.mojo.utils.JREUtils { native <methods>; }
 
 
 
