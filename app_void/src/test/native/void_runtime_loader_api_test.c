@@ -43,8 +43,12 @@ int main(int argc, char **argv)
                                                             error, sizeof(error)));
     assert(error[0] == '\0');
 
-    /* A failed direct system-loader acquisition replaces stale diagnostics. */
+    /* Both public and direct system-loader failures replace stale diagnostics. */
     g_fail_system_vulkan_load = 1;
+    strcpy(error, "stale diagnostic");
+    assert(void_runtime_loader_open_vulkan(error, sizeof(error)) == NULL);
+    assert(error[0] != '\0');
+    assert(strcmp(error, "stale diagnostic") != 0);
     strcpy(error, "stale diagnostic");
     assert(void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
                                               error, sizeof(error)) == NULL);
