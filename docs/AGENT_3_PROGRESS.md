@@ -258,3 +258,7 @@
 ## 2026-12-31 — legacy conversion sanitizer integration
 
 - v1 and v2 conversion now run the same VOID sanitizer before returning their normalized v9 model. Malformed sizes, key arrays, opacity/stroke/radius values, formulas, oversized collections and invalid drawer orientation are filtered/normalized before import verification accepts the document.
+
+## 2026-12-31 — control stroke-width bound
+
+- Sanitization now caps stroke width at 128 dp in addition to rejecting negative/non-finite values, preventing malformed persisted data from requesting extreme stroke geometry. Added pure policy coverage.
