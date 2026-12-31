@@ -2,22 +2,26 @@ package git.artdeell.voidlauncher.diagnostics;
 
 import androidx.annotation.Keep;
 
-import git.artdeell.mojo.Logger;
+import java.io.IOException;
 
-/** VOID-facing log API; JNI storage remains behind the legacy native bridge during migration. */
+/** VOID-owned process logger; independent from the legacy Mojo JNI logger. */
+@Keep
 public final class VoidLogger {
     private VoidLogger() {
     }
 
-    public static void append(String message) {
-        Logger.appendToLog(message);
+    @Keep
+    public interface EventLogListener {
+        void onEventLogged(String text);
     }
 
-    public static void begin(String logFilePath) {
-        Logger.begin(logFilePath);
+    static {
+        System.loadLibrary("voidruntime");
     }
 
-    public static void setListener(Logger.eventLogListener listener) {
-        Logger.setLogListener(listener);
-    }
+    public static native void append(String message);
+
+    public static native void begin(String logFilePath) throws IOException;
+
+    public static native void setListener(EventLogListener listener);
 }
