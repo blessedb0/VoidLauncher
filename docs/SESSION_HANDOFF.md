@@ -631,3 +631,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 
 - Sanitizer enforces the persisted four-slot keycode schema, finite opacity/stroke/radius values, bounded positive dimensions and a 512-character cap on position formulas.
 - Added tests for malformed key arrays and non-finite properties. Legacy v1/v2 conversion and Android device regression still require CI/device confirmation.
+
+## Agent 03 — import viewport metrics initialization (2026-12-31)
+
+- Import validation initializes VOID's shared display metrics before sanitizing control dimensions, covering cold-start document imports before GameView exists.
