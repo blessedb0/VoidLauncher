@@ -450,3 +450,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Instrumented `VoidBaseActivity.onResume` around storage validation and `VoidLauncherActivity.onResume` around post-install reconciliation. These markers are intended to identify which synchronous phase stalls before the Activity becomes responsive; they do not change the scheduling or execution of those operations.
 - Changes committed on `void-launcher` as `a51b6a28`, `406d0327`, `cff3df25`, `d78f492e`, `5e6357be` and `e8600813`. Full unit and integrated Android workflows were queued after the final instrumentation commit; validation is pending.
 - The previous emulator artifact does not contain the launcher main-thread ANR trace. The next Android run must preserve `dumpsys activity lastanr` and `/data/anr` thread stacks (where permitted) in addition to Logcat so the CPU-heavy worker correlation can be distinguished from the actual main-thread wait.
+
+- Closed the successful `Application.onCreate` timing span explicitly in commit `e0269481`; this ensures the next emulator trace reports a complete application-bootstrap duration rather than only per-phase markers.
