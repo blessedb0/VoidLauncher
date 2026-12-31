@@ -376,3 +376,11 @@ Updated: 2026-12-31.
 - Removed eager initialization of the expression/conversion helpers. They are now created on first actual layout evaluation, which avoids Android display access during pure model parsing and removes unnecessary startup work.
 - Added `VoidControlDataLazyInitializationTest` to lock in the behavior.
 - Full `VOID Java Unit Tests` workflow `52976344742` passed on the commit containing the regression test. The prior Android workflow failure on `ControlData` initialization is therefore addressed; the current isolated Android build is validating the complete native/Java APK integration.
+
+
+### EGL swap success-gate portability correction
+
+- The first integrated Android build reached the real pinned GLFW compile and exposed that `EGL_TRUE` is not declared in this GLFW translation unit. The first-presentation patch's normal branch therefore failed to compile.
+- Replaced the new callback's success comparison with the EGLBoolean contract `result != 0`, and aligned the profiling-only success gate with the same portable comparison. Updated both host fixtures to compile without defining `EGL_TRUE`, so the regression catches this class of issue.
+- Native provider workflow `52977557672` passed after the correction, including the normal/profiling GLFW patch compilation, JNI worker-thread/session test and all provider/adapter compatibility checks.
+- A fresh integrated Android APK build (`52977557762`) is now running against the corrected patch. No APK or device validation is claimed until it completes.
