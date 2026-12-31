@@ -6,9 +6,11 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Iterator;
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 
 public class VoidRuntimeEnvironmentTest {
     @Test
@@ -61,6 +63,49 @@ public class VoidRuntimeEnvironmentTest {
                         "JAVA_HOME", "/data/user/0/example/files/runtime"));
         assertEquals("CUSTOM_PATH=[REDACTED]",
                 VoidRuntimeEnvironment.formatEnvironmentEntryForLog("CUSTOM_PATH", "/private/custom"));
+    }
+
+    @Test
+    public void acceptsPortableEnvironmentVariableNamesAndValues() throws Exception {
+        Map<String, String> environment = new HashMap<>();
+        environment.put("JAVA_HOME", "/data/runtime");
+        environment.put("_VOID_RUNTIME2", "enabled");
+        VoidRuntimeEnvironment.validateEnvironmentForNativeSetenv(environment);
+    }
+
+    @Test
+    public void rejectsInvalidEnvironmentVariableNamesBeforeNativeSetenv() {
+        Map<String, String> environment = new HashMap<>();
+        environment.put("1INVALID", "value");
+        assertInvalidEnvironment(environment);
+
+        environment.clear();
+        environment.put("BAD-NAME", "value");
+        assertInvalidEnvironment(environment);
+
+        environment.clear();
+        environment.put("BAD=NAME", "value");
+        assertInvalidEnvironment(environment);
+    }
+
+    @Test
+    public void rejectsNullOrEmbeddedNulEnvironmentValues() {
+        Map<String, String> environment = new HashMap<>();
+        environment.put("VOID_VALUE", null);
+        assertInvalidEnvironment(environment);
+
+        environment.clear();
+        environment.put("VOID_VALUE", "before" + (char) 0 + "after");
+        assertInvalidEnvironment(environment);
+    }
+
+    private static void assertInvalidEnvironment(Map<String, String> environment) {
+        try {
+            VoidRuntimeEnvironment.validateEnvironmentForNativeSetenv(environment);
+            fail("Invalid native environment should be rejected");
+        } catch (IOException expected) {
+            // Expected: invalid data must be rejected before mutating process state.
+        }
     }
 
     private static File temporaryDirectory(String prefix) throws IOException {
