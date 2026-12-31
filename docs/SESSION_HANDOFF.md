@@ -745,3 +745,15 @@ Still inherited runtime/model dependencies (not rewritten yet): `ControlLayout`,
 
 - `VOID Java Unit Tests` run **52975616976** passed on `3dac029a688a1e6314c198bf7c01abaf2f32bd9f`, including unit tests and report upload.
 - The subsequent 128 dp stroke-width cap/test postdates that run and remains pending latest CI confirmation.
+
+## Agent 03 — handoff atualizado (2026-12-31)
+
+- Branch de trabalho confirmada: `void-launcher`. HEAD observado antes desta atualização: `0025ec5651ae8f76b96245898ed6395d98d59b13` (commits Agent 03 de teste/documentação), sobre a sequência recente de commits dos agentes de runtime/Mesa.
+- O workflow Android `52975386099` falhou no job `build` porque `VoidControlLayoutConverterTest.removesMalformedNullEntriesBeforeVersionEightConversion` tentou desserializar modelos legados Android-backed em teste JVM puro (`ExceptionInInitializerError`, 1 falha em 286). O APK e o emulador foram pulados nessa execução.
+- O fixture de conversão foi removido do teste JVM; a remoção de entradas nulas continua coberta por `VoidControlLayoutSanitizerTest.removesNullEntriesFromAllCollections`. A correção está no commit `767a5150ddf160bf85bbf7cdf4173eafccf09641`; a atualização desta documentação está no commit `0025ec5651ae8f76b96245898ed6395d98d59b13`.
+- Java CI run `52979893397`, no commit `767a5150ddf160bf85bbf7cdf4173eafccf09641`, estava executando `Run app unit tests` na última consulta; aguardar conclusão antes de declarar o lote validado.
+- Android workflow `52977557762`, no commit de integração `7598016c3ac3ac7380054d66ff137e2fe61f83f5`, passou `Run VOID utility unit tests`, build dos APKs full/no-runtime, validação de manifest/version/signature/Mesa payload e checksums. A etapa `Install and upgrade-check on Android 15` estava em andamento; não declarar emulador concluído até a conclusão do job. Artefatos de debug foram enviados.
+- Native Provider Host Tests run `52977557672` no mesmo commit `7598016...` concluiu com sucesso; não confundir esse resultado com validação física Android.
+- Nenhuma release foi criada ou atualizada por Agent 03. Não publicar nem alterar versão.
+- Limite de independência do Agente 03 permanece: modelos/runtime herdados (`ControlLayout`, `ControlData`, `ControlDrawerData`, `ControlJoystickData`, `CustomControls`, `LayoutBitmaps`, `Gamepad`, `GamepadMap`, `GamepadDataProvider`, `Platform`, `Tools`, `CallbackBridge`) ainda não foram reimplementados como VOID; backends diretos GLFW/SDL não foram substituídos.
+- Próximas ações: confirmar run `52979893397`; confirmar conclusão do emulador no `52977557762`; então retomar migração incremental dos modelos/runtime de controles sem tocar em arquivos protegidos dos agentes 01/02. Revalidar os fixtures reais v1/v2 e v3–v9, import/export com bitmap e os ciclos de conexão/desconexão/reconexão de controles físicos.
