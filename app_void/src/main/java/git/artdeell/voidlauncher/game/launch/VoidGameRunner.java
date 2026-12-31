@@ -37,7 +37,7 @@ import git.artdeell.voidlauncher.version.VoidVersionDate;
 import git.artdeell.voidlauncher.version.VoidMinecraftCompatibility;
 import git.artdeell.voidlauncher.io.VoidFiles;
 import git.artdeell.voidlauncher.graphics.VoidGpuInfo;
-import git.artdeell.mojo.utils.GameOptionsUtils;
+import git.artdeell.voidlauncher.minecraft.options.VoidGameOptions;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
 import git.artdeell.voidlauncher.json.VoidJson;
@@ -147,7 +147,7 @@ public final class VoidGameRunner {
         }catch (Exception e) {
             Log.e("Tools", "Failed to load config", e);
         }
-        int renderDistance = GameOptionsUtils.parseIntDefault(VoidMinecraftOptions.get("renderDistance"),12);
+        int renderDistance = VoidGameOptions.parseIntDefault(VoidMinecraftOptions.get("renderDistance"),12);
         // 7 is the render distance "magic number" above which MC creates too many buffers
         // for Adreno's OpenGL ES implementation
         return renderDistance > 7;
@@ -272,7 +272,7 @@ public final class VoidGameRunner {
             }
         }
 
-        GameOptionsUtils.fixOptions(isLtw);
+        VoidGameOptions.fixOptions(gamedir, isLtw);
 
         if(isLtw && VoidGpuInfo.getInfo().forcedMsaa) {
             if(showDialog(activity, R.string.ltw_4x_msaa_warning_msg)) return;
