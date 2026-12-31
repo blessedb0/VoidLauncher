@@ -8,4 +8,5 @@ public interface GamepadDataProvider {
     GamepadMap getGameMap();
     boolean isGrabbing();
     void attachGrabListener(PlatformGrabListener grabListener);
+    void detachGrabListener(PlatformGrabListener grabListener);
 }
