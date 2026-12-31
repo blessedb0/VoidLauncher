@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- Do not export plaintext Microsoft access/refresh tokens to cloud backup. -->
+        <exclude domain="root" path="accounts/" />
+    </cloud-backup>
+    <device-transfer>
+        <!-- Do not migrate plaintext account credentials to another device. -->
+        <exclude domain="root" path="accounts/" />
+    </device-transfer>
+</data-extraction-rules>
