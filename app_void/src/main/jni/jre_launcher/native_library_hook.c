@@ -234,3 +234,12 @@ Java_git_artdeell_mojo_utils_JREUtils_setLibraryOverrides(
     additional_natives_dir = new_directory;
     replacements = new_replacements;
 }
+
+
+void releaseClassLoaderHooks(void) {
+    memset(&original_func, 0, sizeof(original_func));
+    if(libjava_handle != NULL) {
+        (void)dlclose(libjava_handle);
+        libjava_handle = NULL;
+    }
+}
