@@ -1,104 +1,236 @@
-//
-// Created by maks on 05.01.2025.
-//
-
 #include "jvm_hooks.h"
+
 #include <libgen.h>
-#include <string.h>
+#include <limits.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <dlfcn.h>
 
 #include "utils.h"
 
-static jint (*orig_ProcessImpl_forkAndExec)(JNIEnv *env, jobject process, jint mode, jbyteArray helperpath, jbyteArray prog, jbyteArray argBlock, jint argc, jbyteArray envBlock, jint envc, jbyteArray dir, jintArray std_fds, jboolean redirectErrorStream);
+static jint (*orig_ProcessImpl_forkAndExec)(
+        JNIEnv *env, jobject process, jint mode, jbyteArray helperpath,
+        jbyteArray prog, jbyteArray argBlock, jint argc, jbyteArray envBlock,
+        jint envc, jbyteArray dir, jintArray std_fds, jboolean redirectErrorStream);
 
-// Turn a C-style string into a Java byte array
+/* Turn a C string into a Java byte array, including its trailing NUL byte. */
 static jbyteArray stringToBytes(JNIEnv *env, const char* string) {
-    const jsize string_data_len = (jsize)(strlen(string) + 1);
-    jbyteArray result = (*env)->NewByteArray(env, (jsize)string_data_len);
-    (*env)->SetByteArrayRegion(env, result, 0, (jsize)string_data_len, (const jbyte*) string);
+    if(env == NULL || string == NULL) return NULL;
+
+    const size_t length = strlen(string);
+    if(length >= (size_t)INT_MAX) return NULL;
+
+    jbyteArray result = (*env)->NewByteArray(env, (jsize)(length + 1));
+    if(result == NULL || (*env)->ExceptionCheck(env)) return NULL;
+
+    (*env)->SetByteArrayRegion(env, result, 0, (jsize)(length + 1),
+                               (const jbyte*)string);
+    if((*env)->ExceptionCheck(env)) {
+        (*env)->DeleteLocalRef(env, result);
+        return NULL;
+    }
     return result;
 }
 
-// Replace the env block with the one that has the desired LD_LIBRARY_PATH/PATH.
-// (Due to my laziness this ignores the current contents of the block)
-static void replaceLibPathInEnvBlock(JNIEnv *env, jbyteArray* envBlock, jint* envc, const char* directory) {
-    static bool env_block_replacement_warning = false;
-    if(*envBlock != NULL && !env_block_replacement_warning) {
-        printf("exec_hooks WARN: replaceLibPathInEnvBlock does not preserve original env. Please notify PojavLauncherTeam if you need that feature\n");
-        env_block_replacement_warning = true;
-    }
-    char envStr[1024];
-    jsize new_envl = snprintf(envStr, sizeof(envStr) / sizeof(char), "LD_LIBRARY_PATH=%s%cPATH=%s", directory, 0 ,directory) + 1;
-    jbyteArray newBlock = (*env)->NewByteArray(env, new_envl);
-    (*env)->SetByteArrayRegion(env, newBlock, 0, new_envl, (jbyte*) envStr);
-    *envBlock = newBlock;
-    *envc = 2;
-}
+/* Copy a Java byte array into a bounded, NUL-terminated native string. */
+static char* byteArrayToCString(JNIEnv *env, jbyteArray source) {
+    if(env == NULL || source == NULL) return NULL;
 
-/**
- * Hooked version of java.lang.UNIXProcess.forkAndExec()
- * which is used to handle the "open" command and "ffmpeg" invocations
- */
-static jint hooked_ProcessImpl_forkAndExec(JNIEnv *env, jobject process, jint mode, jbyteArray helperpath, jbyteArray prog, jbyteArray argBlock, jint argc, jbyteArray envBlock, jint envc, jbyteArray dir, jintArray std_fds, jboolean redirectErrorStream) {
-    const char *pProg = (char *)((*env)->GetByteArrayElements(env, prog, NULL));
-    const char* pProgBaseName = basename(pProg);
-    const size_t basename_len = strlen(pProgBaseName);
-    char prog_basename[basename_len];
-    memcpy(&prog_basename, pProgBaseName, basename_len + 1);
-    (*env)->ReleaseByteArrayElements(env, prog, (jbyte *)pProg, 0);
+    const jsize length = (*env)->GetArrayLength(env, source);
+    if((*env)->ExceptionCheck(env) || length < 0 ||
+       (size_t)length >= SIZE_MAX) return NULL;
 
-    if(strcmp(prog_basename, "xdg-open") == 0) {
-        // When invoking xdg-open, send the open URL into Android
-        jbyte* elements = (*env)->GetByteArrayElements(env, argBlock, NULL);
-        openLink((const char*) elements);
-        (*env)->ReleaseByteArrayElements(env, argBlock, elements, JNI_ABORT);
-        return 0;
-    }else if(strcmp(prog_basename, "ffmpeg") == 0) {
-        // When invoking ffmpeg, always replace the program path with the path to ffmpeg from the plugin.
-        // This allows us to replace the executable name, which is needed because android doesn't allow
-        // us to put files that don't start with "lib" and end with ".so" into folders that we can execute
-        // from
+    char* copy = malloc((size_t)length + 1);
+    if(copy == NULL) return NULL;
 
-        // Also add LD_LIBRARY_PATH and PATH for the lib in order to override the ones from the launcher, since
-        // they may interfere with ffmpeg dependencies.
-        const char* ffmpeg_path = getenv("POJAV_FFMPEG_PATH");
-        if(ffmpeg_path != NULL) {
-            replaceLibPathInEnvBlock(env, &envBlock, &envc, dirname(ffmpeg_path));
-            prog = stringToBytes(env, ffmpeg_path);
+    if(length > 0) {
+        (*env)->GetByteArrayRegion(env, source, 0, length, (jbyte*)copy);
+        if((*env)->ExceptionCheck(env)) {
+            free(copy);
+            return NULL;
         }
     }
-    return orig_ProcessImpl_forkAndExec(env, process, mode, helperpath, prog, argBlock, argc, envBlock, envc, dir, std_fds, redirectErrorStream);
+    copy[length] = '\0';
+    return copy;
 }
 
-// Hook the forkAndExec method in the Java runtime for custom executable overriding.
-void hookExec(JNIEnv *env) {
-    void* libjava = dlopen("libjava.so", RTLD_NOLOAD);
-    if(libjava == NULL) {
-        printf("Failed to register forkAndExec: libjava not found\n");
-        return;
+/*
+ * Replace the process environment block with LD_LIBRARY_PATH and PATH entries
+ * for the selected executable. This preserves the existing compatibility
+ * behavior while ensuring all size arithmetic and JNI allocations are checked.
+ */
+static jboolean replaceLibPathInEnvBlock(
+        JNIEnv *env, jbyteArray* envBlock, jint* envc, const char* directory) {
+    static int env_block_replacement_warning = 0;
+    if(env == NULL || envBlock == NULL || envc == NULL || directory == NULL)
+        return JNI_FALSE;
+
+    if(*envBlock != NULL &&
+       __atomic_exchange_n(&env_block_replacement_warning, 1, __ATOMIC_RELAXED) == 0) {
+        printf("exec_hooks WARN: replacing the child environment block with PATH and LD_LIBRARY_PATH only\\n");
     }
-    jclass hookClass;
-    orig_ProcessImpl_forkAndExec = dlsym(libjava, "Java_java_lang_UNIXProcess_forkAndExec");
-    if (!orig_ProcessImpl_forkAndExec) {
-        orig_ProcessImpl_forkAndExec = dlsym(libjava, "Java_java_lang_ProcessImpl_forkAndExec");
-        hookClass = (*env)->FindClass(env, "java/lang/ProcessImpl");
-    } else {
-        hookClass = (*env)->FindClass(env, "java/lang/UNIXProcess");
+
+    const size_t directory_length = strlen(directory);
+    const size_t ld_prefix_length = sizeof("LD_LIBRARY_PATH=") - 1;
+    const size_t path_prefix_length = sizeof("PATH=") - 1;
+    const size_t fixed_length = ld_prefix_length + path_prefix_length + 2;
+    if(directory_length > (SIZE_MAX - fixed_length) / 2) return JNI_FALSE;
+
+    const size_t required = fixed_length + (directory_length * 2);
+    if(required > (size_t)INT_MAX) return JNI_FALSE;
+
+    char* buffer = malloc(required);
+    if(buffer == NULL) return JNI_FALSE;
+
+    size_t offset = 0;
+    memcpy(buffer + offset, "LD_LIBRARY_PATH=", ld_prefix_length);
+    offset += ld_prefix_length;
+    memcpy(buffer + offset, directory, directory_length);
+    offset += directory_length;
+    buffer[offset++] = '\0';
+    memcpy(buffer + offset, "PATH=", path_prefix_length);
+    offset += path_prefix_length;
+    memcpy(buffer + offset, directory, directory_length);
+    offset += directory_length;
+    buffer[offset++] = '\0';
+
+    jbyteArray replacement = (*env)->NewByteArray(env, (jsize)required);
+    if(replacement == NULL || (*env)->ExceptionCheck(env)) {
+        free(buffer);
+        return JNI_FALSE;
     }
-    if(hookClass == NULL) {
-        (*env)->ExceptionDescribe(env);
-        (*env)->ExceptionClear(env);
-        return;
-    }
-    JNINativeMethod methods[] = {
-            {"forkAndExec", "(I[B[B[BI[BI[B[IZ)I", (void *)&hooked_ProcessImpl_forkAndExec}
-    };
-    (*env)->RegisterNatives(env, hookClass, methods, 1);
+
+    (*env)->SetByteArrayRegion(env, replacement, 0, (jsize)required,
+                               (const jbyte*)buffer);
+    free(buffer);
     if((*env)->ExceptionCheck(env)) {
+        (*env)->DeleteLocalRef(env, replacement);
+        return JNI_FALSE;
+    }
+
+    *envBlock = replacement;
+    *envc = 2;
+    return JNI_TRUE;
+}
+
+/*
+ * Hooked version of java.lang.UNIXProcess.forkAndExec(), used for Android URL
+ * dispatch and the optional FFmpeg executable override.
+ */
+static jint hooked_ProcessImpl_forkAndExec(
+        JNIEnv *env, jobject process, jint mode, jbyteArray helperpath,
+        jbyteArray prog, jbyteArray argBlock, jint argc, jbyteArray envBlock,
+        jint envc, jbyteArray dir, jintArray std_fds, jboolean redirectErrorStream) {
+    if(env == NULL || prog == NULL || orig_ProcessImpl_forkAndExec == NULL)
+        return -1;
+
+    char* program_path = byteArrayToCString(env, prog);
+    if(program_path == NULL) return -1;
+
+    const char* program_basename = basename(program_path);
+    if(strcmp(program_basename, "xdg-open") == 0) {
+        char* arguments = byteArrayToCString(env, argBlock);
+        if(arguments == NULL) {
+            free(program_path);
+            return -1;
+        }
+        openLink(arguments);
+        free(arguments);
+        free(program_path);
+        return 0;
+    }
+
+    jbyteArray replacement_program = NULL;
+    jbyteArray replacement_environment = NULL;
+    if(strcmp(program_basename, "ffmpeg") == 0) {
+        const char* configured_path = getenv("POJAV_FFMPEG_PATH");
+        if(configured_path != NULL && configured_path[0] != '\0') {
+            char* path_copy = strdup(configured_path);
+            if(path_copy == NULL) {
+                free(program_path);
+                return -1;
+            }
+
+            const char* directory = dirname(path_copy);
+            if(replaceLibPathInEnvBlock(
+                    env, &replacement_environment, &envc, directory)) {
+                replacement_program = stringToBytes(env, configured_path);
+                if(replacement_program != NULL) {
+                    envBlock = replacement_environment;
+                    prog = replacement_program;
+                } else {
+                    (*env)->DeleteLocalRef(env, replacement_environment);
+                    replacement_environment = NULL;
+                    if((*env)->ExceptionCheck(env)) {
+                        free(path_copy);
+                        free(program_path);
+                        return -1;
+                    }
+                }
+            } else if((*env)->ExceptionCheck(env)) {
+                free(path_copy);
+                free(program_path);
+                return -1;
+            }
+            free(path_copy);
+        }
+    }
+
+    const jint result = orig_ProcessImpl_forkAndExec(
+            env, process, mode, helperpath, prog, argBlock, argc,
+            envBlock, envc, dir, std_fds, redirectErrorStream);
+
+    if(replacement_program != NULL) (*env)->DeleteLocalRef(env, replacement_program);
+    if(replacement_environment != NULL)
+        (*env)->DeleteLocalRef(env, replacement_environment);
+    free(program_path);
+    return result;
+}
+
+// Hook forkAndExec in the Java runtime for custom executable overriding.
+void hookExec(JNIEnv *env) {
+    if(env == NULL) return;
+
+    void* libjava = dlopen("libjava.so", RTLD_NOW | RTLD_NOLOAD);
+    if(libjava == NULL) {
+        printf("Failed to register forkAndExec: libjava not found\\n");
+        return;
+    }
+
+    orig_ProcessImpl_forkAndExec = dlsym(
+            libjava, "Java_java_lang_UNIXProcess_forkAndExec");
+    const char* class_name = "java/lang/UNIXProcess";
+    if(orig_ProcessImpl_forkAndExec == NULL) {
+        orig_ProcessImpl_forkAndExec = dlsym(
+                libjava, "Java_java_lang_ProcessImpl_forkAndExec");
+        class_name = "java/lang/ProcessImpl";
+    }
+
+    if(orig_ProcessImpl_forkAndExec == NULL) {
+        printf("Failed to register forkAndExec: original JNI entry point not found\\n");
+        return;
+    }
+
+    jclass hookClass = (*env)->FindClass(env, class_name);
+    if(hookClass == NULL || (*env)->ExceptionCheck(env)) {
         (*env)->ExceptionDescribe(env);
         (*env)->ExceptionClear(env);
-    }else {
-        printf("Registered forkAndExec\n");
+        return;
     }
+
+    JNINativeMethod methods[] = {
+        {"forkAndExec", "(I[B[B[BI[BI[B[IZ)I",
+         (void *)&hooked_ProcessImpl_forkAndExec}
+    };
+    const jint result = (*env)->RegisterNatives(env, hookClass, methods, 1);
+    if(result != JNI_OK || (*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionDescribe(env);
+        (*env)->ExceptionClear(env);
+        printf("Failed to register forkAndExec hook: %d\\n", result);
+    } else {
+        printf("Registered forkAndExec\\n");
+    }
+    (*env)->DeleteLocalRef(env, hookClass);
 }
