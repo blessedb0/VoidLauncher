@@ -15,8 +15,8 @@ import git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
 
-import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
-import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
+import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
+import git.artdeell.voidlauncher.concurrent.VoidContextExecutorTask;
 import git.artdeell.mojo.modding.optifine.OFDownloadPageScraper;
 import git.artdeell.voidlauncher.progress.VoidDownloaderProgressWrapper;
 import git.artdeell.voidlauncher.net.VoidFileIntegrity;
@@ -32,7 +32,7 @@ import java.util.Objects;
 
 import git.artdeell.mojo.R;
 
-public class VoidInstanceInstaller implements ContextExecutorTask {
+public class VoidInstanceInstaller implements VoidContextExecutorTask {
     private static final File sLastInstallInfo = new File(Tools.DIR_CACHE, "last_installer.json");
 
     private static final String[] TRUSTED_URLS = new String[] {
@@ -80,7 +80,7 @@ public class VoidInstanceInstaller implements ContextExecutorTask {
             VoidFileIntegrity.ensureSha1(installerJar(), installerSha1, ()->{
                 DownloadUtils.downloadFileMonitored(installerDownloadUrl(), installerJar(), buffer, wrapper);
             });
-            ContextExecutor.execute(this);
+            VoidContextExecutor.execute(this);
         } finally {
             ProgressLayout.clearProgress(ProgressLayout.INSTANCE_INSTALL);
         }
