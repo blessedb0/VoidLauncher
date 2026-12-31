@@ -113,8 +113,8 @@ class ActivityReferenceCheckerTest(unittest.TestCase):
         manifest.write_text(xml, encoding="utf-8")
         caller = self.root / "app_void/src/main/java/git/artdeell/mojo/Caller.java"
         caller.write_text(
-            "package git.artdeell.mojo;\\n"
-            "import git.artdeell.voidlauncher.ui.ImportedActivity;\\n"
+            "package git.artdeell.mojo;\n"
+            "import git.artdeell.voidlauncher.ui.ImportedActivity;\n"
             "public class Caller { void launch() { "
             "new android.content.Intent(this, ImportedActivity.class); } }",
             encoding="utf-8",
