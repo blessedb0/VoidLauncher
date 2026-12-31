@@ -467,6 +467,8 @@ Next:
 - Preservar a branch `void-launcher`, revisar alterações concorrentes antes de editar, manter compatibilidade e licenças, e registrar no handoff o que foi realmente alterado, validado e o que ainda depende de teste físico.
 - Leitura confirmada pelo agente em 2026-12-30; a diretriz foi incorporada ao fluxo contínuo e o trabalho de independência, Mesa e otimização prossegue sem aguardar nova autorização.
 
+Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima foi relida e incorporada à continuidade do trabalho de independência, Mesa e desempenho.
+
 
 
 ## Continuação de engenharia — 2026-12-30
