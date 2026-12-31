@@ -698,3 +698,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — VOID JSON codec reuse (2026-12-31)
 
 - Layout model deserialization now uses `VoidJson.GSON` for v2 and v3–v9. The v1/v2 structural conversion still uses `org.json` until its legacy traversal is migrated.
+
+## Agent 03 — game Activity gamepad teardown (2026-12-31)
+
+- Game Activity destruction clears the generic Platform Gamepad before ending the runtime session, so mapped inputs are released while the callback session remains valid.
