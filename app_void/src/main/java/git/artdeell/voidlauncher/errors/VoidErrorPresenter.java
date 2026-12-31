@@ -41,7 +41,7 @@ public final class VoidErrorPresenter {
             }
             String stackTrace = throwable == null
                     ? VoidCrashReportText.summarize(null)
-                    : VoidErrorFormatter.stackTraceToString(throwable);
+                    : VoidErrorFormatter.stackTraceToString(throwable, 64 * 1024);
             String message = VoidCrashReportText.summarize(throwable);
             new AlertDialog.Builder(activity)
                     .setTitle(R.string.mc_download_failed)
@@ -63,10 +63,6 @@ public final class VoidErrorPresenter {
             String stackTrace = throwable == null
                     ? VoidCrashReportText.summarize(null)
                     : VoidErrorFormatter.stackTraceToString(throwable);
-            final int maxStackChars = 64 * 1024;
-            if (stackTrace.length() > maxStackChars) {
-                stackTrace = stackTrace.substring(0, maxStackChars) + "\n[Error report truncated]";
-            }
             intent.putExtra("void.remote.error.message", VoidCrashReportText.summarize(throwable));
             intent.putExtra("void.remote.error.stack", stackTrace);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
