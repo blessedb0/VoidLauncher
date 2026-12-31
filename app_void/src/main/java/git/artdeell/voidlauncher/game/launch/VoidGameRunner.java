@@ -139,7 +139,7 @@ public final class VoidGameRunner {
                 VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(gameDirectory, version), 2025, 2, 25);
     }
 
-    private static boolean checkRenderDistance(JVersionList.Version version, boolean hasSodium, File gameDirectory) throws ParseException {
+    private static boolean checkRenderDistance(JVersionList.Version version, boolean hasSodium, File gameDirectory) throws ParseException, IOException {
         if(!affectedByRenderDistanceIssue(version, gameDirectory)) return false;
         if(hasSodium) return false;
         try {
