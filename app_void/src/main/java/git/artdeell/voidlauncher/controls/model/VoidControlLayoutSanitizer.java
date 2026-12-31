@@ -18,6 +18,7 @@ public final class VoidControlLayoutSanitizer {
     private static final int MAX_JOYSTICK_ENTRIES = 16;
     private static final int MAX_DRAWER_BUTTONS = 64;
     private static final float MAX_CONTROL_DIMENSION_PX = 32768f;
+    private static final float MAX_STROKE_WIDTH_DP = 128f;
 
     private static boolean isValidFormula(String formula) {
         return formula != null && !formula.trim().isEmpty()
@@ -42,7 +43,7 @@ public final class VoidControlLayoutSanitizer {
             return false;
         }
         if (!isFinite(opacity) || opacity < 0f || opacity > 1f
-                || !isFinite(strokeWidth) || strokeWidth < 0f
+                || !isFinite(strokeWidth) || strokeWidth < 0f || strokeWidth > MAX_STROKE_WIDTH_DP
                 || !isFinite(cornerRadius) || cornerRadius < 0f || cornerRadius > 100f) {
             return false;
         }
