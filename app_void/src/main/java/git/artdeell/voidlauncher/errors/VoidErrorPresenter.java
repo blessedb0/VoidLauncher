@@ -14,6 +14,7 @@ import git.artdeell.voidlauncher.concurrent.VoidContextExecutorTask;
 import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
 import git.artdeell.voidlauncher.ui.VoidRemoteErrorActivity;
 import git.artdeell.voidlauncher.util.VoidErrorFormatter;
+import git.artdeell.voidlauncher.errors.VoidCrashReportText;
 
 /** VOID-owned foreground dialog/background notification error presentation. */
 public final class VoidErrorPresenter {
@@ -58,7 +59,15 @@ public final class VoidErrorPresenter {
         @Override
         public void executeWithApplication(Context context) {
             Intent intent = new Intent(context, VoidRemoteErrorActivity.class);
-            intent.putExtra("void.remote.error", throwable);
+            String stackTrace = throwable == null
+                    ? VoidCrashReportText.summarize(null)
+                    : VoidErrorFormatter.stackTraceToString(throwable);
+            final int maxStackChars = 64 * 1024;
+            if (stackTrace.length() > maxStackChars) {
+                stackTrace = stackTrace.substring(0, maxStackChars) + "\n[Error report truncated]";
+            }
+            intent.putExtra("void.remote.error.message", VoidCrashReportText.summarize(throwable));
+            intent.putExtra("void.remote.error.stack", stackTrace);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             VoidNotificationManager.sendBasicNotification(
                     context,
