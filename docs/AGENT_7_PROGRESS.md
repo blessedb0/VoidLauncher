@@ -490,3 +490,5 @@ Do not assume the emulator ANR is a VOID crash, and do not close this finding un
 - Hardened bundled asset workers against recoverable checked/runtime exceptions: runtime installation, critical single-file extraction and per-component extraction now log failures without letting an ordinary `Exception` escape the executor thread and invoke the process-wide uncaught handler. `finally` still clears progress state and closes timing spans. Fatal VM `Error`s are not swallowed. Commit: `dbd17ae6`.
 
 - CI run `52982159578` completed successfully for commit `04302a50`; the full `:app_void:testFullDebugUnitTest` task passed with the duplicate preference scan removed. The later diagnostics and asset-worker containment commits are covered by the newer queued run `52982516816` and are not included in this pass.
+
+- Tightened `VoidProcessIdentity.isLauncherProcess()` to reject null/empty package names, matching the validation already used by the crash and secondary-process predicates. Added regression cases for empty and null package identities. Commits: `4cc57ea4` and `00e38d48`; validation is pending.
