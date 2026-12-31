@@ -146,6 +146,15 @@ endif()
 
 
 
+# Gradle may configure GLFW once per Android ABI concurrently. All VOID source
+# rewrites below target the same checked-out GLFW submodule, so serialize them
+# for the full configure process to prevent lost updates between ABI builds.
+set(VOID_GLFW_PATCH_LOCK "${CMAKE_CURRENT_LIST_DIR}/.void-glfw-patch.lock")
+file(LOCK "${VOID_GLFW_PATCH_LOCK}" GUARD PROCESS TIMEOUT 120 RESULT_VARIABLE VOID_GLFW_LOCK_RESULT)
+if(NOT VOID_GLFW_LOCK_RESULT EQUAL 0)
+    message(FATAL_ERROR "Timed out acquiring the shared GLFW patch lock: ${VOID_GLFW_LOCK_RESULT}")
+endif()
+
 # Give Minecraft's F3 display entry the actual VOID monitor identity.
 # The Android backend exposes one synthetic monitor; its name is read by
 # GLFW's glfwGetMonitorName(), which Minecraft displays beside the resolution.
