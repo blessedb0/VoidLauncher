@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.ServerSocket;
+import java.net.URL;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -162,6 +163,25 @@ public class VoidHttpDownloaderTest {
         } catch (IOException expected) {
             assertTrue(expected.getCause() != null);
             assertTrue(expected.getCause().getMessage().contains("HTTP"));
+        }
+    }
+
+    @Test
+    public void resolvesRelativeHttpsRedirectsWithoutChangingProtocol() throws Exception {
+        URL current = new URL("https://runtime.example/jre/manifest");
+        URL redirected = VoidHttpDownloader.resolveHttpsRedirect(
+                current, "../archives/runtime.tar.xz");
+        assertEquals("https://runtime.example/archives/runtime.tar.xz", redirected.toString());
+    }
+
+    @Test
+    public void rejectsHttpsRedirectDowngradesBeforeOpeningTheTarget() throws Exception {
+        URL current = new URL("https://runtime.example/jre/manifest");
+        try {
+            VoidHttpDownloader.resolveHttpsRedirect(current, "http://mirror.example/runtime.tar.xz");
+            fail("HTTPS redirects must not downgrade to HTTP");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("downgrade"));
         }
     }
 
