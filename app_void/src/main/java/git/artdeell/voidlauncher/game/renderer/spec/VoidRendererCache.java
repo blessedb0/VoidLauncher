@@ -58,6 +58,7 @@ public class VoidRendererCache {
      * Destroy compatible renderers cache
      */
     public static void releaseRendererCache() {
+        if (sCompatibleRenderers == null) return;
         sCompatibleRenderers.rendererIds.clear();
         sCompatibleRenderers = null;
     }
