@@ -5,18 +5,14 @@ import java.io.Writer;
 
 /** VOID-owned exception formatting utilities. */
 public final class VoidErrorFormatter {
+    private static final int DEFAULT_MAX_CHARS = 256 * 1024;
     private static final String TRUNCATION_MARKER = "\n[Error report truncated]";
 
     private VoidErrorFormatter() {
     }
 
     public static String stackTraceToString(Throwable throwable) {
-        if (throwable == null) return "null";
-        BoundedWriter output = new BoundedWriter(Integer.MAX_VALUE);
-        try (PrintWriter writer = new PrintWriter(output)) {
-            throwable.printStackTrace(writer);
-        }
-        return output.toString();
+        return stackTraceToString(throwable, DEFAULT_MAX_CHARS);
     }
 
     /** Formats without ever retaining more than maxChars plus the truncation marker. */
