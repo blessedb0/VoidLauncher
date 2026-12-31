@@ -10,6 +10,10 @@
 
 #include "utils.h"
 
+#define HSTR_MAX_ARGUMENT_COUNT 65536
+#define HSTR_MAX_ARGUMENT_STRING_BYTES (4U * 1024U * 1024U)
+#define HSTR_MAX_ARGUMENT_TOTAL_BYTES (16U * 1024U * 1024U)
+
 static inline void hstr_free_part(heap_str_array* arr, jint start, jint end) {
     if(arr == NULL) return;
     for(jint f = start; f < end; f++) {
@@ -23,6 +27,11 @@ heap_str_array* hstr_from_jni(JNIEnv *env, jobjectArray jstringArray) {
 
     const jint num_entries = (*env)->GetArrayLength(env, jstringArray);
     if((*env)->ExceptionCheck(env) || num_entries < 0) return NULL;
+    if(num_entries > HSTR_MAX_ARGUMENT_COUNT) {
+        LOGW("Refusing to transfer %d JVM/application arguments (limit %d)",
+             num_entries, HSTR_MAX_ARGUMENT_COUNT);
+        return NULL;
+    }
     if((size_t)num_entries >
        (SIZE_MAX - sizeof(heap_str_array)) / sizeof(((heap_str_array*)0)->strings[0])) {
         return NULL;
@@ -39,9 +48,23 @@ heap_str_array* hstr_from_jni(JNIEnv *env, jobjectArray jstringArray) {
         return NULL;
     }
 
+    size_t total_argument_bytes = 0;
     for(jint i = 0; i < num_entries; i++) {
         jstring entry = (*env)->GetObjectArrayElement(env, jstringArray, i);
         if(entry == NULL || (*env)->ExceptionCheck(env)) goto fail;
+
+        const jsize entry_length = (*env)->GetStringUTFLength(env, entry);
+        if((*env)->ExceptionCheck(env)) {
+            (*env)->DeleteLocalRef(env, entry);
+            goto fail;
+        }
+        if(entry_length < 0
+                || (size_t)entry_length > HSTR_MAX_ARGUMENT_STRING_BYTES
+                || (size_t)entry_length > HSTR_MAX_ARGUMENT_TOTAL_BYTES - total_argument_bytes) {
+            LOGW("Refusing to transfer JVM/application argument %d: native argument size limit exceeded", i);
+            (*env)->DeleteLocalRef(env, entry);
+            goto fail;
+        }
 
         const char* str_content = (*env)->GetStringUTFChars(env, entry, NULL);
         if(str_content == NULL) goto fail;
@@ -53,6 +76,7 @@ heap_str_array* hstr_from_jni(JNIEnv *env, jobjectArray jstringArray) {
 
         ret_array->strings[i] = str_copy;
         ret_array->length = i + 1;
+        total_argument_bytes += (size_t)entry_length;
     }
 
     (*env)->PopLocalFrame(env, NULL);
