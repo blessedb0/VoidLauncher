@@ -229,3 +229,7 @@
 
 - `VoidGameActivity.onDestroy()` now clears a generic Platform Gamepad before ending the runtime game session, allowing pressed inputs to be released while the session is still available and preventing a stale Choreographer/input listener from surviving the Activity.
 - Direct GLFW/SDL gamepad adapters remain owned by their native backend lifecycle.
+
+## 2026-12-31 — malformed layout exception boundary
+
+- The converter now rethrows intentional `JsonSyntaxException` validation errors and wraps unexpected runtime failures from malformed legacy/current structures as `JsonSyntaxException`. Callers can reject corrupt local layouts consistently instead of leaking unchecked parser exceptions into the editor/game UI.
