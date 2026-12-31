@@ -144,3 +144,8 @@
 - Position formulas are limited to 512 characters and still reject NaN/Infinity tokens before they reach expression evaluation.
 - Added regression coverage for oversized keycode arrays and non-finite control properties. Legacy v1/v2 conversion remains a separate compatibility path.
 - CI and imported-layout/device regression remain pending.
+
+## 2026-12-31 — import viewport metrics initialization
+
+- Import verification now initializes the shared VOID display-metrics state through `Tools.getDisplayMetrics(Activity)` before the layout sanitizer evaluates pixel dimensions. This avoids a cold-start import failure when the document provider launches the import Activity before the game view has initialized display metrics.
+- The display viewport still comes from the current Activity's real metrics; no layout dimensions or Minecraft graphics settings are modified.
