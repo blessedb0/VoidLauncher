@@ -22,7 +22,7 @@ import git.artdeell.voidlauncher.progress.VoidDownloaderProgressWrapper;
 import git.artdeell.voidlauncher.net.VoidFileIntegrity;
 import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.utils.JSONUtils;
-import git.artdeell.mojo.utils.NotificationUtils;
+import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
 
 import java.io.File;
 import java.io.IOException;
@@ -167,12 +167,12 @@ public class VoidInstanceInstaller implements VoidContextExecutorTask {
 
     @Override
     public void executeWithApplication(Context context) {
-        Tools.runOnUiThread(() -> NotificationUtils.sendBasicNotification(context,
+        Tools.runOnUiThread(() -> VoidNotificationManager.sendBasicNotification(context,
                 R.string.modpack_install_notification_title,
                 R.string.modpack_install_notification_success,
                 new Intent(context, VoidLauncherActivity.class),
-                NotificationUtils.PENDINGINTENT_CODE_DOWNLOAD_SERVICE,
-                NotificationUtils.NOTIFICATION_ID_DOWNLOAD_LISTENER
+                VoidNotificationManager.PENDINGINTENT_CODE_DOWNLOAD_SERVICE,
+                VoidNotificationManager.NOTIFICATION_ID_DOWNLOAD_LISTENER
         ));
     }
 }
