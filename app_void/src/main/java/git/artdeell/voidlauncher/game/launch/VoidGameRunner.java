@@ -383,6 +383,8 @@ public final class VoidGameRunner {
             if(LifecycleAwareAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator)) {
                 return;
             }
+        } finally {
+            git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.stopJreLogCapture();
         }
 
         Tools.restartLauncherActivity(activity);
