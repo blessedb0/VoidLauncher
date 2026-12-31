@@ -27,15 +27,18 @@ public final class VoidNotificationManager {
     private VoidNotificationManager() {
     }
 
+    static int pendingIntentFlagsForApi(int sdkInt) {
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (sdkInt >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return flags;
+    }
+
     public static void sendBasicNotification(Context context, int contentTitle, int contentText,
                                              Intent actionIntent, int pendingIntentCode,
                                              int notificationId) {
         PendingIntent pendingIntent = null;
         if (actionIntent != null) {
-            int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= 23) {
-                pendingIntentFlags |= PendingIntent.FLAG_IMMUTABLE;
-            }
+            int pendingIntentFlags = pendingIntentFlagsForApi(Build.VERSION.SDK_INT);
             pendingIntent = PendingIntent.getActivity(
                     context,
                     pendingIntentCode,
