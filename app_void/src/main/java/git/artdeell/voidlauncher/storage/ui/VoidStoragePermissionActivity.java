@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import git.artdeell.voidlauncher.assets.VoidAssetManager;
+import git.artdeell.voidlauncher.diagnostics.VoidStartupDiagnostics;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.voidlauncher.storage.VoidStoragePermissionPolicy;
@@ -32,6 +33,7 @@ public class VoidStoragePermissionActivity extends ComponentActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        long startedAt = VoidStartupDiagnostics.begin("StoragePermissionActivity.onCreate");
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
             permissionDialogShown = savedInstanceState.getBoolean("permissionDialogShown", false);
@@ -42,9 +44,12 @@ public class VoidStoragePermissionActivity extends ComponentActivity {
                 this::onStoragePermissionResult
         );
 
+        long permissionPolicyStartedAt = VoidStartupDiagnostics.begin("StoragePermissionActivity.permissionPolicy");
         permissionsRequired = VoidStoragePermissionPolicy.requiresLegacyPermission(
                 Build.VERSION.SDK_INT, isStorageAllowed(this));
+        VoidStartupDiagnostics.end("StoragePermissionActivity.permissionPolicy", permissionPolicyStartedAt);
         if (!permissionsRequired) continueToLauncher();
+        VoidStartupDiagnostics.end("StoragePermissionActivity.onCreate", startedAt);
     }
 
     @Override
@@ -126,18 +131,32 @@ public class VoidStoragePermissionActivity extends ComponentActivity {
     }
 
     private void continueToLauncher() {
-        if (isFinishing()) return;
-        if (VoidStoragePaths.getGameStorageRoot(this) == null) {
-            startActivity(new Intent(this, VoidMissingStorageActivity.class));
-            finish();
+        long startedAt = VoidStartupDiagnostics.begin("StoragePermissionActivity.continueToLauncher");
+        if (isFinishing()) {
+            VoidStartupDiagnostics.end("StoragePermissionActivity.continueToLauncher.finishing", startedAt);
             return;
         }
+        long storageStartedAt = VoidStartupDiagnostics.begin("StoragePermissionActivity.resolveGameStorage");
+        if (VoidStoragePaths.getGameStorageRoot(this) == null) {
+            VoidStartupDiagnostics.end("StoragePermissionActivity.resolveGameStorage", storageStartedAt);
+            startActivity(new Intent(this, VoidMissingStorageActivity.class));
+            finish();
+            VoidStartupDiagnostics.end("StoragePermissionActivity.continueToLauncher.missingStorage", startedAt);
+            return;
+        }
+        VoidStartupDiagnostics.end("StoragePermissionActivity.resolveGameStorage", storageStartedAt);
 
-        VoidLauncherPreferences.loadPreferences(this);
+        // VoidApplication already loaded preferences before this launcher Activity was created.
+        // Repeating the full device/GPU/runtime scan here only delays the first visible frame.
+        long extractionStartedAt = VoidStartupDiagnostics.begin("StoragePermissionActivity.scheduleAssetExtraction");
         VoidAssetManager.unpackComponents(this);
         VoidAssetManager.unpackSingleFiles(this);
+        VoidStartupDiagnostics.end("StoragePermissionActivity.scheduleAssetExtraction", extractionStartedAt);
 
+        long launchStartedAt = VoidStartupDiagnostics.begin("StoragePermissionActivity.startLauncherActivity");
         startActivity(new Intent(this, VoidLauncherActivity.class));
         finish();
+        VoidStartupDiagnostics.end("StoragePermissionActivity.startLauncherActivity", launchStartedAt);
+        VoidStartupDiagnostics.end("StoragePermissionActivity.continueToLauncher", startedAt);
     }
 }
