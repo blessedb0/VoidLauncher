@@ -246,3 +246,7 @@
 
 - Non-`layout.json` archive entries are now capped at 8 MiB, matching the VOID bitmap decoder's per-entry input limit. Export preflight therefore cannot publish an archive that the loader would later reject solely because an image entry exceeded the decoder cap.
 - Added a focused validator test for the bitmap-entry limit.
+
+## 2026-12-31 — export-side decoded bitmap budget
+
+- Before writing a ZIP layout, `LayoutBitmaps.storeZip` now validates each retained Bitmap's recycled state, dimensions and aggregate decoded pixel footprint using the same session budget as the loader. A layout that exceeds the 16 Mi-pixel archive budget is rejected before publication, rather than being saved successfully and rejected on its next load.
