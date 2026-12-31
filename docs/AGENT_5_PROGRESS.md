@@ -952,3 +952,12 @@ Updated: 2026-12-31
 - Java workflow `52985359330` completed successfully on source SHA `a072abcd`.
 - Its report artifact `18337997297` was downloaded and inspected: 65 suites, **314 tests, 0 failures, 0 errors, 0 skipped**.
 - This is the latest inspected clean Java report at the time of this checkpoint. The Android 15 emulator job `52983012673` remains in its emulator step; APK build and pre-emulator validation already passed, while the newer Android workflow is queued for the latest source state.
+
+
+## Checkpoint 50 — Android 15 emulator evidence analyzed; startup asset error fixed
+
+- Android workflow run `52983012673` successfully built both APK variants, validated package/version/signature/Mesa payload and uploaded the APK artifacts, then failed during the Android 15 emulator QA step.
+- Downloaded and inspected emulator evidence artifact `18339485023`. The launcher Activity was resumed, but screenshots and the UI hierarchy show Android's **“System UI isn't responding”** dialog rather than the VOID view hierarchy. Logcat attributes this run to severe emulator CPU contention under QEMU TCG: CPU pressure avg10 was approximately 74%; `system_server`, SystemUI, Launcher3 and SurfaceFlinger consumed most guest CPU; `com.android.phone` repeatedly failed startup and generated ANRs. The emulator also logged SwiftShader ColorBuffer/texture binding errors. No app `FATAL EXCEPTION` was present in the captured launcher log.
+- The app log did reveal one genuine VOID startup defect: `VoidAssetManager.unpackComponents()` attempted to unpack `noblocklist`, but the APK contains no `components/noblocklist/version` asset. The only code reference was this stale call; removed it in commit `645cb6cde3813190ff8948902e30e49844cb1c03` to stop the guaranteed startup extraction error.
+- Stabilized the next emulator attempt: changed the software renderer from `swiftshader_indirect` to `swiftshader`, reduced guest CPU cores from 4 to 2 to reduce TCG contention, raised boot timeout to 1800 seconds, and bounded install/UIAutomator/screenshot commands with explicit timeouts. Workflow commit `c49a31f527c3c8d7698c0bb918b60be2bc2b2109` plus the timeout guards in `0bc477245970cc4c6b0173719c9229f23dbb4b43`.
+- The next integrated Android run `52986897291` is queued with the revised emulator configuration and missing-component correction. Its UI hierarchy/screenshot result is not yet known.
