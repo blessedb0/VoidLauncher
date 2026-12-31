@@ -59,7 +59,7 @@ public final class VoidCrashReporter {
         }
         if (crashRoot == null) {
             try {
-                crashRoot = context.getCacheDir();
+                crashRoot = VoidRuntimePaths.getCacheDirectory(context);
             } catch (Throwable cacheFailure) {
                 Log.e(TAG, "Unable to resolve fallback crash-report storage: "
                         + VoidCrashReportText.summarize(cacheFailure));
@@ -74,7 +74,7 @@ public final class VoidCrashReporter {
 
         // A full or unavailable shared-storage volume must not prevent a private fallback.
         try {
-            File cacheRoot = context.getCacheDir();
+            File cacheRoot = VoidRuntimePaths.getCacheDirectory(context);
             if (cacheRoot != null && !cacheRoot.equals(crashRoot)) {
                 CrashReport fallback = writeCrashReport(cacheRoot, throwable);
                 if (fallback.savedSuccessfully) return fallback;
