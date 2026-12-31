@@ -142,6 +142,8 @@ static bool scan_dependencies(const char *path, hinter_t *hinter) {
 
         found_dynamic = true;
         if(section.sh_entsize < sizeof(ELF_DYN) || section.sh_entsize == 0 ||
+           section.sh_entsize > section.sh_size ||
+           section.sh_size % section.sh_entsize != 0 ||
            !range_valid(image_size, section.sh_offset, section.sh_size) ||
            section.sh_link >= header.e_shnum) {
             found_dynamic = false;
