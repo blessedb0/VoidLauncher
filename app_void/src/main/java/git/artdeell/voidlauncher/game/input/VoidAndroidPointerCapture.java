@@ -1,10 +1,5 @@
 package git.artdeell.voidlauncher.game.input;
 
-import git.artdeell.mojo.CallbackBridge;
-import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.game.platform.Platform;
-import git.artdeell.mojo.prefs.LauncherPreferences;
-
 import android.os.Build;
 import android.view.InputDevice;
 import android.view.MotionEvent;
@@ -13,9 +8,8 @@ import android.view.ViewTreeObserver;
 
 import androidx.annotation.RequiresApi;
 
-import git.artdeell.mojo.Tools;
-
 import git.artdeell.mojo.CallbackBridge;
+import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.game.platform.Platform;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
@@ -58,7 +52,7 @@ public class VoidAndroidPointerCapture implements ViewTreeObserver.OnWindowFocus
         float relX = motionEvent.getAxisValue(axisX),
                 relY = motionEvent.getAxisValue(axisY);
 
-        if(motionEvent.getHistorySize() > 1) for(int i = 0; i < motionEvent.getHistorySize(); i++) {
+        if (motionEvent.getHistorySize() > 0) for (int i = 0; i < motionEvent.getHistorySize(); i++) {
             relX += motionEvent.getHistoricalAxisValue(axisX, i);
             relY += motionEvent.getHistoricalAxisValue(axisY, i);
         }
