@@ -70,39 +70,102 @@
 			android:id="@+id/main_loading_screen"
 			android:layout_width="match_parent"
 			android:layout_height="match_parent"
-			android:background="#BB000000"
-			android:visibility="visible"
-			>
+			android:background="#050505"
+			android:elevation="24dp"
+			android:visibility="visible">
+
+			<ImageView
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:contentDescription="@null"
+				android:scaleType="fitXY"
+				android:src="@drawable/void_loading_city"
+				android:alpha="0.92" />
+
+			<View
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:background="#66000000" />
 
 			<LinearLayout
 				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_marginBottom="16dp"
-				android:layout_gravity="center"
-				android:gravity="center"
-				android:orientation="vertical">
-
-				<ProgressBar
-					android:id="@+id/main_loading_screen_progress"
-					android:layout_width="24dp"
-					android:layout_height="24dp"
-					android:indeterminate="true" />
+				android:layout_height="match_parent"
+				android:orientation="vertical"
+				android:gravity="center_vertical"
+				android:paddingStart="9%"
+				android:paddingEnd="9%"
+				android:paddingTop="32dp"
+				android:paddingBottom="32dp">
 
 				<TextView
-					android:id="@+id/main_loading_screen_text"
 					android:layout_width="wrap_content"
 					android:layout_height="wrap_content"
-					android:text="@string/loading_screen_title"
-					android:textColor="@android:color/white"
-					android:textSize="16sp" />
+					android:text="VOID"
+					android:textColor="#FFFFFFFF"
+					android:textSize="34sp"
+					android:textStyle="bold"
+					android:letterSpacing="0.24"
+					android:fontFamily="sans-serif-condensed" />
+
+				<View
+					android:layout_width="44dp"
+					android:layout_height="2dp"
+					android:layout_marginTop="12dp"
+					android:layout_marginBottom="20dp"
+					android:background="#FFFFFFFF" />
+
+				<TextView
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="MINECRAFT JAVA EDITION"
+					android:textColor="#E6FFFFFF"
+					android:textSize="11sp"
+					android:letterSpacing="0.18" />
+
+				<TextView
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="8dp"
+					android:text="Entering the void."
+					android:textColor="#FFFFFFFF"
+					android:textSize="18sp"
+					android:fontFamily="sans-serif-light" />
+
+				<LinearLayout
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="36dp"
+					android:gravity="center_vertical"
+					android:orientation="horizontal">
+
+					<ProgressBar
+						android:id="@+id/main_loading_screen_progress"
+						style="?android:attr/progressBarStyleSmall"
+						android:layout_width="18dp"
+						android:layout_height="18dp"
+						android:indeterminate="true"
+						android:indeterminateTint="#FFFFFFFF" />
+
+					<TextView
+						android:id="@+id/main_loading_screen_text"
+						android:layout_width="wrap_content"
+						android:layout_height="wrap_content"
+						android:layout_marginStart="12dp"
+						android:text="Preparing environment"
+						android:textColor="#F2FFFFFF"
+						android:textSize="12sp"
+						android:letterSpacing="0.06" />
+				</LinearLayout>
 
 				<TextView
 					android:id="@+id/main_loading_screen_warning"
 					android:layout_width="wrap_content"
 					android:layout_height="wrap_content"
-					android:text="@string/loading_screen_warning"
-					android:textColor="@android:color/darker_gray"
-					android:textSize="12sp" />
+					android:layout_marginTop="10dp"
+					android:text="INITIALIZING JAVA RUNTIME"
+					android:textColor="#99FFFFFF"
+					android:textSize="9sp"
+					android:letterSpacing="0.16" />
 			</LinearLayout>
 		</FrameLayout>
 
