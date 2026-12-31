@@ -121,3 +121,5 @@
 - Extracted API 23–28 storage permission gating into `VoidStoragePermissionPolicy`; the new VOID launcher storage Activity now uses the policy rather than embedding API boundary logic.
 - Added JVM tests for release/debug process names, unrelated/missing process identities, API 21/22/23/28/29/36 permission boundaries and already-granted permissions.
 - These tests are committed but their GitHub Actions result is still pending; no pass is claimed.
+
+- Startup bootstrap failures now terminate the partially initialized launcher process after handing the report to the isolated `:crash` process. Choosing Restart therefore creates a fresh launcher process and reruns `VoidApplication.onCreate()` instead of reopening the Activity in a corrupted process.
