@@ -24,6 +24,7 @@ import git.artdeell.voidlauncher.net.VoidFileIntegrity;
 import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.utils.JSONUtils;
 import git.artdeell.voidlauncher.notifications.VoidNotificationManager;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 
 import java.io.File;
 import java.io.IOException;
@@ -34,7 +35,9 @@ import java.util.Objects;
 import git.artdeell.mojo.R;
 
 public class VoidInstanceInstaller implements VoidContextExecutorTask {
-    private static final File sLastInstallInfo = new File(Tools.DIR_CACHE, "last_installer.json");
+    private static File getLastInstallInfo() {
+        return new File(VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()), "last_installer.json");
+    }
 
     private static final String[] TRUSTED_URLS = new String[] {
             "https://maven.neoforged.net/releases/net/neoforged/neoforge/",
@@ -68,7 +71,7 @@ public class VoidInstanceInstaller implements VoidContextExecutorTask {
     }
 
     private void writeLastInstaller() throws IOException {
-        JSONUtils.writeToFile(sLastInstallInfo, this);
+        JSONUtils.writeToFile(getLastInstallInfo(), this);
     }
 
     public void threadedStart() throws IOException {
@@ -88,10 +91,11 @@ public class VoidInstanceInstaller implements VoidContextExecutorTask {
     }
 
     public static void postInstallCheck(AssetManager assetManager) throws IOException {
-        if(!sLastInstallInfo.exists() || !sLastInstallInfo.isFile()) return;
-        VoidInstanceInstaller lastInstaller = JSONUtils.readFromFile(sLastInstallInfo, VoidInstanceInstaller.class);
+        File lastInstallInfo = getLastInstallInfo();
+        if (!lastInstallInfo.exists() || !lastInstallInfo.isFile()) return;
+        VoidInstanceInstaller lastInstaller = JSONUtils.readFromFile(lastInstallInfo, VoidInstanceInstaller.class);
         boolean ignored = lastInstaller.installerJar().delete();
-        if(!sLastInstallInfo.delete()) throw new IOException("Failed to delete mod installer info");
+        if (!lastInstallInfo.delete()) throw new IOException("Failed to delete mod installer info");
         String targetVersionId = VoidProfileWatcher.consumePendingVersion(assetManager);
         if(targetVersionId == null) return;
         for(VoidInstance instance : VoidApplication.getInstance().getInstanceRepository().loadAllInstanceModels()) {
@@ -107,8 +111,9 @@ public class VoidInstanceInstaller implements VoidContextExecutorTask {
             VoidInstanceInstaller.postInstallCheck(context.getAssets());
         }catch (Exception e) {
             Tools.showError(context, e);
-            if (sLastInstallInfo.isFile()) {
-                boolean ignored = sLastInstallInfo.delete();
+            File lastInstallInfo = getLastInstallInfo();
+            if (lastInstallInfo.isFile()) {
+                boolean ignored = lastInstallInfo.delete();
             }
         }
     }
