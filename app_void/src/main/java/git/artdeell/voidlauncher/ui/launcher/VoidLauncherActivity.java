@@ -162,9 +162,9 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
     }
 
     @Override
-    public void onLocalAccountRequested(String username) {
+    public boolean onLocalAccountRequested(String username) {
         VoidAccountSpinner spinner = findViewById(R.id.account_spinner);
-        if (spinner != null) spinner.onLocalAccountRequested(username);
+        return spinner != null && spinner.onLocalAccountRequested(username);
     }
 
     @Override
