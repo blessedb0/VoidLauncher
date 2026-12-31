@@ -706,3 +706,7 @@ Leitura confirmada pelo agente em 2026-12-30; a diretriz de otimização máxima
 ## Agent 03 — malformed layout exception boundary (2026-12-31)
 
 - Converter validation errors remain `JsonSyntaxException`; other runtime failures from malformed layout structures are wrapped as the same documented parse exception for consistent caller handling.
+
+## Agent 03 — bitmap decode exception normalization (2026-12-31)
+
+- Runtime decode failures from Android `BitmapFactory` are wrapped as `IOException` and release the session's reserved pixel budget, keeping malformed archive handling within the I/O error contract.
