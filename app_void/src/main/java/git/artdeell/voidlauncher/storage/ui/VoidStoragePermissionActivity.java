@@ -103,6 +103,7 @@ public class VoidStoragePermissionActivity extends ComponentActivity {
 
     private void onStoragePermissionResult(Map<String, Boolean> results) {
         permissionRequestInFlight = false;
+        if (isFinishing() || isDestroyed()) return;
         boolean granted = Boolean.TRUE.equals(results.get(Manifest.permission.WRITE_EXTERNAL_STORAGE))
                 && Boolean.TRUE.equals(results.get(Manifest.permission.READ_EXTERNAL_STORAGE));
         if (granted || isStorageAllowed(this)) {
