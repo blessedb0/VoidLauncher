@@ -221,8 +221,11 @@ public final class VoidControlLayoutConverter {
                     KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_UNKNOWN,
                     KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_UNKNOWN
             };
-            n_button.dynamicX = button.getString("dynamicX");
-            n_button.dynamicY = button.getString("dynamicY");
+            // v1 files may contain either dynamic formulas or legacy x/y
+            // coordinates. Missing formula fields must not abort before the
+            // coordinate fallback below can run.
+            n_button.dynamicX = button.optString("dynamicX", "");
+            n_button.dynamicY = button.optString("dynamicY", "");
             if (!Tools.isValidString(n_button.dynamicX) && button.has("x")) {
                 double buttonC = button.getDouble("x");
                 double ratio = buttonC / size.x;
@@ -233,35 +236,35 @@ public final class VoidControlLayoutConverter {
                 double ratio = buttonC / size.y;
                 n_button.dynamicY = ratio + " * ${screen_height}";
             }
-            n_button.name = button.getString("name");
-            n_button.opacity = ((float) ((button.getInt("transparency") - 100) * -1)) / 100f;
-            n_button.passThruEnabled = button.getBoolean("passThruEnabled");
-            n_button.isToggle = button.getBoolean("isToggle");
-            n_button.setHeight(button.getInt("height"));
-            n_button.setWidth(button.getInt("width"));
+            n_button.name = button.optString("name", "button");
+            n_button.opacity = 1f - (button.optInt("transparency", 0) / 100f);
+            n_button.passThruEnabled = button.optBoolean("passThruEnabled", false);
+            n_button.isToggle = button.optBoolean("isToggle", false);
+            n_button.setHeight(button.optInt("height", 50));
+            n_button.setWidth(button.optInt("width", 50));
             n_button.bgColor = 0x4d000000;
             n_button.strokeWidth = 0;
-            if (button.getBoolean("isRound")) {
+            if (button.optBoolean("isRound", false)) {
                 n_button.cornerRadius = 35f;
             }
             int next_idx = 0;
-            if (button.getBoolean("holdShift")) {
+            if (button.optBoolean("holdShift", false)) {
                 keycodes[next_idx] = KeyEvent.KEYCODE_SHIFT_LEFT;
                 next_idx++;
             }
-            if (button.getBoolean("holdCtrl")) {
+            if (button.optBoolean("holdCtrl", false)) {
                 keycodes[next_idx] = KeyEvent.KEYCODE_CTRL_LEFT;
                 next_idx++;
             }
-            if (button.getBoolean("holdAlt")) {
+            if (button.optBoolean("holdAlt", false)) {
                 keycodes[next_idx] = KeyEvent.KEYCODE_ALT_LEFT;
                 next_idx++;
             }
-            keycodes[next_idx] = keyCodeFromGLFW(button.getInt("keycode"));
+            keycodes[next_idx] = keyCodeFromGLFW(button.optInt("keycode", 0));
             n_button.keycodes = keycodes;
             empty.mControlDataList.add(n_button);
         }
-        empty.scaledAt = (float) oldLayoutJson.getDouble("scaledAt");
+        empty.scaledAt = (float) oldLayoutJson.optDouble("scaledAt", 100d);
         empty.version = 9;
         VoidControlLayoutSanitizer.sanitizeLayout(empty);
         return empty;
