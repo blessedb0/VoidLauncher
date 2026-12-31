@@ -11,7 +11,7 @@ import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.blessed.voidlauncher.awt.AWTView;
-import git.artdeell.mojo.utils.jre.VMLoadException;
+import git.artdeell.voidlauncher.errors.VoidRuntimeLoadException;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
 
 import java.io.File;
@@ -53,7 +53,7 @@ public final class VoidJvmController {
     }
 
     private static void relocateLdLibPath(File vmPath, List<String> extraDirs)
-            throws VMLoadException {
+            throws VoidRuntimeLoadException {
         String ldLibPath = VoidRuntimeEnvironment.buildLibraryPath(vmPath,
                 VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance()), extraDirs);
         java.util.Map<String, String> environment = new java.util.LinkedHashMap<>();
@@ -61,25 +61,25 @@ public final class VoidJvmController {
         try {
             VoidRuntimeEnvironment.applyEnvironment(environment);
         } catch (java.io.IOException exception) {
-            throw new VMLoadException("Unable to configure native library path: "
+            throw new VoidRuntimeLoadException("Unable to configure native library path: "
                     + exception.getMessage(), 0, -1, exception);
         }
         try {
             VoidRuntimeBridge.updateLdLibraryPath(ldLibPath);
         } catch (LinkageError error) {
-            throw new VMLoadException("Unable to update Android linker library path",
+            throw new VoidRuntimeLoadException("Unable to update Android linker library path",
                     0, -1, error);
         }
     }
 
-    private static void setImmutableEnvVars(File jreHome) throws VMLoadException {
+    private static void setImmutableEnvVars(File jreHome) throws VoidRuntimeLoadException {
         java.util.Map<String, String> environment = VoidRuntimeEnvironment.buildImmutableEnvironment(
                 jreHome, VoidRuntimePaths.getGameHome(VoidApplication.getInstance()),
                 VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance()));
         try {
             VoidRuntimeEnvironment.applyEnvironment(environment);
         } catch (java.io.IOException exception) {
-            throw new VMLoadException("Unable to configure Java runtime environment: "
+            throw new VoidRuntimeLoadException("Unable to configure Java runtime environment: "
                     + exception.getMessage(), 0, -1, exception);
         }
     }
@@ -95,11 +95,11 @@ public final class VoidJvmController {
 
     public static void startJvm(VoidRuntimeDescriptor runtime, List<String> vmArgs,
                                 List<String> classpathEntries, String mainClass,
-                                List<String> applicationArgs) throws VMLoadException {
+                                List<String> applicationArgs) throws VoidRuntimeLoadException {
         File runtimeHomeDir = VoidRuntimeManager.getRuntimeHome(
                 VoidRuntimePaths.getRuntimeRoot(VoidApplication.getInstance()), runtime.name);
         File vmPath = findVmPath(runtimeHomeDir, runtime.arch);
-        if (vmPath == null) throw new VMLoadException("Unable to find the Java VM", 0, -1);
+        if (vmPath == null) throw new VoidRuntimeLoadException("Unable to find the Java VM", 0, -1);
 
         boolean hasJavaAgent = preprocessUserArgs(vmArgs);
         List<String> runtimeArgs = new ArrayList<>();
@@ -127,14 +127,14 @@ public final class VoidJvmController {
         runtimeArgs.clear();
         if (javaArgsL == 0) {
             git.artdeell.voidlauncher.util.VoidCollections.clearQuietly(applicationArgs);
-            throw new VMLoadException("Failed to transfer JVM arguments", -1, -4);
+            throw new VoidRuntimeLoadException("Failed to transfer JVM arguments", -1, -4);
         }
 
         long appArgsL = nativeTransferArguments(applicationArgs.toArray(new String[0]));
         git.artdeell.voidlauncher.util.VoidCollections.clearQuietly(applicationArgs);
         if (appArgsL == 0) {
             nativeFreeArguments(javaArgsL);
-            throw new VMLoadException("Failed to transfer application arguments", -1, -4);
+            throw new VoidRuntimeLoadException("Failed to transfer application arguments", -1, -4);
         }
 
         VoidLogger.append("About to load JVM runtime " + runtime.name
@@ -144,7 +144,7 @@ public final class VoidJvmController {
         boolean vmStarted = nativeLoadJVM(
                 vmPath.getAbsolutePath(), javaArgsL, mainClass, appArgsL, hasJavaAgent);
         if (!vmStarted) {
-            throw new VMLoadException(
+            throw new VoidRuntimeLoadException(
                     "The native JVM controller returned failure without a diagnostic", 6, -1);
         }
     }
@@ -153,6 +153,6 @@ public final class VoidJvmController {
     public static native void nativeFreeArguments(long args);
     public static native boolean nativeLoadJVM(String vmPath, long javaArgsL, String mainClass,
                                                 long appArgsL, boolean hasJavaAgents)
-            throws VMLoadException;
+            throws VoidRuntimeLoadException;
     public static native void nativeSetupExit(Context context);
 }
