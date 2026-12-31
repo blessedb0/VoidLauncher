@@ -561,3 +561,9 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - The uploaded report artifacts are intended to expose the exact `RuntimeException` causes before changing test configuration. `android.util.Log` mock-stub behavior is a likely explanation for the two repository tests, but remains a hypothesis until the XML/HTML trace is available.
 - The dangling-switch failure is a confirmed source-level logic defect in `VoidJavaArgumentPreprocessor.preprocess()`: `--add-exports` currently consumes the next `-cp` token and emits `--add-exports=-cp`. Owner: Agent 2; Agent 5 did not edit the protected runtime implementation.
 - New Java run `52874999608` and Mesa run `52874999527` were pending on the diagnostics commit at the last poll; no test pass is claimed.
+## Checkpoint 34 — owner fixes applied for all three unit-test failures
+
+- Agent 2 added guarded logging helpers to `VoidAccountRepository` and `VoidInstanceRepository` (commits `dd14d3c1` and `bb70e772`). Android `Log.w`/`Log.e` stub exceptions are now contained in plain JVM tests while normal Android logging remains active.
+- The runtime owner fixed dangling JVM option handling in `VoidJavaArgumentPreprocessor` (commit `8a3921ba`): when a module/classpath option is followed by another switch, the parser rewinds and processes that switch instead of consuming it as a value. The exact failing regression case is now addressed at source level.
+- These owner changes address all three failures from the 267-test run. No post-fix test pass is claimed yet.
+- Latest Java run `52875062093`, Mesa candidate run `52875062140`, and Android run `52875062121` are pending on `8a3921ba`. The workflow definitions include the new `--stacktrace` and Gradle XML/HTML artifact upload steps from commit `279d5848`.
