@@ -1,6 +1,5 @@
 package git.artdeell.voidlauncher.version;
 
-import git.artdeell.mojo.JVersionList;
 
 import java.io.File;
 import java.io.IOException;
@@ -43,17 +42,5 @@ public final class VoidVersionDate {
         return parseReleaseDate(originalVersion.releaseTime);
     }
 
-    public static Date getOriginalReleaseDate(File gameDirectory,
-                                              JVersionList.Version gameVersion)
-            throws ParseException, IOException {
-        if (gameVersion == null) return null;
-        String originalVersionId = gameVersion.inheritsFrom;
-        if (originalVersionId == null || originalVersionId.trim().isEmpty()) {
-            originalVersionId = gameVersion.id;
-        }
-        if (originalVersionId == null || originalVersionId.trim().isEmpty()) return null;
-        JVersionList.Version originalVersion =
-                VoidVersionInfoResolver.load(gameDirectory, originalVersionId, true);
-        return parseReleaseDate(originalVersion.releaseTime);
-    }
+
 }
