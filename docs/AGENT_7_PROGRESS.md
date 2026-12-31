@@ -366,3 +366,8 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - The fatal-error dialog's Restart action now starts `VoidLauncherActivity` in a clean task and finishes the crash-process Activity, preventing Back from reopening the stale fatal dialog after a restart.
 
 - Restricted the deprecated `.TestStorageActivity` compatibility alias to non-exported. It has no external intent filter and is not the declared launcher entry point; the public launcher remains `VoidStoragePermissionActivity`. This removes an unnecessary externally callable Activity without changing normal app startup.
+
+## Fatal restart and exported-component validation — run 52878790317
+
+- Full Java unit tests passed after the fatal-error restart action was changed to clear the crash task and relaunch the launcher cleanly.
+- The Android manifest/component checker had already passed on the prior manifest revision; the follow-up manifest commit now also marks the deprecated `TestStorageActivity` alias non-exported. Its next Android workflow is queued for validation.
