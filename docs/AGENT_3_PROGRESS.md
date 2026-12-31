@@ -287,3 +287,11 @@ Remaining acceptance work: finish the latest Java unit-test workflow after the p
 - The v3–v8 converter now runs the VOID sanitizer again after applying version-specific migrations. This is necessary because v3/v4 stroke-width conversion and v6/v7 geometry normalization can change derived dimensions/properties after the initial input validation.
 - Reapplying the same policy after migration prevents converted values from bypassing the 128 dp stroke-width and dimension/formula bounds before the model reaches the editor/runtime.
 - Java CI for the preceding test-fixture correction was still running at the time of this commit; this post-migration guard requires the next Java workflow run. Real legacy fixtures and device regression remain pending.
+
+## 2026-12-31 — gamepad reconnect and null-adapter hardening
+
+- `VoidGameView` now discards the cached generic gamepad on `onInputDeviceChanged`, not only on removal. Android can keep a device ID while refreshing its reported axes/capabilities; the next input event now constructs a fresh adapter.
+- `VoidGamepadMapperFragment` applies the same rule to the mapper instance, avoiding a stale `InputDevice` snapshot after controller mode changes/reconnects.
+- `VoidGameView` now re-reads the platform adapter after requesting generic creation and checks it before dispatch. Minimal/headless startup may deliberately decline adapter creation; previously the event path could dereference null in that state.
+- Java CI on `25031fa4e6e35a8b930ec396dbdb23a269083b34` completed successfully. Android emulator QA on `7598016c3ac3ac7380054d66ff137e2fe61f83f5` installed both APKs but failed its final loading-preview assertion; the screenshot was captured at 1920x1080. This is a QA harness/preview investigation item, not proof of a production launcher crash. Native Provider Host CI failure at `91b466ec...` is in the Agent 01/02 native patch boundary and is not modified by Agent 03.
+- These latest input changes require the next Java workflow run. Physical controller testing remains pending.
