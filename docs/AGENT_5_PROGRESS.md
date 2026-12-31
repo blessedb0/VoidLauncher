@@ -945,3 +945,10 @@ Updated: 2026-12-31
 - Native provider/adapter workflow `52977557672` completed successfully on source SHA `7598016c`.
 - The workflow explicitly passed: provider/adapter compile and tests; isolated EGL swap instrumentation compile/test; first-presentation GLFW patch validation and idempotency; and JNI session/render-thread delivery tests.
 - This validates the native patch and JNI callback harness. It does not substitute for the Android emulator's actual EGL/GLFW rendering or a Minecraft game launch.
+
+
+## Checkpoint 49 — latest expanded Java suite clean
+
+- Java workflow `52985359330` completed successfully on source SHA `a072abcd`.
+- Its report artifact `18337997297` was downloaded and inspected: 65 suites, **314 tests, 0 failures, 0 errors, 0 skipped**.
+- This is the latest inspected clean Java report at the time of this checkpoint. The Android 15 emulator job `52983012673` remains in its emulator step; APK build and pre-emulator validation already passed, while the newer Android workflow is queued for the latest source state.
