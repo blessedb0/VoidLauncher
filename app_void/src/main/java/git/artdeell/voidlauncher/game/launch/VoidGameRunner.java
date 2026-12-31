@@ -12,6 +12,8 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import git.artdeell.voidlauncher.VoidArchitecture;
+import git.artdeell.voidlauncher.VoidApplication;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.mojo.JVersionList;
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
@@ -62,6 +64,30 @@ public final class VoidGameRunner {
             this.hasSodium = hasSodium;
             this.hasAngelica = hasAngelica;
         }
+    }
+
+    private static File dataDirectory() {
+        return VoidRuntimePaths.getDataDirectory(VoidApplication.getInstance());
+    }
+
+    private static File runtimeRoot() {
+        return VoidRuntimePaths.getRuntimeRoot(VoidApplication.getInstance());
+    }
+
+    private static File cacheDirectory() {
+        return VoidRuntimePaths.getCacheDirectory(VoidApplication.getInstance());
+    }
+
+    private static File nativeLibraryDirectory() {
+        return VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance());
+    }
+
+    private static File librariesDirectory() {
+        return VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).librariesDirectory;
+    }
+
+    private static File assetsDirectory() {
+        return VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).assetsDirectory;
     }
 
     private static ModCapabilities detectModCapabilities(File gameDir) {
@@ -251,7 +277,7 @@ public final class VoidGameRunner {
         if(versionInfo.javaVersion != null) requiredJavaVersion = versionInfo.javaVersion.majorVersion;
 
         VoidRuntimeDescriptor runtime = VoidRuntimeManager.forceReread(
-                new File(Tools.MULTIRT_HOME), pickRuntime(instance, requiredJavaVersion));
+                runtimeRoot(), pickRuntime(instance, requiredJavaVersion));
 
         // Pre-process specific files
         disableSplash(gamedir);
@@ -276,9 +302,9 @@ public final class VoidGameRunner {
         List<String> javaArgList = new ArrayList<>();
 
         if (versionInfo.logging != null && versionInfo.logging.client != null && versionInfo.logging.client.file != null) {
-            String configFile = Tools.DIR_DATA + "/security/" + versionInfo.logging.client.file.id.replace("client", "log4j-rce-patch");
+            String configFile = new File(new File(dataDirectory(), "security"), versionInfo.logging.client.file.id.replace("client", "log4j-rce-patch")).getAbsolutePath();
             if (!new File(configFile).exists()) {
-                configFile = Tools.DIR_GAME_NEW + "/" + versionInfo.logging.client.file.id;
+                configFile = new File(gamedir, versionInfo.logging.client.file.id).getAbsolutePath();
             }
             javaArgList.add("-Dlog4j.configurationFile=" + configFile);
         }
@@ -307,22 +333,22 @@ public final class VoidGameRunner {
 
         versionInfo.logging = null;
 
-        File versionSpecificNativesDir = new File(Tools.DIR_CACHE, "natives/"+versionId);
+        File versionSpecificNativesDir = new File(cacheDirectory(), "natives/"+versionId);
         // Prefer the launcher's bundled native libraries (especially its patched GLFW)
         // before version-specific natives. Older cached GLFW copies can otherwise win
         // the lookup and keep the inherited Mojo monitor name in Minecraft's F3 display.
-        String lwjglLibraryPath = Tools.NATIVE_LIB_DIR;
+        String lwjglLibraryPath = nativeLibraryDirectory().getAbsolutePath();
         if(versionSpecificNativesDir.exists()) {
             String dirPath = versionSpecificNativesDir.getAbsolutePath();
-            javaArgList.add("-Djava.library.path="+dirPath+":"+Tools.NATIVE_LIB_DIR+additionalNativesDir);
+            javaArgList.add("-Djava.library.path="+dirPath+":"+nativeLibraryDirectory().getAbsolutePath()+additionalNativesDir);
             javaArgList.add("-Djna.boot.library.path="+dirPath);
             lwjglLibraryPath += File.pathSeparator + dirPath;
         } else {
-            javaArgList.add("-Djava.library.path="+Tools.NATIVE_LIB_DIR+additionalNativesDir);
+            javaArgList.add("-Djava.library.path="+nativeLibraryDirectory().getAbsolutePath()+additionalNativesDir);
         }
         javaArgList.add("-Dorg.lwjgl.librarypath="+lwjglLibraryPath);
 
-        File lwjglExtractDir = new File(Tools.DIR_CACHE, "lwjgl_native/"+versionId);
+        File lwjglExtractDir = new File(cacheDirectory(), "lwjgl_native/"+versionId);
         FileUtils.ensureDirectory(lwjglExtractDir);
         javaArgList.add("-Dorg.lwjgl.system.SharedLibraryExtractPath="+lwjglExtractDir.getAbsolutePath());
 
@@ -362,7 +388,7 @@ public final class VoidGameRunner {
             System.exit(0);
         }
         javaArgList.add("-Dorg.lwjgl.opengl.libname=libGLMojo.so");
-        javaArgList.add("-Dorg.lwjgl.freetype.libname="+ Tools.NATIVE_LIB_DIR+"/libfreetype.so");
+        javaArgList.add("-Dorg.lwjgl.freetype.libname="+ nativeLibraryDirectory().getAbsolutePath()+"/libfreetype.so");
 
         Log.i("VOID-BOOT", "Native renderer ready; preparing JVM arguments");
         activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.autoram_info_msg,VoidLauncherPreferences.PREF_RAM_ALLOCATION), Toast.LENGTH_SHORT).show());
@@ -427,12 +453,12 @@ public final class VoidGameRunner {
     private static void addAuthlibInjectorArgs(List<String> javaArgList, Account account) {
         String injectorUrl = account.authType.injectorUrl;
         if(injectorUrl == null) return;
-        javaArgList.add("-javaagent:"+Tools.DIR_DATA+"/authlib-injector/authlib-injector.jar="+injectorUrl);
+        javaArgList.add("-javaagent:"+dataDirectory().getAbsolutePath()+"/authlib-injector/authlib-injector.jar="+injectorUrl);
     }
 
     private static void addNoBlocklistArgs(List<String> javaArgList) {
         if(!VoidLauncherPreferences.PREF_DISABLE_BLOCKLIST) return;
-        javaArgList.add("-javaagent:"+Tools.DIR_DATA+"/noblocklist/NoBlocklist-1.0-SNAPSHOT-all.jar");
+        javaArgList.add("-javaagent:"+dataDirectory().getAbsolutePath()+"/noblocklist/NoBlocklist-1.0-SNAPSHOT-all.jar");
     }
 
     // Skip setting essential flags from the version JSON as we already override them
@@ -465,9 +491,9 @@ public final class VoidGameRunner {
 
         Map<String, String> varArgMap = new ArrayMap<>();
         varArgMap.put("classpath_separator", ":");
-        varArgMap.put("library_directory", Tools.DIR_HOME_LIBRARY);
+        varArgMap.put("library_directory", librariesDirectory().getAbsolutePath());
         varArgMap.put("version_name", versionInfo.id);
-        varArgMap.put("natives_directory", Tools.NATIVE_LIB_DIR);
+        varArgMap.put("natives_directory", nativeLibraryDirectory().getAbsolutePath());
 
         List<String> clientVmArgs = new ArrayList<>();
         if (versionInfo.arguments != null) {
@@ -507,9 +533,9 @@ public final class VoidGameRunner {
         varArgMap.put("auth_player_name", username);
         varArgMap.put("auth_uuid", profile.profileId.replace("-", ""));
         varArgMap.put("auth_xuid", profile.xuid);
-        varArgMap.put("assets_root", Tools.ASSETS_PATH);
+        varArgMap.put("assets_root", assetsDirectory().getAbsolutePath());
         varArgMap.put("assets_index_name", versionInfo.assets);
-        varArgMap.put("game_assets", Tools.ASSETS_PATH + File.separator + "virtual" + File.separator + versionInfo.assets);
+        varArgMap.put("game_assets", assetsDirectory().getAbsolutePath() + File.separator + "virtual" + File.separator + versionInfo.assets);
         varArgMap.put("game_directory", gameDir.getAbsolutePath());
         varArgMap.put("user_properties", "{}");
         varArgMap.put("user_type", userType);
@@ -543,15 +569,15 @@ public final class VoidGameRunner {
 
     public static @NonNull String pickRuntime(VoidInstance instance, int targetJavaVersion) {
         String runtime = VoidRuntimeManager.resolveSelectedRuntime(
-                new File(Tools.MULTIRT_HOME),
+                runtimeRoot(),
                 instance == null ? null : instance.selectedRuntime,
                 VoidLauncherPreferences.PREF_DEFAULT_RUNTIME);
         String profileRuntime = instance.selectedRuntime;
         VoidRuntimeDescriptor pickedRuntime = VoidRuntimeManager.read(
-                new File(Tools.MULTIRT_HOME), runtime);
+                runtimeRoot(), runtime);
         if(runtime == null || pickedRuntime.javaVersion == 0 || pickedRuntime.javaVersion < targetJavaVersion) {
             String preferredRuntime = VoidRuntimeManager.getNearestJreName(
-                    new File(Tools.MULTIRT_HOME), targetJavaVersion);
+                    runtimeRoot(), targetJavaVersion);
             if(preferredRuntime == null) throw new RuntimeException("Failed to autopick runtime!");
             if(profileRuntime != null) {
                 instance.selectedRuntime = preferredRuntime;
