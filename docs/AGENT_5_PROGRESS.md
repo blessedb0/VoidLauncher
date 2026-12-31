@@ -589,3 +589,9 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - `:app_void:testFullDebugUnitTest` passed after the account/instance logging guards and JVM dangling-option/variable-scope fixes. The workflow's `Upload Java unit-test reports` step also succeeded.
 - Uploaded artifact: `void-java-unit-test-reports` (artifact ID `18292857805`, 157,117 bytes). This confirms the new report-retention path works on a successful test run.
 - The parallel Mesa candidate run `52875568186` was still executing `testNoruntimeDebugUnitTest`; Android run `52875568374` remained queued. Full Android build, APK install, emulator launch, device and Minecraft runtime checks remain unverified.
+## Checkpoint 39 — both Java variants green; Mesa APK candidate build underway
+
+- Full-debug Java unit tests passed in run `52875568171` on commit `2a68c9d7`; the report artifact `void-java-unit-test-reports` was uploaded successfully.
+- The Mesa candidate workflow `52875568186` on the same commit also passed `Run VOID Java unit tests` (`testNoruntimeDebugUnitTest`) and uploaded `void-mesa-java-unit-test-reports`.
+- Mesa workflow has advanced to `Build launcher APK with VOID Mesa candidate`; that step was still in progress at the last poll. This is not yet an APK build pass.
+- Android workflow `52875568374` on the corrected commit remained queued. A previous Android run on the older `8a3921ba` revision was still in its test phase and is not the post-variable-fix validation.
