@@ -151,3 +151,13 @@
 - Crash-report reader now probes one character beyond its display cap, so an exactly 256 Ki-character report is not falsely labeled truncated; added exact-limit and over-limit coverage.
 
 - Fatal UI now skips the old `latestcrash.txt` entirely when the current report write failed, preventing a stale previous crash from being shown in place of the current bounded summary.
+
+
+## 2026-12-30 — Multi-process runtime extraction ownership
+
+- Confirmed manifest processes: launcher default `:launcher`, Minecraft `:game`, GUI installer `:gui_installer`, and crash UI `:crash`.
+- Extracted current process-name resolution into one API 28+/ActivityManager-compatible method.
+- `VoidProcessIdentity` now identifies `:game` and `:gui_installer` as secondary runtime consumers. These processes still initialize shared preferences, repositories, context dispatch and architecture settings, but no longer schedule a second bundled JRE extraction into the same runtime directory.
+- The launcher process remains the owner of bundled runtime installation; crash process remains lightweight and skips launcher initialization.
+- Added process identity regression coverage for game/GUI-installer names and lookalike process names.
+- This reduces cross-process extraction races; actual process-level startup and runtime launch validation remains pending.
