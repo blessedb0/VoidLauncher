@@ -18,10 +18,10 @@ cat > "$TEST_ROOT/glfw/src/egl_context.c" <<'C'
 #include <time.h>
 
 typedef int EGLBoolean;
-#define EGL_TRUE 1
+
 
 static int swap_index;
-static const EGLBoolean swap_results[] = { EGL_TRUE, 0, EGL_TRUE };
+static const EGLBoolean swap_results[] = { 1, 0, 1 };
 static struct { struct { void *display; } egl; } _glfw;
 static struct { struct { struct { void *surface; } egl; } context; } test_window;
 #define window (&test_window)
