@@ -224,3 +224,15 @@ The subsequent native run is queued; the host suite has not yet passed end-to-en
 The native run `52867743589` completed the entire `run-host-tests.sh` suite successfully after the missing Vulkan loader source was added. The GLFW provider patch then exposed a CMake list-counting edge case: the regex match included the C statement's trailing semicolon, which CMake interpreted as a list delimiter and counted as an extra empty list item under CMP0007 NEW. The production helper now counts the function-call anchor without including the semicolon, while the actual source replacement still matches the complete statement including its semicolon.
 
 The subsequent run for commit `5019916917715d8315e17ef4e52ecac8087ca15b` is queued. The earlier run `52867858514` was blocked by this false-positive anchor count; the new check has not yet passed CI.
+
+
+### Native provider/graphics workflow — passed
+
+GitHub Actions run [`52867950387`](https://github.com/blessedb0/VoidLauncher/actions/runs/52867950387), for commit `5019916917715d8315e17ef4e52ecac8087ca15b`, completed with **success** across every job step:
+- VOID provider/adapter host test binaries, including Vulkan config, provider, ELF namespace, GLES client, GLFW adapter, loader API, Vulkan hook and fopen hook tests.
+- GLFW pinned-source provider patch application.
+- EGL swap instrumentation: production helper application, idempotency, strict compile with profiling disabled/enabled, and deterministic assertion that only successful swaps are counted.
+- SDL provider compatibility patch validation.
+- MojoExec-to-VOID namespace patch validation, including the new `MAP_FAILED` patch application.
+
+This is host-side and patch-integration validation only. It does not prove Android NDK compilation, AAR/APK packaging, EGL/Vulkan driver initialization, Minecraft startup, or physical-device rendering.
