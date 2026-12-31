@@ -67,7 +67,13 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
             new InputManager.InputDeviceListener() {
                 @Override public void onInputDeviceAdded(int deviceId) { }
 
-                @Override public void onInputDeviceChanged(int deviceId) { }
+                @Override public void onInputDeviceChanged(int deviceId) {
+                    // Android can keep the same device ID while its reported
+                    // capabilities change (for example after a reconnect or
+                    // mode switch). Drop the cached adapter so the next input
+                    // event builds it from the refreshed InputDevice descriptor.
+                    Platform.removeGenericGamepadForDevice(deviceId);
+                }
 
                 @Override public void onInputDeviceRemoved(int deviceId) {
                     Platform.removeGenericGamepadForDevice(deviceId);
