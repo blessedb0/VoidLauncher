@@ -156,7 +156,7 @@ public class VoidGamepadMapperFragment extends Fragment implements
     @Override
     public boolean onKey(View view, int i, KeyEvent keyEvent) {
         View mainView = getView();
-        if (!Gamepad.isGamepadEvent(keyEvent) || mainView == null
+        if (!isResumed() || !Gamepad.isGamepadEvent(keyEvent) || mainView == null
                 || !ensureGamepad(keyEvent.getDevice())) return false;
         mInputManager.handleKeyEventInput(mainView.getContext(), keyEvent, mGamepad);
         return true;
@@ -165,7 +165,7 @@ public class VoidGamepadMapperFragment extends Fragment implements
     @Override
     public boolean onGenericMotion(View view, MotionEvent motionEvent) {
         View mainView = getView();
-        if (!Gamepad.isGamepadEvent(motionEvent) || mainView == null
+        if (!isResumed() || !Gamepad.isGamepadEvent(motionEvent) || mainView == null
                 || !ensureGamepad(motionEvent.getDevice())) return false;
         mInputManager.handleMotionEventInput(mainView.getContext(), motionEvent, mGamepad);
         return true;
