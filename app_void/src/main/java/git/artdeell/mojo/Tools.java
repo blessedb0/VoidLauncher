@@ -1,6 +1,8 @@
 package git.artdeell.mojo;
 
 import git.artdeell.voidlauncher.VoidApplication;
+import git.artdeell.voidlauncher.lifecycle.VoidLauncherLifecycle;
+import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.version.VoidVersionInfoResolver;
 
@@ -443,8 +445,10 @@ public final class Tools {
         return SDK_INT >= 26;
     }
 
+    /** @deprecated Use VOID-owned process lifecycle operations. */
+    @Deprecated
     public static void fullyExit() {
-        android.os.Process.killProcess(android.os.Process.myPid());
+        VoidLauncherLifecycle.terminateCurrentProcess();
     }
 
     public static void printLauncherInfo(String gameVersion, String javaArguments, RenderSpec renderer, Context ctx) {
@@ -494,7 +498,8 @@ public final class Tools {
     public static String getSelectedRuntime(Instance instance) {
         String profileRuntime = instance == null ? null : instance.selectedRuntime;
         return VoidRuntimeManager.resolveSelectedRuntime(
-                new File(MULTIRT_HOME), profileRuntime, LauncherPreferences.PREF_DEFAULT_RUNTIME);
+                VoidRuntimePaths.getRuntimeRoot(VoidApplication.getInstance()),
+                profileRuntime, VoidLauncherPreferences.PREF_DEFAULT_RUNTIME);
     }
 
     public static void createLibraryInfo(DependentLibrary library) {
@@ -716,10 +721,10 @@ public final class Tools {
                 cursorY, viewHeight, imeHeight, padding);
     }
 
-    public static void restartLauncherActivity(Context context){
-        Intent intent = new Intent(context, git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        context.getApplicationContext().startActivity(intent);
+    /** @deprecated Use VOID-owned launcher lifecycle operations. */
+    @Deprecated
+    public static void restartLauncherActivity(Context context) {
+        VoidLauncherLifecycle.restartLauncherActivity(context);
     }
 
     /** @deprecated Use VOID-owned collection utilities. */
