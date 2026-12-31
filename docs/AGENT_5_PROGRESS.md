@@ -724,3 +724,40 @@ Updated: 2026-12-31.
 - In run `52895385917`, the source-built LTW AAR and its verification passed; Mesa 26.3.2 distribution acquisition passed; live Modrinth Store category smoke tests passed; `:app_void:testFullDebugUnitTest` passed and reports uploaded.
 - At this checkpoint, the run is actively executing `gradle :app_void:assembleFullDebug -PvoidMesaCandidate=true`. The full APK, no-runtime APK, manifest/signature/ABI audit and Android 15 emulator steps have not yet completed. Do not claim a main Android APK or emulator pass until the run reports those steps successful.
 - Loading-preview QA script's PNG signature check was corrected in `593de57b` to use `bytes.fromhex("89504e470d0a1a0a")`; it remains unverified until the Android 15 emulator step runs and the screenshot artifact is inspected.
+
+
+## Checkpoint 45 — critical crash: missing legacy AWT soname (user-device report)
+
+Updated: 2026-12-31.
+
+### Confirmed device failure
+
+User supplied three identical crash reports from RMX3834 / Android 15, launcher build `VOID-20261231-[593de57]-void-launcher`. The fatal stack is:
+
+`UnsatisfiedLinkError: dlopen failed: library "libmojoawt.so" not found`
+
+The load occurs in `git.artdeell.mojo.utils.JREUtils.<clinit>`, reached while `VoidGLESRenderSpec.LTWRenderSpec.compatibleDevice()` is queried during `VoidInstanceEditorFragment.onViewCreated()`. This explains why opening the instance editor and related navigation immediately killed the process. This is a confirmed packaged-library name mismatch, not a speculative GPU/device issue.
+
+### Source mismatch confirmed
+
+- `app_void/src/main/jni/CMakeLists.txt` defines the native AWT implementation as `add_library(voidawt SHARED ...)`, producing `libvoidawt.so`.
+- `JREUtils.java` still called `System.loadLibrary("mojoawt")`, requesting the nonexistent `libmojoawt.so`.
+
+### Fixes committed on `void-launcher`
+
+- `836d9e7b290ce5aade0cf9b2f4861a8c472c4f9a` — change JREUtils to load the actual CMake target name `voidawt`.
+- `83dcd9f610e1a6cd4548f1277922f7bfcdff0095` — remove the unnecessary JREUtils class initialization from renderer compatibility discovery; call `VoidRuntimeEnvironment.getDetectedOpenGlesVersion()` directly. This prevents renderer enumeration from loading JVM/AWT native libraries merely to query GLES capability.
+
+### Required validation — do not mark resolved until complete
+
+1. Run Java unit tests and full integrated Android build on the latest branch head.
+2. Inspect each packaged ABI for `libvoidruntime.so`, `libmojort.so`, `libvoidawt.so`, `libawt_headless.so`, and `libawt_xawt.so`; ensure no Java load site requests `libmojoawt.so`.
+3. Install the exact new full-debug APK on Android 15 emulator; launch app; open every primary navigation destination and the instance editor; verify no UnsatisfiedLinkError.
+4. On emulator/device, test start game through AWT initialization, not only opening the editor. Capture Logcat and crash reports.
+5. If `libvoidawt.so` or its JNI dependencies fail to load, diagnose the next linker/JNI error and fix it before recommending this APK.
+6. User reports broad button crashes; use crash reporter/logcat and smoke every primary button, but prioritize this confirmed shared fatal cause first.
+7. Do not claim fixed, publish release, or recommend install until the exact APK passes these checks. Physical RMX3834 confirmation remains pending even after emulator success.
+
+### Scope note
+
+This fixes the confirmed root cause and prevents an unnecessary native class initialization during renderer enumeration. It does not yet prove that all reported crashes share this cause or that game startup/AWT works end-to-end.
