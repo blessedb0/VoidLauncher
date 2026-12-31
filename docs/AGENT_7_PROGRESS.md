@@ -378,3 +378,5 @@ Agent 7 did not modify these files. Their owners need to restore the relevant im
 - Android component checker and explicit Activity-target validation passed.
 - Source-built LTW AAR verification, Mesa distribution setup, live Store smoke test, and the full Java unit-test task all passed.
 - The full APK build then failed at the same native restoreSignalHandlers declaration error in Agent 6's jre_launcher.c. APK packaging, manifest/signature validation, emulator installation and release steps were skipped. No APK is available from this run.
+
+- Corrected notification PendingIntent identity reuse: `VoidNotificationManager` now combines `FLAG_UPDATE_CURRENT` with `FLAG_IMMUTABLE` on API 23+, so repeated notifications using the same request code refresh their payload instead of opening stale error text or stale actions.
