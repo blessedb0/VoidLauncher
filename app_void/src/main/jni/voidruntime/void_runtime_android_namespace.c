@@ -529,6 +529,8 @@ void *void_runtime_android_namespace_dlopen_unique(
     extension.flags = ANDROID_DLEXT_USE_NAMESPACE | ANDROID_DLEXT_USE_LIBRARY_FD;
     extension.library_fd = module_fd;
     extension.library_namespace = name_space;
+    /* dlerror() is sticky until read; discard any earlier failure before this load. */
+    (void) dlerror();
     void *handle = android_dlopen_ext(replacement_soname, flags, &extension);
     if (handle == NULL) {
         const char *diagnostic = dlerror();
@@ -608,6 +610,8 @@ void *void_runtime_android_namespace_dlopen(
     memset(&extension, 0, sizeof(extension));
     extension.flags = ANDROID_DLEXT_USE_NAMESPACE;
     extension.library_namespace = name_space;
+    /* Ensure a null handle is paired with this call's diagnostic, not stale dlerror state. */
+    (void) dlerror();
     return android_dlopen_ext(library_path, flags, &extension);
 #else
     (void) name_space;
