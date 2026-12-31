@@ -140,7 +140,7 @@
             android:screenOrientation="sensorLandscape" />
 
         <provider
-            android:name=".utils.scoped.FolderProvider"
+            android:name="git.artdeell.voidlauncher.storage.provider.VoidFolderProvider"
             android:authorities="@string/storageProviderAuthorities"
             android:exported="true"
             android:grantUriPermissions="true"
