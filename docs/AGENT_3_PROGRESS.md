@@ -310,3 +310,9 @@ Remaining acceptance work: finish the latest Java unit-test workflow after the p
 - Added schema-boundary tests for malformed JSON version fields, non-object roots, and future layout versions. Corrected Java fixture escaping before the test commit.
 - v1 migration now handles missing formula fields and optional historical button properties with safe defaults; legacy coordinates are allowed to populate missing formulas.
 - Current validation should be read from the newest workflow run on the branch; earlier Java success at `25031fa4` predates these additional changes. No new APK or release was published.
+
+## 2026-12-31 — editor first-layout timing
+
+- `VoidCustomControlsActivity` now waits for `ControlLayout` to have a non-zero measured viewport before loading the default layout. This prevents legacy v1/v2 coordinate conversion from receiving a 0×0 viewport when the first `post()` runs before the initial layout pass.
+- The one-shot layout callback is removed after loading and guarded against duplicate execution; it is also detached during Activity destruction.
+- This change is included in the next Java unit-test run. UI measurement timing still needs emulator/device interaction validation.
