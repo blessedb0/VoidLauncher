@@ -109,6 +109,81 @@ public class VoidRuntimeEnvironmentTest {
         assertInvalidEnvironment(environment);
     }
 
+
+    @Test
+    public void readsCustomEnvironmentWithoutTruncatingValuesContainingEquals() throws Exception {
+        File root = temporaryDirectory("void-custom-env");
+        File file = new File(root, "custom_env.txt");
+        try (FileOutputStream output = new FileOutputStream(file)) {
+            output.write(("JAVA_HOME=/runtime\\nCUSTOM_VALUE=left=middle=right\\n"
+                    + "INVALID_LINE\\n EMPTY_KEY = value with spaces \\n")
+                    .getBytes(StandardCharsets.UTF_8));
+        }
+
+        Map<String, String> environment = new HashMap<>();
+        environment.put("EXISTING", "preserved");
+        VoidRuntimeEnvironment.readCustomEnvironment(root, environment);
+
+        assertEquals("preserved", environment.get("EXISTING"));
+        assertEquals("/runtime", environment.get("JAVA_HOME"));
+        assertEquals("left=middle=right", environment.get("CUSTOM_VALUE"));
+        assertEquals("value with spaces ", environment.get("EMPTY_KEY"));
+        assertFalse(environment.containsKey("INVALID_LINE"));
+    }
+
+    @Test
+    public void missingCustomEnvironmentDoesNotChangeEnvironment() throws Exception {
+        File root = temporaryDirectory("void-custom-env-missing");
+        Map<String, String> environment = new HashMap<>();
+        environment.put("EXISTING", "value");
+
+        VoidRuntimeEnvironment.readCustomEnvironment(root, environment);
+
+        assertEquals(1, environment.size());
+        assertEquals("value", environment.get("EXISTING"));
+    }
+
+    @Test
+    public void rejectsOversizedCustomEnvironmentWithoutApplyingPartialValues() throws Exception {
+        File root = temporaryDirectory("void-custom-env-large");
+        File file = new File(root, "custom_env.txt");
+        try (FileOutputStream output = new FileOutputStream(file)) {
+            output.write("SHOULD_NOT_APPLY=value\\n".getBytes(StandardCharsets.UTF_8));
+            output.write(new byte[VoidRuntimeEnvironment.MAX_CUSTOM_ENV_BYTES]);
+        }
+
+        Map<String, String> environment = new HashMap<>();
+        environment.put("EXISTING", "preserved");
+        try {
+            VoidRuntimeEnvironment.readCustomEnvironment(root, environment);
+            fail("Oversized custom environment should be rejected");
+        } catch (IOException expected) {
+            assertEquals(1, environment.size());
+            assertEquals("preserved", environment.get("EXISTING"));
+        }
+    }
+
+    @Test
+    public void rejectsCustomEnvironmentSymlinkOutsideGameDirectory() throws Exception {
+        File root = temporaryDirectory("void-custom-env-link");
+        File outside = File.createTempFile("void-custom-env-outside", ".txt");
+        try (FileOutputStream output = new FileOutputStream(outside)) {
+            output.write("SHOULD_NOT_APPLY=value".getBytes(StandardCharsets.UTF_8));
+        }
+        Path link = new File(root, "custom_env.txt").toPath();
+        Files.createSymbolicLink(link, outside.toPath());
+
+        Map<String, String> environment = new HashMap<>();
+        environment.put("EXISTING", "preserved");
+        try {
+            VoidRuntimeEnvironment.readCustomEnvironment(root, environment);
+            fail("External custom environment symlink should be rejected");
+        } catch (IOException expected) {
+            assertEquals(1, environment.size());
+            assertEquals("preserved", environment.get("EXISTING"));
+        }
+    }
+
     @Test
     public void forceDestroyUsesAvailableProcessEscalationApi() {
         ForceableProcess process = new ForceableProcess();
