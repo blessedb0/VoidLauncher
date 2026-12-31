@@ -17,6 +17,7 @@ import git.artdeell.mojo.Tools;
 
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutorTask;
+import git.artdeell.voidlauncher.concurrent.VoidMainThread;
 import git.artdeell.mojo.modding.optifine.OFDownloadPageScraper;
 import git.artdeell.voidlauncher.progress.VoidDownloaderProgressWrapper;
 import git.artdeell.voidlauncher.net.VoidFileIntegrity;
@@ -167,7 +168,7 @@ public class VoidInstanceInstaller implements VoidContextExecutorTask {
 
     @Override
     public void executeWithApplication(Context context) {
-        Tools.runOnUiThread(() -> VoidNotificationManager.sendBasicNotification(context,
+        VoidMainThread.post(() -> VoidNotificationManager.sendBasicNotification(context,
                 R.string.modpack_install_notification_title,
                 R.string.modpack_install_notification_success,
                 new Intent(context, VoidLauncherActivity.class),
