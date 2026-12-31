@@ -155,6 +155,17 @@ class ActivityReferenceCheckerTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("missing VOID source class", result.stdout)
 
+    def test_rejects_manifest_component_without_source_even_when_unreferenced(self) -> None:
+        self.write_manifest(
+            activities=["MainActivity", "OrphanActivity"],
+            services=["WorkerService"],
+            receivers=["BootReceiver"],
+            aliases=["LegacyEntry"],
+        )
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("declared VOID component has no source class", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
