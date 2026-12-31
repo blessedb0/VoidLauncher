@@ -217,3 +217,10 @@ Commits:
 - `f5a17f45f14eb2442c9db2890e517cdf9a40e4e4` — link the Vulkan loader implementation into the host test binary.
 
 The subsequent native run is queued; the host suite has not yet passed end-to-end. The first run's failure was a test-source literal error; the second exposed a missing test-link input. Neither result establishes Android or device compatibility.
+
+
+### Native CI: provider suite passed; swap-anchor guard corrected
+
+The native run `52867743589` completed the entire `run-host-tests.sh` suite successfully after the missing Vulkan loader source was added. The GLFW provider patch then exposed a CMake list-counting edge case: the regex match included the C statement's trailing semicolon, which CMake interpreted as a list delimiter and counted as an extra empty list item under CMP0007 NEW. The production helper now counts the function-call anchor without including the semicolon, while the actual source replacement still matches the complete statement including its semicolon.
+
+The subsequent run for commit `5019916917715d8315e17ef4e52ecac8087ca15b` is queued. The earlier run `52867858514` was blocked by this false-positive anchor count; the new check has not yet passed CI.
