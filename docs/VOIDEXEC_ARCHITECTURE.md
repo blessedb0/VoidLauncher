@@ -50,7 +50,7 @@ MojoExec remains active in the native build graph. CMake still:
 - validates a pinned MojoExec submodule revision;
 - applies maintained patches to that source;
 - adds the MojoExec subdirectory;
-- links MojoExec into VOID Runtime, SDL and JVM runtime targets;
+- links `mojort` (the JVM/runtime hook target) and `SDL3-shared` against the MojoExec compatibility target; the MojoExec target itself links against `voidruntime`;
 - retains compatibility include paths and loader integration.
 
 Therefore the current architecture is a VOID-owned runtime with MojoExec compatibility, not an independent replacement yet.
