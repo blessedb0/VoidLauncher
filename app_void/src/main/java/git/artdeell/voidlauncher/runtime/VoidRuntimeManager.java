@@ -471,27 +471,65 @@ public final class VoidRuntimeManager {
         }
     }
 
+    static boolean forceDestroyProcess(Process process) {
+        if (process == null) return false;
+        try {
+            // Reflection avoids linking against destroyForcibly on Android API levels
+            // where java.lang.Process does not provide that method.
+            java.lang.reflect.Method destroyForcibly =
+                    process.getClass().getMethod("destroyForcibly");
+            destroyForcibly.invoke(process);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            return false;
+        }
+    }
+
     private static void stopProcess(Process process, Thread outputReader) {
+        boolean interrupted = false;
         if (process != null) {
-            process.destroy();
             try {
-                waitForProcess(process, PROCESS_STOP_TIMEOUT_MS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                process.destroy();
+            } catch (RuntimeException failure) {
+                Log.w("VoidRuntimeManager", "Graceful helper-process termination failed", failure);
             }
+
+            boolean exited = false;
+            try {
+                exited = waitForProcess(process, PROCESS_STOP_TIMEOUT_MS) != null;
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
+
+            if (!exited) {
+                if (forceDestroyProcess(process)) {
+                    try {
+                        exited = waitForProcess(process, PROCESS_STOP_TIMEOUT_MS) != null;
+                    } catch (InterruptedException e) {
+                        interrupted = true;
+                    }
+                }
+                if (!exited) {
+                    Log.w("VoidRuntimeManager",
+                            "Runtime helper process remained alive after termination requests");
+                }
+            }
+
             try {
                 process.getInputStream().close();
-            } catch (IOException ignored) {
-                // The child may already have closed its output stream.
+            } catch (IOException closeFailure) {
+                Log.d("VoidRuntimeManager", "Helper-process output stream was already closed",
+                        closeFailure);
             }
         }
         if (outputReader != null && outputReader != Thread.currentThread()) {
             try {
                 outputReader.join(PROCESS_STOP_TIMEOUT_MS);
             } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                interrupted = true;
             }
         }
+        if (interrupted) Thread.currentThread().interrupt();
     }
 
     private static void collectFilesWithSuffix(File directory, String suffix,
