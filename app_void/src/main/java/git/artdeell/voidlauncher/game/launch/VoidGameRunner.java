@@ -244,7 +244,7 @@ public final class VoidGameRunner {
             RenderSpec ltw = VoidGameRenderer.getKnownRenderer(Renderers.LTW_RENDERER);
             boolean ltwSupported = ltw != null && ltw.compatibleDevice(activity);
             // Block Sodium from running with GL4ES on 1.17+
-            if(!isCompatContext(versionInfo) && isGl4es && modCapabilities.hasSodium) {
+            if(!isCompatContext(versionInfo, gamedir) && isGl4es && modCapabilities.hasSodium) {
                 switchRendererIfSupported(ltwSupported, ltw, gameRenderer, instance, activity, R.string.compat_sodium_not_supported);
                 renderer = gameRenderer.getCurrentRenderer();
             }
