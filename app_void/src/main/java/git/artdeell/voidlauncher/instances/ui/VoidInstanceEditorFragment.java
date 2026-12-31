@@ -94,9 +94,10 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         mDefaultRenderer.setAdapter(new ArrayAdapter<>(view.getContext(), R.layout.item_simple_list_1, renderList));
 
         mSaveButton.setOnClickListener(v -> {
-            VoidInstanceIconProvider.dropIcon(mInstance);
-            save();
-            Tools.backToMainMenu(requireActivity());
+            if (save()) {
+                VoidInstanceIconProvider.dropIcon(mInstance);
+                Tools.backToMainMenu(requireActivity());
+            }
         });
 
         mContentManagerButton.setOnClickListener(v -> {
@@ -199,7 +200,8 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         mSharedDataCheckbox = view.findViewById(R.id.vprof_editor_data_checkbox_container);
     }
 
-    private void save() {
+    private boolean save() {
+        if (mInstance == null) return false;
         mInstance.versionId = mDefaultVersion.getText().toString();
         mInstance.controlLayout = mDefaultControl.getText().toString();
         mInstance.jvmArgs = mDefaultJvmArgument.getText().toString();
@@ -221,8 +223,10 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
                         .getInstanceRepository().renameInstanceDirectory(mInstance, newName);
             mInstance.name = newName;
             mInstance.write();
+            return true;
         } catch (Exception e) {
             Tools.showErrorRemote(e);
+            return false;
         }
     }
 
