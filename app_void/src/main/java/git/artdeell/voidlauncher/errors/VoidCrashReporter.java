@@ -32,12 +32,29 @@ public final class VoidCrashReporter {
     }
 
     public static CrashReport save(Context context, Throwable throwable) {
-        File gameHome = VoidStoragePaths.getGameStorageRoot(context);
-        boolean storageAllowed = (Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29
-                || ActivityCompat.checkSelfPermission(context,
-                android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
-                && gameHome != null;
-        File crashRoot = storageAllowed ? gameHome : VoidRuntimePaths.getDataDirectory(context);
+        File gameHome = null;
+        File crashRoot = null;
+        boolean storageAllowed = false;
+        try {
+            gameHome = VoidStoragePaths.getGameStorageRoot(context);
+            storageAllowed = (Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29
+                    || ActivityCompat.checkSelfPermission(context,
+                    android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
+                    && gameHome != null;
+            crashRoot = storageAllowed ? gameHome : VoidRuntimePaths.getDataDirectory(context);
+        } catch (Throwable pathFailure) {
+            Log.e(TAG, "Unable to resolve primary crash-report storage", pathFailure);
+        }
+        if (crashRoot == null) {
+            try {
+                crashRoot = context.getCacheDir();
+            } catch (Throwable cacheFailure) {
+                Log.e(TAG, "Unable to resolve fallback crash-report storage", cacheFailure);
+            }
+        }
+        if (crashRoot == null) {
+            return new CrashReport(new File("latestcrash.txt"), storageAllowed, false);
+        }
         File crashFile = new File(crashRoot, "latestcrash.txt");
 
         boolean savedSuccessfully = false;
