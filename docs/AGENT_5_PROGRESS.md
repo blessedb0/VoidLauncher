@@ -413,3 +413,12 @@ The current branch was re-fetched after the latest Agent 1/2 commits. The initia
 - Expanded the component-checker regression suite from five to seven cases. The fixture now covers the Application class and ContentProvider; additional negative cases verify that a missing Application or Provider source is detected. The provider test now supplies a valid Application source so it isolates the provider failure.
 - Re-audited `VoidShowErrorActivity`: it is now declared in the current AndroidManifest.xml, so the previous unregistered-Activity finding is closed.
 - The checker still has not been executed by a runner in this environment. No Android compile, APK, emulator, control interaction or Minecraft launch is claimed as passed.
+
+
+## Checkpoint 21 — VOID navigation rail restored and wired to existing controller
+
+- Re-audit found that `VoidNavigationController` bound five navigation IDs, but `activity_void_launcher.xml` contained none of them. All five lookups returned null, making the controller silently inert.
+- Added the missing five-item dark navigation rail (Home, Instâncias, Loja, Controles, Configurações) using existing VOID vector assets, string resources and `void_nav_item` selector. Constrained the main fragment container to the rail's right edge so the rail does not cover launcher content.
+- Static resource check confirms all five expected IDs exist, every referenced string resolves, and all five icon drawables plus the selected-state background exist.
+- Added a follow-up selected-state mapping for the instance editor and profile-type selection screens so the Instâncias item remains selected during those flows.
+- Android workflow run `52867859401`, Java unit-test run `52867859361` and Mesa integration run `52867859328` were queued at last check. No runner had started; no XML resource compilation, APK build, emulator, UI interaction or native test is yet confirmed.
