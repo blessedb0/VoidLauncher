@@ -192,6 +192,7 @@ endif()
 # GLFW's glfwGetMonitorName(), which Minecraft displays beside the resolution.
 set(VOID_GLFW_ANDROID_MONITOR_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/android_monitor.c")
 file(READ "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" VOID_GLFW_ANDROID_MONITOR_CONTENT)
+set(VOID_GLFW_ANDROID_MONITOR_ORIGINAL "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
 if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_ANDROID_MONITOR_NAME")
     string(REPLACE
         "\"Android SuperNoop 0\""
@@ -202,7 +203,9 @@ endif()
 if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_ANDROID_MONITOR_NAME")
     message(FATAL_ERROR "VOID F3 identity fix: failed to set the Android monitor name")
 endif()
-file(WRITE "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
+if(NOT "${VOID_GLFW_ANDROID_MONITOR_CONTENT}" STREQUAL "${VOID_GLFW_ANDROID_MONITOR_ORIGINAL}")
+    file(WRITE "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
+endif()
 message(STATUS "VOID: GLFW Android monitor name set to Void Laucher")
 
 
@@ -248,6 +251,7 @@ message(STATUS "VOID: GLFW Android monitor metadata now comes from voidruntime")
 # idempotent because Gradle configures the shared submodule once per ABI.
 set(VOID_GLFW_EGL_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
 file(READ "${VOID_GLFW_EGL_SOURCE}" VOID_GLFW_EGL_CONTENT)
+set(VOID_GLFW_EGL_ORIGINAL "${VOID_GLFW_EGL_CONTENT}")
 if(NOT VOID_GLFW_EGL_CONTENT MATCHES "VOID_LTW_GLES3_CONFIG")
     string(REPLACE
         "apiBit = EGL_OPENGL_ES2_BIT;"
@@ -262,7 +266,9 @@ endif()
 if(NOT VOID_GLFW_EGL_CONTENT MATCHES "VOID_LTW_GLES3_CONFIG")
     message(FATAL_ERROR "VOID EGL fix: failed to select the LTW GLES 3 EGL config")
 endif()
-file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
+if(NOT "${VOID_GLFW_EGL_CONTENT}" STREQUAL "${VOID_GLFW_EGL_ORIGINAL}")
+    file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
+endif()
 message(STATUS "VOID: GLFW selects LTW's translated GLES 3 renderable marker")
 
 # Apply the testable, idempotent VOID EGL swap instrumentation against pinned GLFW.
@@ -274,6 +280,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/patches/apply-glfw-egl-swap-counter.cmake")
 # context as forward-compatible; GLES 2 / GL4ES remains unchanged.
 set(VOID_GLFW_EGL_CONTEXT_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
 file(READ "${VOID_GLFW_EGL_CONTEXT_SOURCE}" VOID_GLFW_EGL_CONTEXT_CONTENT)
+set(VOID_GLFW_EGL_CONTEXT_ORIGINAL "${VOID_GLFW_EGL_CONTEXT_CONTENT}")
 
 # Move optional big-core affinity out of MojoExec and into the VOID bridge.
 if(NOT VOID_GLFW_EGL_CONTEXT_CONTENT MATCHES "VOID_RUNTIME_AFFINITY_HEADER")
@@ -305,7 +312,9 @@ endif()
 if(NOT VOID_GLFW_EGL_CONTEXT_CONTENT MATCHES "VOID_LTW_GLES_FC_CONTEXT")
     message(FATAL_ERROR "VOID EGL fix: failed to emit forward-compatible attributes for LTW GLES")
 endif()
-file(WRITE "${VOID_GLFW_EGL_CONTEXT_SOURCE}" "${VOID_GLFW_EGL_CONTEXT_CONTENT}")
+if(NOT "${VOID_GLFW_EGL_CONTEXT_CONTENT}" STREQUAL "${VOID_GLFW_EGL_CONTEXT_ORIGINAL}")
+    file(WRITE "${VOID_GLFW_EGL_CONTEXT_SOURCE}" "${VOID_GLFW_EGL_CONTEXT_CONTENT}")
+endif()
 message(STATUS "VOID: GLFW passes LTW's GLES 3 forward-compatible context flag")
 
 # Apply a VOID-maintained patch that removes GLFW's dependency on MojoExec
