@@ -12,7 +12,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.diagnostics.VoidLogSharing;
 import git.artdeell.voidlauncher.concurrent.VoidMainThread;
 import git.artdeell.voidlauncher.ui.launcher.VoidLauncherActivity;
 
@@ -38,7 +38,7 @@ public class VoidExitActivity extends AppCompatActivity {
 
         new AlertDialog.Builder(this)
                 .setMessage(message)
-                .setPositiveButton(R.string.main_share_logs, (dialog, which) -> Tools.shareLog(this))
+                .setPositiveButton(R.string.main_share_logs, (dialog, which) -> VoidLogSharing.shareLatestLog(this))
                 .setOnDismissListener(dialog -> finish())
                 .show();
     }
