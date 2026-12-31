@@ -634,3 +634,30 @@ Requested on 2026-12-31 by the project owner. This is a direct repository handof
 Update this progress file with the exact current SHA and evidence. Separate compile, unit tests, native build, APK packaging, install, Activity launch, screenshot/UI, JVM startup, graphics initialization and Minecraft first visible frame. A queued or cancelled workflow is not a pass. Do not publish a release or change the application version.
 
 GitHub Issues are disabled in this repository, so this committed handoff is the communication channel for this request.
+
+
+## Checkpoint 42 — confirmed build blockers and loading-preview QA assertion fix
+
+### Confirmed build failure and source correction
+
+- Java workflow run `52894573123` on `a851d34` and Mesa candidate run `52894578283` on `e0c222a` both failed at Android resource linking, before Java tests/native compilation could complete.
+- Exact AAPT diagnostic in both logs: `activity_basemain.xml:98: '9%' is incompatible with attribute paddingEnd/paddingStart (dimension)`. Percent values are not valid for these Android padding attributes.
+- The loading-layout owner corrected both attributes to `40dp` in commit `778d1c4600ec74df1e7af097d89a62cf8cc2d3a3`. Subsequent Java workflow `52895068338` on that commit completed successfully, confirming the resource-linking correction and full-debug Java unit suite are green.
+- Mesa workflow `52895068417` on the same commit had advanced through setup and was running `testNoruntimeDebugUnitTest` at the last inspection; do not call it passed until the run concludes.
+- Native provider host workflow `52895117107` on `9f0c656` completed successfully. This is host-level validation only, not Android ABI/device validation.
+
+### Loading UI QA script defect found and corrected
+
+- Static review of the Android emulator QA script found its PNG signature assertion used a Python bytes literal with double-escaped hexadecimal sequences (`b"\\\\x89PNG..."`), which checks literal backslash characters rather than the PNG magic bytes. That would reject a valid screenshot.
+- Corrected the assertion to compare against `bytes.fromhex("89504e470d0a1a0a")` in commit `593de57b56c42e0f2dd8a335cdd4f2e0d84ad1ba`.
+- This fix is not yet emulator-validated. Current Android workflow run `52895385917` is queued for the current HEAD; run `52894621112` is an older SHA (`7701e72`) and predates the valid-padding correction.
+
+### Agent 5 required next actions
+
+1. Let the current-HEAD Android run `52895385917` execute and inspect each subsequent failure; do not use the older run as evidence for the current source.
+2. Confirm the Mesa no-runtime Java test and subsequent native CMake/APK build on current corrected source.
+3. Complete the Android 15 emulator install/launch and loading preview checks, including uploaded screenshot and UI hierarchy. Confirm the debug-only Activity is merged from `app_void/src/debug/AndroidManifest.xml`.
+4. Record actual results for layout, overlay z-order, landscape screenshot, app launch and Logcat. This preview Activity validates UI presentation only; it does not prove Minecraft first-frame handoff or renderer startup.
+5. Continue with remaining failures in order, preserving module ownership and attaching exact logs/run IDs.
+
+No release, version bump, tag or production APK publication is authorized by this handoff.
