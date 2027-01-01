@@ -15,9 +15,9 @@ import java.util.zip.ZipInputStream;
  * LayoutBitmaps decodes their JSON and bitmap entries.
  */
 public final class VoidControlLayoutImportValidator {
-    static final long MAX_COMPRESSED_BYTES = 25L * 1024L * 1024L;
-    private static final long MAX_EXPANDED_BYTES = 25L * 1024L * 1024L;
-    private static final long MAX_LAYOUT_JSON_BYTES = 1L * 1024L * 1024L;
+    static final long MAX_COMPRESSED_BYTES = 128L * 1024L * 1024L;
+    private static final long MAX_EXPANDED_BYTES = 64L * 1024L * 1024L;
+    private static final long MAX_LAYOUT_JSON_BYTES = 4L * 1024L * 1024L;
     private static final long MAX_ENTRY_BYTES = 8L * 1024L * 1024L;
     private static final int MAX_ENTRIES = 128;
 
