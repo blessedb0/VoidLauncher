@@ -135,6 +135,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mGameActivityCreatedAtMs = SystemClock.elapsedRealtime();
+        initializeLaunchLogger();
         mLoadingSessionGeneration = VoidRuntimeBridge.beginGameSession(this);
         if (mLoadingSessionGeneration <= 0) {
             Log.e("VoidGameActivity", "Unable to register the first-frame presentation callback");
@@ -258,6 +259,19 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         bindService(gameServiceIntent, this, 0);
     }
 
+    private void initializeLaunchLogger() {
+        try {
+            File latestLogFile = new File(VoidRuntimePaths.getGameHome(this), "latestlog.txt");
+            if (!latestLogFile.exists() && !latestLogFile.createNewFile()) {
+                throw new IOException("Failed to create a new log file");
+            }
+            VoidLogger.begin(latestLogFile.getAbsolutePath());
+            Log.i("VOID-BOOT", "Launch diagnostics initialized: " + latestLogFile.getAbsolutePath());
+        } catch (Throwable error) {
+            Log.e("VoidGameActivity", "Unable to initialize launch diagnostics before startup", error);
+        }
+    }
+
     protected void initLayout(int resId) {
         setContentView(resId);
         bindValues();
@@ -269,11 +283,6 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         weakCursor = new WeakReference<>(launcherGLView.getCursorView());
 
         try {
-            File latestLogFile = new File(VoidRuntimePaths.getGameHome(this), "latestlog.txt");
-            if(!latestLogFile.exists() && !latestLogFile.createNewFile())
-                throw new IOException("Failed to create a new log file");
-            VoidLogger.begin(latestLogFile.getAbsolutePath());
-
             Intent activityIntent = getIntent();
             Bundle extras = Objects.requireNonNull(activityIntent.getExtras());
             String version = extras.getString(INTENT_LAUNCH_VERSION);
