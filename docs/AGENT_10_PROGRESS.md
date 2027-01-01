@@ -99,3 +99,11 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Preserved parent JVM argument metadata; no JVM merge behavior was changed.
 - Added focused regressions for missing parent arguments, JVM-only parent arguments, and child profiles without structured game arguments.
 - Validation is pending the Java workflow on this exact source commit. No runtime launch or mod-loader compatibility result is claimed.
+
+
+## 2027-01-01 — Native AWT packaging audit
+
+- Inspected the current full-debug APK artifact from Android run 53044048463 (source SHA ce0cd0d871cfd0a7fa4fd87b72cf57fdf97036e2).
+- Verified libvoidawt.so exists for all four packaged ABIs, carries the matching SONAME and has no dependency on the obsolete libmojoawt.so; the APK does not package the obsolete library.
+- The Android build and APK/JNI validation steps passed. Android 15 emulator startup timed out before the app install/navigation script could run, so no app runtime pass is claimed.
+- Added the AWT ABI/SONAME/legacy-dependency assertions to the integrated Android workflow to prevent regression.

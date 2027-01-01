@@ -247,3 +247,12 @@ Agent 10 must search and classify at least:
 - The correction initializes only the missing arguments container/child game array and preserves any existing parent `arguments.jvm` values. It does not merge or rewrite JVM arguments.
 - Added regression coverage for a legacy `minecraftArguments` parent, a parent with JVM-only structured arguments, and a child with no structured game array.
 - Status: FIXED_UNVERIFIED. The tests and current branch Java workflow must pass on the exact correction commit before closure; installed Forge/Fabric metadata and actual Play launch remain separate validation gates.
+
+
+### 2027-01-01 — ERR-001/002 renderer-crash follow-up and native AWT APK gate
+
+- Inspected the current JREUtils compatibility class: its static loader now requests libvoidruntime.so and libvoidawt.so; the historical libmojoawt.so name is absent from the current Java source.
+- Downloaded and inspected Android workflow artifact 18362509352 from run 53044048463, built from source SHA ce0cd0d871cfd0a7fa4fd87b72cf57fdf97036e2. The full APK contains libvoidawt.so for arm64-v8a, armeabi-v7a, x86 and x86_64, and contains no libmojoawt.so. ELF inspection confirmed the SONAME is libvoidawt.so and the library depends only on Android system libraries.
+- The same Android workflow passed utility tests, both APK builds, manifest/signature/alignment validation and the JNI export audit. Its Android 15 emulator step did not execute: the emulator runner timed out waiting for the x86_64 AVD to boot and ADB reported that emulator-5554 was unavailable. This is infrastructure failure evidence, not an application crash or a UI pass.
+- Added a permanent APK audit gate to verify libvoidawt.so ELF architecture and SONAME for every supported ABI, reject a dependency on libmojoawt.so, and reject packaging of the obsolete library.
+- ERR-001/002 remain FIXED_UNVERIFIED until Android 15 renderer-menu/navigation interaction and the physical RMX3834 validation are completed. Static APK evidence alone does not close runtime defects.

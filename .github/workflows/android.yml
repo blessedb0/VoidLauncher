@@ -371,6 +371,31 @@ jobs:
                   if missing:
                       raise SystemExit(f"{entry} is missing JNI exports: {missing}")
                   print(f"VOID runtime OK: {abi}, {len(data)} bytes, all JNI exports present")
+              for abi, expected_machine in abis.items():
+                  entry = f"lib/{abi}/libvoidawt.so"
+                  try:
+                      data = zf.read(entry)
+                  except KeyError:
+                      raise SystemExit(f"APK is missing VOID AWT library: {entry}")
+                  if len(data) < 64 or data[:4] != b"\\x7fELF":
+                      raise SystemExit(f"{entry} is not a valid ELF shared library")
+                  byte_order = "<" if data[5] == 1 else ">"
+                  machine = struct.unpack_from(byte_order + "H", data, 18)[0]
+                  if machine != expected_machine:
+                      raise SystemExit(f"{entry} has ELF machine {machine}, expected {expected_machine}")
+                  extracted = Path(temp) / f"{abi}-libvoidawt.so"
+                  extracted.write_bytes(data)
+                  dynamic = subprocess.check_output(
+                      ["readelf", "-d", str(extracted)], text=True, errors="replace"
+                  )
+                  if "Library soname: [libvoidawt.so]" not in dynamic:
+                      raise SystemExit(f"{entry} has an unexpected or missing SONAME")
+                  if "libmojoawt.so" in dynamic:
+                      raise SystemExit(f"{entry} still depends on legacy libmojoawt.so")
+                  print(f"VOID AWT OK: {abi}, {len(data)} bytes, SONAME verified")
+              if any(name.endswith("/libmojoawt.so") for name in zf.namelist()):
+                  raise SystemExit("APK still packages the obsolete libmojoawt.so")
+
           PY
 
           python3 docs/team/patches/mesa/tools/audit_mesa_apk.py \
