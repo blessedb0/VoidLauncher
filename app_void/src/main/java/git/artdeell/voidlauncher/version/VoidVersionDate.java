@@ -28,7 +28,7 @@ public final class VoidVersionDate {
                 .getTimeInMillis()));
     }
 
-    public static Date getOriginalReleaseDate(File gameDirectory,
+    public static Date getOriginalReleaseDate(File minecraftDirectory,
                                               VoidMinecraftVersion gameVersion)
             throws ParseException, IOException {
         if (gameVersion == null) return null;
@@ -38,7 +38,7 @@ public final class VoidVersionDate {
         }
         if (originalVersionId == null || originalVersionId.trim().isEmpty()) return null;
         VoidMinecraftVersion originalVersion =
-                VoidVersionInfoResolver.loadVoid(gameDirectory, originalVersionId, true);
+                VoidVersionInfoResolver.loadVoid(minecraftDirectory, originalVersionId, true);
         return parseReleaseDate(originalVersion.releaseTime);
     }
 
