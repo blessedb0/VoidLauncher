@@ -53,6 +53,8 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 
 import git.artdeell.mojo.R;
 
@@ -189,7 +191,17 @@ public final class VoidGameRunner {
 
     public static void launchGame(final AppCompatActivity activity, Account account,
                                   VoidInstance instance, String versionId, File[] classpath, VoidGameRenderer gameRenderer) throws Throwable {
-        if(!performAuthPing(activity, account)) account = account.toLocal();
+        // The injector availability check is optional network I/O. Start it before local
+        // metadata/renderer preparation so DNS and connection latency overlap useful work.
+        FutureTask<Account> authPreflight = null;
+        if (account.authType.injectorUrl != null) {
+            final Account launchAccount = account;
+            authPreflight = new FutureTask<>(() ->
+                    performAuthPing(activity, launchAccount) ? launchAccount : launchAccount.toLocal());
+            Thread authThread = new Thread(authPreflight, "VOID-Auth-Preflight");
+            authThread.setDaemon(true);
+            authThread.start();
+        }
 
         int freeDeviceMemory = VoidDeviceMemory.getAvailableMemoryMegabytes(activity);
         int localeString;
@@ -273,6 +285,19 @@ public final class VoidGameRunner {
 
         VoidRuntimeDescriptor runtime = VoidRuntimeManager.forceReread(
                 runtimeRoot(), pickRuntime(instance, requiredJavaVersion));
+
+        // Resolve optional auth fallback only when launch arguments need the result.
+        // This lets the bounded network probe overlap memory, metadata and renderer preparation.
+        if (authPreflight != null) {
+            try {
+                account = authPreflight.get();
+            } catch (ExecutionException exception) {
+                throw exception.getCause();
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw exception;
+            }
+        }
 
         // Pre-process specific files
         disableSplash(gamedir);
