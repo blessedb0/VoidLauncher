@@ -301,3 +301,12 @@ Agent 10 must search and classify at least:
 - Required investigation: collect logs from repeated cold and warm launches on the RMX3834; separate pre-Activity download/classpath work from Activity/surface startup, renderer setup, JVM initialization and first EGL presentation. Compare median and tail latency without changing Minecraft graphics settings.
 - Closure: demonstrate repeatable improvement against a measured baseline, preserve online/offline auth behavior, and verify that the exact integrated APK reaches a playable Minecraft window without startup regressions. Do not claim a speedup from source inspection alone.
 
+
+
+### 2027-01-01 — ERR-002 renderer discovery isolation
+
+- Re-audited `VoidRendererCache.getCompatibleRenderers()` after the reported renderer-menu crash. The previous implementation relied on a Java `assert` for a registered backend and then dereferenced the result; Android release builds commonly disable assertions, so a missing renderer registration could become a null dereference while opening the instance editor.
+- Updated renderer discovery to skip and log unregistered optional backend IDs. Each backend compatibility probe is now isolated from `RuntimeException` and `LinkageError`, so a broken optional renderer cannot close the entire instance/settings UI while other renderers remain available.
+- Source commit: `51294d169fa32b12b4d96a9bf6849309437f20af`.
+- Added the renderer package to the Android integrated-build workflow path filters so this change receives APK-level validation.
+- Status: FIXED_UNVERIFIED pending current Java and integrated APK workflows, plus Android 15 navigation and physical-device checks. This is a defensive correction; it does not establish that every reported navigation crash shares this cause.
