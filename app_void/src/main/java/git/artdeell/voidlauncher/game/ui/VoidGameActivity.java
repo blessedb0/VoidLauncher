@@ -139,6 +139,8 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         mLoadingSessionGeneration = VoidRuntimeBridge.beginGameSession(this);
         if (mLoadingSessionGeneration <= 0) {
             Log.e("VoidGameActivity", "Unable to register the first-frame presentation callback");
+            VoidLogger.append("[VOID-BOOT] FATAL: first-frame callback registration failed; generation="
+                    + mLoadingSessionGeneration);
             Toast.makeText(this,
                     "VOID could not initialize first-frame detection. Please restart the game.",
                     Toast.LENGTH_LONG).show();
@@ -148,7 +150,14 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstanceModel();
         account = VoidApplication.getInstance().getAccountRepository().getCurrent();
         if(instance == null) {
+            VoidLogger.append("[VOID-BOOT] FATAL: selected Minecraft instance could not be loaded");
             Toast.makeText(this, R.string.instance_dir_missing, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        if (account == null) {
+            VoidLogger.append("[VOID-BOOT] FATAL: no current account is available in the game process");
+            Toast.makeText(this, R.string.no_saved_accounts, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
