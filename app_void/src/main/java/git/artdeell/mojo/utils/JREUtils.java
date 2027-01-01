@@ -39,7 +39,8 @@ public class JREUtils {
     static {
         // JREUtils JNI compatibility entry points are implemented by VOID.
         // The JVM lifecycle DSO is loaded explicitly by VoidJvmController.
+        // AWT is a JVM startup dependency, not a renderer-menu/runtime-helper dependency.
+        // VoidJvmController loads it immediately before embedded JVM startup.
         System.loadLibrary("voidruntime");
-        System.loadLibrary("voidawt");
     }
 }

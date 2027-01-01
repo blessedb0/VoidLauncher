@@ -272,3 +272,11 @@ Agent 10 must search and classify at least:
 - Removed the dead `disableServerBlocklist` switch from `pref_misc.xml`, its unused `PREF_DISABLE_BLOCKLIST` field and preference load, and the now-unreferenced English resources.
 - Kept the legacy persisted SharedPreferences key untouched; no current source path reads it, avoiding unnecessary mutation of existing user settings.
 - Minecraft's normal server blocklist remains enabled. Java and Android validation are required before closing the issue.
+
+
+### 2027-01-01 — ERR-001/002 AWT load isolation
+
+- Removed the eager `System.loadLibrary("voidawt")` from the deprecated `JREUtils` compatibility bridge. Its remaining JNI methods are implemented by `libvoidruntime.so`; AWT is not required for renderer discovery or ordinary runtime helper calls.
+- `VoidJvmController` remains the explicit owner of AWT loading immediately before JVM startup, after the selected runtime and launch configuration have been prepared.
+- This prevents unrelated UI/renderer code that initializes `JREUtils` from failing solely because AWT cannot be loaded before the game JVM is needed. It does not mask AWT failure during actual JVM startup.
+- Validation: pending Java/Android CI on the source commit and Android 15/device launch. ERR-001/002 remain FIXED_UNVERIFIED until renderer navigation and actual JVM launch are verified.

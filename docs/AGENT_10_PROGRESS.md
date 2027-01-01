@@ -121,3 +121,10 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Removed the inactive server-blocklist toggle and dead preference state/resource references after confirming the NoBlocklist Java-agent call and asset extraction reference had already been removed.
 - Existing stored preference data is left untouched but is no longer read. This preserves settings storage while removing a misleading UI control.
 - Awaiting integrated Java/Android validation on this source revision; no device launch result is claimed.
+
+
+## 2027-01-01 — AWT loading isolated to JVM startup
+
+- Removed AWT from the static initializer of deprecated `JREUtils`. That bridge only owns runtime JNI compatibility symbols and no longer forces the JVM's AWT DSO to load during unrelated renderer/UI access.
+- Kept explicit AWT loading in `VoidJvmController`, the embedded JVM startup owner. Native APK ABI/SONAME checks remain in the Android workflow.
+- Awaiting integrated build and Android runtime validation; no physical-device launch is claimed.
