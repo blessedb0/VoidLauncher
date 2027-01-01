@@ -286,3 +286,16 @@ Agent 10 must search and classify at least:
 - Updated the ERR-001/002 source record: `JREUtils` no longer loads `libvoidawt.so` in its static initializer. `VoidJvmController` remains the explicit AWT loader at JVM startup.
 - This supersedes the earlier source note that JREUtils requested both native libraries. The earlier APK inventory/ELF checks remain valid for their recorded artifact SHA only.
 - The current branch still requires a successful integrated Android build and real Android 15 renderer navigation/JVM startup before closure.
+
+### ERR-015 — Long delay between Play and first Minecraft frame
+
+- Severity: P1
+- Status: INVESTIGATING
+- User report: the launcher takes a long time after pressing Play before the Minecraft window appears. No device-side timing trace or reproducible baseline has yet been supplied, so the dominant delay is not established.
+- Initial source finding: custom authlib-injector accounts performed a bounded HTTPS HEAD availability probe synchronously at the very start of `VoidGameRunner.launchGame()`. The probe can incur DNS/connect/read latency before local game preparation begins.
+- Source correction: the optional auth probe now runs on a short-lived daemon worker while memory checks, local version metadata resolution and renderer preparation proceed. Its result is awaited before account/game arguments are assembled, preserving the existing fallback-to-local-account behavior when the endpoint is unavailable. Unexpected task failures still propagate; interrupted launch threads retain their interrupt status.
+- Startup diagnostics added under `VOID-BOOT-TIME`: version metadata duration, remaining auth-preflight wait, renderer preparation duration, total launch preparation duration, and Activity-creation-to-first-successful-game-frame duration.
+- Relevant source commits: `53269ea79ccf23ce5ee6c683526b35a78e1c7aaa`, `3fea017847705004c7cd26dab9dae8469f53933a`, `6b9319b607a98f7356d6fad83c28b5e3da4653e3`.
+- Required investigation: collect logs from repeated cold and warm launches on the RMX3834; separate pre-Activity download/classpath work from Activity/surface startup, renderer setup, JVM initialization and first EGL presentation. Compare median and tail latency without changing Minecraft graphics settings.
+- Closure: demonstrate repeatable improvement against a measured baseline, preserve online/offline auth behavior, and verify that the exact integrated APK reaches a playable Minecraft window without startup regressions. Do not claim a speedup from source inspection alone.
+
