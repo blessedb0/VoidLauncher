@@ -79,7 +79,7 @@
 				android:layout_height="match_parent"
 				android:contentDescription="@null"
 				android:scaleType="fitXY"
-				android:src="@drawable/void_loading_city"
+				android:src="@drawable/void_loading_world"
 				android:alpha="0.92" />
 
 			<git.artdeell.voidlauncher.game.ui.VoidMinecraftLoadingAtmosphere
