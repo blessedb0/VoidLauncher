@@ -9,19 +9,19 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** Resolves a Minecraft version JSON and its launcher-supported inheritance rules. */
+/** Resolves metadata from the launcher's global .minecraft directory, never an instance world directory. */
 public final class VoidVersionInfoResolver {
     private VoidVersionInfoResolver() {
     }
 
-    public static VoidMinecraftVersion loadVoid(File gameDirectory, String versionId)
+    public static VoidMinecraftVersion loadVoid(File minecraftDirectory, String versionId)
             throws IOException {
-        return loadVoid(gameDirectory, versionId, false);
+        return loadVoid(minecraftDirectory, versionId, false);
     }
 
-    public static VoidMinecraftVersion loadVoid(File gameDirectory, String versionId,
+    public static VoidMinecraftVersion loadVoid(File minecraftDirectory, String versionId,
                                                 boolean skipInheriting) throws IOException {
-        VoidMinecraftVersion customVersion = readVoidVersion(gameDirectory, versionId);
+        VoidMinecraftVersion customVersion = readVoidVersion(minecraftDirectory, versionId);
         if (skipInheriting || customVersion.inheritsFrom == null
                 || customVersion.inheritsFrom.equals(customVersion.id)) {
             normalizeJavaVersion(customVersion);
@@ -30,7 +30,7 @@ public final class VoidVersionInfoResolver {
 
         final VoidMinecraftVersion parentVersion;
         try {
-            parentVersion = readVoidVersion(gameDirectory, customVersion.inheritsFrom);
+            parentVersion = readVoidVersion(minecraftDirectory, customVersion.inheritsFrom);
         } catch (IOException exception) {
             throw new IOException("Missing source version " + customVersion.inheritsFrom
                     + " required by " + versionId, exception);
@@ -42,9 +42,9 @@ public final class VoidVersionInfoResolver {
         return parentVersion;
     }
 
-    private static VoidMinecraftVersion readVoidVersion(File gameDirectory, String versionId)
+    private static VoidMinecraftVersion readVoidVersion(File minecraftDirectory, String versionId)
             throws IOException {
-        File versionFile = resolveVersionFile(gameDirectory, versionId);
+        File versionFile = resolveVersionFile(minecraftDirectory, versionId);
         if (!versionFile.isFile() || !versionFile.canRead()) {
             throw new IOException("Minecraft version metadata is unavailable: " + versionId);
         }
@@ -127,9 +127,9 @@ public final class VoidVersionInfoResolver {
         }
     }
 
-    public static File resolveVersionFile(File gameDirectory, String versionId)
+    public static File resolveVersionFile(File minecraftDirectory, String versionId)
             throws IOException {
-        if (gameDirectory == null) throw new IllegalArgumentException("gameDirectory == null");
+        if (minecraftDirectory == null) throw new IllegalArgumentException("minecraftDirectory == null");
         if (versionId == null || versionId.trim().isEmpty()
                 || ".".equals(versionId) || "..".equals(versionId)
                 || versionId.indexOf('/') >= 0 || versionId.indexOf('\\') >= 0
@@ -137,7 +137,7 @@ public final class VoidVersionInfoResolver {
             throw new IOException("Invalid Minecraft version identifier");
         }
 
-        File versionsRoot = new File(gameDirectory, "versions").getCanonicalFile();
+        File versionsRoot = new File(minecraftDirectory, "versions").getCanonicalFile();
         File candidate = new File(new File(versionsRoot, versionId), versionId + ".json")
                 .getCanonicalFile();
         String rootPath = versionsRoot.getPath() + File.separator;
