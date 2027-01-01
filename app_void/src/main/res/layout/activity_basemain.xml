@@ -82,6 +82,13 @@
 				android:src="@drawable/void_loading_city"
 				android:alpha="0.92" />
 
+			<git.artdeell.voidlauncher.game.ui.VoidMinecraftLoadingAtmosphere
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:importantForAccessibility="no"
+				android:clickable="false"
+				android:focusable="false" />
+
 			<View
 				android:layout_width="match_parent"
 				android:layout_height="match_parent"
