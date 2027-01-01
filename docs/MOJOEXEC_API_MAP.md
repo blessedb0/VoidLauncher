@@ -198,3 +198,23 @@ The generic void_runtime_loader_open_vulkan() entry point now delegates directly
 As a result, callers using the shared VOID loader API (including the SDL Android Vulkan patch and LWJGL's libvulkan.so hook) now receive a caller-owned handle for either the system loader or the configured VOID custom loader. The JNI preload path already uses the same VOID-owned loader. The legacy MojoExec path remains a compatibility fallback in LWJGL if VOID acquisition fails; it has not been removed.
 
 Source-level validation: the native host test harness already links void_runtime_vulkan_loader.c into void_runtime_loader_api_test, and that test checks system acquisition plus fail-closed custom-driver behavior on non-Android hosts. Android custom-driver execution, Turnip/Zink initialization and device validation remain unverified for this change.
+
+
+## VOID JVM bootstrap and native loader boundary — 2027-01-01
+
+A fresh source-level audit of the active Java/JNI/CMake path establishes the following boundary:
+
+| Layer | Current implementation | Independence status |
+|---|---|---|
+| Java controller | `VoidJvmController` | VOID-owned Java API; still loads `libmojort.so` and `libvoidruntime.so` |
+| JVM bootstrap JNI | `jre_launcher/jre_launcher.c` | Exports `VoidJvmController.nativeLoadJVM`, `nativeTransferArguments` and `nativeFreeArguments`; performs VM lifecycle guarding, `dlopen` of the selected runtime and `dlsym("JNI_CreateJavaVM")` |
+| Exit/abort coordination | `jre_launcher/abort_wait.c` | Exports `VoidJvmController.nativeSetupExit`; owns the abort wait/futex and VM-exit handoff |
+| Native library resolution | `jre_launcher/native_library_hook.c`, `jre_launcher/elf_hinter.c` | Uses VOID-owned `void_runtime_resolve_library_override()`; no direct MojoExec API call was found in these two files |
+| LWJGL loader hook | `jvm_hooks/lwjgl_dlopen_hook.c` | Prefers `void_runtime_loader_api`, `void_runtime_vulkan_loader` and `void_runtime_gles_client`; retains direct MojoExec EGL/Vulkan handle fallbacks |
+| Build target | CMake target `mojort` | Bundles the files above and links `log`, `mojoexec` and `voidruntime` |
+
+The remaining direct MojoExec references in this cluster are the fallback calls `mojoexec_acq_vulkan_handle()` and `mojoexec_acq_egl_handle()` in `lwjgl_dlopen_hook.c`. The `mojort` target's MojoExec link must not be removed until those fallback symbols are replaced or deliberately retired and the VOID loader is validated on supported Android devices.
+
+Important distinction: the library name `mojort` is inherited branding, but renaming it to `voidjvm` would not itself make the implementation independent. The active replacement work is the EGL/GLES/Vulkan fallback boundary and the source/provenance audit of the JVM bootstrap and hook files.
+
+Validation boundary: source and symbol mapping only. No claim is made that all renderer loader paths work on device, or that MojoExec can yet be removed.

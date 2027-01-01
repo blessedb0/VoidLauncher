@@ -144,3 +144,17 @@ The VOID-owned runtime now stores custom Vulkan driver library/search path and Q
 The public VOID loader API now routes both system and custom Vulkan acquisition through the dedicated VOID Vulkan loader. The generic provider backend remains deliberately limited to system Vulkan; Android custom-driver support is implemented by the separate namespace loader, which prepares the selected driver, optional QGL fopen hook, VOID linker interposition hook and isolated unique Vulkan loader. The JNI preload path, SDL Android Vulkan integration and LWJGL Vulkan loader hook now converge on the same caller-owned acquisition API.
 
 This removes the previous mismatch where the shared loader API attempted custom-driver acquisition through a provider backend that did not advertise custom-driver capability. It does not yet remove MojoExec from the build: LWJGL still retains its compatibility fallback, and no Android custom-driver/Turnip device test has validated this change. The host test harness covers system loading and fail-closed behavior for unsupported custom loading on non-Android platforms.
+
+
+## JVM bootstrap dependency map — 2027-01-01
+
+The active CMake target `mojort` is not a single opaque MojoExec component. Its current source set is:
+- `jvm_hooks/lwjgl_dlopen_hook.c`
+- `jre_launcher/jre_launcher.c`
+- `jre_launcher/native_library_hook.c`
+- `jre_launcher/elf_hinter.c`
+- `jre_launcher/abort_wait.c`
+
+`VoidJvmController` loads both `mojort` and `voidruntime`. The three JNI exports for JVM creation/argument transfer are implemented in `jre_launcher.c`; `nativeSetupExit` is implemented in `abort_wait.c`. The native library hook and ELF hinter already consume VOID-owned library override state. The LWJGL hook prefers VOID loader APIs but still contains direct MojoExec EGL/Vulkan fallback calls, which are the concrete remaining link dependency in this target cluster.
+
+Do not rename `mojort` or remove the MojoExec link as a branding-only cleanup. Validate the VOID loader on Android first, retire the fallback only with device evidence, then split the target and update ABI/JNI/APK audits together.

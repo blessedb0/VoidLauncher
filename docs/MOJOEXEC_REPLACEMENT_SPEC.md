@@ -248,3 +248,19 @@ The patched MojoExec CMake no longer builds its original `linkerhook` or `fopenh
 Implemented `void_runtime_vulkan_loader.c` as the primary custom-driver path. It owns namespace creation, custom driver loading, QGL hook setup, Android loader interposition, private SONAME loader creation and caller-owned Vulkan handle acquisition. The new hook libraries are VOID-owned; the old MojoExec `linkerhook` and `fopenhook` targets are removed from the patched build.
 
 GLFW, SDL and LWJGL now prefer the VOID loader and retain MojoExec only as fallback. The remaining work is to validate the complete custom-driver path on Android, then remove the compatibility orchestration and its legacy namespace/SONAME helpers.
+
+
+## JVM bootstrap boundary and removal order — 2027-01-01
+
+The current `VoidJvmController` API is already namespaced under VOID and its native JNI exports are implemented by `jre_launcher.c`, but CMake still packages that code in `libmojort.so`. The target also includes `native_library_hook.c`, `elf_hinter.c`, `abort_wait.c` and `lwjgl_dlopen_hook.c`.
+
+The first three native support files in this cluster use VOID-owned override resolution or their own JNI/OS synchronization logic. The explicit active MojoExec dependency identified in the loader hook is narrower: if the VOID Vulkan/GLES/EGL acquisition fails, LWJGL still falls back to `mojoexec_acq_vulkan_handle()` or `mojoexec_acq_egl_handle()`. CMake links `mojoexec` into `mojort` for that compatibility path.
+
+Safe removal sequence:
+1. Add ABI/device evidence for the VOID system EGL/GLES and Vulkan loader paths, including failure diagnostics and caller-owned handle lifetime.
+2. Decide whether the legacy MojoExec fallback remains necessary for any supported renderer/device. Do not remove it based only on host tests.
+3. If the VOID path is validated, replace the two direct fallback calls with an explicit VOID-owned failure result and remove the `mojoexec` link only after a complete symbol/link audit.
+4. Only then split the JVM bootstrap target from its inherited `mojort` packaging name and update Java load names, APK audits and every ABI. This target split is an architectural change, not a substitute for rewriting inherited implementation.
+5. Audit source provenance and applicable licenses for each native file before claiming 100% independent implementation.
+
+No CMake target, library name, runtime loading behavior or fallback was changed in this audit.
