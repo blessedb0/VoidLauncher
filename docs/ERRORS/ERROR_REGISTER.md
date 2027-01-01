@@ -37,6 +37,7 @@ This is the initial evidence-based register, not a claim that every repository d
 - User evidence: Manage Instances and Settings → Renderer close the application. The supplied crash stack identifies the AWT load failure during renderer compatibility discovery.
 - Confirmed relationship: ERR-001 is a demonstrated crash path for renderer enumeration. Other navigation crashes may have independent causes and must not be collapsed into this issue without evidence.
 - Required audit: exercise every navigation destination and fragment lifecycle, including cold start, back stack, Activity recreation, rapid taps, process restoration, and renderer-cache release before/after initialization.
+- Additional defensive correction (commit `af7b8ae97e0f19b5f131e2f40f571acf25f17738`): `VoidGameView` no longer unconditionally casts its inflation Context to `Activity` while initializing the mouse-sensitivity factor. It safely unwraps `ContextWrapper` instances and falls back to resource display metrics if no Activity is reachable. The old cast could throw `ClassCastException` when AppCompat/themed wrappers are used; this is a source-level risk correction, not yet a reproduced device crash or a validated navigation fix.
 - Closure: Android 15 emulator plus physical RMX3834 where available; capture screenshot, hierarchy and Logcat for each route; zero app process deaths.
 
 ### ERR-003 — Play reports no selected Minecraft version despite a selected instance
