@@ -239,3 +239,11 @@ Agent 10 must search and classify at least:
 - Closure: Java compilation/tests and integrated Android build pass on the correction commit; inspect both APK variants for NoBlocklist artifacts/references; launch with the legacy preference unset and true; verify authlib injector behavior and successful Minecraft JVM bootstrap.
 - No device/runtime failure or successful game launch is claimed from this source correction alone.
 
+
+
+### 2027-01-01 — ERR-013 source correction and regression coverage added
+
+- Updated `VoidVersionInfoResolver.mergeGameArguments()` so a child profile's structured `arguments.game` is retained when the inherited parent has no `arguments` object or has no `arguments.game` array.
+- The correction initializes only the missing arguments container/child game array and preserves any existing parent `arguments.jvm` values. It does not merge or rewrite JVM arguments.
+- Added regression coverage for a legacy `minecraftArguments` parent, a parent with JVM-only structured arguments, and a child with no structured game array.
+- Status: FIXED_UNVERIFIED. The tests and current branch Java workflow must pass on the exact correction commit before closure; installed Forge/Fabric metadata and actual Play launch remain separate validation gates.

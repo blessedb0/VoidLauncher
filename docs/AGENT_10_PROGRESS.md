@@ -91,3 +91,11 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Found a separate source-level inheritance gap in `VoidVersionInfoResolver.mergeGameArguments()`: it returns without copying child `arguments.game` when the parent has no structured game-argument array. A child profile inheriting from a legacy parent that uses `minecraftArguments` can therefore lose its structured child arguments.
 - Registered ERR-013 with a minimal parent/child JSON reproducer and explicit regression matrix. No code was changed in Agent 2's resolver ownership area; handoff recorded for Agent 2.
 - Branch HEAD before this documentation update: `de3ac62e55e250d36eef659030a2f3f38423c061`. Android validation run `53040951788` was still in progress on source SHA `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`; its APK/JNI validation result must be refreshed separately.
+
+
+## 2027-01-01 — ERR-013 resolver correction
+
+- Corrected the VOID-owned version metadata inheritance path so child structured game arguments are not discarded when the parent uses legacy `minecraftArguments` or has no structured game-argument array.
+- Preserved parent JVM argument metadata; no JVM merge behavior was changed.
+- Added focused regressions for missing parent arguments, JVM-only parent arguments, and child profiles without structured game arguments.
+- Validation is pending the Java workflow on this exact source commit. No runtime launch or mod-loader compatibility result is claimed.

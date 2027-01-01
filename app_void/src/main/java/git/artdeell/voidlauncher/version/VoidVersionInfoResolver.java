@@ -77,8 +77,19 @@ public final class VoidVersionInfoResolver {
 
     private static void mergeGameArguments(VoidMinecraftVersion parent,
                                            VoidMinecraftVersion custom) {
-        if (parent.arguments == null || custom.arguments == null
-                || parent.arguments.game == null || custom.arguments.game == null) {
+        if (custom.arguments == null || custom.arguments.game == null) {
+            return;
+        }
+
+        // A child may introduce structured game arguments even when its parent
+        // only uses the legacy minecraftArguments field (or has no arguments object).
+        // Preserve any inherited JVM arguments while creating the missing container.
+        if (parent.arguments == null) {
+            parent.arguments = new VoidMinecraftVersion.Arguments();
+        }
+        if (parent.arguments.game == null || parent.arguments.game.length == 0) {
+            parent.arguments.game = Arrays.copyOf(custom.arguments.game,
+                    custom.arguments.game.length);
             return;
         }
 

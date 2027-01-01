@@ -140,6 +140,59 @@ public class VoidVersionInfoResolverTest {
         }
     }
 
+    @Test
+    public void keepsChildGameArgumentsWhenParentHasNoArgumentsObject() throws Exception {
+        File gameDirectory = temporaryDirectory("void-version-parent-no-args");
+        writeVersion(gameDirectory, "base",
+                "{\"id\":\"base\",\"minecraftArguments\":\"--username ${auth_player_name}\"}");
+        writeVersion(gameDirectory, "child",
+                "{\"id\":\"child\",\"inheritsFrom\":\"base\","
+                        + "\"arguments\":{\"game\":[\"--width\",\"800\"]}}");
+
+        VoidMinecraftVersion resolved = VoidVersionInfoResolver.loadVoid(gameDirectory, "child");
+
+        assertNotNull(resolved.arguments);
+        assertEquals(2, resolved.arguments.game.length);
+        assertEquals("--width", resolved.arguments.game[0]);
+        assertEquals("800", resolved.arguments.game[1]);
+        assertEquals("--username ${auth_player_name}", resolved.minecraftArguments);
+    }
+
+    @Test
+    public void keepsChildGameArgumentsWhenParentArgumentsHasNoGameArray() throws Exception {
+        File gameDirectory = temporaryDirectory("void-version-parent-empty-game");
+        writeVersion(gameDirectory, "base",
+                "{\"id\":\"base\",\"arguments\":{\"jvm\":[\"-Xmx2G\"]}}");
+        writeVersion(gameDirectory, "child",
+                "{\"id\":\"child\",\"inheritsFrom\":\"base\","
+                        + "\"arguments\":{\"game\":[\"--width\",\"1024\"]}}");
+
+        VoidMinecraftVersion resolved = VoidVersionInfoResolver.loadVoid(gameDirectory, "child");
+
+        assertNotNull(resolved.arguments);
+        assertEquals(2, resolved.arguments.game.length);
+        assertEquals("--width", resolved.arguments.game[0]);
+        assertEquals("1024", resolved.arguments.game[1]);
+        assertEquals("-Xmx2G", resolved.arguments.jvm[0]);
+    }
+
+    @Test
+    public void doesNotReplaceParentGameArgumentsWhenChildHasNoStructuredGameArray() throws Exception {
+        File gameDirectory = temporaryDirectory("void-version-child-no-game");
+        writeVersion(gameDirectory, "base",
+                "{\"id\":\"base\",\"arguments\":{\"game\":[\"--width\",\"800\"]}}");
+        writeVersion(gameDirectory, "child",
+                "{\"id\":\"child\",\"inheritsFrom\":\"base\","
+                        + "\"arguments\":{\"jvm\":[\"-Xmx3G\"]}}");
+
+        VoidMinecraftVersion resolved = VoidVersionInfoResolver.loadVoid(gameDirectory, "child");
+
+        assertNotNull(resolved.arguments);
+        assertEquals(2, resolved.arguments.game.length);
+        assertEquals("--width", resolved.arguments.game[0]);
+        assertEquals("800", resolved.arguments.game[1]);
+    }
+
     private static void writeVersion(File gameDirectory, String versionId, String json)
             throws IOException {
         File directory = new File(new File(gameDirectory, "versions"), versionId);
