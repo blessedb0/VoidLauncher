@@ -198,8 +198,10 @@ public final class VoidGameRunner {
         FutureTask<Account> authPreflight = null;
         if (account.authType.injectorUrl != null) {
             final Account launchAccount = account;
+            final Context applicationContext = activity.getApplicationContext();
             authPreflight = new FutureTask<>(() ->
-                    performAuthPing(activity, launchAccount) ? launchAccount : launchAccount.toLocal());
+                    performAuthPing(applicationContext, launchAccount)
+                            ? launchAccount : launchAccount.toLocal());
             Thread authThread = new Thread(authPreflight, "VOID-Auth-Preflight");
             authThread.setDaemon(true);
             authThread.start();
