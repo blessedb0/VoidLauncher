@@ -51,14 +51,14 @@ public final class VoidMinecraftLoadingAtmosphere extends View {
     @Override
     protected void onDetachedFromWindow() {
         animationEnabled = false;
-        removeCallbacks(null);
         super.onDetachedFromWindow();
     }
 
     @Override
     protected void onVisibilityChanged(View changedView, int visibility) {
         super.onVisibilityChanged(changedView, visibility);
-        animationEnabled = visibility == VISIBLE && isAttachedToWindow();
+        animationEnabled = visibility == VISIBLE && isAttachedToWindow()
+                && getWindowVisibility() == VISIBLE;
         if (animationEnabled) {
             animationStartMs = SystemClock.uptimeMillis();
             postInvalidateOnAnimation();
