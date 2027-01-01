@@ -11,7 +11,7 @@ The existing game Activity already hosts the loading overlay in `activity_basema
 - Tagline: Entering the void.
 - Loading indicator: Android indeterminate ProgressBar; no fabricated percentage.
 - Status copy: Preparing environment.
-- Background: monochrome Minecraft-style block-world landscape (stepped terrain, distant block mountains and sparse blocky trees) in the existing local vector resource `drawable/void_loading_city.xml`; the historical resource name is retained to avoid a needless resource migration.
+- Background: monochrome Minecraft-style block-world landscape (stepped terrain, distant block mountains and sparse blocky trees) in the existing local vector resource `drawable/void_loading_world.xml`.
 - Atmosphere: `VoidMinecraftLoadingAtmosphere`, a lightweight Android View that animates three slow fog banks and sparse square ambient particles over the block-world background. It uses the existing Activity window and Canvas; no second Surface, video, native renderer, or per-frame JNI call is added.
 - Motion cadence: approximately 20 updates per second while visible; animation pauses when the view/window is hidden or detached.
 - Existing view IDs `main_loading_screen`, `main_loading_screen_progress`, `main_loading_screen_text`, and `main_loading_screen_warning` are preserved for compatibility with the current Activity.
