@@ -455,7 +455,7 @@ public final class VoidGameRunner {
         }
         Log.i("VOID-BOOT-TIME", "renderer_prepare_ms="
                 + (SystemClock.elapsedRealtime() - rendererStartedAtMs));
-        javaArgList.add("-Dorg.lwjgl.opengl.libname=libGLMojo.so");
+        javaArgList.add("-Dorg.lwjgl.opengl.libname=libGLVoid.so");
         javaArgList.add("-Dorg.lwjgl.freetype.libname="+ nativeLibraryDirectory().getAbsolutePath()+"/libfreetype.so");
 
         Log.i("VOID-BOOT", "Native renderer ready; preparing JVM arguments");
