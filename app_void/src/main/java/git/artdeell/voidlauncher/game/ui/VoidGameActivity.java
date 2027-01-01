@@ -314,7 +314,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
                         });
                         return;
                     }
-                    runCraft(version, classpath);
+                    startCraft(version, classpath);
                 }catch (Throwable e){
                     dismissLoadingScreenForFailure();
                     VoidErrorPresenter.showDownloadError(this, e);
@@ -460,13 +460,42 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         }
     }
 
+    private final java.util.concurrent.atomic.AtomicBoolean mGameLaunchStarted =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    /**
+     * Surface callbacks are delivered on Android's main thread. JVM bootstrap is long-running,
+     * and VOID lifecycle dialogs explicitly reject main-thread blocking. Run launch on a worker
+     * and marshal UI/error handling back to the main thread.
+     */
+    private void startCraft(String versionId, File[] classpath) {
+        if (!mGameLaunchStarted.compareAndSet(false, true)) {
+            Log.w("VoidGameActivity", "Ignoring duplicate game surface-ready launch callback");
+            return;
+        }
+
+        Thread launchThread = new Thread(() -> {
+            try {
+                runCraft(versionId, classpath);
+            } catch (Throwable error) {
+                Log.e("VoidGameActivity", "Minecraft launch failed", error);
+                VoidMainThread.post(() -> {
+                    dismissLoadingScreenForFailure();
+                    VoidErrorPresenter.showDownloadError(this, error);
+                });
+            } finally {
+                VoidGameService.LocalBinder binder = mServiceBinder;
+                if (binder != null) VoidMainThread.post(() -> binder.isActive = false);
+            }
+        }, "VOID-Game-Launch");
+        launchThread.start();
+    }
+
     private void runCraft(String versionId, File[] classpath) throws Throwable {
         VoidLogger.append("--------- Starting game with Launcher Debug!");
         VoidLauncherDiagnostics.printLauncherInfo(versionId, instance.getLaunchArgs(), mVoidGameRenderer.getCurrentRenderer(), this);
         VoidRuntimeEnvironment.redirectAndPrintJreLog();
         VoidGameRunner.launchGame(this, account, instance, versionId, classpath, mVoidGameRenderer);
-        //Note that we actually stall in the above function, even if the game crashes. But let's be safe.
-        VoidMainThread.post(()-> mServiceBinder.isActive = false);
     }
 
     private void dialogSendCustomKey() {
