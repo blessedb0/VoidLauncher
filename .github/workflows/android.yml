@@ -440,22 +440,25 @@ jobs:
           path: out/app-debug-noruntime.apk
           retention-days: 30
 
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+
       - name: Install and upgrade-check on Android 15
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           GH_TOKEN: ${{ github.token }}
-          # Hosted Ubuntu runners may not expose KVM. Force QEMU TCG so the
-          # emulator can still boot instead of exiting after -accel off.
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: default
           arch: x86_64
           profile: pixel_2
-          cores: 2
+          cores: 4
           emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader
           emulator-boot-timeout: 1800
-          disable-linux-hw-accel: true
           disable-animations: true
           script: |
             # The action executes each script line in a separate /bin/sh process.
