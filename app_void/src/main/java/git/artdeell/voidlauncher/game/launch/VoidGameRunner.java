@@ -427,7 +427,21 @@ public final class VoidGameRunner {
         Log.i("VOID-BOOT", "Configuring renderer environment for " + renderer.name());
         gameRenderer.setupEnvironment(activity);
         VoidLogger.append("[VOID-BOOT] Renderer environment configured: " + renderer.name());
-        VoidRuntimeBridge.changeWorkingDirectory(instance.getGameDirectory().getAbsolutePath());
+        File gameWorkingDirectory = instance.getGameDirectory();
+        if (!gameWorkingDirectory.isDirectory()) {
+            throw new IOException("Minecraft game directory is unavailable: "
+                    + gameWorkingDirectory.getAbsolutePath());
+        }
+        int workingDirectoryResult = VoidRuntimeBridge.changeWorkingDirectory(
+                gameWorkingDirectory.getAbsolutePath());
+        if (workingDirectoryResult != 0) {
+            throw new IOException("VOID could not switch to the Minecraft game directory: "
+                    + gameWorkingDirectory.getAbsolutePath());
+        }
+        Log.i("VOID-BOOT", "Working directory confirmed: "
+                + gameWorkingDirectory.getAbsolutePath());
+        VoidLogger.append("[VOID-BOOT] Working directory confirmed: "
+                + gameWorkingDirectory.getAbsolutePath());
 
         // Sodium and its derivatives require a modern GLES path. Falling back to GL4ES
         // after LTW fails only produces a later GLFW/EGL failure and a seemingly frozen launch.
