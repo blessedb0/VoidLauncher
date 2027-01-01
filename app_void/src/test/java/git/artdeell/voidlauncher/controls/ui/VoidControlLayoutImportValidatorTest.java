@@ -30,7 +30,7 @@ public class VoidControlLayoutImportValidatorTest {
         try {
             try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
                 zip.putNextEntry(new ZipEntry("layout.json"));
-                zip.write("{\\"version\\":9,\\"mControlDataList\\":[],\\"mDrawerDataList\\":[],\\"mJoystickDataList\\":[]}"
+                zip.write("{\"version\":9,\"mControlDataList\":[],\"mDrawerDataList\":[],\"mJoystickDataList\":[]}"
                         .getBytes(StandardCharsets.UTF_8));
                 zip.closeEntry();
 
