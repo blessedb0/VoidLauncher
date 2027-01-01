@@ -56,6 +56,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import git.artdeell.mojo.R;
 
@@ -195,13 +197,12 @@ public final class VoidGameRunner {
         final long launchPreparationStartedAtMs = SystemClock.elapsedRealtime();
         // The injector availability check is optional network I/O. Start it before local
         // metadata/renderer preparation so DNS and connection latency overlap useful work.
-        FutureTask<Account> authPreflight = null;
-        if (account.authType.injectorUrl != null) {
+        FutureTask<Boolean> authPreflight = null;
+        final String authInjectorUrl = account.authType.injectorUrl;
+        final Context applicationContext = activity.getApplicationContext();
+        if (authInjectorUrl != null) {
             final Account launchAccount = account;
-            final Context applicationContext = activity.getApplicationContext();
-            authPreflight = new FutureTask<>(() ->
-                    performAuthPing(applicationContext, launchAccount)
-                            ? launchAccount : launchAccount.toLocal());
+            authPreflight = new FutureTask<>(() -> performAuthPing(launchAccount));
             Thread authThread = new Thread(authPreflight, "VOID-Auth-Preflight");
             authThread.setDaemon(true);
             authThread.start();
@@ -297,13 +298,28 @@ public final class VoidGameRunner {
         // This lets the bounded network probe overlap memory, metadata and renderer preparation.
         if (authPreflight != null) {
             long authWaitStartedAtMs = SystemClock.elapsedRealtime();
+            boolean injectorAvailable;
             try {
-                account = authPreflight.get();
+                // DNS resolution is not reliably bounded by HttpURLConnection timeouts.
+                // Never let an optional availability probe hold the Play path indefinitely.
+                injectorAvailable = authPreflight.get(2, TimeUnit.SECONDS);
+            } catch (TimeoutException timeout) {
+                authPreflight.cancel(true);
+                injectorAvailable = false;
+                Log.w("VoidGameRunner", "Authentication injector preflight exceeded 2000 ms; using local fallback");
             } catch (ExecutionException exception) {
                 throw exception.getCause();
             } catch (InterruptedException exception) {
+                authPreflight.cancel(true);
                 Thread.currentThread().interrupt();
                 throw exception;
+            }
+            if (!injectorAvailable) {
+                account = account.toLocal();
+                final String unavailableUrl = authInjectorUrl;
+                VoidMainThread.post(() -> Toast.makeText(applicationContext,
+                        applicationContext.getString(R.string.warn_auth_type_missing, unavailableUrl),
+                        Toast.LENGTH_SHORT).show());
             }
             Log.i("VOID-BOOT-TIME", "auth_preflight_remaining_wait_ms="
                     + (SystemClock.elapsedRealtime() - authWaitStartedAtMs));
@@ -475,7 +491,7 @@ public final class VoidGameRunner {
         }
     }
 
-    private static boolean performAuthPing(Context context, Account account) {
+    private static boolean performAuthPing(Account account) {
         String injectorUrl = account.authType.injectorUrl;
         if(injectorUrl == null) return true;
         VoidLogger.append("Pinging authentication service...");
@@ -485,7 +501,6 @@ public final class VoidGameRunner {
             Log.w("VoidGameRunner", "Authentication injector endpoint is unavailable", exception);
         }
         VoidLogger.append("Authentication service did not respond, disabling");
-        VoidMainThread.post(()-> Toast.makeText(context, context.getString(R.string.warn_auth_type_missing, injectorUrl), Toast.LENGTH_SHORT).show());
         return false;
     }
 
