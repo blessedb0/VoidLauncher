@@ -7,7 +7,6 @@ import git.artdeell.voidlauncher.game.input.VoidAndroidPointerCapture;
 import git.artdeell.voidlauncher.game.input.VoidInGUIEventProcessor;
 import git.artdeell.voidlauncher.game.input.VoidInGameEventProcessor;
 import git.artdeell.voidlauncher.game.ui.VoidGameCursorView;
-import static git.artdeell.mojo.utils.MCOptionUtils.getMcScale;
 import static git.artdeell.mojo.CallbackBridge.sendMouseButton;
 import static git.artdeell.mojo.CallbackBridge.windowHeight;
 import static git.artdeell.mojo.CallbackBridge.windowWidth;
@@ -47,7 +46,7 @@ import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.voidlauncher.game.render.VoidSurfaceProvider;
 import git.artdeell.voidlauncher.game.render.VoidSurfaceViewSurfaceProvider;
 import git.artdeell.voidlauncher.game.render.VoidTextureViewSurfaceProvider;
-import git.artdeell.mojo.utils.MCOptionUtils;
+import git.artdeell.voidlauncher.minecraft.options.VoidMinecraftOptions;
 
 import git.artdeell.mojo.R;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
@@ -453,11 +452,11 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
         refreshSize(true);
 
         //Load Minecraft options:
-        MCOptionUtils.set("fullscreen", "off");
-        MCOptionUtils.set("overrideWidth", String.valueOf(windowWidth));
-        MCOptionUtils.set("overrideHeight", String.valueOf(windowHeight));
-        MCOptionUtils.save();
-        getMcScale();
+        VoidMinecraftOptions.set("fullscreen", "off");
+        VoidMinecraftOptions.set("overrideWidth", String.valueOf(windowWidth));
+        VoidMinecraftOptions.set("overrideHeight", String.valueOf(windowHeight));
+        VoidMinecraftOptions.save();
+        VoidMinecraftOptions.getMcScale(windowWidth, windowHeight);
 
         new Thread(() -> {
             try {
