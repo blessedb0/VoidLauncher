@@ -61,7 +61,7 @@ public class VoidControlLayoutImportValidatorTest {
         File file = File.createTempFile("void-layout", ".json");
         try {
             try (FileOutputStream output = new FileOutputStream(file)) {
-                output.write(new byte[1024 * 1024 + 1]);
+                output.write(new byte[4 * 1024 * 1024 + 1]);
             }
             try {
                 VoidControlLayoutImportValidator.validate(file);
