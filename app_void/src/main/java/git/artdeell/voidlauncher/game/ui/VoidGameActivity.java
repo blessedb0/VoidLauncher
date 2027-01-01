@@ -513,21 +513,21 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
                     + (SystemClock.elapsedRealtime() - mPlayRequestedAtMs));
         }
 
-        Thread launchThread = new Thread(() -> {
-            try {
-                runCraft(versionId, classpath);
-            } catch (Throwable error) {
-                Log.e("VoidGameActivity", "Minecraft launch failed", error);
-                VoidMainThread.post(() -> {
-                    dismissLoadingScreenForFailure();
-                    VoidErrorPresenter.showDownloadError(this, error);
-                });
-            } finally {
-                VoidGameService.LocalBinder binder = mServiceBinder;
-                if (binder != null) VoidMainThread.post(() -> binder.isActive = false);
-            }
-        }, "VOID-Game-Launch");
-        launchThread.start();
+        // VoidGameView.realStart() already dispatches this callback on its dedicated
+        // "JVM Main thread". Do not create a second launch thread here: the JVM bootstrap
+        // and renderer setup must stay on the surface-ready launch thread used by 1.3.5.
+        try {
+            runCraft(versionId, classpath);
+        } catch (Throwable error) {
+            Log.e("VoidGameActivity", "Minecraft launch failed", error);
+            VoidMainThread.post(() -> {
+                dismissLoadingScreenForFailure();
+                VoidErrorPresenter.showDownloadError(this, error);
+            });
+        } finally {
+            VoidGameService.LocalBinder binder = mServiceBinder;
+            if (binder != null) VoidMainThread.post(() -> binder.isActive = false);
+        }
     }
 
     private void runCraft(String versionId, File[] classpath) throws Throwable {
