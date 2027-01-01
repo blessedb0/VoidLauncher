@@ -3,7 +3,6 @@ package git.artdeell.voidlauncher.minecraft;
 import git.artdeell.mojo.value.ExtractSettings;
 import git.artdeell.voidlauncher.VoidArchitecture;
 import git.artdeell.voidlauncher.io.VoidFileIO;
-import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 
 import android.content.Context;
@@ -111,20 +110,14 @@ public final class VoidNativeLibraryExtractor {
         return crc32.getValue();
     }
 
-    static boolean isExistingEntryValid(File destination, long expectedSize,
-                                         long expectedCrc, boolean rapidStart,
-                                         byte[] buffer) throws IOException {
-        if (destination == null || !destination.isFile() || expectedSize < 0L
-                || destination.length() != expectedSize) return false;
-        // Rapid start already accepts same-size cached game files. Apply the same explicit
-        // policy to extracted natives, whose source archive has already passed integrity checks.
-        return rapidStart || fileCrc32(destination, buffer) == expectedCrc;
-    }
-
     private static void processEntry(InputStream source, ZipEntry entry,
                                      File destination, byte[] buffer) throws IOException {
-        if (isExistingEntryValid(destination, entry.getSize(), entry.getCrc(),
-                VoidLauncherPreferences.PREF_RAPID_START, buffer)) return;
+        if (destination.isFile()) {
+            long expectedSize = entry.getSize();
+            long expectedCrc = entry.getCrc();
+            if (destination.length() == expectedSize
+                    && fileCrc32(destination, buffer) == expectedCrc) return;
+        }
         VoidFileIO.write(source, destination);
     }
 
