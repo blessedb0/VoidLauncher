@@ -6,6 +6,7 @@ import git.artdeell.voidlauncher.errors.VoidRuntimeLoadException;
 import android.content.Context;
 import android.util.ArrayMap;
 import android.util.Log;
+import android.os.SystemClock;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -191,6 +192,7 @@ public final class VoidGameRunner {
 
     public static void launchGame(final AppCompatActivity activity, Account account,
                                   VoidInstance instance, String versionId, File[] classpath, VoidGameRenderer gameRenderer) throws Throwable {
+        final long launchPreparationStartedAtMs = SystemClock.elapsedRealtime();
         // The injector availability check is optional network I/O. Start it before local
         // metadata/renderer preparation so DNS and connection latency overlap useful work.
         FutureTask<Account> authPreflight = null;
@@ -239,7 +241,10 @@ public final class VoidGameRunner {
             }
         File gamedir = instance.getGameDirectory();
         ModCapabilities modCapabilities = detectModCapabilities(gamedir);
+        long metadataStartedAtMs = SystemClock.elapsedRealtime();
         VoidMinecraftVersion versionInfo = VoidVersionInfoResolver.loadVoid(gamedir, versionId);
+        Log.i("VOID-BOOT-TIME", "version_metadata_ms="
+                + (SystemClock.elapsedRealtime() - metadataStartedAtMs));
 
         RenderSpec renderer = gameRenderer.getCurrentRenderer();
 
@@ -289,6 +294,7 @@ public final class VoidGameRunner {
         // Resolve optional auth fallback only when launch arguments need the result.
         // This lets the bounded network probe overlap memory, metadata and renderer preparation.
         if (authPreflight != null) {
+            long authWaitStartedAtMs = SystemClock.elapsedRealtime();
             try {
                 account = authPreflight.get();
             } catch (ExecutionException exception) {
@@ -297,6 +303,8 @@ public final class VoidGameRunner {
                 Thread.currentThread().interrupt();
                 throw exception;
             }
+            Log.i("VOID-BOOT-TIME", "auth_preflight_remaining_wait_ms="
+                    + (SystemClock.elapsedRealtime() - authWaitStartedAtMs));
         }
 
         // Pre-process specific files
@@ -403,10 +411,13 @@ public final class VoidGameRunner {
         // Sodium and its derivatives require a modern GLES path. Falling back to GL4ES
         // after LTW fails only produces a later GLFW/EGL failure and a seemingly frozen launch.
         Log.i("VOID-BOOT", "Preparing native renderer before JVM startup");
+        long rendererStartedAtMs = SystemClock.elapsedRealtime();
         if(!gameRenderer.maybeSetupRenderer(!hasSodiumMods)) {
             if(showDialog(activity, R.string.gr_err_renderer_load_Failed)) return;
             System.exit(0);
         }
+        Log.i("VOID-BOOT-TIME", "renderer_prepare_ms="
+                + (SystemClock.elapsedRealtime() - rendererStartedAtMs));
         javaArgList.add("-Dorg.lwjgl.opengl.libname=libGLMojo.so");
         javaArgList.add("-Dorg.lwjgl.freetype.libname="+ nativeLibraryDirectory().getAbsolutePath()+"/libfreetype.so");
 
@@ -423,6 +434,8 @@ public final class VoidGameRunner {
             VoidLogger.append("[VOID-BOOT] Entering JVM bootstrap: " + versionId
                     + ", mainClass=" + mainClass + ", runtime=" + runtime.name);
             VoidJvmController.nativeSetupExit(activity.getApplicationContext());
+            Log.i("VOID-BOOT-TIME", "launch_preparation_ms="
+                    + (SystemClock.elapsedRealtime() - launchPreparationStartedAtMs));
             VoidJvmController.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
         }catch (VoidRuntimeLoadException e) {
             VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
