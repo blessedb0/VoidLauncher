@@ -82,17 +82,17 @@
 				android:src="@drawable/void_loading_world"
 				android:alpha="0.92" />
 
+			<View
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:background="#66000000" />
+
 			<git.artdeell.voidlauncher.game.ui.VoidMinecraftLoadingAtmosphere
 				android:layout_width="match_parent"
 				android:layout_height="match_parent"
 				android:importantForAccessibility="no"
 				android:clickable="false"
 				android:focusable="false" />
-
-			<View
-				android:layout_width="match_parent"
-				android:layout_height="match_parent"
-				android:background="#66000000" />
 
 			<LinearLayout
 				android:layout_width="match_parent"
