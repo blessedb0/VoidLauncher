@@ -25,6 +25,38 @@ public class VoidControlLayoutImportValidatorTest {
     }
 
     @Test
+    public void acceptsLegacyArchiveLargerThanTwentyFiveMegabytes() throws Exception {
+        File file = File.createTempFile("void-large-layout", ".zip");
+        try {
+            try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
+                zip.putNextEntry(new ZipEntry("layout.json"));
+                zip.write("{\\"version\\":9,\\"mControlDataList\\":[],\\"mDrawerDataList\\":[],\\"mJoystickDataList\\":[]}"
+                        .getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+
+                byte[] buffer = new byte[8192];
+                java.util.Random random = new java.util.Random(0x564F4944L);
+                for (int entry = 0; entry < 4; entry++) {
+                    zip.putNextEntry(new ZipEntry("legacy-bitmap-" + entry));
+                    int remaining = 7 * 1024 * 1024;
+                    while (remaining > 0) {
+                        int count = Math.min(buffer.length, remaining);
+                        random.nextBytes(buffer);
+                        zip.write(buffer, 0, count);
+                        remaining -= count;
+                    }
+                    zip.closeEntry();
+                }
+            }
+            assertTrue("Fixture must exceed the old 25 MiB compressed limit",
+                    file.length() > 25L * 1024L * 1024L);
+            VoidControlLayoutImportValidator.validate(file);
+        } finally {
+            file.delete();
+        }
+    }
+
+    @Test
     public void rejectsOversizedRawJsonBeforeParsing() throws Exception {
         File file = File.createTempFile("void-layout", ".json");
         try {
