@@ -114,3 +114,10 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Java workflow 53086943400 passed on correction SHA 9c43f34dd6d88e13242f1ce51bd7d888362580ef.
 - Parsed JUnit artifact 18380836797: 69 suites, 334 tests, 0 failures, 0 errors, 0 skipped.
 - All 11 VoidVersionInfoResolverTest cases passed, including the new inheritance regressions. The resolver fix is validated at unit-test level; real mod-loader metadata and Minecraft launch remain unvalidated.
+
+
+## 2027-01-01 — ERR-014 obsolete preference UI cleanup
+
+- Removed the inactive server-blocklist toggle and dead preference state/resource references after confirming the NoBlocklist Java-agent call and asset extraction reference had already been removed.
+- Existing stored preference data is left untouched but is no longer read. This preserves settings storage while removing a misleading UI control.
+- Awaiting integrated Java/Android validation on this source revision; no device launch result is claimed.

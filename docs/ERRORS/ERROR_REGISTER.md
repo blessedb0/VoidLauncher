@@ -229,14 +229,15 @@ Agent 10 must search and classify at least:
 ### ERR-014 — Stale NoBlocklist Java-agent invocation after component removal
 
 - Severity: P1, conditional on the legacy preference being enabled.
-- Status: FIXED_UNVERIFIED — stale JVM argument removed from the current launch source; integrated build and game launch validation pending.
+- Status: FIXED_UNVERIFIED — stale JVM argument and misleading preference UI removed; integrated build and game launch validation pending.
 - Confirmed source evidence before correction: `VoidGameRunner` called `addNoBlocklistArgs(javaArgList)`, which appended `-javaagent:<dataDirectory>/noblocklist/NoBlocklist-1.0-SNAPSHOT-all.jar` when `PREF_DISABLE_BLOCKLIST` was true.
 - Confirmed preference default: `VoidLauncherPreferences.loadPreferences()` reads `DEFAULT_PREF.getBoolean("disableServerBlocklist", true)`; therefore a fresh/default preference state enabled the stale path.
 - Dependency evidence: current `.gitmodules` has no NoBlocklist submodule, `settings.gradle` has no NoBlocklist project, and `app_void/build.gradle` has no NoBlocklist packaging declaration. The component was intentionally removed to restore Minecraft's normal server blocklist behavior.
 - Correction commit: `ce0cd0d871cfd0a7fa4fd87b72cf57fdf97036e2`. Removed the call and helper from `VoidGameRunner`; retained `addAuthlibInjectorArgs` unchanged and documented that the normal Minecraft server blocklist remains enabled.
-- The persisted preference field/UI has not yet been fully audited or removed; existing values are now ignored by the launch argument builder. Review the UI label and migration separately to avoid data loss or a misleading toggle.
+- Removed the obsolete `disableServerBlocklist` switch from the Misc preferences screen, its unused `PREF_DISABLE_BLOCKLIST` runtime field/load, and its now-unreferenced English strings. The feature no longer exists in the launcher, and Minecraft's normal server blocklist remains enabled.
+- Existing persisted preference values are intentionally left untouched (ignored) to avoid rewriting user settings; no active code reads the key.
 - Agent 4 also reported a stale asset-extraction reference, while Agent 5 previously recorded removal of an asset-unpack call. The exact current asset-manager source and both APK variants still require a fresh audit; do not assume that part is closed.
-- Closure: Java compilation/tests and integrated Android build pass on the correction commit; inspect both APK variants for NoBlocklist artifacts/references; launch with the legacy preference unset and true; verify authlib injector behavior and successful Minecraft JVM bootstrap.
+- Closure: Java compilation/tests and integrated Android build must pass on the exact cleanup commit; inspect both APK variants for NoBlocklist artifacts/references; launch and verify normal Minecraft JVM bootstrap.
 - No device/runtime failure or successful game launch is claimed from this source correction alone.
 
 
@@ -264,3 +265,10 @@ Agent 10 must search and classify at least:
 - Downloaded and parsed JUnit artifact 18380836797: 69 suites, 334 tests, 0 failures, 0 errors, 0 skipped.
 - All 11 VoidVersionInfoResolverTest cases passed, including the three new regressions for missing parent arguments, JVM-only parent arguments and child profiles without structured game arguments.
 - Status: FIXED for the VOID metadata resolver/unit-test scope. End-to-end installed Fabric/Forge profile resolution and actual Minecraft Play launch remain pending separate Android/runtime validation.
+
+
+### 2027-01-01 — ERR-014 obsolete preference cleanup
+
+- Removed the dead `disableServerBlocklist` switch from `pref_misc.xml`, its unused `PREF_DISABLE_BLOCKLIST` field and preference load, and the now-unreferenced English resources.
+- Kept the legacy persisted SharedPreferences key untouched; no current source path reads it, avoiding unnecessary mutation of existing user settings.
+- Minecraft's normal server blocklist remains enabled. Java and Android validation are required before closing the issue.
