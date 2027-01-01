@@ -16,6 +16,7 @@ on:
       - "app_void/src/main/jni/patches/mojoexec-void-runtime-bridge.patch"
       - "app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/**"
       - "app_void/src/main/java/git/artdeell/voidlauncher/game/render/**"
+      - "app_void/src/main/java/git/artdeell/voidlauncher/game/launch/**"
       - "app_void/src/main/java/git/artdeell/mojo/game/GameView.java"
       - "app_void/src/main/java/git/artdeell/voidlauncher/game/input/**"
       - "app_void/src/main/java/git/artdeell/voidlauncher/game/ui/**"
