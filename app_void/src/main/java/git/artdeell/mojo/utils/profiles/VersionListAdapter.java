@@ -41,10 +41,10 @@ public class VersionListAdapter extends BaseExpandableListAdapter implements Exp
         mGroupTextColor = ContextCompat.getColor(ctx, R.color.primary_text);
         mChildTextColor = ContextCompat.getColor(ctx, R.color.primary_text);
 
-        List<JVersionList.Version> releaseList = new FilteredSubList<>(versionList, item -> item.type.equals("release"));
-        List<JVersionList.Version> snapshotList = new FilteredSubList<>(versionList, item -> item.type.equals("snapshot"));
-        List<JVersionList.Version> betaList = new FilteredSubList<>(versionList, item -> item.type.equals("old_beta"));
-        List<JVersionList.Version> alphaList = new FilteredSubList<>(versionList, item -> item.type.equals("old_alpha"));
+        List<JVersionList.Version> releaseList = new FilteredSubList<>(versionList, item -> item != null && "release".equals(item.type));
+        List<JVersionList.Version> snapshotList = new FilteredSubList<>(versionList, item -> item != null && "snapshot".equals(item.type));
+        List<JVersionList.Version> betaList = new FilteredSubList<>(versionList, item -> item != null && "old_beta".equals(item.type));
+        List<JVersionList.Version> alphaList = new FilteredSubList<>(versionList, item -> item != null && "old_alpha".equals(item.type));
 
         // Query installed versions
         mInstalledVersions = new File(Tools.DIR_GAME_NEW + "/versions").list();
