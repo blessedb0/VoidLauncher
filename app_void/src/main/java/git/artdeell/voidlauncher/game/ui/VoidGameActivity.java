@@ -156,6 +156,8 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             Log.w("VoidGameActivity", "First-frame callback unavailable; continuing without the loading overlay");
             VoidLogger.append("[VOID-BOOT] WARNING: first-frame callback unavailable; continuing game launch");
         }
+        Log.i("VOID-BOOT-TIME", "first_frame_overlay_enabled="
+                + (mLoadingSessionGeneration > 0));
         instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstanceModel();
         account = VoidApplication.getInstance().getAccountRepository().getCurrent();
         if(instance == null) {
