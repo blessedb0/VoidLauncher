@@ -107,3 +107,10 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Verified libvoidawt.so exists for all four packaged ABIs, carries the matching SONAME and has no dependency on the obsolete libmojoawt.so; the APK does not package the obsolete library.
 - The Android build and APK/JNI validation steps passed. Android 15 emulator startup timed out before the app install/navigation script could run, so no app runtime pass is claimed.
 - Added the AWT ABI/SONAME/legacy-dependency assertions to the integrated Android workflow to prevent regression.
+
+
+## 2027-01-01 — ERR-013 regression validation
+
+- Java workflow 53086943400 passed on correction SHA 9c43f34dd6d88e13242f1ce51bd7d888362580ef.
+- Parsed JUnit artifact 18380836797: 69 suites, 334 tests, 0 failures, 0 errors, 0 skipped.
+- All 11 VoidVersionInfoResolverTest cases passed, including the new inheritance regressions. The resolver fix is validated at unit-test level; real mod-loader metadata and Minecraft launch remain unvalidated.

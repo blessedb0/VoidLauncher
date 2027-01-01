@@ -256,3 +256,11 @@ Agent 10 must search and classify at least:
 - The same Android workflow passed utility tests, both APK builds, manifest/signature/alignment validation and the JNI export audit. Its Android 15 emulator step did not execute: the emulator runner timed out waiting for the x86_64 AVD to boot and ADB reported that emulator-5554 was unavailable. This is infrastructure failure evidence, not an application crash or a UI pass.
 - Added a permanent APK audit gate to verify libvoidawt.so ELF architecture and SONAME for every supported ABI, reject a dependency on libmojoawt.so, and reject packaging of the obsolete library.
 - ERR-001/002 remain FIXED_UNVERIFIED until Android 15 renderer-menu/navigation interaction and the physical RMX3834 validation are completed. Static APK evidence alone does not close runtime defects.
+
+
+### 2027-01-01 — ERR-013 resolver regression suite passed
+
+- Java workflow run 53086943400 passed on exact correction SHA 9c43f34dd6d88e13242f1ce51bd7d888362580ef.
+- Downloaded and parsed JUnit artifact 18380836797: 69 suites, 334 tests, 0 failures, 0 errors, 0 skipped.
+- All 11 VoidVersionInfoResolverTest cases passed, including the three new regressions for missing parent arguments, JVM-only parent arguments and child profiles without structured game arguments.
+- Status: FIXED for the VOID metadata resolver/unit-test scope. End-to-end installed Fabric/Forge profile resolution and actual Minecraft Play launch remain pending separate Android/runtime validation.
