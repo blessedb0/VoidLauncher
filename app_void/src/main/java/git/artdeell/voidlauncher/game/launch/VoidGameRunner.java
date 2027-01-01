@@ -135,17 +135,17 @@ public final class VoidGameRunner {
      * @return whether the GPU is affected by the Large Thin Wrapper render distance issue on vanilla
      */
 
-    private static boolean affectedByRenderDistanceIssue(VoidMinecraftVersion version, File gameDirectory) throws ParseException, IOException {
+    private static boolean affectedByRenderDistanceIssue(VoidMinecraftVersion version, File minecraftDirectory) throws ParseException, IOException {
         if(VoidLauncherPreferences.PREF_USE_ANGLE) return false;
         VoidGpuInfo.Info info = VoidGpuInfo.getInfo();
         return info.isAdreno() &&
                 info.glesMajorVersion >= 3 &&
                 // 1.21.5 fixes the RD issue, released on march 25 2025
-                VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(gameDirectory, version), 2025, 2, 25);
+                VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(minecraftDirectory, version), 2025, 2, 25);
     }
 
-    private static boolean checkRenderDistance(VoidMinecraftVersion version, boolean hasSodium, File gameDirectory) throws ParseException, IOException {
-        if(!affectedByRenderDistanceIssue(version, gameDirectory)) return false;
+    private static boolean checkRenderDistance(VoidMinecraftVersion version, boolean hasSodium, File gameDirectory, File minecraftDirectory) throws ParseException, IOException {
+        if(!affectedByRenderDistanceIssue(version, minecraftDirectory)) return false;
         if(hasSodium) return false;
         try {
             VoidMinecraftOptions.load(gameDirectory);
@@ -158,13 +158,13 @@ public final class VoidGameRunner {
         return renderDistance > 7;
     }
 
-    private static boolean isGl4esCompatible(VoidMinecraftVersion version, File gameDirectory) throws Exception{
-        return VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(gameDirectory, version), 2025, 1, 7);
+    private static boolean isGl4esCompatible(VoidMinecraftVersion version, File minecraftDirectory) throws Exception{
+        return VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(minecraftDirectory, version), 2025, 1, 7);
     }
 
-    private static boolean isCompatContext(VoidMinecraftVersion version, File gameDirectory) throws Exception{
+    private static boolean isCompatContext(VoidMinecraftVersion version, File minecraftDirectory) throws Exception{
         // Day before the release date of 21w10a, the first OpenGL 3 Core Minecraft version
-        return VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(gameDirectory, version), 2021, 3, 9);
+        return VoidVersionDate.dateBefore(VoidVersionDate.getOriginalReleaseDate(minecraftDirectory, version), 2021, 3, 9);
     }
 
     private static boolean showDialog(AppCompatActivity activity, int message) throws InterruptedException {
@@ -246,9 +246,14 @@ public final class VoidGameRunner {
                 }
             }
         File gamedir = instance.getGameDirectory();
+        // Instance game data (saves/config/mods) may live in shared_dir or an isolated
+        // instance directory. Version JSONs are installed in the launcher's global
+        // .minecraft/versions tree, exactly as in the original Mojo launch contract.
+        File minecraftDirectory = VoidRuntimePaths.getGameDirectory(activity);
         ModCapabilities modCapabilities = detectModCapabilities(gamedir);
         long metadataStartedAtMs = SystemClock.elapsedRealtime();
-        VoidMinecraftVersion versionInfo = VoidVersionInfoResolver.loadVoid(gamedir, versionId);
+        VoidMinecraftVersion versionInfo = VoidVersionInfoResolver.loadVoid(
+                minecraftDirectory, versionId);
         Log.i("VOID-BOOT-TIME", "version_metadata_ms="
                 + (SystemClock.elapsedRealtime() - metadataStartedAtMs));
 
@@ -256,7 +261,7 @@ public final class VoidGameRunner {
 
         if(!versionInfo.disableRendererChecks) {
             // Switch renderer to GL4ES when running a compat context version on LTW
-            if(isCompatContext(versionInfo, gamedir) && !modCapabilities.hasAngelica && renderer instanceof VoidGLESRenderSpec.LTWRenderSpec) {
+            if(isCompatContext(versionInfo, minecraftDirectory) && !modCapabilities.hasAngelica && renderer instanceof VoidGLESRenderSpec.LTWRenderSpec) {
                 if (!switchRendererIfSupported(true, VoidGameRenderer.getKnownRenderer(Renderers.GL4ES_RENDERER), gameRenderer, instance, activity, 0)) return;
             }
 
@@ -270,7 +275,7 @@ public final class VoidGameRunner {
             }
 
             // Switch renderer to LTW when running 1.21.5
-            if(!isGl4esCompatible(versionInfo, gamedir) && isGl4es) {
+            if(!isGl4esCompatible(versionInfo, minecraftDirectory) && isGl4es) {
                 if (!switchRendererIfSupported(ltwSupported, ltw, gameRenderer, instance, activity, R.string.compat_version_not_supported)) return;
             }
         }
@@ -281,7 +286,7 @@ public final class VoidGameRunner {
         boolean hasSodiumMods = modCapabilities.hasSodium;
         boolean isLtw = renderer instanceof VoidGLESRenderSpec.LTWRenderSpec;
 
-        if(isLtw && checkRenderDistance(versionInfo, modCapabilities.hasSodium, gamedir)) {
+        if(isLtw && checkRenderDistance(versionInfo, modCapabilities.hasSodium, gamedir, minecraftDirectory)) {
             // Warn about the driver limitation, but preserve the player's configured render distance.
             if(showDialog(activity, R.string.ltw_render_distance_warning_msg)) return;
         }
@@ -330,7 +335,7 @@ public final class VoidGameRunner {
 
         // Pre-process specific files
         disableSplash(gamedir);
-        List<String> launchArgs = getMoJsonClientArgs(account, versionInfo, gamedir);
+        List<String> launchArgs = getMoJsonClientArgs(account, versionInfo, gamedir, minecraftDirectory);
 
         // Select the appropriate openGL version
         VoidMinecraftCompatibility.selectOpenGlVersion(versionInfo);
@@ -404,7 +409,7 @@ public final class VoidGameRunner {
         addAuthlibInjectorArgs(javaArgList, account);
         // NoBlocklist was intentionally removed; keep Minecraft's normal server blocklist.
 
-        mergeMoJsonArgs(javaArgList, getMoJsonJvmArgs(gamedir, versionId));
+        mergeMoJsonArgs(javaArgList, getMoJsonJvmArgs(minecraftDirectory, versionId));
 
         versionInfo.arguments = null;
         versionInfo.minecraftArguments = null;
@@ -551,8 +556,8 @@ public final class VoidGameRunner {
         }
     }
 
-    private static List<String> getMoJsonJvmArgs(File gameDirectory, String versionName) throws IOException {
-        VoidMinecraftVersion versionInfo = VoidVersionInfoResolver.loadVoid(gameDirectory, versionName, true);
+    private static List<String> getMoJsonJvmArgs(File minecraftDirectory, String versionName) throws IOException {
+        VoidMinecraftVersion versionInfo = VoidVersionInfoResolver.loadVoid(minecraftDirectory, versionName, true);
         // Parse Forge 1.17+ additional JVM Arguments
         if (versionInfo.arguments == null || versionInfo.arguments.jvm == null) {
             return Collections.emptyList();
@@ -575,7 +580,7 @@ public final class VoidGameRunner {
         return VoidJson.insertJSONValueList(clientVmArgs, varArgMap);
     }
 
-    private static List<String> getMoJsonClientArgs(Account profile, VoidMinecraftVersion versionInfo, File gameDir) throws ParseException, IOException {
+    private static List<String> getMoJsonClientArgs(Account profile, VoidMinecraftVersion versionInfo, File gameDir, File minecraftDirectory) throws ParseException, IOException {
         String username = profile.username;
         String versionName = versionInfo.id;
         if (versionInfo.inheritsFrom != null) {
@@ -584,7 +589,7 @@ public final class VoidGameRunner {
 
         String userType = "mojang";
         try {
-            Date creationDate = VoidVersionDate.getOriginalReleaseDate(gameDir, versionInfo);
+            Date creationDate = VoidVersionDate.getOriginalReleaseDate(minecraftDirectory, versionInfo);
             // Minecraft 22w43a which adds chat reporting (and signing) was released on
             // 26th October 2022. So, if the date is not before that (meaning it is equal or higher)
             // change the userType to MSA to fix the missing signature
