@@ -24,6 +24,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -114,6 +115,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     private boolean mFirstGameFramePresented;
     private boolean mGameActivityResumed;
     private boolean mLoadingScreenDismissalStarted;
+    private long mGameActivityCreatedAtMs;
 
     VoidInstance instance;
     Account account;
@@ -132,6 +134,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        mGameActivityCreatedAtMs = SystemClock.elapsedRealtime();
         mLoadingSessionGeneration = VoidRuntimeBridge.beginGameSession(this);
         if (mLoadingSessionGeneration <= 0) {
             Log.e("VoidGameActivity", "Unable to register the first-frame presentation callback");
@@ -577,6 +580,8 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             if (generation != mLoadingSessionGeneration || isFinishing() || isDestroyed())
                 return;
             mFirstGameFramePresented = true;
+            Log.i("VOID-BOOT-TIME", "first_game_frame_after_activity_ms="
+                    + (SystemClock.elapsedRealtime() - mGameActivityCreatedAtMs));
             if (mGameActivityResumed)
                 hideLoadingScreen();
         });
