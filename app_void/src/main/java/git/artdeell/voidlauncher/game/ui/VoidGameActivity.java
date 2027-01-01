@@ -151,8 +151,8 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
                     unavailableCallback);
         }
         if (mLoadingSessionGeneration <= 0) {
-            // First-frame notification controls only the optional loading overlay. It must
-            // never become a prerequisite for starting Minecraft itself.
+            // First-frame notification is optional UI telemetry: the game process must
+            // remain launchable even if the loading-overlay callback cannot be registered.
             Log.w("VoidGameActivity", "First-frame callback unavailable; continuing without the loading overlay");
             VoidLogger.append("[VOID-BOOT] WARNING: first-frame callback unavailable; continuing game launch");
         }
