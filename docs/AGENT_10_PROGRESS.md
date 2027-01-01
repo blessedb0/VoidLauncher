@@ -128,3 +128,9 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Removed AWT from the static initializer of deprecated `JREUtils`. That bridge only owns runtime JNI compatibility symbols and no longer forces the JVM's AWT DSO to load during unrelated renderer/UI access.
 - Kept explicit AWT loading in `VoidJvmController`, the embedded JVM startup owner. Native APK ABI/SONAME checks remain in the Android workflow.
 - Awaiting integrated build and Android runtime validation; no physical-device launch is claimed.
+
+
+## 2027-01-01 — Error register reconciliation
+
+- Reconciled ERR-013's original OPEN entry with the completed resolver fix and the inspected 334-test JUnit report; unit-test scope is now FIXED, with installed mod-loader and game-launch validation still open.
+- Corrected ERR-001/002's loader description to reflect the current separation: JREUtils loads only VOID runtime JNI; VoidJvmController loads AWT at JVM startup.

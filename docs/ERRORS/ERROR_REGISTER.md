@@ -19,14 +19,14 @@ This is the initial evidence-based register, not a claim that every repository d
 ### ERR-001 — Missing AWT native library at renderer discovery
 
 - Severity: P0/P1
-- Status: FIXED_UNVERIFIED (historical APK still affected; current artifact must be checked)
+- Status: FIXED_UNVERIFIED — current source no longer eagerly loads AWT from JREUtils; packaged AWT ABI/SONAME audit passed on the earlier APK SHA, while current integrated build and device navigation remain pending.
 - User evidence: crash reports from RMX3834 / Android 15, launcher `VOID-20261231-[593de57]-void-launcher`, debug build, 2026-12-31 01:12:15 and 01:12:56 GMT-03.
 - Root exception: `java.lang.UnsatisfiedLinkError: dlopen failed: library "libmojoawt.so" not found`.
 - Call path: `git.artdeell.mojo.utils.JREUtils.<clinit>` → `VoidGLESRenderSpec$LTWRenderSpec.compatibleDevice` → `VoidRendererCache.getCompatibleRenderers` → `VoidInstanceEditorFragment.onViewCreated`.
-- Confirmed causal defect: renderer compatibility enumeration initialized the legacy JRE utility class, whose static initializer attempted to load an unavailable inherited AWT library. Renderer discovery should not require JVM/AWT initialization.
+- Confirmed causal defect in the user's historical build: renderer compatibility enumeration initialized the legacy JRE utility class, whose static initializer attempted to load an unavailable inherited AWT library. The current source separates runtime JNI loading from AWT startup: JREUtils loads only voidruntime, while VoidJvmController loads voidawt immediately before JVM startup.
 - Related code areas: `JREUtils.java`, `VoidGLESRenderSpec.java`, `VoidRendererCache.java`, native AWT packaging and ABI assets.
 - Required audit: inspect every `System.loadLibrary` and `System.load` call, all packaged `lib*.so` names per ABI, CMake targets/output names, APK contents and JNI consumers. Verify exact name agreement (including `lib` prefix and `.so` suffix conventions).
-- Closure: open Manage Instances, instance editor, Settings → Renderer on Android 15; no JVM/AWT class initialization during renderer enumeration; inspect Logcat; verify packaged AWT libraries for every supported ABI.
+- Closure: integrated Android build on the latest source, open Manage Instances, instance editor and Settings → Renderer on Android 15 without JVM/AWT initialization during enumeration; inspect Logcat; then verify actual JVM startup loads packaged AWT successfully on the physical RMX3834.
 - Evidence: user-supplied crash report; source path and call stack above.
 - Do not assume a source rename alone resolves this: packaged library and runtime loader must agree.
 
@@ -216,15 +216,14 @@ Agent 10 must search and classify at least:
 
 ### ERR-013 — Inherited game arguments are discarded when the parent has no game-argument array
 
-- Severity: P1 for affected mod-loader/version profiles; scope not yet measured
-- Status: OPEN — source-level defect identified; regression reproduction pending
-- Owner handoff: Agent 2 (VOID version metadata/runtime model); Agent 10 found the issue during ERR-003 launch-path audit.
+- Severity: P1 for affected mod-loader/version profiles; scope not yet measured.
+- Status: FIXED — VOID resolver unit-test scope; installed Forge/Fabric profile and actual game-launch validation remain open.
 - Affected source: `app_void/src/main/java/git/artdeell/voidlauncher/version/VoidVersionInfoResolver.java`, method `mergeGameArguments(parent, custom)`.
-- Root cause: the method returns immediately when `parent.arguments == null` or `parent.arguments.game == null`. If a child profile defines `arguments.game` but its inherited parent uses the legacy `minecraftArguments` field or has no `arguments` object, the child structured game arguments are not propagated into the resolved model. The launcher later builds client arguments from the resolved `arguments.game` array, so those child arguments can be silently lost.
-- Minimal reproduction fixture: parent JSON with `{"id":"base","minecraftArguments":"--username ${auth_player_name}"}`; child JSON with `{"id":"child","inheritsFrom":"base","arguments":{"game":["--width","800"]}}`. After `VoidVersionInfoResolver.loadVoid(gameDir,"child")`, `resolved.arguments` is currently null, so the child width arguments are absent.
-- Required correction: initialize the resolved parent's `arguments` container when the child supplies it, then merge/copy `game` safely when the parent game array is null. Preserve current JVM-argument ownership/semantics; do not merge `arguments.jvm` without checking the separate Forge JVM-argument path.
-- Required regression tests: parent has no `arguments`; parent has `arguments` but no `game`; child has no `game`; parent legacy `minecraftArguments` plus child structured `game`; ensure existing parent+child merge tests remain unchanged.
-- No production code was changed for ERR-013 in this Agent 10 cycle to avoid overlapping Agent 2's version-resolver ownership. Validate against installed Forge/Fabric profile fixtures before closing.
+- Root cause: the method returned early when the parent had no structured `arguments.game` array, silently dropping a child's structured game arguments.
+- Correction: initialize only the missing parent arguments container/game array, copy child game arguments safely, and preserve inherited JVM arguments without changing their merge semantics.
+- Regression coverage: parent without an arguments object, parent with JVM-only structured arguments, and child without structured game arguments.
+- Evidence: Java workflow run `53086943400` passed on correction SHA `9c43f34dd6d88e13242f1ce51bd7d888362580ef`; inspected JUnit artifact `18380836797` reported 69 suites, 334 tests, 0 failures, 0 errors and 0 skipped. All 11 resolver tests passed.
+- Remaining validation: installed Fabric/Forge metadata fixtures and actual Minecraft Play launch on Android.
 
 ### ERR-014 — Stale NoBlocklist Java-agent invocation after component removal
 
@@ -280,3 +279,10 @@ Agent 10 must search and classify at least:
 - `VoidJvmController` remains the explicit owner of AWT loading immediately before JVM startup, after the selected runtime and launch configuration have been prepared.
 - This prevents unrelated UI/renderer code that initializes `JREUtils` from failing solely because AWT cannot be loaded before the game JVM is needed. It does not mask AWT failure during actual JVM startup.
 - Validation: pending Java/Android CI on the source commit and Android 15/device launch. ERR-001/002 remain FIXED_UNVERIFIED until renderer navigation and actual JVM launch are verified.
+
+
+### 2027-01-01 — JREUtils AWT initialization correction
+
+- Updated the ERR-001/002 source record: `JREUtils` no longer loads `libvoidawt.so` in its static initializer. `VoidJvmController` remains the explicit AWT loader at JVM startup.
+- This supersedes the earlier source note that JREUtils requested both native libraries. The earlier APK inventory/ELF checks remain valid for their recorded artifact SHA only.
+- The current branch still requires a successful integrated Android build and real Android 15 renderer navigation/JVM startup before closure.
