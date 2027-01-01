@@ -152,3 +152,9 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Updated ERR-015 and ERR-002 with the exact source changes and validation boundaries. No device crash is claimed for the wrapped-context issue; no measured startup speedup is claimed for the auth timeout.
 - Validation on the auth change SHA `2fe52e4502d7d3f4cb3d1f4b3cef9d63551203c6`: Java workflow `53160154302` and Android workflow `53160154469` were running at the time of this entry. The context-wrapper change SHA `af7b8ae97e0f19b5f131e2f40f571acf25f17738` has Java workflow `53160220548`, Android workflow `53160220383`, and Mesa integration workflow `53160220616` queued/in progress. Exact-SHA results must be refreshed before marking either change validated.
 - No release, tag, APK publication, graphics-setting change or VOID Remote work was performed.
+## 2027-01-01 — Latest Java validation and native bootstrap packaging gate
+
+- Java unit workflow `53160220548` passed on exact source SHA `af7b8ae97e0f19b5f131e2f40f571acf25f17738`; this validates compilation and the existing unit suite after the bounded auth-preflight and wrapped-Context safeguards.
+- Expanded the integrated Android APK audit to require `libmojort.so` for all four packaged ABIs, because `VoidJvmController` explicitly loads it before `libvoidawt.so`. The check validates ELF magic and machine type. Workflow commits: `d4f767dc5b38e74f12f17283916f65987d1aa7db` and escape correction `b3dac5dab1e0142b02a6f3eb3aa4d14371082b52`.
+- Android workflow `53160154469` on auth-fix SHA `2fe52e4502d7d3f4cb3d1f4b3cef9d63551203c6` remained in the pinned LTW AAR build step; Mesa integration workflow `53160220616` on `af7b8ae97e0f19b5f131e2f40f571acf25f17738` remained in launcher APK build. No APK or device validation is claimed until those workflows finish.
+- The new Android workflow run `53160526703` is pending for the additional `libmojort.so` packaging gate. No release was published.
