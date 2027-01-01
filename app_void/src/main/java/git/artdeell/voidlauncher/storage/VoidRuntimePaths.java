@@ -16,6 +16,11 @@ public final class VoidRuntimePaths {
         return root;
     }
 
+    /**
+     * Returns the launcher's global .minecraft directory (versions/libraries/assets).
+     * This is intentionally distinct from VoidInstance.getGameDirectory(), which points
+     * to the selected instance's saves, mods and configuration directory.
+     */
     public static File getGameDirectory(Context context) {
         return resolveGameLayout(context).gameDirectory;
     }
