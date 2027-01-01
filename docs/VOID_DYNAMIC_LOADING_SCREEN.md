@@ -1,6 +1,6 @@
 # VOID Dynamic Loading Screen
 
-Status: VISUAL LAYER IMPLEMENTED; LIFECYCLE INTEGRATION NOT COMPLETE
+Status: MINECRAFT-INSPIRED VISUAL LAYER IMPLEMENTED; FIRST-PRESENTATION CALLBACK INTEGRATED; DEVICE VALIDATION PENDING
 
 ## Current implementation
 
@@ -11,10 +11,12 @@ The existing game Activity already hosts the loading overlay in `activity_basema
 - Tagline: Entering the void.
 - Loading indicator: Android indeterminate ProgressBar; no fabricated percentage.
 - Status copy: Preparing environment.
-- Background: local vector city artwork in `drawable/void_loading_city.xml`, rendered as an ImageView and darkened by a translucent overlay.
+- Background: monochrome Minecraft-style block-world landscape (stepped terrain, distant block mountains and sparse blocky trees) in the existing local vector resource `drawable/void_loading_city.xml`; the historical resource name is retained to avoid a needless resource migration.
+- Atmosphere: `VoidMinecraftLoadingAtmosphere`, a lightweight Android View that animates three slow fog banks and sparse square ambient particles over the block-world background. It uses the existing Activity window and Canvas; no second Surface, video, native renderer, or per-frame JNI call is added.
+- Motion cadence: approximately 20 updates per second while visible; animation pauses when the view/window is hidden or detached.
 - Existing view IDs `main_loading_screen`, `main_loading_screen_progress`, `main_loading_screen_text`, and `main_loading_screen_warning` are preserved for compatibility with the current Activity.
 
-The artwork is vector-based, offline, and does not use a looping video or a separate rendering surface.
+The static world artwork is vector-based and offline. Fog and particles are drawn locally on the UI Canvas; the overlay does not use a looping video or a separate rendering surface.
 
 ## Lifecycle facts and remaining issue
 
@@ -26,16 +28,16 @@ The callback is scoped to the active Activity generation, uses a weak native ref
 
 ## State reporting
 
-The screen uses an indeterminate indicator and conservative initial copy. It does not display a fabricated numeric percentage or claim that JVM, graphics, or window stages are complete. The overlay is removed after the first successful EGL presentation event; detailed per-stage text transitions remain outside the current implementation.
+The screen uses an indeterminate indicator and conservative initial copy. It does not display a fabricated numeric percentage or claim that JVM, graphics, or window stages are complete. The animated Minecraft atmosphere remains visible until the matching game session reports its first successful EGL presentation event. Detailed per-stage text transitions remain outside the current implementation.
 
 ## Validation
 
-- Source review: layout and drawable changes inspected remotely.
-- Android resource/AAPT compilation: NOT RUN.
-- APK installation: NOT RUN.
-- Physical-device rendering: NOT RUN.
-- Real first-frame handoff: NOT IMPLEMENTED / NOT VERIFIED.
-- Failure-path dismissal and resource lifecycle: NOT VERIFIED.
+- Source review: layout, vector world artwork, custom atmosphere View, Activity generation checks and native callback inspected remotely.
+- Native host tests: first-presentation patch and JNI session/callback tests passed in the recorded Agent 9 workflows.
+- Android resource/AAPT compilation for the latest visual update: PENDING integrated Android workflow.
+- APK installation and Android 15 emulator launch: NOT VERIFIED for this visual update.
+- Physical-device Minecraft first-frame handoff: NOT VERIFIED.
+- Failure-path dismissal and Activity/session lifecycle: source-integrated; device validation remains pending.
 
 ## Remaining integration requirements
 
@@ -43,6 +45,7 @@ The screen uses an indeterminate indicator and conservative initial copy. It doe
 2. Exercise surface recreation and Activity pause/resume while the first-frame event is pending.
 3. Verify launch failures and renderer initialization failures terminate the loading state without leaving an invisible overlay over the game.
 4. Validate slow startup, graphics failure, normal launch, orientation changes and all supported surface providers.
+5. Confirm the fog/particle view stops invalidating after the loading overlay is removed and does not continue consuming UI time after the game appears.
 
 
 ## First-presentation event contract — implemented in the VOID branch
