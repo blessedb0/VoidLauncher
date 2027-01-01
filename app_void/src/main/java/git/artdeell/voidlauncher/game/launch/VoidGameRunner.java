@@ -249,6 +249,8 @@ public final class VoidGameRunner {
         // Instance game data (saves/config/mods) may live in shared_dir or an isolated
         // instance directory. Version JSONs are installed in the launcher's global
         // .minecraft/versions tree, exactly as in the original Mojo launch contract.
+        // Keep version metadata rooted in global .minecraft; the instance directory is
+        // only the game-data root and does not contain the launcher's versions repository.
         File minecraftDirectory = VoidRuntimePaths.getGameDirectory(activity);
         ModCapabilities modCapabilities = detectModCapabilities(gamedir);
         long metadataStartedAtMs = SystemClock.elapsedRealtime();
