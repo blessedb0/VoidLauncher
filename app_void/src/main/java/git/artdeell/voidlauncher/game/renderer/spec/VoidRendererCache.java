@@ -6,6 +6,7 @@ import git.artdeell.mojo.game.renderer.def.Renderers;
 import android.content.Context;
 import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
 import android.content.res.Resources;
+import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.List;
  * Compatible renderers cache. Used for the UI renderer list
  */
 public class VoidRendererCache {
+    private static final String TAG = "VoidRendererCache";
     private static VoidRendererCache sCompatibleRenderers;
 
     public final List<String> rendererIds;
@@ -44,10 +46,19 @@ public class VoidRendererCache {
         ArrayList<String> rendererNames = new ArrayList<>(rendererIds);
         for (String renderer : renderers) {
             git.artdeell.mojo.game.renderer.RenderSpec r = VoidGameRenderer.getKnownRenderer(renderer);
-            assert r != null;
-            if (!r.compatibleDevice(context)) continue;
-            rendererIds.add(renderer);
-            rendererNames.add(resources.getString(r.displayName()));
+            if (r == null) {
+                Log.w(TAG, "Skipping renderer with no registered implementation: " + renderer);
+                continue;
+            }
+            try {
+                if (!r.compatibleDevice(context)) continue;
+                rendererIds.add(renderer);
+                rendererNames.add(resources.getString(r.displayName()));
+            } catch (RuntimeException | LinkageError error) {
+                // Renderer discovery runs while ordinary instance/settings screens are being
+                // created. A broken optional backend must not crash the whole launcher UI.
+                Log.e(TAG, "Skipping renderer whose compatibility check failed: " + renderer, error);
+            }
         }
         rendererIds.trimToSize();
         rendererNames.trimToSize();
