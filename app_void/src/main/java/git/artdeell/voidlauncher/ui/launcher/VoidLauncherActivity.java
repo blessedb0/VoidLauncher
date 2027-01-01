@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.system.Os;
 import android.view.View;
@@ -112,6 +113,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
 
     /** Direct VOID home-screen action; the event listener remains as a compatibility adapter. */
     private void launchSelectedInstance() {
+        final long playRequestedAtMs = SystemClock.elapsedRealtime();
         if(!ProgressLayout.ensureNoOngoingTasks(this)) return;
 
         VoidInstance selectedInstance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstanceModel();
@@ -168,7 +170,7 @@ public class VoidLauncherActivity extends VoidBaseActivity implements VoidPrefer
                 this.getAssets(),
                 mcVersion,
                 normalizedVersionId,
-                new VoidContextAwareDoneListener(this, normalizedVersionId)
+                new VoidContextAwareDoneListener(this, normalizedVersionId, playRequestedAtMs)
         );
         return;
     

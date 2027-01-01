@@ -98,6 +98,7 @@ import git.artdeell.mojo.R;
 public class VoidGameActivity extends VoidBaseActivity implements ControlButtonMenuListener, EditorExitable, ServiceConnection {
     public static final String INTENT_LAUNCH_VERSION = "intent_version";
     public static final String INTENT_LAUNCH_CLASSPATH = "intent_classpath";
+    public static final String INTENT_LAUNCH_REQUESTED_AT = "intent_launch_requested_at";
 
     public static TouchCharInput touchCharInput;
     private VoidGameView launcherGLView;
@@ -116,6 +117,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     private boolean mGameActivityResumed;
     private boolean mLoadingScreenDismissalStarted;
     private long mGameActivityCreatedAtMs;
+    private long mPlayRequestedAtMs;
 
     VoidInstance instance;
     Account account;
@@ -135,8 +137,19 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mGameActivityCreatedAtMs = SystemClock.elapsedRealtime();
+        mPlayRequestedAtMs = getIntent().getLongExtra(INTENT_LAUNCH_REQUESTED_AT, 0L);
+        if (mPlayRequestedAtMs > 0L) {
+            Log.i("VOID-BOOT-TIME", "play_to_game_activity_ms="
+                    + (mGameActivityCreatedAtMs - mPlayRequestedAtMs));
+        }
         initializeLaunchLogger();
-        mLoadingSessionGeneration = VoidRuntimeBridge.beginGameSession(this);
+        try {
+            mLoadingSessionGeneration = VoidRuntimeBridge.beginGameSession(this);
+        } catch (UnsatisfiedLinkError unavailableCallback) {
+            mLoadingSessionGeneration = 0L;
+            Log.w("VoidGameActivity", "First-frame JNI callback is unavailable; continuing without overlay",
+                    unavailableCallback);
+        }
         if (mLoadingSessionGeneration <= 0) {
             // First-frame notification controls only the optional loading overlay. It must
             // never become a prerequisite for starting Minecraft itself.
@@ -295,6 +308,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
 
             activityIntent.removeExtra(INTENT_LAUNCH_VERSION);
             activityIntent.removeExtra(INTENT_LAUNCH_CLASSPATH);
+            activityIntent.removeExtra(INTENT_LAUNCH_REQUESTED_AT);
 
             setIntent(activityIntent);
 
@@ -492,6 +506,10 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             Log.w("VoidGameActivity", "Ignoring duplicate game surface-ready launch callback");
             return;
         }
+        if (mPlayRequestedAtMs > 0L) {
+            Log.i("VOID-BOOT-TIME", "play_to_surface_ready_ms="
+                    + (SystemClock.elapsedRealtime() - mPlayRequestedAtMs));
+        }
 
         Thread launchThread = new Thread(() -> {
             try {
@@ -628,6 +646,10 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             if (generation != mLoadingSessionGeneration || isFinishing() || isDestroyed())
                 return;
             mFirstGameFramePresented = true;
+            if (mPlayRequestedAtMs > 0L) {
+                Log.i("VOID-BOOT-TIME", "play_to_first_frame_ms="
+                        + (SystemClock.elapsedRealtime() - mPlayRequestedAtMs));
+            }
             Log.i("VOID-BOOT-TIME", "first_game_frame_after_activity_ms="
                     + (SystemClock.elapsedRealtime() - mGameActivityCreatedAtMs));
             if (mGameActivityResumed)

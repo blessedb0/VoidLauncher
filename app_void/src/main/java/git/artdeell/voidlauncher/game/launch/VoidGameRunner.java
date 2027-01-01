@@ -24,6 +24,7 @@ import git.artdeell.voidlauncher.version.VoidMinecraftVersion;
 import git.artdeell.voidlauncher.diagnostics.VoidLogger;
 import git.artdeell.voidlauncher.memory.VoidDeviceMemory;
 import git.artdeell.voidlauncher.auth.accounts.Account;
+import git.artdeell.voidlauncher.auth.VoidAuthInjectorPolicy;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.voidlauncher.game.renderer.spec.VoidGLESRenderSpec;
 import git.artdeell.voidlauncher.instances.model.VoidInstance;
@@ -317,15 +318,14 @@ public final class VoidGameRunner {
         // This lets the bounded network probe overlap memory, metadata and renderer preparation.
         if (authPreflight != null) {
             long authWaitStartedAtMs = SystemClock.elapsedRealtime();
-            boolean injectorAvailable;
+            Boolean injectorAvailable = null;
             try {
-                // DNS resolution is not reliably bounded by HttpURLConnection timeouts.
-                // Never let an optional availability probe hold the Play path indefinitely.
-                injectorAvailable = authPreflight.get(2, TimeUnit.SECONDS);
+                // The probe already overlaps local preparation. A slow response is not
+                // evidence that the user's configured authentication provider is offline.
+                injectorAvailable = authPreflight.get(500, TimeUnit.MILLISECONDS);
             } catch (TimeoutException timeout) {
                 authPreflight.cancel(true);
-                injectorAvailable = false;
-                Log.w("VoidGameRunner", "Authentication injector preflight exceeded 2000 ms; using local fallback");
+                Log.w("VoidGameRunner", "Authentication injector preflight exceeded 500 ms; keeping configured provider");
             } catch (ExecutionException exception) {
                 throw exception.getCause();
             } catch (InterruptedException exception) {
@@ -333,7 +333,7 @@ public final class VoidGameRunner {
                 Thread.currentThread().interrupt();
                 throw exception;
             }
-            if (!injectorAvailable) {
+            if (VoidAuthInjectorPolicy.shouldFallbackToLocal(injectorAvailable)) {
                 account = account.toLocal();
                 final String unavailableUrl = authInjectorUrl;
                 VoidMainThread.post(() -> Toast.makeText(applicationContext,

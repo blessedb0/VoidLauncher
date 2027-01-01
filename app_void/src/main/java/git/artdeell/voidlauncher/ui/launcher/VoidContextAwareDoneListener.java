@@ -5,6 +5,8 @@ import git.artdeell.mojo.R;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.os.SystemClock;
+import android.util.Log;
 
 import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 import git.artdeell.voidlauncher.errors.VoidErrorPresenter;
@@ -20,16 +22,24 @@ import java.io.File;
 /** VOID-owned bridge from Minecraft metadata downloads to game launch. */
 public class VoidContextAwareDoneListener implements VoidMinecraftMetadata.DoneListener, VoidContextExecutorTask {
     private final String normalizedVersionId;
+    private final long launchRequestedAtMs;
     private File[] classpath;
 
     public VoidContextAwareDoneListener(Context baseContext, String versionId) {
+        this(baseContext, versionId, SystemClock.elapsedRealtime());
+    }
+
+    public VoidContextAwareDoneListener(Context baseContext, String versionId,
+                                        long launchRequestedAtMs) {
         normalizedVersionId = versionId;
+        this.launchRequestedAtMs = launchRequestedAtMs;
     }
 
     private Intent createGameStartIntent(Context context) {
         Intent intent = new Intent(context, VoidGameActivity.class);
         intent.putExtra(VoidGameActivity.INTENT_LAUNCH_VERSION, normalizedVersionId);
         intent.putExtra(VoidGameActivity.INTENT_LAUNCH_CLASSPATH, classpath);
+        intent.putExtra(VoidGameActivity.INTENT_LAUNCH_REQUESTED_AT, launchRequestedAtMs);
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return intent;
     }
@@ -37,6 +47,8 @@ public class VoidContextAwareDoneListener implements VoidMinecraftMetadata.DoneL
     @Override
     public void onDownloadDone(File[] downloadedClasspath) {
         classpath = downloadedClasspath;
+        Log.i("VOID-BOOT-TIME", "play_to_download_complete_ms="
+                + (SystemClock.elapsedRealtime() - launchRequestedAtMs));
         VoidProgressManager.waitUntilDone(() -> VoidContextExecutor.execute(this));
     }
 
