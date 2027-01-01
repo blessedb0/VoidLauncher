@@ -44,8 +44,8 @@ public final class VoidMinecraftLoadingAtmosphere extends View {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         animationStartMs = SystemClock.uptimeMillis();
-        animationEnabled = true;
-        postInvalidateOnAnimation();
+        animationEnabled = isShown();
+        if (animationEnabled) postInvalidateOnAnimation();
     }
 
     @Override
