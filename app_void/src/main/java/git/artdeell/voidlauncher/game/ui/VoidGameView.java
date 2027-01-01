@@ -443,11 +443,17 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
         new Thread(() -> {
             try {
                 // Wait until the listener is attached
-                synchronized(mSurfaceReadyListenerLock) {
-                    if(mSurfaceReadyListener == null) mSurfaceReadyListenerLock.wait();
+                SurfaceReadyListener listener;
+                synchronized (mSurfaceReadyListenerLock) {
+                    // Object.wait() may wake spuriously. Do not dereference the
+                    // listener until the setter has actually published it.
+                    while (mSurfaceReadyListener == null) {
+                        mSurfaceReadyListenerLock.wait();
+                    }
+                    listener = mSurfaceReadyListener;
                 }
 
-                mSurfaceReadyListener.isReady();
+                listener.isReady();
             } catch (Throwable e) {
                 Tools.showError(getContext(), e, true);
             }
