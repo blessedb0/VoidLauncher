@@ -28,7 +28,7 @@ The underlying area estimates originate from the last detailed domain audit and 
 ### Current source and validation boundary
 
 - Required branch: `void-launcher`.
-- Latest non-documentation code commit: `ce0cd0d871cfd0a7fa4fd87b72cf57fdf97036e2` (NoBlocklist launch-argument correction). Subsequent commits in this status refresh are documentation-only and do not add runtime validation.
+- Latest launch-path code batch: `48d5dc1f8fb7b9626ec0da683d85ec3cc49bdb52` (optional first-frame overlay logging), preceded by the Play handoff and auth-policy changes in `da13d4ac0fdd0161287b107f2dfb8d2aa4730e6c`. Integrated validation for the latest batch is queued; do not infer device behavior from source changes.
 - Previous integrated Android candidate: source SHA `f8b1dd63ff2aa9f0428f39b9d0c71098228f594f`, workflow run [53040951788](https://github.com/blessedb0/VoidLauncher/actions/runs/53040951788). The NoBlocklist correction is now on source commit `ce0cd0d871cfd0a7fa4fd87b72cf57fdf97036e2`; Java run [53044048387](https://github.com/blessedb0/VoidLauncher/actions/runs/53044048387) is IN_PROGRESS and integrated Android run [53044048463](https://github.com/blessedb0/VoidLauncher/actions/runs/53044048463) is PENDING. The previous candidate's results do not validate the correction SHA.
 - Run 53040951788 passed the Java utility-test step, full APK build, no-runtime APK build, manifest/version/signature/Mesa payload validation, checksum generation and APK uploads. Android 15 install/upgrade was `IN_PROGRESS` at last inspection. Recheck the run before relying on this status.
 - Full Java evidence: run [53030794355](https://github.com/blessedb0/VoidLauncher/actions/runs/53030794355), source SHA `c26e0cda34a2e693ea290209e4d9cf364582626c`, inspected JUnit artifact: 69 suites, 331 tests, zero failures/errors/skipped. This is a different source SHA from the Android candidate.
@@ -47,7 +47,7 @@ The previous candidate SHA `f8b1dd63` had **4 of 10 release gates passed (40% ga
 | Native provider host tests on candidate SHA | Latest recorded pass is on older SHA 7598016c | NOT VALIDATED on candidate |
 | Android 15 install/upgrade | Run 53040951788 was still executing this step | IN PROGRESS |
 | Launcher cold start and critical navigation | No successful current-candidate hierarchy/screenshot evidence | NOT VALIDATED |
-| Instance selection, persistence and Play path | ERR-003 remains open pending end-to-end test; ERR-013 affects inherited arguments | NOT VALIDATED |
+| Instance selection, persistence and Play path | ERR-003 and the new ERR-015/016 launch-path fixes require end-to-end device validation; ERR-013 resolver scope is fixed by unit tests | NOT VALIDATED |
 | Runtime/JVM bootstrap and real Minecraft window/first frame | No end-to-end game launch evidence | NOT VALIDATED |
 | Physical RMX3834 regression (Android 15) | No current physical-device run | NOT RUN |
 
@@ -55,7 +55,7 @@ The previous candidate SHA `f8b1dd63` had **4 of 10 release gates passed (40% ga
 
 ### Newly re-confirmed blockers
 
-- ERR-013 is present in current source: `VoidVersionInfoResolver.mergeGameArguments()` returns early when the parent has no structured `arguments.game`, potentially dropping a child's structured game arguments.
+- ERR-013 is fixed for the VOID resolver/unit-test scope: `mergeGameArguments()` now creates a missing parent arguments container/game array and preserves child game arguments; the three regression cases passed in Java workflow 53086943400. Installed Forge/Fabric profile and actual Minecraft Play validation remain open.
 - The stale NoBlocklist `-javaagent` invocation was removed from `VoidGameRunner` in commit `ce0cd0d871cfd0a7fa4fd87b72cf57fdf97036e2`. The preference default was confirmed as true when unset; the legacy preference/UI and the conflicting asset-extraction report still need review. Java and Android validation of the correction are pending.
 - `.gitmodules` still points GLFW and MojoExec to MojoLauncher; `settings.gradle` still includes `:mojoexec:jni_bindings`.
 - `app_void/build.gradle` still declares namespace `git.artdeell.mojo`, application ID `git.artdeell.mjlaunch`, and a MojoLauncher Java 8 runtime archive URL.
@@ -535,3 +535,16 @@ Remaining compatibility work includes the static `Tools` fields used by legacy U
 `VoidApplication` now has no `git.artdeell.mojo` imports. Its repositories, storage decisions, crash reporting, asset runtime extraction, locale configuration and context lifecycle use VOID-owned implementations. `VoidAssetManager`, `VoidContextExecutor`, `VoidMainThread`, `VoidLocaleManager`, `VoidCrashReporter`, `VoidFatalErrorActivity` and `VoidFiles` own these implementations; legacy `AsyncAssetManager`, `ContextExecutor`, `LocaleUtils`, `FatalErrorActivity` and `FileUtils` remain adapters for callers not yet migrated.
 
 Remaining app-level inherited dependencies are now concentrated in the launcher Activity/UI, resource namespace (`R`), generated build metadata (`BuildConfig`), runtime/native bridge (`JavaRunner`, `JREUtils`, Logger), instance model compatibility hierarchy and several Mojo screens/services. The asset unpacker still uses the existing `ProgressLayout` component. This is a major ownership migration, not 100% independence. GitHub CI and device validation remain pending.
+
+
+## Play-path contract and performance follow-up — 2027-01-01
+
+- Compared the active launch handoff against the working 1.3.5 implementation. The downloader-to-Activity intent contract and the separate `:launcher`/`:game` process split remain aligned with 1.3.5.
+- Found one concrete root mismatch in the new compatibility path: a version-date resolver was given the instance data directory instead of global `.minecraft`. Corrected it to use the same global metadata root as the other version checks (ERR-015).
+- Removed the fatal dependency between Minecraft launch and the optional first-frame callback; the callback now controls only the dynamic overlay (ERR-016).
+- Added stage transitions and cinematic depth to the loading UI without reducing Minecraft graphics settings or changing render distance/lighting/texture quality.
+- Added a VOID-owned auth-injector fallback policy and reduced only the remaining optional network wait to 500 ms. A timeout preserves the configured provider; it no longer silently changes account type.
+- Added monotonic Play-to-first-frame timing logs. Actual device timings are still required before claiming a launch-time improvement.
+- The attempted native-extraction CRC shortcut was reverted because same-size cached libraries could be stale after an archive update. Existing CRC validation remains intact.
+- Current branch: `void-launcher`; latest source commit at this note: `48d5dc1f8fb7b9626ec0da683d85ec3cc49bdb52`.
+- Current validation runs: Android run 53196936481 and Mesa integration run 53196936490 are pending; Java run 53196936477 is pending. Verify exact run results before considering this batch validated.

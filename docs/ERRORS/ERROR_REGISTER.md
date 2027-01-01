@@ -310,3 +310,31 @@ Agent 10 must search and classify at least:
 - Source commit: `51294d169fa32b12b4d96a9bf6849309437f20af`.
 - Added the renderer package to the Android integrated-build workflow path filters so this change receives APK-level validation.
 - Status: FIXED_UNVERIFIED pending current Java and integrated APK workflows, plus Android 15 navigation and physical-device checks. This is a defensive correction; it does not establish that every reported navigation crash shares this cause.
+
+
+### ERR-015 — GL4ES/Sodium compatibility check reads version metadata from the instance directory
+
+- Severity: P1 for isolated instance layouts using the affected renderer/mod combination.
+- Status: FIXED_UNVERIFIED — source correction is on the current branch; integrated Android build and real Play launch remain required.
+- Root cause: `VoidGameRunner` passed `instance.getGameDirectory()` to `isCompatContext()`. That helper resolves original Minecraft release metadata through `VoidVersionDate` and `VoidVersionInfoResolver`, which read from the launcher's global `.minecraft/versions` directory. An isolated instance directory is a different storage root and may not contain version JSON files.
+- Correction: pass the global `minecraftDirectory` to the compatibility date check, matching the other version-metadata lookups in the launch path.
+- Source commit: `bbea1730dbbc98dcd13c2f78fddc62ec3665927a`.
+- Validation: Java unit workflow passed on the source SHA; the integrated candidate APK build also completed successfully on that SHA. The later full Android workflow was superseded before emulator/device launch validation. Verify the latest candidate and test an isolated instance with GL4ES/Sodium before closure.
+
+### ERR-016 — Optional first-frame callback could abort Minecraft before JVM startup
+
+- Severity: P1 because a UI-only callback failure could prevent the game Activity from launching.
+- Status: FIXED_UNVERIFIED — fail-open behavior and regression policy are on the current branch; physical Minecraft first-frame behavior remains unverified.
+- Root cause: `VoidGameActivity.onCreate()` treated a non-positive generation from `VoidRuntimeBridge.beginGameSession()` as fatal, called `finish()`, and returned. The first-frame callback exists only to dismiss the dynamic loading overlay; it is not required by Minecraft or the JVM bootstrap.
+- Correction: callback registration failure now disables only the optional loading overlay and continues game initialization. An unresolved first-frame JNI method is also handled as an unavailable overlay callback.
+- Source commits: `bbea1730dbbc98dcd13c2f78fddc62ec3665927a`, `da13d4ac0fdd0161287b107f2dfb8d2aa4730e6c`.
+- Regression coverage: `VoidLoadingScreenPolicyTest` verifies that callback absence disables the overlay rather than creating a launch prerequisite.
+- Remaining validation: run on Android 15 and confirm the Activity reaches JVM bootstrap with callback available and unavailable.
+
+### 2027-01-01 — Play-path latency and timing instrumentation
+
+- Added `VoidAuthInjectorPolicy` as a VOID-owned decision contract. A completed negative injector probe may select the local fallback; a timeout no longer silently downgrades the configured account provider.
+- Reduced the remaining blocking wait for the optional auth probe from 2,000 ms to 500 ms. The probe still overlaps local launch preparation.
+- Added monotonic timing logs for Play request → download completion → game Activity creation → surface ready → first Minecraft frame. These measurements are intended to identify the actual slow stage on the user's device rather than claim an unmeasured FPS or launch-time gain.
+- Java unit workflow for the policy and launch batch is pending on the latest source SHA. No physical-device launch-time measurement is claimed.
+- Native-library extraction CRC verification was deliberately retained; a same-size cache shortcut was rejected because it could reuse stale native contents after an archive update.
