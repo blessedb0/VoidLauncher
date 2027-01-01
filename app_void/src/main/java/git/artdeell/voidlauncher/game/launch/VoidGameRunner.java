@@ -175,21 +175,24 @@ public final class VoidGameRunner {
         return VoidLifecycleAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
     }
 
-    // Autoswitch to provided renderer if supported, otherwise - crash with resId dialog message
-    private static void switchRendererIfSupported(boolean support,
-                                                  RenderSpec renderer,
-                                                  VoidGameRenderer gameRenderer,
-                                                  VoidInstance instance,
-                                                  AppCompatActivity activity,
-                                                  int resId) throws InterruptedException, IOException {
-        if(support) {
-            instance.renderer = renderer.tag();
-            instance.write();
-            gameRenderer.setCurrentRenderer(renderer);
-        }else {
+    // Switch only when the requested renderer is supported. A rejected renderer is a
+    // recoverable launch failure: report it and leave the launcher process alive.
+    private static boolean switchRendererIfSupported(boolean support,
+                                                     RenderSpec renderer,
+                                                     VoidGameRenderer gameRenderer,
+                                                     VoidInstance instance,
+                                                     AppCompatActivity activity,
+                                                     int resId) throws InterruptedException, IOException {
+        if (!support || renderer == null) {
+            Log.e("VOID-BOOT", "Renderer switch rejected: requested backend is unavailable");
+            VoidLogger.append("[VOID-BOOT] Renderer switch rejected: backend unavailable");
             showDialog(activity, resId);
-            System.exit(0);
+            return false;
         }
+        instance.renderer = renderer.tag();
+        instance.write();
+        gameRenderer.setCurrentRenderer(renderer);
+        return true;
     }
 
     public static void launchGame(final AppCompatActivity activity, Account account,
@@ -254,7 +257,7 @@ public final class VoidGameRunner {
         if(!versionInfo.disableRendererChecks) {
             // Switch renderer to GL4ES when running a compat context version on LTW
             if(isCompatContext(versionInfo, gamedir) && !modCapabilities.hasAngelica && renderer instanceof VoidGLESRenderSpec.LTWRenderSpec) {
-                switchRendererIfSupported(true, VoidGameRenderer.getKnownRenderer(Renderers.GL4ES_RENDERER), gameRenderer, instance, activity, 0);
+                if (!switchRendererIfSupported(true, VoidGameRenderer.getKnownRenderer(Renderers.GL4ES_RENDERER), gameRenderer, instance, activity, 0)) return;
             }
 
             boolean isGl4es = renderer instanceof VoidGLESRenderSpec.GL4ESRenderSpec;
@@ -262,13 +265,13 @@ public final class VoidGameRunner {
             boolean ltwSupported = ltw != null && ltw.compatibleDevice(activity);
             // Block Sodium from running with GL4ES on 1.17+
             if(!isCompatContext(versionInfo, gamedir) && isGl4es && modCapabilities.hasSodium) {
-                switchRendererIfSupported(ltwSupported, ltw, gameRenderer, instance, activity, R.string.compat_sodium_not_supported);
+                if (!switchRendererIfSupported(ltwSupported, ltw, gameRenderer, instance, activity, R.string.compat_sodium_not_supported)) return;
                 renderer = gameRenderer.getCurrentRenderer();
             }
 
             // Switch renderer to LTW when running 1.21.5
             if(!isGl4esCompatible(versionInfo, gamedir) && isGl4es) {
-                switchRendererIfSupported(ltwSupported, ltw, gameRenderer, instance, activity, R.string.compat_version_not_supported);
+                if (!switchRendererIfSupported(ltwSupported, ltw, gameRenderer, instance, activity, R.string.compat_version_not_supported)) return;
             }
         }
 
@@ -431,8 +434,10 @@ public final class VoidGameRunner {
         Log.i("VOID-BOOT", "Preparing native renderer before JVM startup");
         long rendererStartedAtMs = SystemClock.elapsedRealtime();
         if(!gameRenderer.maybeSetupRenderer(!hasSodiumMods)) {
-            if(showDialog(activity, R.string.gr_err_renderer_load_Failed)) return;
-            System.exit(0);
+            Log.e("VOID-BOOT", "Selected renderer failed native initialization: " + renderer.name());
+            VoidLogger.append("[VOID-BOOT] Renderer initialization failed: " + renderer.name());
+            showDialog(activity, R.string.gr_err_renderer_load_Failed);
+            return;
         }
         Log.i("VOID-BOOT-TIME", "renderer_prepare_ms="
                 + (SystemClock.elapsedRealtime() - rendererStartedAtMs));
@@ -459,9 +464,10 @@ public final class VoidGameRunner {
             VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
                 builder.setMessage(e.toString(activity)).setPositiveButton(android.R.string.ok, (d, w)->{});
 
-            if(VoidLifecycleAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator)) {
-                return;
-            }
+            Log.e("VOID-BOOT", "JVM bootstrap failed", e);
+            VoidLogger.append("[VOID-BOOT] JVM bootstrap failed: " + e.toString());
+            VoidLifecycleAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
+            return;
         } finally {
             git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment.stopJreLogCapture();
         }
