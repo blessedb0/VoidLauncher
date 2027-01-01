@@ -15,6 +15,7 @@ import static git.artdeell.mojo.CallbackBridge.windowWidth;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.hardware.input.InputManager;
 import android.os.Build;
 import android.util.AttributeSet;
@@ -114,8 +115,26 @@ public class VoidGameView extends FrameLayout implements PlatformGrabListener, V
     };
 
 
-    /* Sensitivity, adjusted according to screen size */
-    private final double mSensitivityFactor = (1.4 * (1080f/ Tools.getDisplayMetrics((Activity) getContext()).heightPixels));
+    /* Sensitivity, adjusted according to screen size. AppCompat may inflate this view
+       with a ContextWrapper, so unwrap safely instead of assuming getContext() is Activity. */
+    private static double calculateSensitivityFactor(Context context) {
+        Context current = context;
+        while (current instanceof ContextWrapper && !(current instanceof Activity)) {
+            Context base = ((ContextWrapper) current).getBaseContext();
+            if (base == null || base == current) break;
+            current = base;
+        }
+        int heightPixels;
+        if (current instanceof Activity) {
+            heightPixels = Tools.getDisplayMetrics((Activity) current).heightPixels;
+        } else {
+            heightPixels = context.getResources().getDisplayMetrics().heightPixels;
+        }
+        if (heightPixels <= 0) heightPixels = 1080;
+        return 1.4 * (1080f / heightPixels);
+    }
+
+    private final double mSensitivityFactor = calculateSensitivityFactor(getContext());
 
     private final VoidSurfaceProvider mSurfaceProvider = LauncherPreferences.PREF_USE_ALTERNATE_SURFACE ? new VoidSurfaceViewSurfaceProvider() : new VoidTextureViewSurfaceProvider();
     private boolean mRefreshOnly = true;
