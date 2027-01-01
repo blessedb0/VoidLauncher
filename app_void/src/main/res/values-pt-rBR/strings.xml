@@ -372,4 +372,11 @@
     <string name="void_manage_instances">Gerenciar instâncias</string>
     <string name="void_nav_home">Início</string>
     <string name="void_return_home_for_instances">Volte ao início para gerenciar instâncias.</string>
-    <string name="void_controls_actions">AÇÕES DO EDITOR</string>\n    <string name="void_controls_title">CONTROLES</string>\n    <string name="void_controls_hint">Use o menu para adicionar, editar, salvar ou carregar seus controles.</string>\n</resources>
+    <string name="void_controls_actions">AÇÕES DO EDITOR</string>\n    <string name="void_controls_title">CONTROLES</string>\n    <string name="void_controls_hint">Use o menu para adicionar, editar, salvar ou carregar seus controles.</string>\n    <string name="void_loading_stage_environment">Preparando ambiente</string>
+    <string name="void_loading_stage_graphics">Inicializando gráficos</string>
+    <string name="void_loading_stage_minecraft">Carregando Minecraft</string>
+    <string name="void_loading_stage_window">Preparando janela do jogo</string>
+    <string name="void_loading_detail_runtime">INICIALIZANDO AMBIENTE JAVA</string>
+    <string name="void_loading_detail_graphics">INICIALIZANDO BACKEND GRÁFICO</string>
+    <string name="void_loading_detail_first_frame">AGUARDANDO O PRIMEIRO QUADRO RENDERIZADO</string>
+</resources>

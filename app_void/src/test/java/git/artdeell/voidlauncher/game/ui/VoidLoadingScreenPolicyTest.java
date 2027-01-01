@@ -7,6 +7,12 @@ import static org.junit.Assert.assertTrue;
 
 public final class VoidLoadingScreenPolicyTest {
     @Test
+    public void missingFirstFrameCallbackDisablesOnlyTheLoadingOverlay() {
+        assertFalse(VoidLoadingScreenPolicy.shouldShowLoadingOverlay(false));
+        assertTrue(VoidLoadingScreenPolicy.shouldShowLoadingOverlay(true));
+    }
+
+    @Test
     public void glfwBackendInitializationCannotDismissBeforeFirstFrame() {
         assertFalse(VoidLoadingScreenPolicy.canDismissOnBackendReady(true, false));
     }

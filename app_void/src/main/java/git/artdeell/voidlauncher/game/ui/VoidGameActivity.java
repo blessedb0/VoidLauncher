@@ -138,14 +138,10 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         initializeLaunchLogger();
         mLoadingSessionGeneration = VoidRuntimeBridge.beginGameSession(this);
         if (mLoadingSessionGeneration <= 0) {
-            Log.e("VoidGameActivity", "Unable to register the first-frame presentation callback");
-            VoidLogger.append("[VOID-BOOT] FATAL: first-frame callback registration failed; generation="
-                    + mLoadingSessionGeneration);
-            Toast.makeText(this,
-                    "VOID could not initialize first-frame detection. Please restart the game.",
-                    Toast.LENGTH_LONG).show();
-            finish();
-            return;
+            // First-frame notification controls only the optional loading overlay. It must
+            // never become a prerequisite for starting Minecraft itself.
+            Log.w("VoidGameActivity", "First-frame callback unavailable; continuing without the loading overlay");
+            VoidLogger.append("[VOID-BOOT] WARNING: first-frame callback unavailable; continuing game launch");
         }
         instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstanceModel();
         account = VoidApplication.getInstance().getAccountRepository().getCurrent();
@@ -382,6 +378,11 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         mDrawerPullButton = findViewById(R.id.drawer_button);
         mHotbarView = findViewById(R.id.hotbar_view);
         mLoadingScreen = findViewById(R.id.main_loading_screen);
+        if (mLoadingScreen != null
+                && !VoidLoadingScreenPolicy.shouldShowLoadingOverlay(mLoadingSessionGeneration > 0)) {
+            mLoadingScreen.setVisibility(View.GONE);
+            mLoadingScreen = null;
+        }
     }
 
     @Override
@@ -632,6 +633,32 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             if (mGameActivityResumed)
                 hideLoadingScreen();
         });
+    }
+
+    /** Update the cinematic launch overlay from the background bootstrap thread. */
+    public void updateLoadingStatus(int statusResource, int detailResource) {
+        VoidMainThread.post(() -> {
+            final View screen = mLoadingScreen;
+            if (screen == null || mLoadingScreenDismissalStarted || isFinishing() || isDestroyed()) {
+                return;
+            }
+            TextView status = screen.findViewById(R.id.main_loading_screen_text);
+            TextView detail = screen.findViewById(R.id.main_loading_screen_warning);
+            if (status != null) animateLoadingLabel(status, getString(statusResource));
+            if (detail != null) animateLoadingLabel(detail, getString(detailResource));
+        });
+    }
+
+    private void animateLoadingLabel(TextView target, String text) {
+        if (text.contentEquals(target.getText())) return;
+        target.animate().cancel();
+        target.setAlpha(1f);
+        target.animate().alpha(0f).setDuration(110L).withEndAction(() -> {
+            if (mLoadingScreen == null || mLoadingScreenDismissalStarted
+                    || target.getParent() == null) return;
+            target.setText(text);
+            target.animate().alpha(1f).setDuration(180L).start();
+        }).start();
     }
 
     public void hideLoadingScreen(){

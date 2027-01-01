@@ -5,6 +5,9 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.View;
@@ -22,6 +25,8 @@ public final class VoidMinecraftLoadingAtmosphere extends View {
 
     private final Paint fogPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint particlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint horizonPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint vignettePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path fogPath = new Path();
     private long animationStartMs;
     private boolean animationEnabled;
@@ -74,6 +79,20 @@ public final class VoidMinecraftLoadingAtmosphere extends View {
     }
 
     @Override
+    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        if (width <= 0 || height <= 0) return;
+        horizonPaint.setShader(new LinearGradient(
+                0f, height * 0.30f, 0f, height * 0.96f,
+                new int[]{0x00000000, 0x18DDE5EE, 0x00000000},
+                new float[]{0f, 0.54f, 1f}, Shader.TileMode.CLAMP));
+        vignettePaint.setShader(new RadialGradient(
+                width * 0.5f, height * 0.46f, Math.max(width, height) * 0.82f,
+                new int[]{0x00000000, 0x10000000, 0xC9000000},
+                new float[]{0f, 0.62f, 1f}, Shader.TileMode.CLAMP));
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (!animationEnabled || getWidth() <= 0 || getHeight() <= 0) return;
@@ -82,10 +101,13 @@ public final class VoidMinecraftLoadingAtmosphere extends View {
         final float height = getHeight();
         final float seconds = (SystemClock.uptimeMillis() - animationStartMs) / 1000f;
 
+        // Cached gradients add cinematic depth without per-frame shader allocation.
+        canvas.drawRect(0f, 0f, width, height, horizonPaint);
         drawFogBank(canvas, width, height, seconds, 0.54f, 0.025f, 0.012f, 24);
         drawFogBank(canvas, width, height, seconds, 0.68f, 0.035f, -0.009f, 34);
         drawFogBank(canvas, width, height, seconds, 0.82f, 0.022f, 0.007f, 28);
         drawParticles(canvas, width, height, seconds);
+        canvas.drawRect(0f, 0f, width, height, vignettePaint);
 
         if (isShown() && getAlpha() > 0.01f) {
             postInvalidateDelayed(FRAME_DELAY_MS);

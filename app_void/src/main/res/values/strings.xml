@@ -580,4 +580,11 @@
     <string name="void_local_account_example">Digite seu nome no Minecraft</string>
     <string name="void_controls_title">CONTROLES</string>
     <string name="void_controls_hint">Toque no botão de menu para adicionar, editar, salvar ou carregar controles.</string>
-    <string name="void_controls_actions">EDITOR ACTIONS</string>\n</resources>
+    <string name="void_controls_actions">EDITOR ACTIONS</string>\n    <string name="void_loading_stage_environment">Preparing environment</string>
+    <string name="void_loading_stage_graphics">Initializing graphics</string>
+    <string name="void_loading_stage_minecraft">Loading Minecraft</string>
+    <string name="void_loading_stage_window">Preparing game window</string>
+    <string name="void_loading_detail_runtime">INITIALIZING JAVA RUNTIME</string>
+    <string name="void_loading_detail_graphics">INITIALIZING GRAPHICS BACKEND</string>
+    <string name="void_loading_detail_first_frame">WAITING FOR FIRST PRESENTED FRAME</string>
+</resources>

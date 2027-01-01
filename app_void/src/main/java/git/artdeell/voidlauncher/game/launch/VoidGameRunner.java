@@ -33,6 +33,7 @@ import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
+import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.voidlauncher.version.VoidVersionDate;
 import git.artdeell.voidlauncher.version.VoidMinecraftCompatibility;
@@ -90,6 +91,13 @@ public final class VoidGameRunner {
 
     private static File nativeLibraryDirectory() {
         return VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance());
+    }
+
+    private static void updateLoadingStatus(AppCompatActivity activity,
+                                            int statusResource, int detailResource) {
+        if (activity instanceof VoidGameActivity) {
+            ((VoidGameActivity) activity).updateLoadingStatus(statusResource, detailResource);
+        }
     }
 
     private static File librariesDirectory() {
@@ -271,7 +279,8 @@ public final class VoidGameRunner {
             RenderSpec ltw = VoidGameRenderer.getKnownRenderer(Renderers.LTW_RENDERER);
             boolean ltwSupported = ltw != null && ltw.compatibleDevice(activity);
             // Block Sodium from running with GL4ES on 1.17+
-            if(!isCompatContext(versionInfo, gamedir) && isGl4es && modCapabilities.hasSodium) {
+            // Version release metadata is stored in global .minecraft/versions, not the instance game directory.
+            if(!isCompatContext(versionInfo, minecraftDirectory) && isGl4es && modCapabilities.hasSodium) {
                 if (!switchRendererIfSupported(ltwSupported, ltw, gameRenderer, instance, activity, R.string.compat_sodium_not_supported)) return;
                 renderer = gameRenderer.getCurrentRenderer();
             }
@@ -452,6 +461,8 @@ public final class VoidGameRunner {
 
         // Sodium and its derivatives require a modern GLES path. Falling back to GL4ES
         // after LTW fails only produces a later GLFW/EGL failure and a seemingly frozen launch.
+        updateLoadingStatus(activity, R.string.void_loading_stage_graphics,
+                R.string.void_loading_detail_graphics);
         Log.i("VOID-BOOT", "Preparing native renderer before JVM startup");
         long rendererStartedAtMs = SystemClock.elapsedRealtime();
         if(!gameRenderer.maybeSetupRenderer(!hasSodiumMods)) {
@@ -465,6 +476,8 @@ public final class VoidGameRunner {
         javaArgList.add("-Dorg.lwjgl.opengl.libname=libGLVoid.so");
         javaArgList.add("-Dorg.lwjgl.freetype.libname="+ nativeLibraryDirectory().getAbsolutePath()+"/libfreetype.so");
 
+        updateLoadingStatus(activity, R.string.void_loading_stage_minecraft,
+                R.string.void_loading_detail_runtime);
         Log.i("VOID-BOOT", "Native renderer ready; preparing JVM arguments");
         activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.autoram_info_msg,VoidLauncherPreferences.PREF_RAM_ALLOCATION), Toast.LENGTH_SHORT).show());
 
@@ -478,6 +491,8 @@ public final class VoidGameRunner {
             VoidLogger.append("[VOID-BOOT] Entering JVM bootstrap: " + versionId
                     + ", mainClass=" + mainClass + ", runtime=" + runtime.name);
             VoidJvmController.nativeSetupExit(activity.getApplicationContext());
+            updateLoadingStatus(activity, R.string.void_loading_stage_window,
+                    R.string.void_loading_detail_first_frame);
             Log.i("VOID-BOOT-TIME", "launch_preparation_ms="
                     + (SystemClock.elapsedRealtime() - launchPreparationStartedAtMs));
             VoidJvmController.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
