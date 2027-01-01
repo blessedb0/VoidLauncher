@@ -47,7 +47,7 @@ static jlong ndlopen_bugfix(__attribute__((unused)) JNIEnv *env,
         return (jlong) mojoexec_acq_vulkan_handle();
     }
     // libGLMojo is the GLES client wrapper, not the underlying EGL provider.
-    if(strstr(filename, "libGLMojo.so") == filename) {
+    if(strstr(filename, "libGLVoid.so") == filename) {
         void *handle = void_runtime_acquire_gles_client_handle();
         if (handle != NULL) {
             printf("LWJGL linkerhook: opened GLES client through VOID runtime\\n");
