@@ -453,7 +453,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           cores: 2
-          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -no-telephony -gpu swiftshader
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader
           emulator-boot-timeout: 1800
           disable-linux-hw-accel: true
           disable-animations: true
