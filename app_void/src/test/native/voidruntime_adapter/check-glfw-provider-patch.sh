@@ -69,8 +69,10 @@ if grep -in "mojoexec" "$GLFW/src/android_window.c" "$GLFW/src/vulkan.c"; then
     exit 1
 fi
 grep -q "VOID_PROVIDER_VULKAN_RELEASE" "$GLFW/src/vulkan.c"
-grep -q "VOID_EGL_COMPAT_FALLBACK_DIAGNOSTIC" "$GLFW/src/android_init.c"
-grep -q "VOID_VULKAN_COMPAT_FALLBACK_DIAGNOSTIC" "$GLFW/src/android_init.c"
+if grep -in "mojoexec" "$GLFW/src/android_init.c"; then
+    echo "GLFW Android initialization still references MojoExec" >&2
+    exit 1
+fi
 
 # The production CMake script is invoked by each ABI configure against one
 # shared GLFW worktree. A second invocation must be a strict no-op.
