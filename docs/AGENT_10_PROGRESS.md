@@ -189,3 +189,12 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Loading preview evidence was valid: `VoidLoadingPreviewActivity` resumed, `VOID_LOADING_QA_READY` was logged, the expected initial loading labels were present, and a 1920x1080 screenshot was captured. The failure was therefore a stale selector contract, not evidence of a launcher crash.
 - Corrected `.github/workflows/android.yml` in commit `927c044bf836349342e67a2cc346300b339644a6`: assert stable navigation/account IDs and accept either Play or the local-account authentication action; include `JREUtils.java` in the Android workflow path filter; remove the three retired JREUtils JNI symbols from the `libvoidruntime.so` export checklist.
 - The corrected workflow must complete on the new HEAD before treating the integrated Android smoke as green. It still does not launch Minecraft.
+
+
+## 2027-01-02 — Embedded JVM launch-contract and exception-preservation batch
+
+- Added pure Java VoidJvmLaunchContract preflight and focused tests for runtime identity, classpath shape and Minecraft main-class metadata. VoidJvmController now checks that the selected libjvm.so and every resolved classpath archive are readable before entering JNI; VoidGameRunner explicitly handles null classpath arrays/entries.
+- Reworked jre_launcher.c so exceptions raised inside the embedded JRE are formatted with Throwable.printStackTrace(PrintWriter) and transferred to the host Android VM as VoidRuntimeLoadException diagnostics before the embedded VM is destroyed. Added stage logs around JNI_CreateJavaVM, native-library hook installation, Minecraft main-class resolution/invocation and VM teardown.
+- Initial source commit: 171c3e0dd1d863e5b6637f0d1998507b4fba7ad8. Exact-SHA Java workflow 53233213127 caught a Java lambda syntax error at VoidGameRunner.java:544; the run failed during Java compilation before executing the test suite. The correction commit replaces the invalid token, hardens both fatal launch logging paths, and reports the precise non-zero JNI_CreateJavaVM result.
+- The same initial SHA triggered Mesa integration run 53233213158 and Android run 53233213210; their final results must be refreshed or superseded by runs on the corrected SHA. Do not treat the initial Java run as a test pass.
+- No APK, device launch, Android 15 runtime, renderer startup, Minecraft first frame or performance gain is claimed. No release was published; Minecraft graphics settings were not changed.

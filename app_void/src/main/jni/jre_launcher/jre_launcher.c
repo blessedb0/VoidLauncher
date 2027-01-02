@@ -246,7 +246,10 @@ static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring* vmpath,
     free(javaVmOptions);
     hstr_free(vmargs);
     if(result != JNI_OK || java_vm->vm == NULL || java_vm->vm_env == NULL) {
-        if(result == JNI_OK) {
+        if(result != JNI_OK) {
+            snprintf(fail_msg, sizeof(fail_msg),
+                    "JNI_CreateJavaVM failed with result %d", result);
+        } else {
             snprintf(fail_msg, sizeof(fail_msg),
                     "JNI_CreateJavaVM returned success without a valid VM environment");
         }

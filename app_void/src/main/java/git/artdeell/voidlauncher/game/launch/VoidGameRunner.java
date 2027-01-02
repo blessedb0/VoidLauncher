@@ -101,6 +101,14 @@ public final class VoidGameRunner {
         }
     }
 
+    private static void appendLaunchDiagnosticSafely(String message) {
+        try {
+            VoidLogger.append(message);
+        } catch (RuntimeException | LinkageError loggingFailure) {
+            Log.e("VOID-BOOT", "Unable to persist launch diagnostic", loggingFailure);
+        }
+    }
+
     private static File librariesDirectory() {
         return VoidRuntimePaths.resolveGameLayout(VoidApplication.getInstance()).librariesDirectory;
     }
@@ -523,7 +531,7 @@ public final class VoidGameRunner {
                 builder.setMessage(e.toString(activity)).setPositiveButton(android.R.string.ok, (d, w)->{});
 
             Log.e("VOID-BOOT", "JVM bootstrap failed", e);
-            VoidLogger.append("[VOID-BOOT] JVM bootstrap failed: " + e.toString());
+            appendLaunchDiagnosticSafely("[VOID-BOOT] JVM bootstrap failed: " + e.toString());
             VoidLifecycleAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
             return;
         } catch (LinkageError | RuntimeException e) {
@@ -535,13 +543,9 @@ public final class VoidGameRunner {
             Log.e("VOID-BOOT", "Unexpected JVM/native bootstrap failure", e);
             // Diagnostics must never replace the original bootstrap failure. The logger
             // can touch native/runtime code while the JVM is only partially loaded.
-            try {
-                VoidLogger.append("[VOID-BOOT] JVM/native bootstrap failure: "
-                        + e.getClass().getName() + ": " + e.getMessage());
-            } catch (RuntimeException | LinkageError loggingFailure) {
-                Log.e("VOID-BOOT", "Unable to persist JVM bootstrap diagnostic", loggingFailure);
-            }
-            VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) =>
+            appendLaunchDiagnosticSafely("[VOID-BOOT] JVM/native bootstrap failure: "
+                    + e.getClass().getName() + ": " + e.getMessage());
+            VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
                 builder.setMessage("VOID could not initialize the Minecraft Java runtime. "
                         + e.getClass().getSimpleName() + ": "
                         + (e.getMessage() == null ? "No additional diagnostic" : e.getMessage()))
