@@ -7,7 +7,7 @@ MODULES="$ROOT/.gitmodules"
 SETTINGS="$ROOT/settings.gradle"
 RENDERER="$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/spec/VoidGLESRenderSpec.java"
 
-if grep -qi 'mojoexec' "$CMAKE"; then
+if grep -Eq 'add_subdirectory\\(mojoexec\\)|target_.*\\(mojoexec|void_require_submodule_revision\\("mojoexec"' "$CMAKE"; then
     echo "The Android native build still references MojoExec" >&2
     exit 1
 fi

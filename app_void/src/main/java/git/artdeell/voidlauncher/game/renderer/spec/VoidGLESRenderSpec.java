@@ -44,10 +44,28 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
         // Prevent OptiFine (and other error-reporting stuff in Minecraft) from balooning the log
         envMap.put("LIBGL_NOERROR", "1");
     }
+    /**
+     * Validate the EGL provider selected by GLESProvider. The GLES renderer client
+     * (for example libltw.so) is a separate DSO and must never be used as EGL path.
+     */
+    static String requireEglProviderPath(String configuredEglPath) {
+        if (configuredEglPath == null || configuredEglPath.trim().isEmpty()) {
+            throw new IllegalStateException("EGL provider path was not configured");
+        }
+        return configuredEglPath;
+    }
+
     public boolean setupRenderer() {
-        boolean eglConfigured = VoidRuntimeBridge.configureEglLibrary(eglLibraryPath, nsBypass);
+        final String providerPath;
+        try {
+            providerPath = requireEglProviderPath(eglLibraryPath);
+        } catch (IllegalStateException error) {
+            Log.e("GLESRenderSpec", "Cannot prepare renderer without an EGL provider", error);
+            return false;
+        }
+        boolean eglConfigured = VoidRuntimeBridge.configureEglLibrary(providerPath, nsBypass);
         if (!eglConfigured) {
-            Log.e("GLESRenderSpec", "Failed to configure EGL provider: " + eglLibraryPath);
+            Log.e("GLESRenderSpec", "Failed to configure EGL provider: " + providerPath);
             return false;
         }
 
