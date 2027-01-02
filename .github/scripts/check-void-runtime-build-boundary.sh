@@ -7,8 +7,10 @@ MODULES="$ROOT/.gitmodules"
 SETTINGS="$ROOT/settings.gradle"
 RENDERER="$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/spec/VoidGLESRenderSpec.java"
 
-if grep -Eq 'add_subdirectory\\(mojoexec\\)|target_.*\\(mojoexec|void_require_submodule_revision\\("mojoexec"' "$CMAKE"; then
-    echo "The Android native build still references MojoExec" >&2
+# CMake intentionally mentions upstream MojoExec tokens inside patch scripts
+# that rewrite pinned GLFW source. Only reject active target/submodule wiring.
+if grep -Eq '^[[:space:]]*add_subdirectory\(mojoexec\)|^[[:space:]]*target_.*\(mojoexec|void_require_submodule_revision\("mojoexec"' "$CMAKE"; then
+    echo "The Android native build still configures or links the MojoExec target" >&2
     exit 1
 fi
 
@@ -22,7 +24,7 @@ if grep -qi 'mojoexec' "$SETTINGS" "$ROOT/app_void/build.gradle" "$ROOT/build.gr
     exit 1
 fi
 
-if grep -Eq 'MojoExec|mojoexec|git\\.artdeell\\.mojoexec' "$RENDERER"; then
+if grep -Eq 'MojoExec|mojoexec' "$RENDERER"; then
     echo "VOID GLES renderer still depends on the MojoExec Java loader" >&2
     exit 1
 fi
@@ -32,4 +34,4 @@ grep -q 'add_library(voidlinkerhook SHARED' "$CMAKE"
 grep -q 'target_link_libraries(glfw PRIVATE voidruntime)' "$CMAKE"
 grep -q 'target_link_libraries(mojort PRIVATE log voidruntime)' "$CMAKE"
 
-echo "VOID runtime build boundary: no MojoExec project, submodule or renderer fallback; VOID loader targets remain wired."
+echo "VOID runtime build boundary: no MojoExec target, submodule, Gradle project or GLES renderer fallback."
