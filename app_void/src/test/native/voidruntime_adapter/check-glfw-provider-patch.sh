@@ -74,6 +74,11 @@ if grep -in "mojoexec" "$GLFW/src/android_init.c"; then
     exit 1
 fi
 
+if grep -in "mojoexec" "$GLFW/src/egl_context.c" "$GLFW/src/vulkan.c"; then
+    echo "GLFW graphics backends still reference MojoExec" >&2
+    exit 1
+fi
+
 # The production CMake script is invoked by each ABI configure against one
 # shared GLFW worktree. A second invocation must be a strict no-op.
 FIRST_PROVIDER_DIFF=$(git -C "$GLFW" diff --binary | sha256sum | cut -d ' ' -f 1)
