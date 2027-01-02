@@ -3,10 +3,11 @@ package git.artdeell.voidlauncher.game.renderer.spec;
 import android.content.Context;
 import android.util.Log;
 
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.VoidApplication;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
+import git.blessed.voidlauncher.renderer.VoidGLESProvider;
+import git.blessed.voidlauncher.renderer.VoidRenderers;
 
-import git.artdeell.mojo.game.renderer.def.Renderers;
-import git.artdeell.mojo.game.renderer.extra.GLESProvider;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeEnvironment;
 
@@ -24,7 +25,7 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
     private String eglLibraryPath = "libEGL.so";
     protected abstract int glesVersion();
     public void setupEnvironment(Context context, Map<String, String> envMap) {
-        GLESProvider provider = GLESProvider.getGlesProvider(context, VoidLauncherPreferences.PREF_USE_ANGLE);
+        VoidGLESProvider provider = VoidGLESProvider.select(context, VoidLauncherPreferences.PREF_USE_ANGLE);
         Log.i("GLESRenderSpec", "Using GLESProvider: " + provider.type());
         provider.setEnvironment(envMap);
         this.nsBypass = provider.requiresNamespace();
@@ -69,7 +70,7 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
             return false;
         }
 
-        File rendererLibrary = new File(Tools.NATIVE_LIB_DIR, library());
+        File rendererLibrary = new File(VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance()), library());
         String rendererPath = rendererLibrary.getAbsolutePath();
         if (!rendererLibrary.isFile()) {
             Log.e("GLESRenderSpec", "Selected renderer library is missing: " + rendererPath);
@@ -113,7 +114,7 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
             return R.string.mcl_setting_renderer_ltw;
         }
         public String tag() {
-            return git.artdeell.mojo.game.renderer.def.Renderers.LTW_RENDERER;
+            return git.artdeell.mojo.game.renderer.def.VoidRenderers.LTW;
         }
         public String library() {
             return "libltw.so";
@@ -134,7 +135,7 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
             return R.string.mcl_setting_renderer_gles2_4;
         }
         public String tag() {
-            return git.artdeell.mojo.game.renderer.def.Renderers.GL4ES_RENDERER;
+            return git.artdeell.mojo.game.renderer.def.VoidRenderers.GL4ES;
         }
         public String library() {
             return "libgl4es_114.so";

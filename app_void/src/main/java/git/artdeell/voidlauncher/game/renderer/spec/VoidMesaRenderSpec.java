@@ -7,8 +7,9 @@ import android.util.Log;
 
 import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.game.renderer.def.Renderers;
+import git.artdeell.voidlauncher.VoidApplication;
+import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
+import git.blessed.voidlauncher.renderer.VoidRenderers;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.plugins.LibraryPlugin;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
@@ -32,11 +33,11 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
 
     @Override
     public void setupEnvironment(Context context, Map<String, String> envMap) {
-        envMap.put("MESA_GLSL_CACHE_DIR", Tools.DIR_CACHE.getAbsolutePath());
+        envMap.put("MESA_GLSL_CACHE_DIR", VoidRuntimePaths.getCacheDirectory(context).getAbsolutePath());
     }
 
     protected boolean hasMesa() {
-        return SDK_INT >= 29 && new File(Tools.NATIVE_LIB_DIR, library()).isFile();
+        return SDK_INT >= 29 && new File(VoidRuntimePaths.getNativeLibraryDirectory(VoidApplication.getInstance()), library()).isFile();
     }
 
     @Override
@@ -56,7 +57,7 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
 
     @Override
     public String tag() {
-        return Renderers.MESA_RENDERER;
+        return VoidRenderers.MESA;
     }
 
     /**
@@ -105,7 +106,7 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
 
         @Override
         public String tag() {
-            return Renderers.ZINK_RENDERER;
+            return VoidRenderers.ZINK;
         }
 
         @Override
@@ -150,7 +151,7 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
 
         @Override
         public String tag() {
-            return Renderers.FREEDRENO_RENDERER;
+            return VoidRenderers.FREEDRENO;
         }
 
         @Override
@@ -198,7 +199,7 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
 
         @Override
         public String tag() {
-            return Renderers.MESA_RENDERER_EXT;
+            return VoidRenderers.MESA_EXTERNAL;
         }
 
         @Override
@@ -259,7 +260,7 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
 
         @Override
         public String tag() {
-            return Renderers.LEGACYZINK_RENDERER;
+            return VoidRenderers.LEGACY_ZINK;
         }
 
         @Override
