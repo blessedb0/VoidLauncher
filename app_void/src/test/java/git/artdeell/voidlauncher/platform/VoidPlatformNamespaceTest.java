@@ -1,5 +1,6 @@
 package git.artdeell.voidlauncher.platform;
 
+import git.blessed.voidlauncher.platform.Platform;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
