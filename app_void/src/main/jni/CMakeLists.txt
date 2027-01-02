@@ -301,6 +301,7 @@ set(GLFW_INSTALL        OFF CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS   ON  CACHE BOOL "" FORCE)
 
 add_subdirectory(glfw)
+target_include_directories(glfw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 target_link_libraries(glfw PRIVATE voidruntime)
 
 target_compile_options(glfw PRIVATE -Wno-nullability-completeness)

@@ -688,3 +688,6 @@ Added a Java regression test for the compatibility facade's inherited fields/met
 ### VOID runtime Android log linkage — 2027-01-02
 
 The Mesa candidate build now passes GLFW and SDL CMake configuration and compiles the VOID runtime, but the final link fails on unresolved __android_log_print. The native runtime uses Android Logcat diagnostics and had not linked the NDK log library. Added the explicit target dependency target_link_libraries(voidruntime PRIVATE log) and a CI guard. This is the next confirmed build fix; Android/Mesa integrated rebuilds are required before calling the APK buildable.
+### GLFW Vulkan provider header include path — 2027-01-02
+
+The latest Android CI run advanced through CMake configuration and then failed compiling pinned GLFW src/vulkan.c because apply-glfw-provider-loader.cmake injects #include "void_runtime_vulkan_config.h" but the glfw target did not include the VOID runtime header directory. Added the target-scoped include directory to GLFW after add_subdirectory(glfw), preserving private include visibility. Added a CI boundary assertion for this include path. No source fallback or MojoExec implementation was restored.

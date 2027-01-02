@@ -65,6 +65,7 @@ grep -q 'VOID_GLFW_ANDROID_BUILD_BOUNDARY' "$GLFW_BUILD_PATCH"
 grep -q 'apply-sdl-build-boundary.cmake' "$CMAKE"
 grep -q 'VOID_SDL_ANDROID_EXPORT_BOUNDARY' "$SDL_BUILD_PATCH"
 grep -q 'target_link_libraries(glfw PRIVATE voidruntime)' "$CMAKE"
+grep -q 'target_include_directories(glfw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")' "$CMAKE"
 grep -q 'target_link_libraries(mojort PRIVATE log voidruntime)' "$CMAKE"
 
 echo "VOID runtime build boundary: no MojoExec target, submodule, Gradle project or GLES renderer fallback."
