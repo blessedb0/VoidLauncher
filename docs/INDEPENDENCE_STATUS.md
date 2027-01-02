@@ -628,3 +628,13 @@ and issue #2758
 
 This is source provenance research only; it does not change the provisional
 independence estimate or functional release gates.
+
+
+## Android 15 CI recheck — 2027-01-02 (#1433/#1434)
+
+- Documentation HEAD before this entry: `8e56935d1a2dad5b8bd7ff182f80d0aaf9995e40`; no native/runtime code changed in the QA documentation update.
+- Android workflow #1433 completed successfully on code SHA `f375aa7349a63cdc9dfc03e7d921fa80a906c1bb`. It validates APK construction, packaged native payload contracts, install/upgrade, launcher home visibility and the debug loading preview. It does not exercise Play, JVM startup, renderer initialization in the Minecraft process, or the first Minecraft frame; no independence percentage is credited for this run.
+- Workflow #1434 is building code SHA `5375c0a809ce560d7379667dd2fa90abd90e4759`, which includes the home-screen UI selector correction. Its last observed state during this entry is still `in_progress`; inspect its final job result before recording a pass or failure.
+- The active Android source audit confirms `JREUtils` now statically loads only `voidruntime`, while `VoidJvmController` loads `voidruntime`, `mojort`, and `voidawt` immediately before JVM startup. `mojort` remains a native compatibility dependency; removal is blocked on complete symbol/caller mapping and Android validation.
+- GLFW remains a separate independence blocker: the pinned Android fork contains backend code absent from official GLFW 3.5.1. Replacing the submodule without a maintained VOID Android backend would remove required Android surface/input/EGL integration.
+- Functional 1.4.5 readiness remains unproven until a real Minecraft instance passes the full Play → downloader → game Activity → surface → renderer → JVM → first-frame path on Android 15, followed by physical RMX3834 validation.
