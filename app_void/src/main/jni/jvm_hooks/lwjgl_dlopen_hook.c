@@ -30,8 +30,15 @@ static jlong ndlopen_bugfix(__attribute__((unused)) JNIEnv *env,
                      jint jmode) {
     const char* filename = (const char*) filename_ptr;
 
-    // Prefer the VOID-owned provider. The legacy loader remains a bounded
-    // compatibility fallback only when a VOID provider cannot initialize.
+    // LWJGL may pass a null native pointer when a library name could not be
+    // resolved upstream. Reject it here instead of dereferencing it in strstr/dlopen.
+    if (filename == NULL) {
+        LOGE("LWJGL dlopen hook received a null library name");
+        return 0;
+    }
+
+    // Prefer VOID-owned providers and fail closed when they cannot initialize.
+    // An EGL handle is not ABI-compatible with the GLES/Vulkan handles LWJGL expects.
     if(strstr(filename, "libvulkan.so") == filename) {
         char error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
         void *handle = void_runtime_has_custom_vulkan_driver()
