@@ -342,3 +342,13 @@ Agent 10 must search and classify at least:
 - Added monotonic timing logs for Play request → download completion → game Activity creation → surface ready → first Minecraft frame. These measurements are intended to identify the actual slow stage on the user's device rather than claim an unmeasured FPS or launch-time gain.
 - Java unit workflow for the policy and launch batch is pending on the latest source SHA. No physical-device launch-time measurement is claimed.
 - Native-library extraction CRC verification was deliberately retained; a same-size cache shortcut was rejected because it could reuse stale native contents after an archive update.
+
+
+### 2027-01-02 — Android CI evidence boundary (#1433)
+
+- Workflow [#1433](https://github.com/blessedb0/VoidLauncher/actions/runs/53221222128) completed with `success` on source SHA `f375aa7349a63cdc9dfc03e7d921fa80a906c1bb` (not the current documentation-only branch HEAD).
+- Confirmed gates in that run: pinned LTW AAR build/verification, VOID Mesa catalog smoke test, Java unit tests, full and no-runtime APK builds, APK manifest/version/signature/Mesa payload checks, Android 15 install/upgrade check, launcher process/activity capture, and debug loading-preview capture.
+- The emulator script verifies `VoidLauncherActivity` is resumed and checks the debug-only `VoidLoadingPreviewActivity`; it does **not** press Play, initialize the embedded JVM, launch a Minecraft instance, or observe Minecraft's first rendered frame. Therefore this run is an integrated build + launcher/preview smoke pass, not a Minecraft launch pass. Keep ERR-001/002/003/015/016 at their existing validation status until the actual launch path is exercised.
+- Artifact `void-android-emulator-evidence` was uploaded (artifact ID `18435045872`) with the run's emulator logs, activity dumps and screenshots.
+- Workflow [#1434](https://github.com/blessedb0/VoidLauncher/actions/runs/53222163561) targets source SHA `5375c0a809ce560d7379667dd2fa90abd90e4759`; its last observed state was `in_progress` during this audit. Recheck the run before treating its result as final.
+- Source audit confirms the deprecated `JREUtils` bridge now loads only `voidruntime`; explicit JVM startup loads `voidruntime`, `mojort`, and `voidawt` in `VoidJvmController`. The legacy `mojort` dependency remains intentional/unresolved pending native symbol and call-site mapping; do not remove it based on package names alone.
