@@ -364,3 +364,12 @@ Agent 10 must search and classify at least:
 - Commits: `994d52cbbfb26e50bab17ef11ff202dc209648dc` and `7c8c4f4b593e00a0557441d40f36e987b9672465`.
 - Java unit-test step passed on the test commit SHA; workflow finalization/report upload was still running at the last check. No Android build or Minecraft launch validation is claimed for this change.
 - Important distinction: this removes the legacy JREUtils JNI ownership path; it does not remove `mojort` from the JVM bootstrap. `mojort` remains required until its JNI symbols, hooks and call sites have VOID-owned replacements.
+
+
+### 2027-01-02 — Android workflow #1434 false-negative UI selector audit
+
+- Workflow [#1434](https://github.com/blessedb0/VoidLauncher/actions/runs/53222163561) completed with failure after APK build, packaging, installation and upgrade checks succeeded.
+- Artifact `void-android-emulator-evidence` (ID `18436025037`) confirms the launcher process remained alive and `VoidLauncherActivity` was resumed. The captured launcher hierarchy contained `account_spinner`, `void_nav_home`, and the local-account authentication button, but did not expose the obsolete `void_wordmark` or `play_button` resource IDs. The UI was on its legitimate account-authentication gate, not the expected post-auth Play screen.
+- The debug loading preview also reached `VoidLoadingPreviewActivity`, displayed `VOID_LOADING_QA_READY`, `Preparing environment`, and `INITIALIZING JAVA RUNTIME`, and produced a valid 1920x1080 screenshot. The shell gate failed because it required stale launcher IDs, not because the launcher process crashed.
+- Correction in commit `927c044bf836349342e67a2cc346300b339644a6`: smoke test now checks stable navigation/account identifiers and accepts either the Play control or the local-account authentication control. The workflow path filter now includes the legacy `JREUtils.java` adapter, and APK symbol validation no longer requires the three JNI exports removed by the VOID adapter migration.
+- Re-run the integrated Android workflow on the new HEAD. This workflow correction is not itself a Minecraft launch test; Play/JVM/renderer/first-frame validation remains outstanding.
