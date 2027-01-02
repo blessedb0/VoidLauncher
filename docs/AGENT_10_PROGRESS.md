@@ -206,3 +206,13 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Changed VoidGameActivity's first-frame signal to publish synchronously from the native callback thread into a volatile state before posting UI work, eliminating a race where the JVM return could beat the main-thread callback update.
 - Added VoidJvmReturnPolicy and regression tests. When tracking is available but no first frame was presented, the game Activity reports a startup failure, dismisses the loading overlay and remains alive instead of killing the process. When tracking is unavailable, existing backend behavior is retained.
 - This is a source-level lifecycle correction, not confirmation that this was the user's exact device failure. Await exact-SHA Java/Android/Mesa validation and an Android 15 launch trace. No APK or release published; no Minecraft graphics settings changed.
+
+
+## 2027-01-02 — Exact-HEAD CI reconciliation for ERR-019
+
+- Refreshed official branch HEAD: `73df18e8bc0f43aa64f2efb4beb9e1447b864339`.
+- Exact-HEAD Android workflow [#1462](https://github.com/blessedb0/VoidLauncher/actions/runs/53243226292) completed successfully. Its gates include Java unit tests, full and no-runtime APK builds, APK manifest/signature/Mesa payload validation, Android 15 emulator install/upgrade check, and launcher/preview evidence upload.
+- Exact-HEAD Mesa integration workflow [#921](https://github.com/blessedb0/VoidLauncher/actions/runs/53243226273) completed successfully, including Java unit tests, launcher APK build with the Mesa candidate and AAR audit.
+- Exact-HEAD native provider workflow [#256](https://github.com/blessedb0/VoidLauncher/actions/runs/53243226315) completed successfully, including isolated EGL swap instrumentation, first-presentation callback idempotency/session delivery, GLFW/SDL provider patch checks and MojoExec namespace patch validation.
+- Validation boundary: these workflows do not press Play, boot the embedded JVM with a user instance, or verify a Minecraft first frame on Android 15. ERR-019 therefore remains FIXED_UNVERIFIED for physical/runtime behavior. The emulator success is an install/upgrade and launcher smoke result, not a Minecraft launch pass.
+- No source behavior, graphics settings, APK release or public release metadata was changed in this reconciliation.
