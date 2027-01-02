@@ -174,8 +174,12 @@ and undocumented downstream source deltas.
 - CMake adds the MojoExec subdirectory and builds its target.
 - `SDL3-shared` explicitly includes and links MojoExec as a compatibility
   backend for isolated EGL/System ANGLE and custom Vulkan.
-- `mojort` links MojoExec because the LWJGL dynamic-loader hook retains EGL
-  and Vulkan fallback calls.
+- `mojort` still links MojoExec in CMake, but the LWJGL dynamic-loader hook
+  no longer calls `mojoexec_acq_egl_handle()` or `mojoexec_acq_vulkan_handle()`;
+  commit `950869415f01a09a79be060fd6cd3d49101394bd` makes those provider paths
+  fail closed when VOID cannot supply a compatible handle. The remaining
+  `mojort -> mojoexec` link must stay until a complete undefined-symbol and
+  runtime dependency audit proves it can be removed safely.
 - GLFW is pinned to a MojoLauncher-hosted fork even though its primary build
   integration is maintained by VOID.
 
@@ -185,8 +189,8 @@ and undocumented downstream source deltas.
    required behavior into independently reviewed VOID patches.
 2. Turn the existing CMake source mutation into a clean-checkout patch pipeline
    with preimage/postimage checks and repeatability tests.
-3. Finish device validation of VOID isolated EGL and custom Vulkan paths before
-   retiring SDL/LWJGL MojoExec fallback links.
+3. Validate VOID isolated EGL and custom Vulkan on Android, then audit SDL and
+   all remaining native symbol consumers before removing MojoExec link edges.
 4. Pin and document Java runtime provenance, license, archive layout and
    reproducible hosting strategy before changing its download origin.
 5. Plan Android package identity migration separately, preserving update/data
