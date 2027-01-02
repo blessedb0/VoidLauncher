@@ -2,6 +2,7 @@ package git.artdeell.voidlauncher.runtime;
 
 import android.content.Context;
 import android.os.Build;
+import android.util.Log;
 
 import androidx.annotation.Keep;
 
@@ -96,10 +97,37 @@ public final class VoidJvmController {
     public static void startJvm(VoidRuntimeDescriptor runtime, List<String> vmArgs,
                                 List<String> classpathEntries, String mainClass,
                                 List<String> applicationArgs) throws VoidRuntimeLoadException {
+        VoidJvmLaunchContract.Failure invalidRequest = VoidJvmLaunchContract.validate(
+                runtime == null ? null : runtime.name, classpathEntries, mainClass);
+        if (invalidRequest != null) {
+            throw new VoidRuntimeLoadException(
+                    invalidRequest.message, invalidRequest.loadStage, -1);
+        }
+        if (vmArgs == null || applicationArgs == null) {
+            throw new VoidRuntimeLoadException(
+                    "JVM or Minecraft application arguments were not provided", 6, -1);
+        }
+
         File runtimeHomeDir = VoidRuntimeManager.getRuntimeHome(
                 VoidRuntimePaths.getRuntimeRoot(VoidApplication.getInstance()), runtime.name);
         File vmPath = findVmPath(runtimeHomeDir, runtime.arch);
-        if (vmPath == null) throw new VoidRuntimeLoadException("Unable to find the Java VM", 0, -1);
+        if (vmPath == null || !vmPath.isFile() || !vmPath.canRead()) {
+            throw new VoidRuntimeLoadException(
+                    "The selected Java VM is missing or unreadable: " + vmPath, 0, -1);
+        }
+        for (String classpathEntry : classpathEntries) {
+            File archive = new File(classpathEntry);
+            if (!archive.isFile() || !archive.canRead()) {
+                throw new VoidRuntimeLoadException(
+                        "A required Minecraft classpath archive is missing or unreadable: "
+                                + archive.getName(), 5, -1);
+            }
+        }
+
+        Log.i("VOID-BOOT", "JVM preflight passed: Java " + runtime.javaVersion
+                + ", main class " + mainClass + ", classpath entries " + classpathEntries.size());
+        VoidLogger.append("[VOID-BOOT] JVM preflight passed: Java " + runtime.javaVersion
+                + ", mainClass=" + mainClass + ", classpath_entries=" + classpathEntries.size());
 
         boolean hasJavaAgent = preprocessUserArgs(vmArgs);
         List<String> runtimeArgs = new ArrayList<>();
@@ -137,16 +165,21 @@ public final class VoidJvmController {
             throw new VoidRuntimeLoadException("Failed to transfer application arguments", -1, -4);
         }
 
-        VoidLogger.append("About to load JVM runtime " + runtime.name
+        Log.i("VOID-BOOT", "Loading embedded JVM " + runtime.name
+                + " from " + vmPath.getAbsolutePath());
+        VoidLogger.append("[VOID-BOOT] Loading embedded JVM " + runtime.name
                 + " (Java " + runtime.javaVersion + ")");
         System.gc();
 
         boolean vmStarted = nativeLoadJVM(
                 vmPath.getAbsolutePath(), javaArgsL, mainClass, appArgsL, hasJavaAgent);
         if (!vmStarted) {
+            Log.e("VOID-BOOT", "Native JVM controller returned false without a pending diagnostic");
             throw new VoidRuntimeLoadException(
-                    "The native JVM controller returned failure without a diagnostic", 6, -1);
+                    "The native JVM controller returned failure without a diagnostic; inspect the latest game log",
+                    6, -1);
         }
+        Log.i("VOID-BOOT", "Embedded JVM main method returned normally");
     }
 
     public static native long nativeTransferArguments(String[] args);

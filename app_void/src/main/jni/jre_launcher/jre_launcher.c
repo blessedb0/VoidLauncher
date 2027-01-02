@@ -237,13 +237,19 @@ static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring* vmpath,
 
     vm_hinter_t vh = {0};
     vm_hinter_setup(&vh, hasJavaAgents);
+    LOGI("VOID JVM: creating embedded Java VM");
     const jint result = java_vm->JNI_CreateJavaVM(
             &java_vm->vm, &java_vm->vm_env, &initArgs);
     vm_hinter_free(&vh, hasJavaAgents);
+    LOGI("VOID JVM: JNI_CreateJavaVM returned %d", result);
 
     free(javaVmOptions);
     hstr_free(vmargs);
-    if(result < 0) {
+    if(result != JNI_OK || java_vm->vm == NULL || java_vm->vm_env == NULL) {
+        if(result == JNI_OK) {
+            snprintf(fail_msg, sizeof(fail_msg),
+                    "JNI_CreateJavaVM returned success without a valid VM environment");
+        }
         if(java_vm->handle != NULL) {
             dlclose(java_vm->handle);
             java_vm->handle = NULL;
@@ -251,7 +257,8 @@ static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring* vmpath,
         java_vm->JNI_CreateJavaVM = NULL;
         java_vm->vm = NULL;
         java_vm->vm_env = NULL;
-        throwException(env, STAGE_CREATE_RUNTIME, result, NULL);
+        throwException(env, STAGE_CREATE_RUNTIME,
+                result == JNI_OK ? JNI_ERR : result, fail_msg);
         return false;
     }
     return true;
@@ -268,28 +275,147 @@ static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring* vmpath,
     return false;
 }
 
-static void describeAndClearVmException(JNIEnv *vm_env) {
-    if(vm_env != NULL && (*vm_env)->ExceptionCheck(vm_env)) {
-        (*vm_env)->ExceptionDescribe(vm_env);
-        (*vm_env)->ExceptionClear(vm_env);
+#define VOID_VM_EXCEPTION_STACK_MAX 32768
+
+/* Format an exception raised by the embedded JRE without discarding its cause. */
+static char* formatVmThrowable(JNIEnv *vm_env, jthrowable throwable) {
+    if(vm_env == NULL || throwable == NULL) return NULL;
+
+    jclass string_writer_class = NULL;
+    jclass print_writer_class = NULL;
+    jclass throwable_class = NULL;
+    jobject string_writer = NULL;
+    jobject print_writer = NULL;
+    jstring stack_string = NULL;
+    const char* stack_utf = NULL;
+    char* stack_copy = NULL;
+
+    string_writer_class = (*vm_env)->FindClass(vm_env, "java/io/StringWriter");
+    if(string_writer_class == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+    jmethodID string_writer_ctor = (*vm_env)->GetMethodID(
+            vm_env, string_writer_class, "<init>", "()V");
+    if(string_writer_ctor == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+    string_writer = (*vm_env)->NewObject(vm_env, string_writer_class, string_writer_ctor);
+    if(string_writer == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+
+    print_writer_class = (*vm_env)->FindClass(vm_env, "java/io/PrintWriter");
+    if(print_writer_class == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+    jmethodID print_writer_ctor = (*vm_env)->GetMethodID(
+            vm_env, print_writer_class, "<init>", "(Ljava/io/Writer;)V");
+    if(print_writer_ctor == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+    print_writer = (*vm_env)->NewObject(
+            vm_env, print_writer_class, print_writer_ctor, string_writer);
+    if(print_writer == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+
+    throwable_class = (*vm_env)->FindClass(vm_env, "java/lang/Throwable");
+    if(throwable_class == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+    jmethodID print_stack = (*vm_env)->GetMethodID(
+            vm_env, throwable_class, "printStackTrace", "(Ljava/io/PrintWriter;)V");
+    if(print_stack == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+    (*vm_env)->CallVoidMethod(vm_env, throwable, print_stack, print_writer);
+    if((*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+
+    jmethodID to_string = (*vm_env)->GetMethodID(
+            vm_env, string_writer_class, "toString", "()Ljava/lang/String;");
+    if(to_string == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+    stack_string = (jstring)(*vm_env)->CallObjectMethod(vm_env, string_writer, to_string);
+    if(stack_string == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+
+    const jsize stack_length = (*vm_env)->GetStringUTFLength(vm_env, stack_string);
+    if((*vm_env)->ExceptionCheck(vm_env) || stack_length <= 0
+            || stack_length > VOID_VM_EXCEPTION_STACK_MAX) goto cleanup;
+    stack_utf = (*vm_env)->GetStringUTFChars(vm_env, stack_string, NULL);
+    if(stack_utf == NULL || (*vm_env)->ExceptionCheck(vm_env)) goto cleanup;
+
+    stack_copy = malloc((size_t)stack_length + 1);
+    if(stack_copy != NULL) {
+        memcpy(stack_copy, stack_utf, (size_t)stack_length);
+        stack_copy[stack_length] = '\0';
     }
+
+cleanup:
+    if(stack_utf != NULL && stack_string != NULL)
+        (*vm_env)->ReleaseStringUTFChars(vm_env, stack_string, stack_utf);
+    if((*vm_env)->ExceptionCheck(vm_env)) (*vm_env)->ExceptionClear(vm_env);
+    if(stack_string != NULL) (*vm_env)->DeleteLocalRef(vm_env, stack_string);
+    if(print_writer != NULL) (*vm_env)->DeleteLocalRef(vm_env, print_writer);
+    if(string_writer != NULL) (*vm_env)->DeleteLocalRef(vm_env, string_writer);
+    if(throwable_class != NULL) (*vm_env)->DeleteLocalRef(vm_env, throwable_class);
+    if(print_writer_class != NULL) (*vm_env)->DeleteLocalRef(vm_env, print_writer_class);
+    if(string_writer_class != NULL) (*vm_env)->DeleteLocalRef(vm_env, string_writer_class);
+    return stack_copy;
 }
 
-static bool executeMain(JNIEnv* vm_env, const char* mainClass, jobjectArray vm_appArgs) {
-    if(mainClass == NULL || vm_appArgs == NULL) return false;
+/*
+ * An exception in the embedded JRE is not automatically visible to Android's
+ * ART VM. Transfer its stack trace into the host JNI exception before destroying
+ * the embedded VM, so VoidGameRunner can persist and present the actual cause.
+ */
+static void reportVmFailure(JNIEnv *host_env, JNIEnv *vm_env, jint stage,
+                            const char* operation, const char* fallback) {
+    jthrowable throwable = NULL;
+    if(vm_env != NULL && (*vm_env)->ExceptionCheck(vm_env)) {
+        throwable = (*vm_env)->ExceptionOccurred(vm_env);
+        (*vm_env)->ExceptionClear(vm_env);
+    }
+
+    char* stack = formatVmThrowable(vm_env, throwable);
+    const char* detail = stack != NULL && stack[0] != '\0' ? stack : fallback;
+    const size_t operation_length = operation == NULL ? 0 : strlen(operation);
+    const size_t detail_length = detail == NULL ? 0 : strlen(detail);
+    const size_t message_capacity = operation_length + detail_length + 8;
+    char* message = malloc(message_capacity);
+    if(message != NULL) {
+        snprintf(message, message_capacity, "%s: %s",
+                operation == NULL ? "Embedded JVM failure" : operation,
+                detail == NULL ? "No additional diagnostic" : detail);
+        throwException(host_env, stage, JNI_ERR, message);
+        free(message);
+    } else {
+        throwException(host_env, stage, JNI_ERR,
+                operation == NULL ? "Embedded JVM failure; unable to allocate diagnostic"
+                                  : operation);
+    }
+
+    if(stack != NULL) {
+        LOGE("Embedded JVM failure during %s:\n%s",
+                operation == NULL ? "startup" : operation, stack);
+        free(stack);
+    } else {
+        LOGE("Embedded JVM failure during %s: %s",
+                operation == NULL ? "startup" : operation,
+                fallback == NULL ? "embedded exception stack unavailable" : fallback);
+    }
+    if(throwable != NULL) (*vm_env)->DeleteLocalRef(vm_env, throwable);
+}
+
+static bool executeMain(JNIEnv *host_env, JNIEnv *vm_env,
+                        const char* mainClass, jobjectArray vm_appArgs) {
+    if(mainClass == NULL || vm_appArgs == NULL) {
+        throwException(host_env, STAGE_RUN_MAIN, JNI_ERR,
+                "Minecraft main class or application arguments are missing");
+        return false;
+    }
 
     const size_t classNameLen = strlen(mainClass) + 1;
     char* mainClassSlashed = malloc(classNameLen);
-    if(mainClassSlashed == NULL) return false;
+    if(mainClassSlashed == NULL) {
+        throwException(host_env, STAGE_RUN_MAIN, JNI_ERR,
+                "Unable to allocate Minecraft main-class lookup buffer");
+        return false;
+    }
     for(size_t i = 0; i < classNameLen; i++) {
         const char nameChar = mainClass[i];
         mainClassSlashed[i] = nameChar == '.' ? '/' : nameChar;
     }
 
+    LOGI("VOID JVM: resolving Minecraft main class %s", mainClass);
     jclass mainClassObj = (*vm_env)->FindClass(vm_env, mainClassSlashed);
     free(mainClassSlashed);
     if(mainClassObj == NULL || (*vm_env)->ExceptionCheck(vm_env)) {
-        describeAndClearVmException(vm_env);
+        reportVmFailure(host_env, vm_env, STAGE_LOAD_CLASSPATH,
+                "Unable to load Minecraft main class",
+                "FindClass returned no class and no Java exception details");
         if(mainClassObj != NULL) (*vm_env)->DeleteLocalRef(vm_env, mainClassObj);
         return false;
     }
@@ -297,14 +423,21 @@ static bool executeMain(JNIEnv* vm_env, const char* mainClass, jobjectArray vm_a
     jmethodID mainMethod = (*vm_env)->GetStaticMethodID(
             vm_env, mainClassObj, "main", "([Ljava/lang/String;)V");
     if(mainMethod == NULL || (*vm_env)->ExceptionCheck(vm_env)) {
-        describeAndClearVmException(vm_env);
+        reportVmFailure(host_env, vm_env, STAGE_RUN_MAIN,
+                "Minecraft main(String[]) entry point was not found",
+                "GetStaticMethodID returned no method and no Java exception details");
         (*vm_env)->DeleteLocalRef(vm_env, mainClassObj);
         return false;
     }
 
+    LOGI("VOID JVM: invoking Minecraft main class %s", mainClass);
     (*vm_env)->CallStaticVoidMethod(vm_env, mainClassObj, mainMethod, vm_appArgs);
     const bool success = !(*vm_env)->ExceptionCheck(vm_env);
-    if(!success) describeAndClearVmException(vm_env);
+    if(!success) {
+        reportVmFailure(host_env, vm_env, STAGE_RUN_MAIN,
+                "Minecraft main class threw an exception",
+                "No Java stack trace was available from the embedded runtime");
+    }
     (*vm_env)->DeleteLocalRef(vm_env, mainClassObj);
     return success;
 }
@@ -416,7 +549,9 @@ Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeLoadJVM(JNIEnv *e
     }
 
     JNIEnv *vm_env = java_vm.vm_env;
+    LOGI("VOID JVM: embedded Java VM created; installing native-library hooks");
     if(!installClassLoaderHooks(env, vm_env)) {
+        LOGE("VOID JVM: native-library hook installation failed");
         hstr_free(appArgs);
         unloadJavaVM(&java_vm);
         endVmLifecycle();
@@ -424,16 +559,24 @@ Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeLoadJVM(JNIEnv *e
     }
 
     hookExec(vm_env);
+    LOGI("VOID JVM: native-library hooks installed");
 
     jobjectArray vm_appArgs = hstr_to_jni(vm_env, appArgs, true);
     if(vm_appArgs == NULL || (*vm_env)->ExceptionCheck(vm_env)) {
-        describeAndClearVmException(vm_env);
+        reportVmFailure(env, vm_env, STAGE_RUN_MAIN,
+                "Failed to convert Minecraft application arguments",
+                "The embedded runtime could not allocate the Java argument array");
         unloadJavaVM(&java_vm);
-        throwException(env, STAGE_RUN_MAIN, JNI_ERR, "Failed to convert application arguments");
         endVmLifecycle();
         return JNI_FALSE;
     }
 
+    if(mainClass == NULL) {
+        unloadJavaVM(&java_vm);
+        throwException(env, STAGE_RUN_MAIN, JNI_ERR, "Minecraft main class name is null");
+        endVmLifecycle();
+        return JNI_FALSE;
+    }
     const char* mainClassNameBuf = (*env)->GetStringUTFChars(env, mainClass, NULL);
     if(mainClassNameBuf == NULL) {
         unloadJavaVM(&java_vm);
@@ -451,11 +594,12 @@ Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeLoadJVM(JNIEnv *e
         return JNI_FALSE;
     }
 
-    const bool main_result = executeMain(vm_env, mainClassName, vm_appArgs);
+    const bool main_result = executeMain(env, vm_env, mainClassName, vm_appArgs);
     free(mainClassName);
     (*vm_env)->DeleteLocalRef(vm_env, vm_appArgs);
 
     // DestroyJavaVM must be called while this thread is still attached.
+    LOGI("VOID JVM: Minecraft main returned; destroying embedded Java VM");
     const jint destroy_result = unloadJavaVM(&java_vm);
     if(destroy_result != JNI_OK) {
         throwException(env, STAGE_RUN_MAIN, destroy_result,
@@ -466,7 +610,7 @@ Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeLoadJVM(JNIEnv *e
 
     if(!main_result) {
         throwException(env, STAGE_RUN_MAIN, JNI_ERR,
-                       "Failed to start the main class. Check latestlog.txt");
+                       "Failed to start the Minecraft main class; see the captured embedded JVM diagnostic");
         endVmLifecycle();
         return JNI_FALSE;
     }
