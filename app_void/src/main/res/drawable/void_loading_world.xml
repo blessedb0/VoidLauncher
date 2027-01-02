@@ -4,21 +4,26 @@
     android:height="1080dp"
     android:viewportWidth="1920"
     android:viewportHeight="1080">
-    <path android:fillColor="#FF080B0F" android:pathData="M0,0h1920v1080h-1920z" />
+    <path android:fillColor="#FF030609" android:pathData="M0,0h1920v1080h-1920z" />
 
-    <!-- Distant block-shaped mountain silhouettes -->
-    <path android:fillColor="#FF12171C" android:pathData="M0,610h150v-70h110v-95h130v65h95v100h155v-85h120v-110h155v75h105v120h160v-65h130v-105h145v75h100v105h165v-80h100v-55h100v80h100v500h-1920z" />
-    <path android:fillColor="#FF1A2026" android:pathData="M0,735h185v-80h120v-65h150v85h125v65h145v-105h145v-80h135v100h120v85h150v-65h135v-90h145v70h125v85h165v-55h115v-45h100v540h-1920z" />
+    <!-- Distant night sky and a narrow opening toward the focal light. -->
+    <path android:fillColor="#FF081018" android:pathData="M0,0h1920v720h-1920z" />
+    <path android:fillColor="#FF101C27" android:pathData="M690,0h540l220,620h-980z" />
 
-    <!-- Sparse blocky spruce silhouettes -->
-    <path android:fillColor="#FF0C1014" android:pathData="M250,620h34v-90h-42v-34h26v-42h34v42h26v34h-42v90h34v210h-70z M720,585h30v-78h-38v-30h24v-38h30v38h24v30h-38v78h30v175h-62z M1460,600h34v-88h-42v-32h26v-42h34v42h26v32h-42v88h34v200h-70z M1740,660h28v-70h-36v-28h22v-34h28v34h22v28h-36v70h28v145h-56z" />
+    <!-- Layered blocky taiga canopy, framing rather than obscuring the center. -->
+    <path android:fillColor="#FF05090D" android:pathData="M0,0h420v260h-90v90h-80v110h-90v-80h-70v150h-90v-100h-80v-160h-90z M1920,0h-420v260h90v90h80v110h90v-80h70v150h90v-100h80v-160h90z" />
+    <path android:fillColor="#FF0B141B" android:pathData="M0,230h250v120h-70v90h-70v120h-70v-80h-40v-130h-40z M1920,230h-250v120h70v90h70v120h70v-80h40v-130h40z" />
+    <path android:fillColor="#FF101B22" android:pathData="M0,470h180v110h-45v90h-45v100h-45v-70h-45z M1920,470h-180v110h45v90h45v100h45v-70h45z" />
 
-    <!-- Near terrain, built from Minecraft-like stepped blocks -->
-    <path android:fillColor="#FF242B32" android:pathData="M0,835h120v-55h130v-65h145v55h105v65h145v-85h150v-65h145v75h115v75h140v-55h145v-80h145v70h125v65h145v-55h125v-40h110v300h-1920z" />
-    <path android:fillColor="#FF11161B" android:pathData="M0,925h180v-45h145v-50h155v55h130v40h150v-65h150v-45h150v55h140v55h160v-45h150v-55h140v50h120v45h150v-35h100v195h-1920z" />
-    <path android:fillColor="#FF080B0F" android:pathData="M0,1010h1920v70h-1920z" />
+    <!-- Stepped spruce silhouettes, Minecraft-like and deliberately subdued. -->
+    <path android:fillColor="#FF080E13" android:pathData="M300,0h70v100h55v65h-40v75h-35v90h-55v-90h-35v-75h-40v-65h55z M520,150h52v80h42v52h-32v65h-26v80h-42v-80h-26v-65h-32v-52h42z M1620,0h-70v100h-55v65h40v75h35v90h55v-90h35v-75h40v-65h-55z M1400,150h-52v80h-42v52h32v65h26v80h42v-80h26v-65h32v-52h-42z" />
 
-    <!-- Subtle block edges and distant stars -->
-    <path android:fillColor="#33FFFFFF" android:pathData="M0,835h120v3h-120z M250,770h145v3h-145z M650,750h150v3h-150z M945,690h145v3h-145z M1215,775h145v3h-145z M1505,700h145v3h-145z M1740,800h80v3h-80z" />
-    <path android:fillColor="#66FFFFFF" android:pathData="M150,180h5v5h-5z M420,260h4v4h-4z M660,145h5v5h-5z M980,220h4v4h-4z M1280,160h5v5h-5z M1580,245h4v4h-4z M1810,145h5v5h-5z" />
+    <!-- Distant block terrain and a dark path leading toward the crystal. -->
+    <path android:fillColor="#FF111A20" android:pathData="M0,760h210v-70h130v55h150v-90h120v65h160v-55h160v55h160v-65h120v90h150v-55h130v70h230v320h-1920z" />
+    <path android:fillColor="#FF080D12" android:pathData="M0,890h250v-55h160v55h170v-45h170v45h220v-45h170v45h170v-55h160v55h250v190h-1920z" />
+    <path android:fillColor="#FF030609" android:pathData="M720,1080l210,-390h60l210,390z" />
+
+    <!-- Very restrained moonlit edges on the block silhouettes. -->
+    <path android:fillColor="#252F4652" android:pathData="M0,760h210v3h-210z M340,745h150v3h-150z M610,720h160v3h-160z M1150,720h160v3h-160z M1430,745h130v3h-130z M1710,760h210v3h-210z" />
+    <path android:fillColor="#55A8C8E8" android:pathData="M180,180h4v4h-4z M470,110h3v3h-3z M760,190h4v4h-4z M1160,150h4v4h-4z M1460,210h3v3h-3z M1740,130h4v4h-4z" />
 </vector>
