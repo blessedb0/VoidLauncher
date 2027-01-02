@@ -20,4 +20,10 @@ grep -q 'add_library(voidlinkerhook SHARED' "$CMAKE"
 grep -q 'target_link_libraries(glfw PRIVATE voidruntime)' "$CMAKE"
 grep -q 'target_link_libraries(mojort PRIVATE log voidruntime)' "$CMAKE"
 
+RENDERER="$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/spec/VoidGLESRenderSpec.java"
+if grep -Eq 'MojoExec|mojoexec|git\\.artdeell\\.mojoexec' "$RENDERER"; then
+    echo "VOID GLES renderer still depends on the MojoExec Java loader" >&2
+    exit 1
+fi
+
 echo "VOID runtime build boundary: no MojoExec target or submodule; VOID loader targets remain wired."
