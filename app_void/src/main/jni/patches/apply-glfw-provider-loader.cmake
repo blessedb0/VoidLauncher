@@ -18,9 +18,6 @@ endif()
 # The VOID bridge replaces both MojoExec acquisition call sites; remove its header too.
 string(REPLACE [=[#include <mojoexec.h>]=] [=[/* VOID_PROVIDER_LEGACY_HEADER_REMOVED */]=]
        VOID_ANDROID_INIT "${VOID_ANDROID_INIT}")
-if(VOID_ANDROID_INIT MATCHES "mojoexec")
-    message(FATAL_ERROR "VOID provider: unexpected MojoExec reference remains in GLFW Android init source")
-endif()
 if(NOT VOID_ANDROID_INIT MATCHES "initializeVoidGraphicsLoader")
     file(READ "${CMAKE_CURRENT_LIST_DIR}/void_glfw_android_loader_bridge.inc" VOID_ANDROID_BRIDGE)
     string(REPLACE
@@ -44,6 +41,10 @@ string(REPLACE
     [=[return void_glfw_acquire_egl_handle(); /* VOID_PROVIDER_EGL_ACQUIRE */]=]
     VOID_ANDROID_INIT
     "${VOID_ANDROID_INIT}")
+
+if(VOID_ANDROID_INIT MATCHES "mojoexec")
+    message(FATAL_ERROR "VOID provider: unexpected MojoExec reference remains in GLFW Android init source")
+endif()
 string(REPLACE
     [=[    _glfwPollMonitorsAndroid();
     android_notify_init();
