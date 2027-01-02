@@ -81,6 +81,7 @@ import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.game.launch.VoidGameRunner;
 import git.artdeell.voidlauncher.errors.VoidErrorPresenter;
+import git.artdeell.voidlauncher.ui.dialogs.VoidLifecycleAlertDialog;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.voidlauncher.ui.VoidDisplayUnits;
