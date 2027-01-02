@@ -638,3 +638,12 @@ independence estimate or functional release gates.
 - The active Android source audit confirms `JREUtils` now statically loads only `voidruntime`, while `VoidJvmController` loads `voidruntime`, `mojort`, and `voidawt` immediately before JVM startup. `mojort` remains a native compatibility dependency; removal is blocked on complete symbol/caller mapping and Android validation.
 - GLFW remains a separate independence blocker: the pinned Android fork contains backend code absent from official GLFW 3.5.1. Replacing the submodule without a maintained VOID Android backend would remove required Android surface/input/EGL integration.
 - Functional 1.4.5 readiness remains unproven until a real Minecraft instance passes the full Play → downloader → game Activity → surface → renderer → JVM → first-frame path on Android 15, followed by physical RMX3834 validation.
+
+
+### JREUtils compatibility boundary — 2027-01-02
+
+The deprecated Java compatibility class no longer owns JNI entry points or eagerly initializes a native library. Its working-directory, linker-path and library-override methods now delegate to `VoidRuntimeBridge`, whose native implementations are present in `libvoidruntime.so`.
+
+Regression test `JREUtilsCompatibilityAdapterTest` verifies class initialization without native-library loading and prevents the three compatibility methods from becoming JNI-native declarations again. The Java unit-test step passed on exact test SHA `7c8c4f4b593e00a0557441d40f36e987b9672465`; workflow finalization and Android integration validation remain separate gates.
+
+This is a targeted removal of one legacy JNI boundary, not completion of JVM independence. `mojort` still supplies JVM lifecycle hooks/loader functions and remains linked to MojoExec; `voidawt` remains the current AWT implementation. Do not remove either until their symbol/caller map and runtime replacement tests are complete.
