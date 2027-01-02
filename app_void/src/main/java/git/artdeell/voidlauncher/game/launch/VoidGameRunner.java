@@ -525,7 +525,8 @@ public final class VoidGameRunner {
             if (activity instanceof VoidGameActivity
                     && VoidJvmReturnPolicy.shouldReportEarlyReturn(
                     ((VoidGameActivity) activity).isFirstFrameTrackingAvailable(),
-                    ((VoidGameActivity) activity).hasPresentedFirstGameFrame())) {
+                    ((VoidGameActivity) activity).hasPresentedFirstGameFrame(),
+                    jvmExecutionDurationMs)) {
                 ((VoidGameActivity) activity).reportMinecraftReturnedBeforeFirstFrame(
                         jvmExecutionDurationMs);
                 return;
