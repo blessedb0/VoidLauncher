@@ -45,6 +45,7 @@ string(REPLACE
 if(VOID_ANDROID_INIT MATCHES "mojoexec")
     message(FATAL_ERROR "VOID provider: unexpected MojoExec reference remains in GLFW Android init source")
 endif()
+
 string(REPLACE
     [=[    _glfwPollMonitorsAndroid();
     android_notify_init();
