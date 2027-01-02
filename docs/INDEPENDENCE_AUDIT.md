@@ -125,3 +125,72 @@ The VOID can own its product identity while maintaining compatible data paths an
 5. Third-party runtime artifacts and Maven/JitPack hosting (require source, license, reproducible build and distribution provenance).
 
 No storage directory, runtime URL, dependency coordinate or signature-verification behavior was changed in this pass.
+
+
+## Current source and build-origin inventory — 2027-01-02
+
+Audited against `.gitmodules`, `settings.gradle`, `app_void/build.gradle` and
+`app_void/src/main/jni/CMakeLists.txt` on branch `void-launcher`.
+
+### Git submodules currently pinned
+
+| Path | Origin recorded in .gitmodules | Current classification |
+|---|---|---|
+| `glfw` | `MojoLauncher/glfw` | Former-launcher fork; highest-priority source-provenance migration |
+| `mojoexec` | `MojoLauncher/mojoexec` | Former-launcher native runtime dependency; compatibility fallback still linked |
+| `sdl` | `libsdl-org/SDL` | Official upstream; VOID Android gamepad patch is maintained separately |
+| `openal_android/openal-soft` | `kcat/openal-soft` | Independent upstream OpenAL Soft |
+| `openal_android/oboe` | `google/oboe` | Independent upstream Oboe |
+| `third_party/caciocavallo8` | `PojavLauncherTeam/caciocavallo` | Third-party Java AWT implementation; license and source provenance must remain attached |
+| `third_party/caciocavallo17` | `PojavLauncherTeam/caciocavallo17` | Third-party Java AWT implementation; license and source provenance must remain attached |
+
+The presence of a third-party dependency is not itself an independence failure.
+The project may retain mature, properly licensed upstream components. The
+specific concern is unnecessary runtime/build coupling to the former launcher
+and undocumented downstream source deltas.
+
+### Active build dependencies that are not git submodules
+
+- Java 8 runtime archive: downloaded from the MojoLauncher
+  `android-openjdk-build-multiarch` rolling release. The current build checks
+  SHA-256 `a97cf40dc2eb1e642c3b5188260d7c42908a8f603556cc52492bf29d03eab6b3`,
+  which protects artifact integrity but does not change its origin.
+- CacioCavallo 8 and 17: built from the two pinned project submodules and
+  packaged as assets by Gradle.
+- OpenAL Android: consumed through the local `:openal_android` project;
+  its own build and dependency provenance must be audited separately from the
+  Mojo-hosted OpenAL AAR references recorded in older notes.
+- JitPack remains configured as a repository in `settings.gradle`; the
+  currently visible `app_void/build.gradle` dependency block does not declare
+  the previously recorded MojoLauncher OpenAL AAR or CacioCavallo JitPack
+  coordinates. Older audit entries describing those coordinates are historical
+  and must not be treated as proof that the current module still resolves them.
+- The app retains legacy Android `namespace`, `applicationId`, resource
+  group ID and provider authorities. These are compatibility identifiers and
+  require a coordinated migration, not global replacement.
+
+### Native build links that still retain MojoExec
+
+- CMake adds the MojoExec subdirectory and builds its target.
+- `SDL3-shared` explicitly includes and links MojoExec as a compatibility
+  backend for isolated EGL/System ANGLE and custom Vulkan.
+- `mojort` links MojoExec because the LWJGL dynamic-loader hook retains EGL
+  and Vulkan fallback calls.
+- GLFW is pinned to a MojoLauncher-hosted fork even though its primary build
+  integration is maintained by VOID.
+
+### Updated migration priority
+
+1. Audit the exact GLFW fork delta against its upstream parent and extract the
+   required behavior into independently reviewed VOID patches.
+2. Turn the existing CMake source mutation into a clean-checkout patch pipeline
+   with preimage/postimage checks and repeatability tests.
+3. Finish device validation of VOID isolated EGL and custom Vulkan paths before
+   retiring SDL/LWJGL MojoExec fallback links.
+4. Pin and document Java runtime provenance, license, archive layout and
+   reproducible hosting strategy before changing its download origin.
+5. Plan Android package identity migration separately, preserving update/data
+   compatibility where possible.
+
+No dependency URL, submodule pointer, native link or runtime artifact origin was
+changed by this audit.
