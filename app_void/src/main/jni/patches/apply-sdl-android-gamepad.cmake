@@ -147,7 +147,7 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
         SDL_Log("acquired EGL handle from mojoexec = %p\n", egl_dll_handle);
     }]=]
 [=[    if (void_runtime_egl_uses_isolated_namespace()) {
-        /* Prefer the VOID namespace provider; retain MojoExec as a compatibility fallback. */
+        /* The selected EGL policy is provided exclusively by VOID. */
         char void_egl_error[VOID_RUNTIME_LOADER_ERROR_CAPACITY] = {0};
         egl_dll_handle = void_runtime_loader_open_egl(void_egl_error, sizeof(void_egl_error));
         if (!egl_dll_handle) {
@@ -190,7 +190,7 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
         "VOID_SDL_EGL_RequestedGLESVersion()"
         _egl_c "${_egl_c}")
 
-    if(_egl_c MATCHES "mojoexec")
+    if(_egl_c MATCHES "[Mm][Oo][Jj][Oo][Ee][Xx][Ee][Cc]")
         message(FATAL_ERROR "VOID SDL EGL migration left an active MojoExec reference")
     endif()
     file(WRITE "${_void_sdl_egl_c}" "${_egl_c}")
@@ -263,7 +263,7 @@ if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
     }]=]
         "SDL_androidvulkan.c Vulkan loader acquisition")
 
-    if(_androidvulkan_c MATCHES "mojoexec")
+    if(_androidvulkan_c MATCHES "[Mm][Oo][Jj][Oo][Ee][Xx][Ee][Cc]")
         message(FATAL_ERROR "VOID SDL Vulkan migration left an active MojoExec reference")
     endif()
     file(WRITE "${_void_sdl_androidvulkan_c}" "${_androidvulkan_c}")
