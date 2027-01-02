@@ -198,3 +198,11 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Initial source commit: 171c3e0dd1d863e5b6637f0d1998507b4fba7ad8. Exact-SHA Java workflow 53233213127 caught a Java lambda syntax error at VoidGameRunner.java:544; the run failed during Java compilation before executing the test suite. The correction commit replaces the invalid token, hardens both fatal launch logging paths, and reports the precise non-zero JNI_CreateJavaVM result.
 - The same initial SHA triggered Mesa integration run 53233213158 and Android run 53233213210; their final results must be refreshed or superseded by runs on the corrected SHA. Do not treat the initial Java run as a test pass.
 - No APK, device launch, Android 15 runtime, renderer startup, Minecraft first frame or performance gain is claimed. No release was published; Minecraft graphics settings were not changed.
+
+
+## 2027-01-02 — First-frame-gated Minecraft session completion
+
+- Found a launch lifecycle gap: after VoidJvmController.startJvm() returned normally, VoidGameRunner always restarted the launcher and terminated the current process, even if GLFW had never presented a successful game frame. This could turn an early Minecraft main-class exit into the reported black-screen/process-close symptom.
+- Changed VoidGameActivity's first-frame signal to publish synchronously from the native callback thread into a volatile state before posting UI work, eliminating a race where the JVM return could beat the main-thread callback update.
+- Added VoidJvmReturnPolicy and regression tests. When tracking is available but no first frame was presented, the game Activity reports a startup failure, dismisses the loading overlay and remains alive instead of killing the process. When tracking is unavailable, existing backend behavior is retained.
+- This is a source-level lifecycle correction, not confirmation that this was the user's exact device failure. Await exact-SHA Java/Android/Mesa validation and an Android 15 launch trace. No APK or release published; no Minecraft graphics settings changed.

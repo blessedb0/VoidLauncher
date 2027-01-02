@@ -522,6 +522,14 @@ public final class VoidGameRunner {
             long jvmExecutionStartedAtMs = SystemClock.elapsedRealtime();
             VoidJvmController.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
             long jvmExecutionDurationMs = SystemClock.elapsedRealtime() - jvmExecutionStartedAtMs;
+            if (activity instanceof VoidGameActivity
+                    && VoidJvmReturnPolicy.shouldReportEarlyReturn(
+                    ((VoidGameActivity) activity).isFirstFrameTrackingAvailable(),
+                    ((VoidGameActivity) activity).hasPresentedFirstGameFrame())) {
+                ((VoidGameActivity) activity).reportMinecraftReturnedBeforeFirstFrame(
+                        jvmExecutionDurationMs);
+                return;
+            }
             Log.w("VOID-BOOT", "JVM main returned normally after "
                     + jvmExecutionDurationMs + " ms; handing control back to launcher");
             VoidLogger.append("[VOID-BOOT] JVM main returned normally after "

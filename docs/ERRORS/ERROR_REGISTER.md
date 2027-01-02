@@ -384,3 +384,13 @@ Agent 10 must search and classify at least:
 - Follow-up correction: the first exact-SHA Java workflow 53233213127 exposed a Java syntax error in the native-bootstrap catch block at VoidGameRunner.java:544; this was fixed with the lambda operator correction. The follow-up also makes both bootstrap error handlers resilient to failures in the optional diagnostic logger and reports the actual JNI_CreateJavaVM result code instead of a stale generic message.
 - Regression coverage: VoidJvmLaunchContractTest covers valid request, missing runtime, empty classpath, null/blank entries and missing main class.
 - Closure requirements: Java unit tests and integrated Android/Mesa builds must pass on the same current SHA; then launch a real instance on Android 15 and capture the original failure, if any, or evidence of the first successful Minecraft frame. The current user-reported black-screen/process-close symptom is not yet proven to share this exact root cause.
+
+
+### ERR-019 — Embedded Minecraft main returned before the first rendered frame
+
+- Severity: P0/P1 — matches the reported black-screen-then-process-close symptom as a plausible direct mechanism; the user's physical-device trace is still required to confirm it.
+- Status: FIXED_UNVERIFIED — launch-return guard and thread-visible first-frame signal added; exact-SHA CI and Android 15 runtime validation remain required.
+- Source finding: VoidGameRunner treated every normal return from VoidJvmController.startJvm() as a completed game session and immediately restarted the launcher/terminated the process. It did not check whether GLFW had successfully presented a first frame. A Minecraft main method that exits during early startup could therefore be mistaken for a normal game exit.
+- Correction: the first-frame callback now publishes its state synchronously on the native/render callback thread using a volatile field before scheduling UI work. When first-frame tracking is available and the embedded JVM returns without that signal, VOID keeps the process alive, dismisses the loading overlay as a failure, and presents a diagnostic instead of terminating the app. If tracking was unavailable, legacy behavior is preserved to avoid false failures on unsupported backends.
+- Regression coverage: VoidJvmReturnPolicyTest covers early return, normal return after first frame, and unavailable callback tracking.
+- Closure: exact-SHA Java and Android/Mesa builds pass; Android 15 device test confirms early JVM return keeps VOID alive and shows the diagnostic; successful Minecraft launch confirms first-frame callback is observed before normal process lifecycle handling.

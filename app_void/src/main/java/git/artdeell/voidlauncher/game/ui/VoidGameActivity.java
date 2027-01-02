@@ -113,7 +113,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     private View mLoadingScreen;
     private VoidGameRenderer mVoidGameRenderer;
     private long mLoadingSessionGeneration;
-    private boolean mFirstGameFramePresented;
+    private volatile boolean mFirstGameFramePresented;
     private boolean mGameActivityResumed;
     private boolean mLoadingScreenDismissalStarted;
     private long mGameActivityCreatedAtMs;
@@ -644,10 +644,15 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
     /** Called once by VOID runtime after GLFW successfully presents the first game frame. */
     @Keep
     public void onVoidFirstFrameFromNative(long generation) {
+        // Publish the first-present state on the calling native/render thread before
+        // posting UI work. The embedded JVM can return immediately after swapBuffers;
+        // a main-thread-only assignment would race the launch thread and misclassify
+        // a successfully presented game as an early startup exit.
+        if (generation != mLoadingSessionGeneration) return;
+        mFirstGameFramePresented = true;
         runOnUiThread(() -> {
             if (generation != mLoadingSessionGeneration || isFinishing() || isDestroyed())
                 return;
-            mFirstGameFramePresented = true;
             if (mPlayRequestedAtMs > 0L) {
                 Log.i("VOID-BOOT-TIME", "play_to_first_frame_ms="
                         + (SystemClock.elapsedRealtime() - mPlayRequestedAtMs));
@@ -657,6 +662,35 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             if (mGameActivityResumed)
                 hideLoadingScreen();
         });
+    }
+
+    /** True when the native GLFW first-present callback was registered for this session. */
+    public boolean isFirstFrameTrackingAvailable() {
+        return mLoadingSessionGeneration > 0L;
+    }
+
+    /** Safe to read from the launch worker after the embedded JVM returns. */
+    public boolean hasPresentedFirstGameFrame() {
+        return mFirstGameFramePresented;
+    }
+
+    /** Keep the game Activity alive and explain an early JVM return instead of killing VOID. */
+    public void reportMinecraftReturnedBeforeFirstFrame(long elapsedMs) {
+        Log.e("VOID-BOOT", "Minecraft main returned before the first successful GLFW frame ("
+                + elapsedMs + " ms)");
+        try {
+            VoidLogger.append("[VOID-BOOT] FATAL: Minecraft main returned before first frame; "
+                    + "elapsed_ms=" + elapsedMs);
+        } catch (RuntimeException | LinkageError loggingFailure) {
+            Log.e("VOID-BOOT", "Unable to persist early-return diagnostic", loggingFailure);
+        }
+        dismissLoadingScreenForFailure();
+        VoidLifecycleAlertDialog.DialogCreator creator = (dialog, builder) ->
+                builder.setMessage("Minecraft stopped during startup before VOID received a successful first-frame signal. "
+                        + "The game window was not confirmed, so VOID kept the launcher process alive. "
+                        + "Check latestlog.txt and the Android log for the first JVM or renderer error.")
+                        .setPositiveButton(android.R.string.ok, (d, w) -> { });
+        VoidLifecycleAlertDialog.haltOnDialog(getLifecycle(), this, creator);
     }
 
     /** Update the cinematic launch overlay from the background bootstrap thread. */
