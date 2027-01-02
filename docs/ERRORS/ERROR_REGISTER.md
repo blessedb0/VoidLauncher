@@ -441,6 +441,8 @@ Agent 10 must search and classify at least:
 - Closure: compile the native library on all supported ABIs; inspect Android 15 Logcat for the full sequence from callback registration through JVM exit or first frame; reproduce the user's Play flow on the physical RMX3834.
 
 
+- Additional correlation detail: use the `threadtime` logcat format and include `VOID-BOOT-TIME`, `VoidGameActivity`, `VoidGameRunner`, `VoidJvmController`, `VoidRuntimeEnvironment`, `VoidExitActivity` and `jre_launcher.c` tags, alongside `VOID-BOOT`, `VOID-EXIT` and `VOID-GAME-SERVICE`. This keeps PID/TID and timestamp data when correlating the `:launcher` and `:game` processes.
+
 ### ERR-022 — JVM launch proceeds without a registered native exit callback or exit worker
 
 - Severity: P1 — the embedded JVM could be started without the native path required to deliver VM exit/abort back to VOID; a later exit could fall directly to `_exit()`.

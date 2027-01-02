@@ -191,11 +191,20 @@ public class VoidRuntimeEnvironmentTest {
         assertEquals("logcat", command[0]);
         assertEquals("-T", command[1]);
         assertEquals("1", command[2]);
+        assertTrue(Arrays.asList(command).contains("-v"));
+        assertTrue(Arrays.asList(command).contains("threadtime"));
         assertFalse(Arrays.asList(command).contains("-c"));
         assertFalse(Arrays.asList(command).contains("-d"));
         assertTrue(Arrays.asList(command).contains("VOID-BOOT"));
+        assertTrue(Arrays.asList(command).contains("VOID-BOOT-TIME"));
         assertTrue(Arrays.asList(command).contains("VOID-EXIT"));
         assertTrue(Arrays.asList(command).contains("VOID-GAME-SERVICE"));
+        assertTrue(Arrays.asList(command).contains("VoidGameActivity"));
+        assertTrue(Arrays.asList(command).contains("VoidGameRunner"));
+        assertTrue(Arrays.asList(command).contains("VoidJvmController"));
+        assertTrue(Arrays.asList(command).contains("VoidRuntimeEnvironment"));
+        assertTrue(Arrays.asList(command).contains("VoidExitActivity"));
+        assertTrue(Arrays.asList(command).contains("jre_launcher.c"));
     }
 
     @Test

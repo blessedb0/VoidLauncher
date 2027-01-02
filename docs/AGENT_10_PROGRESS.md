@@ -255,3 +255,10 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Added Logcat records for native exit-worker startup success, reentrant exit hooks, exit requests without a helper worker, and futex wake failures with errno.
 - Kept existing exit codes, signal handlers, blocking semantics and _exit() fail-safe behavior unchanged.
 - Recorded ERR-024 as FIXED_UNVERIFIED pending all-ABI NDK build and Android 15 runtime verification.
+
+
+## 2027-01-02 — Expand cross-process Logcat correlation
+
+- Updated the native-JRE logcat reader to use `-v threadtime` and capture startup timing, game Activity/runner, JVM controller, runtime environment, exit Activity and native launcher tags.
+- Strengthened the regression test to assert the threadtime format and presence of those exact diagnostic tags while still forbidding `logcat -c` and dump-only `-d`.
+- Updated ERR-020 closure notes. The filtered stream now carries PID/TID/time metadata to help distinguish `:launcher` and `:game` process events.

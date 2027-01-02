@@ -171,10 +171,12 @@ public final class VoidRuntimeEnvironment {
 
     static String[] buildJreLogcatCommand() {
         return new String[] {
-                "logcat", "-T", "1", "-v", "brief", "-s",
+                "logcat", "-T", "1", "-v", "threadtime", "-s",
                 "jrelog", "LIBGL", "NativeInput", "AndroidRuntime", "DEBUG",
-                "libc", "EGL", "GLFW", "Renderer", "VOID-BOOT",
-                "VOID-EXIT", "VOID-GAME-SERVICE"
+                "libc", "EGL", "GLFW", "Renderer", "jre_launcher.c",
+                "VOID-BOOT", "VOID-BOOT-TIME", "VOID-EXIT", "VOID-GAME-SERVICE",
+                "VoidGameActivity", "VoidGameRunner", "VoidJvmController",
+                "VoidRuntimeEnvironment", "VoidExitActivity"
         };
     }
 
