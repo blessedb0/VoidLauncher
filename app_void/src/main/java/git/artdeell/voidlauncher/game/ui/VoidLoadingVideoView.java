@@ -45,6 +45,7 @@ public final class VoidLoadingVideoView extends TextureView
     public VoidLoadingVideoView(android.content.Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         setOpaque(false);
+        setAlpha(0f);
         setSurfaceTextureListener(this);
     }
 
@@ -99,14 +100,14 @@ public final class VoidLoadingVideoView extends TextureView
             player.setOnPreparedListener(mediaPlayer -> {
                 if (player != mediaPlayer || !surfaceAvailable) return;
                 prepared = true;
-                setVisibility(VISIBLE);
+                setAlpha(1f);
                 updateVideoTransform(getWidth(), getHeight());
                 mediaPlayer.start();
             });
             player.setOnErrorListener((mediaPlayer, what, extra) -> {
                 Log.w(TAG, "Optional launch video failed; keeping static fallback ("
                         + what + ", " + extra + ")");
-                setVisibility(GONE);
+                setAlpha(0f);
                 releasePlayer();
                 return true;
             });
@@ -115,7 +116,7 @@ public final class VoidLoadingVideoView extends TextureView
             player.prepareAsync();
         } catch (IOException | RuntimeException error) {
             Log.i(TAG, "Optional launch video is not packaged yet; using static fallback", error);
-            setVisibility(GONE);
+            setAlpha(0f);
             releasePlayer();
         } finally {
             if (descriptor != null) {
