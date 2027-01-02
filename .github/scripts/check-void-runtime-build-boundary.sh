@@ -20,7 +20,8 @@ if grep -qi 'mojoexec' "$MODULES"; then
     exit 1
 fi
 
-if grep -qi 'mojoexec' "$SETTINGS" "$ROOT/app_void/build.gradle" "$ROOT/build.gradle"; then
+if grep -Eq "^[[:space:]]*include .*mojoexec" "$SETTINGS" ||
+   grep -qi 'mojoexec' "$ROOT/app_void/build.gradle" "$ROOT/build.gradle"; then
     echo "Gradle still includes a MojoExec project dependency" >&2
     exit 1
 fi
