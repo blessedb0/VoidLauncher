@@ -10,6 +10,8 @@ SETTINGS="$ROOT/settings.gradle"
 GLFW_BUILD_PATCH_MARKER="VOID_GLFW_MOJOEXEC_DEPENDENCY_REMOVED"
 RENDERER="$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/spec/VoidGLESRenderSpec.java"
 MESA_RENDERER="$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/spec/VoidMesaRenderSpec.java"
+VOID_PLATFORM="$ROOT/app_void/src/main/java/git/blessed/voidlauncher/platform/Platform.java"
+VOID_RUNTIME_BRIDGE="$ROOT/app_void/src/main/java/git/artdeell/voidruntime/VoidRuntimeBridge.java"
 
 # CMake intentionally mentions upstream MojoExec tokens inside patch scripts
 # that rewrite pinned GLFW source. Only reject active target/submodule wiring.
@@ -31,6 +33,22 @@ fi
 
 if ! grep -q "$GLFW_BUILD_PATCH_MARKER" "$SETTINGS"; then
     echo "Root settings do not patch the pinned GLFW MojoExec Gradle dependency" >&2
+    exit 1
+fi
+
+if ! grep -q 'package git.blessed.voidlauncher.platform;' "$VOID_PLATFORM" ||
+   ! grep -q 'git.blessed.voidlauncher.platform.Platform' "$VOID_RUNTIME_BRIDGE"; then
+    echo "VOID platform implementation or runtime bridge is not rooted in the VOID namespace" >&2
+    exit 1
+fi
+
+if grep -Eq 'git\\.artdeell\\.mojo\\.Tools|git\\.artdeell\\.mojo\\.utils\\.lifecycle\\.ContextExecutor|Tools\\.runOnUiThread|ContextExecutor\\.executeActivity' "$VOID_PLATFORM"; then
+    echo "VOID platform implementation still delegates main-thread dispatch to legacy Mojo utilities" >&2
+    exit 1
+fi
+
+if grep -q 'git.artdeell.mojo.game.platform.Platform' "$VOID_RUNTIME_BRIDGE"; then
+    echo "VOID runtime bridge still targets the legacy platform class" >&2
     exit 1
 fi
 
