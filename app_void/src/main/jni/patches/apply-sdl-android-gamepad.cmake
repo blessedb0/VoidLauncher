@@ -125,8 +125,7 @@ file(READ "${_void_sdl_egl_c}" _egl_c)
 if(NOT _egl_c MATCHES "VOID_EGL_LOADER_HEADER")
     void_replace_once(_egl_c
 [=[#include <mojoexec.h>]=]
-[=[#include <mojoexec.h>
-#include "void_runtime_loader_api.h" /* VOID_EGL_LOADER_HEADER */
+[=[#include "void_runtime_loader_api.h" /* VOID_EGL_LOADER_HEADER */
 #include "void_runtime_paths.h" /* VOID_EGL_NAMESPACE_POLICY */
 static bool VOID_SDL_EGL_ForceGLESContext(void)
 {
@@ -153,9 +152,8 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
         egl_dll_handle = void_runtime_loader_open_egl(void_egl_error, sizeof(void_egl_error));
         if (!egl_dll_handle) {
             SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
-                         "VOID isolated EGL provider unavailable: %s; trying compatibility backend",
-                         void_egl_error);
-            egl_dll_handle = mojoexec_acq_egl_handle();
+                         "VOID isolated EGL provider unavailable: %s", void_egl_error);
+            /* No legacy fallback: the selected EGL policy must be honored by VOID. */
         }
         if (egl_dll_handle) {
             opengl_dll_handle = egl_dll_handle;
@@ -192,7 +190,9 @@ static int VOID_SDL_EGL_RequestedGLESVersion(void)
         "VOID_SDL_EGL_RequestedGLESVersion()"
         _egl_c "${_egl_c}")
 
-    # MojoExec remains only for explicitly isolated EGL compatibility.
+    if(_egl_c MATCHES "mojoexec")
+        message(FATAL_ERROR "VOID SDL EGL migration left an active MojoExec reference")
+    endif()
     file(WRITE "${_void_sdl_egl_c}" "${_egl_c}")
 endif()
 
@@ -217,8 +217,7 @@ file(READ "${_void_sdl_androidvulkan_c}" _androidvulkan_c)
 if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
     void_replace_once(_androidvulkan_c
 [=[#include <mojoexec.h>]=]
-[=[#include <mojoexec.h>
-#include <dlfcn.h> /* RTLD_LOCAL / RTLD_NOW */
+[=[#include <dlfcn.h> /* RTLD_LOCAL / RTLD_NOW */
 #include "void_runtime_loader_api.h" /* VOID_VULKAN_LOADER_HEADER */
 #include "void_runtime_vulkan_config.h" /* VOID_VULKAN_MODE_POLICY */
 #include "void_runtime_vulkan_loader.h"]=]
@@ -236,9 +235,9 @@ if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
             RTLD_LOCAL | RTLD_NOW, void_vulkan_error, sizeof(void_vulkan_error));
         if (!_this->vulkan_config.loader_handle) {
             SDL_LogError(SDL_LOG_CATEGORY_VIDEO,
-                         "VOID custom Vulkan provider unavailable: %s; trying compatibility backend",
+                         "VOID custom Vulkan provider unavailable: %s",
                          void_vulkan_error);
-            _this->vulkan_config.loader_handle = mojoexec_acq_vulkan_handle();
+            /* No legacy fallback: failed custom-driver loading is reported to the caller. */
         }
         SDL_Log("acquired custom Vulkan handle = %p\n",
                 _this->vulkan_config.loader_handle);
@@ -264,7 +263,9 @@ if(NOT _androidvulkan_c MATCHES "VOID_VULKAN_LOADER_HEADER")
     }]=]
         "SDL_androidvulkan.c Vulkan loader acquisition")
 
-    # MojoExec remains only as an isolated custom-driver compatibility backend.
+    if(_androidvulkan_c MATCHES "mojoexec")
+        message(FATAL_ERROR "VOID SDL Vulkan migration left an active MojoExec reference")
+    endif()
     file(WRITE "${_void_sdl_androidvulkan_c}" "${_androidvulkan_c}")
 endif()
 
