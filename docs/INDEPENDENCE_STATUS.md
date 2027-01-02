@@ -647,3 +647,10 @@ The deprecated Java compatibility class no longer owns JNI entry points or eager
 Regression test `JREUtilsCompatibilityAdapterTest` verifies class initialization without native-library loading and prevents the three compatibility methods from becoming JNI-native declarations again. The Java unit-test step passed on exact test SHA `7c8c4f4b593e00a0557441d40f36e987b9672465`; workflow finalization and Android integration validation remain separate gates.
 
 This is a targeted removal of one legacy JNI boundary, not completion of JVM independence. `mojort` still supplies JVM lifecycle hooks/loader functions and remains linked to MojoExec; `voidawt` remains the current AWT implementation. Do not remove either until their symbol/caller map and runtime replacement tests are complete.
+
+
+### Android workflow selector correction — 2027-01-02
+
+The completed Android workflow #1434 failed only at its launcher UI smoke assertion. Its evidence artifact shows a live, resumed `VoidLauncherActivity` at the account-authentication gate, with stable account and navigation controls. The smoke test incorrectly required resource IDs that were absent from the current screen. The loading-preview activity and screenshot checks succeeded.
+
+Commit `927c044bf836349342e67a2cc346300b339644a6` updates the UI assertion to accept either the authenticated Play control or the local-account authentication control, checks stable navigation/account IDs, removes retired JREUtils JNI exports from the runtime ELF checklist, and adds the JREUtils adapter source to the Android workflow path filter. Await the new integrated workflow result; no Minecraft JVM/renderer/first-frame pass is implied.
