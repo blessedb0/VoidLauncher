@@ -502,12 +502,28 @@ public final class VoidGameRunner {
                     + jvmExecutionDurationMs + " ms; handing control back to launcher");
             VoidLogger.append("[VOID-BOOT] JVM main returned normally after "
                     + jvmExecutionDurationMs + " ms; game session ended");
-        }catch (VoidRuntimeLoadException e) {
+        } catch (VoidRuntimeLoadException e) {
             VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
                 builder.setMessage(e.toString(activity)).setPositiveButton(android.R.string.ok, (d, w)->{});
 
             Log.e("VOID-BOOT", "JVM bootstrap failed", e);
             VoidLogger.append("[VOID-BOOT] JVM bootstrap failed: " + e.toString());
+            VoidLifecycleAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
+            return;
+        } catch (LinkageError | RuntimeException e) {
+            // Native library loading and JNI class initialization happen inside
+            // startJvm(). They can fail before nativeLoadJVM has a chance to
+            // translate the problem into VoidRuntimeLoadException. Keep that
+            // failure on the launch error path instead of letting it escape and
+            // close the game Activity without a useful diagnostic.
+            Log.e("VOID-BOOT", "Unexpected JVM/native bootstrap failure", e);
+            VoidLogger.append("[VOID-BOOT] JVM/native bootstrap failure: "
+                    + e.getClass().getName() + ": " + e.getMessage());
+            VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
+                builder.setMessage("VOID could not initialize the Minecraft Java runtime. "
+                        + e.getClass().getSimpleName() + ": "
+                        + (e.getMessage() == null ? "No additional diagnostic" : e.getMessage()))
+                        .setPositiveButton(android.R.string.ok, (d, w)->{});
             VoidLifecycleAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
             return;
         } finally {
