@@ -403,3 +403,12 @@ Agent 10 must search and classify at least:
 - Mesa integration workflow #921 passed: Java tests, Mesa-candidate launcher APK build and AAR audit.
 - Native provider workflow #256 passed: EGL swap instrumentation, first-present callback idempotency/session delivery, GLFW/SDL provider patch checks and MojoExec namespace validation.
 - These are exact-SHA CI/build/host-test results. The Android emulator job did not press Play, start the embedded JVM or observe Minecraft's first frame. No physical RMX3834 test is available in this run. Therefore ERR-019 remains `FIXED_UNVERIFIED` pending actual Android 15 Minecraft launch and first-frame evidence.
+
+
+### 2027-01-02 — ERR-019 untracked-backend early-return fallback
+
+- New source commits: `dff096e` (regression cases), `d4c6692` (policy), `e488dce` (runner integration).
+- Analysis found a remaining hole in the original ERR-019 guard: when `beginGameSession()` could not register native first-frame tracking, `shouldReportEarlyReturn()` returned false for every JVM return. The runner then treated an immediate startup exit as a normal game end and restarted/terminated the process.
+- Correction: preserve the actual first-frame signal as the source of truth whenever tracking is available. When tracking is unavailable, classify a JVM return within a bounded 15-second startup window as an early launch failure, keep the game process alive and show the existing diagnostic. Longer untracked sessions retain normal return behavior. No native library or renderer file was removed.
+- Regression tests added for immediate untracked return, long untracked session, tracked return with/without first frame, and invalid negative elapsed time.
+- CI for the final source SHA `e488dcef4d20a4e951b6bf8140e21d17b0201f9c` is running; no result is claimed yet. This change cannot intercept a native fatal signal or Android force-kill; those require separate crash evidence. Physical Android 15 Minecraft launch remains unverified.
