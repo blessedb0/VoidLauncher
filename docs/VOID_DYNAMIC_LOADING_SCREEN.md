@@ -1,6 +1,6 @@
 # VOID Dynamic Loading Screen
 
-Status: MINECRAFT-INSPIRED VISUAL UPDATE IMPLEMENTED IN SOURCE; INTEGRATED BUILD AND DEVICE VALIDATION PENDING
+Status: OPTIONAL MUTED VIDEO PLAYER INTEGRATED; CREATOR-AUTHORIZED VIDEO ASSET AND DEVICE VALIDATION PENDING
 
 ## Product behavior
 
@@ -8,21 +8,24 @@ The loading experience appears only after the user presses **Jogar**, inside the
 
 The overlay remains above the game surface until the active game session reports its first successful GLFW EGL buffer swap. The callback is generation-scoped; stale sessions cannot dismiss a newer overlay. If callback registration is unavailable, the optional overlay is disabled rather than becoming a Minecraft launch prerequisite.
 
-## Approved visual direction
+## Video integration contract
 
-The reference video is used only as visual inspiration. The VOID implementation is original and silent:
+The user has chosen to use the creator's actual video, subject to obtaining permission and the original file from its creator. The video is not committed or redistributed until that permission and asset are supplied.
 
-- A dark Minecraft-style taiga/forest scene, built as a local vector resource.
-- A distant cyan-blue crystal as the focal light, drawn by the existing Android Canvas view.
-- Sparse square particles and very subtle drifting fog.
-- Deep blacks and restrained cool-blue highlights; no city, skyline, neon signage or realistic urban scene.
-- VOID / Minecraft Java Edition labels and an indeterminate indicator; no fabricated percentages, timers or simulated completion stages.
+- Expected authorized asset: `app_void/src/main/assets/void/loading/void_loading.mp4`.
+- `VoidLoadingVideoView` loads that optional asset from the APK assets and plays it muted (`volume = 0`) in a loop while Minecraft starts.
+- The video view is layered over the static fallback artwork and below the existing dark tint, atmosphere effects and text.
+- If the MP4 is absent or cannot be decoded, playback fails open: the video view stays transparent and the existing static VOID artwork remains visible.
+- The view uses the Android TextureView/MediaPlayer path; it does not start a separate game renderer or block JVM bootstrap.
+- The whole loading overlay is removed by the existing generation-scoped first-successful-frame callback. The video is therefore gone with the overlay as soon as Minecraft presents its first real frame.
+- No audio, progress percentage, fake timer or simulated completion is permitted.
 
 ## Implementation
 
-- app_void/src/main/res/drawable/void_loading_world.xml provides the static, offline forest composition.
-- VoidMinecraftLoadingAtmosphere draws the pulsing crystal, cached radial glow, fog banks and 26 deterministic square particles.
-- The effect reuses the existing Activity window and Canvas. It creates no extra Surface, video decoder, native render context or animation thread.
+- `app_void/src/main/res/drawable/void_loading_world.xml` remains the offline fallback composition until the authorized video asset is added.
+- `VoidMinecraftLoadingAtmosphere` draws the pulsing crystal, cached radial glow, fog banks and 26 deterministic square particles over the fallback/video layer.
+- `VoidLoadingVideoView` is an optional muted video layer; it remains transparent when the authorized MP4 is not present.
+- Video decode is asynchronous (`prepareAsync`); it does not wait on or gate JVM startup.
 - Paint objects, paths and gradients are reused; gradients are created on size changes, not per frame.
 - Animation invalidation is limited to the visible overlay and stops when the view is hidden or detached.
 - activity_basemain.xml retains the existing view IDs and layering above VoidGameView.
@@ -35,14 +38,16 @@ The loading visual must never block or serialize JVM, renderer, native library l
 ## Validation boundary
 
 Source changes were written to branch void-launcher in:
-- app_void/src/main/res/drawable/void_loading_world.xml
-- app_void/src/main/java/git/artdeell/voidlauncher/game/ui/VoidMinecraftLoadingAtmosphere.java
+- `app_void/src/main/res/drawable/void_loading_world.xml`
+- `app_void/src/main/java/git/artdeell/voidlauncher/game/ui/VoidMinecraftLoadingAtmosphere.java`
+- `app_void/src/main/java/git/artdeell/voidlauncher/game/ui/VoidLoadingVideoView.java`
+- `app_void/src/main/res/layout/activity_basemain.xml`
 
 The following are **not yet verified for this visual update**:
 - Android resource/AAPT and Java compilation on the integrated candidate SHA.
 - APK build and installation.
 - Visual rendering on Android 15 / RMX3834.
-- GPU/UI-thread impact during real JVM startup.
+- Actual authorized video asset integration, video codec compatibility and GPU/UI-thread impact during real JVM startup.
 - First-frame handoff across supported renderers and surface recreation.
 - Failure-path and Activity pause/resume behavior on device.
 
