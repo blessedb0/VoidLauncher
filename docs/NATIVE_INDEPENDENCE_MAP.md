@@ -308,3 +308,37 @@ This yields three distinct retirement tasks rather than one:
 The current source patch intentionally fails closed for Android EGL/Vulkan
 provider initialization rather than silently falling back to generic SONAME
 loading. Do not weaken that behavior while removing the legacy dependency.
+
+
+## Official GLFW release baseline investigation — 2027-01-02
+
+The pinned MojoLauncher fork's top-level CMake identifies itself as GLFW
+`3.5.0`. The official GLFW project states that 3.5.0 was an accidentally
+published tag, not a valid release, and names the first actual 3.5 release
+`3.5.1`. The official 3.5.1 release notes state that it supersedes the
+incorrect tag and has no code changes other than the version patch number.
+The official 3.5.1 commit is
+`d9d6f0f1f967807ffade6598ea9a631ebaf37a56`.
+
+Source comparison already confirms a major platform divergence:
+- The MojoLauncher fork contains Android backend files
+  `src/android_window.c`, `src/android_init.c` and
+  `src/android_monitor.c`, and wires Android into `src/CMakeLists.txt`.
+- The official 3.5.1 source tree has no `src/android_window.c` or
+  `src/android_init.c` at that release commit.
+- The fork's Android backend includes MojoExec in the monitor, EGL/context,
+  Android initialization and JNI Gradle dependency paths.
+
+Therefore 3.5.1 is a useful candidate baseline for the common GLFW core, but
+it is not a drop-in replacement for the Android fork. The migration must
+reconstruct and own an Android platform backend (or deliberately retain a
+clearly attributed downstream backend) and then reapply VOID's loader,
+surface lifecycle, input, monitor and GLES integration. Do not change the
+submodule to official GLFW 3.5.1 until that backend exists and is validated.
+
+Sources:
+- Official release notes: https://www.glfw.org/docs/latest/news.html
+- Official 3.5.1 source commit:
+  https://github.com/glfw/glfw/commit/d9d6f0f1f967807ffade6598ea9a631ebaf37a56
+- Official release explanation:
+  https://github.com/glfw/glfw/issues/2758
