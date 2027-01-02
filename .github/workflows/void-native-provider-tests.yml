@@ -10,14 +10,14 @@ on:
       - void-launcher
     paths:
       - ".github/workflows/void-native-provider-tests.yml"
+      - ".github/scripts/check-void-runtime-build-boundary.sh"
+      - ".gitmodules"
       - "app_void/src/main/jni/voidruntime/**"
       - "app_void/src/main/jni/CMakeLists.txt"
       - "app_void/src/main/jni/patches/apply-glfw-provider-loader.cmake"
       - "app_void/src/main/jni/patches/apply-glfw-egl-swap-counter.cmake"
       - "app_void/src/main/jni/patches/apply-glfw-first-present.cmake"
       - "app_void/src/main/jni/patches/apply-sdl-android-gamepad.cmake"
-      - "app_void/src/main/jni/patches/mojoexec-void-runtime-bridge.patch"
-      - "app_void/src/main/jni/patches/mojoexec-nsbypass-mmap.patch"
       - "app_void/src/test/native/void_runtime_android_namespace_test.c"
       - "app_void/src/test/native/void_runtime_loader_api_test.c"
       - "app_void/src/test/native/void_runtime_vulkan_hook_test.c"
@@ -61,5 +61,5 @@ jobs:
         run: sh app_void/src/test/native/voidruntime_adapter/check-first-present-jni.sh
       - name: Validate SDL provider compatibility patch against pinned source
         run: sh app_void/src/test/native/voidruntime_adapter/check-sdl-runtime-patch.sh
-      - name: Validate MojoExec-to-VOID namespace patch against pinned source
-        run: sh app_void/src/test/native/voidruntime_adapter/check-mojoexec-runtime-patch.sh
+      - name: Validate VOID runtime build independence boundary
+        run: sh .github/scripts/check-void-runtime-build-boundary.sh
