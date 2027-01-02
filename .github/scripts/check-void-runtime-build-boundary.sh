@@ -3,6 +3,7 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 CMAKE="$ROOT/app_void/src/main/jni/CMakeLists.txt"
+GLFW_BUILD_PATCH="$ROOT/app_void/src/main/jni/patches/apply-glfw-build-boundary.cmake"
 MODULES="$ROOT/.gitmodules"
 SETTINGS="$ROOT/settings.gradle"
 GLFW_BUILD_PATCH_MARKER="VOID_GLFW_MOJOEXEC_DEPENDENCY_REMOVED"
@@ -39,6 +40,8 @@ fi
 
 grep -q 'add_library(voidruntime SHARED' "$CMAKE"
 grep -q 'add_library(voidlinkerhook SHARED' "$CMAKE"
+grep -q 'apply-glfw-build-boundary.cmake' "$CMAKE"
+grep -q 'VOID_GLFW_ANDROID_BUILD_BOUNDARY' "$GLFW_BUILD_PATCH"
 grep -q 'target_link_libraries(glfw PRIVATE voidruntime)' "$CMAKE"
 grep -q 'target_link_libraries(mojort PRIVATE log voidruntime)' "$CMAKE"
 

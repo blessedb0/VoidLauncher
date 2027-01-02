@@ -669,3 +669,9 @@ This removes the MojoExec build-time dependency, not every inherited identifier 
 ### GLFW Gradle dependency boundary — 2027-01-02
 
 The pinned GLFW Android Java bindings still declared `:mojoexec:jni_bindings` as an API dependency even though their Java sources do not import or reference MojoExec classes. Root `settings.gradle` now removes that stale project edge with an idempotent `beforeProject` patch before Gradle evaluates `:glfw:jni_bindings`. The patch fails closed if the pinned upstream build file changes unexpectedly. This keeps GLFW's required Java bindings while removing its unnecessary MojoExec Gradle dependency.
+
+### GLFW native build edge removal — 2027-01-02
+
+The latest Android and Mesa candidate CI runs exposed one remaining active MojoExec edge outside the root CMake file: the pinned GLFW Android backend's own src/CMakeLists.txt rejected configuration unless a mojoexec target existed, then linked that target into glfw. Added an idempotent, fail-closed CMake patch that preserves GLFW's Android backend and its android/log platform links, removes only the obsolete MojoExec target check/link, and leaves glfw linked to the VOID-owned voidruntime target. The root runtime boundary guard now verifies that this patch is wired into configuration.
+
+The failure was reproduced from exact HEAD 50baab01aebf8ea5985f941565385e0e52d37116 in Android and Mesa CI: CMake stopped at upstream glfw/src/CMakeLists.txt:185 with 'MojoExec is a required dependency'. Java unit tests and native host tests passed on that SHA. The next integrated Android/Mesa run must confirm the new patch applies and all ABIs configure/build; this is not yet a Minecraft launch fix.
