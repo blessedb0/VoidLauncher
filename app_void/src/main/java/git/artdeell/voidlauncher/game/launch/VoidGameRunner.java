@@ -495,7 +495,13 @@ public final class VoidGameRunner {
                     R.string.void_loading_detail_first_frame);
             Log.i("VOID-BOOT-TIME", "launch_preparation_ms="
                     + (SystemClock.elapsedRealtime() - launchPreparationStartedAtMs));
+            long jvmExecutionStartedAtMs = SystemClock.elapsedRealtime();
             VoidJvmController.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs);
+            long jvmExecutionDurationMs = SystemClock.elapsedRealtime() - jvmExecutionStartedAtMs;
+            Log.w("VOID-BOOT", "JVM main returned normally after "
+                    + jvmExecutionDurationMs + " ms; handing control back to launcher");
+            VoidLogger.append("[VOID-BOOT] JVM main returned normally after "
+                    + jvmExecutionDurationMs + " ms; game session ended");
         }catch (VoidRuntimeLoadException e) {
             VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
                 builder.setMessage(e.toString(activity)).setPositiveButton(android.R.string.ok, (d, w)->{});
