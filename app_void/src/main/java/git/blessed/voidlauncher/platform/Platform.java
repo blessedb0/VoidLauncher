@@ -11,7 +11,8 @@ import android.view.View;
 import git.blessed.voidlauncher.awt.AWTBridge;
 import git.artdeell.voidlauncher.game.ui.VoidGameView;
 import git.artdeell.voidlauncher.game.ui.VoidGameActivity;
-import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.concurrent.VoidMainThread;
+import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
 import git.artdeell.mojo.game.platform.backend.DummyBackend;
 import git.artdeell.mojo.game.platform.backend.GLFWBackend;
 import git.artdeell.mojo.game.platform.backend.PlatformBackend;
@@ -28,7 +29,6 @@ import git.artdeell.mojo.input.gamepad.DefaultDataProvider;
 import git.artdeell.mojo.input.gamepad.Gamepad;
 import git.blessed.voidlauncher.awt.AWTBackend;
 import git.artdeell.mojo.game.platform.backend.DummyBackend;
-import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.game.platform.backend.GLFWBackend;
 import git.artdeell.mojo.game.platform.backend.PlatformBackend;
 import git.artdeell.mojo.game.platform.backend.SDLBackend;
@@ -105,7 +105,7 @@ public class Platform {
         // We probably already initialized at this point. Don't try to initialize again
         Platform.setPlatformLibrary(impl);
         Log.i("Platform", "Init backend : " + impl.backendName());
-        ContextExecutor.executeActivity(activity -> ((VoidGameActivity) activity).hideLoadingScreen());
+        VoidContextExecutor.executeActivity(activity -> ((VoidGameActivity) activity).hideLoadingScreen());
         resetCursorPosition();
     }
 
@@ -126,7 +126,7 @@ public class Platform {
     public static void grabStateChanged(boolean grabbing) {
         boolean wasGrabbing = isGrabbing;
         isGrabbing = grabbing;
-        Tools.runOnUiThread(() -> {
+        VoidMainThread.post(() -> {
             if (mCursorImplementor != null) mCursorImplementor.onGrabState(grabbing);
             List<PlatformGrabListener> listeners;
             synchronized (grabListenerLock) {
