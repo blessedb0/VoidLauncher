@@ -18,7 +18,7 @@ import git.artdeell.voidlauncher.auth.accounts.VoidAccountRepository;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.voidlauncher.storage.VoidRuntimePaths;
-import git.artdeell.voidlauncher.concurrent.VoidContextExecutor;
+import git.blessed.voidlauncher.concurrent.VoidContextExecutor;
 
 import git.artdeell.voidlauncher.ui.VoidFatalErrorActivity;
 import git.artdeell.voidlauncher.errors.VoidCrashReporter;
