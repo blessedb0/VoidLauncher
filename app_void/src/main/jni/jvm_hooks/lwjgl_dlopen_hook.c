@@ -18,7 +18,6 @@
 #define TAG __FILE_NAME__
 #include <log.h>
 
-#include <mojoexec.h>
 
 /**
  * Basically a verbatim implementation of ndlopen(), found at
@@ -42,9 +41,9 @@ static jlong ndlopen_bugfix(__attribute__((unused)) JNIEnv *env,
             printf("LWJGL linkerhook: opened Vulkan through VOID runtime\\n");
             return (jlong) handle;
         }
-        printf("LWJGL linkerhook: VOID Vulkan provider unavailable (%s); using compatibility path\\n",
+        printf("LWJGL linkerhook: VOID Vulkan provider unavailable (%s); refusing legacy MojoExec fallback\\n",
                error);
-        return (jlong) mojoexec_acq_vulkan_handle();
+        return 0;
     }
     // libGLMojo is the GLES client wrapper, not the underlying EGL provider.
     if(strstr(filename, "libGLVoid.so") == filename) {
@@ -53,8 +52,8 @@ static jlong ndlopen_bugfix(__attribute__((unused)) JNIEnv *env,
             printf("LWJGL linkerhook: opened GLES client through VOID runtime\\n");
             return (jlong) handle;
         }
-        printf("LWJGL linkerhook: VOID GLES client unavailable; using compatibility path\\n");
-        return (jlong) mojoexec_acq_egl_handle();
+        printf("LWJGL linkerhook: VOID GLES client unavailable; refusing incompatible EGL-handle fallback\\n");
+        return 0;
     }
 
     // This hook also serves the task of mitigating a bug: the idea is that since, on Android 10 and
