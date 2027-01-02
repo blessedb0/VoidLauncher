@@ -75,6 +75,11 @@ grep -q 'apply-sdl-build-boundary.cmake' "$CMAKE"
 grep -q 'VOID_SDL_ANDROID_EXPORT_BOUNDARY' "$SDL_BUILD_PATCH"
 grep -q 'target_link_libraries(glfw PRIVATE voidruntime)' "$CMAKE"
 grep -q 'target_include_directories(glfw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")' "$CMAKE"
-grep -q 'target_link_libraries(mojort PRIVATE log voidruntime)' "$CMAKE"
+grep -q 'add_library(voidrt SHARED' "$CMAKE"
+grep -q 'target_link_libraries(voidrt PRIVATE log voidruntime)' "$CMAKE"
+if grep -Eq 'mojort|libmojort' "$CMAKE" "$ROOT/app_void/src/main/java"; then
+    echo "Legacy mojort runtime library name remains in active build or Java sources" >&2
+    exit 1
+fi
 
 echo "VOID runtime build boundary: no MojoExec target, submodule, Gradle project or GLES renderer fallback."

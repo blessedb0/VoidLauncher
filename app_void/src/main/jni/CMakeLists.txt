@@ -339,7 +339,7 @@ target_link_libraries(SDL3-shared PRIVATE "$<TARGET_FILE:voidruntime>")
 
 # ----------------------
 
-add_library(mojort SHARED
+add_library(voidrt SHARED
         jvm_hooks/emui_iterator_fix_hook.c
         jvm_hooks/java_exec_hooks.c
         jvm_hooks/lwjgl_dlopen_hook.c
@@ -350,9 +350,9 @@ add_library(mojort SHARED
         minibridge.c
 )
 
-target_include_directories(mojort PRIVATE .)
-target_include_directories(mojort PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
-target_link_libraries(mojort PRIVATE log voidruntime)
+target_include_directories(voidrt PRIVATE .)
+target_include_directories(voidrt PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
+target_link_libraries(voidrt PRIVATE log voidruntime)
 
 add_library(voidawt SHARED
 		awt/awt.c

@@ -697,3 +697,8 @@ The latest Android CI run advanced through CMake configuration and then failed c
 Commit `57104a0` moved the main-thread dispatcher, context-aware executor and task interfaces into first-party implementations under `git.blessed.voidlauncher.concurrent`. The VOID platform frontend and `VoidApplication` now consume that namespace. This follow-up replaces the former package implementations with deprecated forwarding adapters, preserving compatibility for unmigrated callers while making the new implementation authoritative. The Blessed executor owns weak-reference access directly and no longer depends on the old `VoidReferences` helper. The build-boundary script now asserts the new package declarations and rejects legacy concurrency imports in the migrated entry points.
 
 Validation pending: the new source and compatibility adapters must pass the Java and integrated Android workflows on the exact commit. This batch does not remove MojoExec, the old platform/backend tree, or the separate `mojort`/AWT runtime.
+
+
+### First-party JNI runtime library identity — 2027-01-02
+
+The launcher-owned JNI hook/runtime target previously emitted `libmojort.so` and was loaded by `VoidJvmController` under the historical `mojort` name. The target and Java load contract now use `voidrt` / `libvoidrt.so`. The source files and their provenance have not been rewritten or re-licensed by this rename; inherited hook implementations still require a separate source-level provenance and replacement audit. The runtime boundary CI guard now rejects the old binary name in active CMake and Java source and requires the new target/load contract. This change requires a full Android build and ABI/package verification before deployment.

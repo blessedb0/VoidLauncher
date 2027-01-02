@@ -25,7 +25,7 @@ import java.util.TimeZone;
 public final class VoidJvmController {
     static {
         loadRequiredNativeLibrary("voidruntime");
-        loadRequiredNativeLibrary("mojort");
+        loadRequiredNativeLibrary("voidrt");
         loadRequiredNativeLibrary("voidawt");
     }
 
