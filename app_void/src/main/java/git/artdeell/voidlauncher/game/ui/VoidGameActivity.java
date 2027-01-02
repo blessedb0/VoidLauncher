@@ -685,12 +685,16 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
             Log.e("VOID-BOOT", "Unable to persist early-return diagnostic", loggingFailure);
         }
         dismissLoadingScreenForFailure();
-        VoidLifecycleAlertDialog.DialogCreator creator = (dialog, builder) ->
-                builder.setMessage("Minecraft stopped during startup before VOID received a successful first-frame signal. "
-                        + "The game window was not confirmed, so VOID kept the launcher process alive. "
-                        + "Check latestlog.txt and the Android log for the first JVM or renderer error.")
-                        .setPositiveButton(android.R.string.ok, (d, w) -> { });
-        VoidLifecycleAlertDialog.haltOnDialog(getLifecycle(), this, creator);
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            new AlertDialog.Builder(this)
+                    .setTitle("Minecraft não iniciou")
+                    .setMessage("Minecraft encerrou durante a inicialização antes de apresentar o primeiro frame. "
+                            + "A janela do jogo não foi confirmada e o VOID permaneceu aberto. "
+                            + "Consulte latestlog.txt e o log do Android para identificar o primeiro erro da JVM ou do renderer.")
+                    .setPositiveButton(android.R.string.ok, (dialog, which) -> { })
+                    .show();
+        });
     }
 
     /** Update the cinematic launch overlay from the background bootstrap thread. */
