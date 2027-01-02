@@ -180,3 +180,12 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Commits: `994d52cbbfb26e50bab17ef11ff202dc209648dc`, `7c8c4f4b593e00a0557441d40f36e987b9672465`.
 - Java unit-test execution passed on SHA `7c8c4f4b593e00a0557441d40f36e987b9672465`; final workflow/report-upload status is pending refresh. No APK build, Android 15 runtime test or Minecraft first-frame validation is claimed for this change.
 - This batch does not remove `mojort` or `voidawt`: those remain explicit JVM bootstrap dependencies in `VoidJvmController` pending full native symbol/caller replacement and integrated validation.
+
+
+## 2027-01-02 — Android #1434 failure triage and CI correction
+
+- Retrieved the completed #1434 job logs and emulator evidence artifact `18436025037`. APK assembly, manifest/signature/payload validation, Android 15 install and upgrade all succeeded.
+- The failure occurred in the emulator smoke assertion. The launcher was alive, its `VoidLauncherActivity` was resumed, and the hierarchy contained `account_spinner`, `void_nav_home`, and `button_local_authentication`; the test incorrectly required obsolete `void_wordmark` and `play_button` resource IDs even though the current UI was at the account-authentication gate.
+- Loading preview evidence was valid: `VoidLoadingPreviewActivity` resumed, `VOID_LOADING_QA_READY` was logged, the expected initial loading labels were present, and a 1920x1080 screenshot was captured. The failure was therefore a stale selector contract, not evidence of a launcher crash.
+- Corrected `.github/workflows/android.yml` in commit `927c044bf836349342e67a2cc346300b339644a6`: assert stable navigation/account IDs and accept either Play or the local-account authentication action; include `JREUtils.java` in the Android workflow path filter; remove the three retired JREUtils JNI symbols from the `libvoidruntime.so` export checklist.
+- The corrected workflow must complete on the new HEAD before treating the integrated Android smoke as green. It still does not launch Minecraft.
