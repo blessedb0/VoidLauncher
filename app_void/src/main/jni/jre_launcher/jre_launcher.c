@@ -66,7 +66,7 @@ static void markVmShutdownFailed(void) {
     pthread_mutex_unlock(&g_vm_lifecycle_mutex);
 }
 
-extern void setup_abort_wait();
+extern bool setup_abort_wait(void);
 extern _Noreturn void abort_call(int code, bool is_signal);
 
 // Android 7+ requires the hinter to provide proper library load paths.
@@ -542,7 +542,14 @@ Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeLoadJVM(JNIEnv *e
         return JNI_FALSE;
     }
 
-    setup_abort_wait();
+    if(!setup_abort_wait()) {
+        throwException(env, STAGE_CREATE_RUNTIME, JNI_ERR,
+                "Unable to start the native JVM exit worker; refusing to launch without safe exit handling");
+        hstr_free(vmArgs);
+        hstr_free(appArgs);
+        endVmLifecycle();
+        return JNI_FALSE;
+    }
     prepareSignalHandlers();
     if(!initializeJavaVM(&java_vm, env, &vmpath, vmArgs, hasJavaAgents)) {
         restoreSignalHandlers();

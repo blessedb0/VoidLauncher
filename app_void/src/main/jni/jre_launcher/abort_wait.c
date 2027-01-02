@@ -17,6 +17,7 @@
 static uint32_t futex_word = 1;
 static uint32_t abort_caller_wait_word = 0;
 static bool abort_wait_started = false;
+static pthread_mutex_t abort_wait_setup_mutex = PTHREAD_MUTEX_INITIALIZER;
 static bool exit_in_progress = false;
 static pthread_mutex_t vm_exit_mutex = PTHREAD_MUTEX_INITIALIZER;
 
@@ -92,20 +93,29 @@ static void* abort_wait(void* unused) {
     return NULL;
 }
 
-void setup_abort_wait(void) {
-    bool expected = false;
-    if(!__atomic_compare_exchange_n(
-            &abort_wait_started, &expected, true, false,
-            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) return;
+bool setup_abort_wait(void) {
+    pthread_mutex_lock(&abort_wait_setup_mutex);
+    if(__atomic_load_n(&abort_wait_started, __ATOMIC_ACQUIRE)) {
+        pthread_mutex_unlock(&abort_wait_setup_mutex);
+        return true;
+    }
 
     pthread_t thread;
     const int result = pthread_create(&thread, NULL, abort_wait, NULL);
     if(result != 0) {
         VOID_EXIT_LOGE("Unable to start native exit worker: pthread_create result=%d", result);
-        __atomic_store_n(&abort_wait_started, false, __ATOMIC_RELEASE);
-        return;
+        pthread_mutex_unlock(&abort_wait_setup_mutex);
+        return false;
     }
-    (void)pthread_detach(thread);
+
+    __atomic_store_n(&abort_wait_started, true, __ATOMIC_RELEASE);
+    const int detach_result = pthread_detach(thread);
+    if(detach_result != 0) {
+        VOID_EXIT_LOGW("Unable to detach native exit worker: pthread_detach result=%d",
+                detach_result);
+    }
+    pthread_mutex_unlock(&abort_wait_setup_mutex);
+    return true;
 }
 
 _Noreturn void abort_call(int code, bool is_signal) {

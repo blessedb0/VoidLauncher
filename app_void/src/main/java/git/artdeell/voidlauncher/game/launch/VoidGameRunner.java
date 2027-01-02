@@ -514,7 +514,13 @@ public final class VoidGameRunner {
                     + " with main class " + mainClass + " and runtime " + runtime.name);
             VoidLogger.append("[VOID-BOOT] Entering JVM bootstrap: " + versionId
                     + ", mainClass=" + mainClass + ", runtime=" + runtime.name);
-            VoidJvmController.nativeSetupExit(activity.getApplicationContext());
+            if (!VoidJvmController.nativeSetupExit(activity.getApplicationContext())) {
+                throw new VoidRuntimeLoadException(
+                        "VOID could not register the JVM exit callback. Minecraft was not started "
+                                + "to prevent silent process termination.",
+                        6, -1);
+            }
+            Log.i("VOID-BOOT", "Native JVM exit callback registered");
             updateLoadingStatus(activity, R.string.void_loading_stage_window,
                     R.string.void_loading_detail_first_frame);
             Log.i("VOID-BOOT-TIME", "launch_preparation_ms="

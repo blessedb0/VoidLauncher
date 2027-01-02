@@ -187,5 +187,5 @@ public final class VoidJvmController {
     public static native boolean nativeLoadJVM(String vmPath, long javaArgsL, String mainClass,
                                                 long appArgsL, boolean hasJavaAgents)
             throws VoidRuntimeLoadException;
-    public static native void nativeSetupExit(Context context);
+    public static native boolean nativeSetupExit(Context context);
 }

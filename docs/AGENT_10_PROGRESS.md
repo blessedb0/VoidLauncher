@@ -228,3 +228,12 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Kept the native `_exit()` fallback and signal handlers unchanged. This batch improves observability; it does not establish that any of these paths caused the user's black-screen-then-close symptom.
 - Updated ERR-020 and ERR-021 with exact source, tests and closure requirements. ERR-019 remains `FIXED_UNVERIFIED`.
 - Runtime validation on the physical RMX3834 remains unavailable to this session. No APK was published and no release was created.
+
+
+## 2027-01-02 — Require native JVM exit infrastructure before embedded launch
+
+- Confirmed a new startup contract gap at parent SHA `b3a99ce7c2ba2b215038f3642c4e0c83a1d30917`: `nativeSetupExit()` returned void and silently failed on JNI callback registration errors, while `VoidGameRunner` ignored whether the callback had actually been installed. Also, `setup_abort_wait()` could fail to create its detached helper thread but allowed the embedded JVM to start.
+- Since `vm_exit` and `vm_abort` dispatch into `abort_call()`, missing exit infrastructure can cause the native path to fall back to `_exit()` instead of returning control to the launcher. This is a credible failure path, not yet the confirmed cause of the reported RMX3834 shutdown.
+- Correction batch: native exit callback registration now returns a JNI boolean; Java launch checks it and refuses to start Minecraft if unavailable. The abort-wait setup returns success/failure, serializes worker creation, and the native JVM loader fails before signal-handler changes/JVM initialization when the worker cannot be created.
+- Added a Java reflection contract test for the boolean native callback API. Native compile and full Android/Mesa workflows are required to validate the JNI ABI and all configured ABIs.
+- The previously committed Logcat-preservation/exit telemetry batch is at `b3a99ce7c2ba2b215038f3642c4e0c83a1d30917`; Java tests passed on that SHA, Mesa APK candidate build passed, and Android full build was in progress at last poll. This follow-up supersedes that source SHA; no release or APK publication.

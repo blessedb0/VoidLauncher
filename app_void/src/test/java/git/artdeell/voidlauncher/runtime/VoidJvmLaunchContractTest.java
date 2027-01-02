@@ -9,6 +9,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 public class VoidJvmLaunchContractTest {
+
+    @Test
+    public void nativeExitCallbackRegistrationReportsAvailabilityToJava() throws Exception {
+        assertEquals(boolean.class, VoidJvmController.class
+                .getDeclaredMethod("nativeSetupExit", android.content.Context.class)
+                .getReturnType());
+    }
+
     @Test
     public void acceptsCompleteLaunchRequest() {
         assertNull(VoidJvmLaunchContract.validate(

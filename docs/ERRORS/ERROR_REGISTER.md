@@ -439,3 +439,20 @@ Agent 10 must search and classify at least:
 - Correction: emit `VOID-EXIT` records for callback registration success/failure, exit code/signal state, callback dispatch/exception, attachment failure and native fallback. Add Java callback dispatch logs, first-Minecraft-frame event logging, and `VOID-GAME-SERVICE` records before explicit/service task-removal process termination. Preserve the existing process-exit behavior and all native signal-handler behavior.
 - Important limitation: this is observability, not a demonstrated fix for the user's black-screen close. No evidence yet proves that `vm_exit`, `vm_abort`, or `onTaskRemoved()` caused that report.
 - Closure: compile the native library on all supported ABIs; inspect Android 15 Logcat for the full sequence from callback registration through JVM exit or first frame; reproduce the user's Play flow on the physical RMX3834.
+
+
+### ERR-022 — JVM launch proceeds without a registered native exit callback or exit worker
+
+- Severity: P1 — the embedded JVM could be started without the native path required to deliver VM exit/abort back to VOID; a later exit could fall directly to `_exit()`.
+- Status: FIXED_UNVERIFIED — Java/JNI contract and native startup guards are updated; exact-SHA Java and Android/NDK workflows plus device validation remain pending.
+- Confirmed source at parent SHA `b3a99ce7c2ba2b215038f3642c4e0c83a1d30917`:
+  - `VoidGameRunner` called `VoidJvmController.nativeSetupExit(Context)` but ignored the result because the JNI API returned `void`.
+  - `nativeSetupExit()` could fail at GetJavaVM, FindClass, GetStaticMethodID or NewGlobalRef and return silently. The game runner would nevertheless start the embedded JVM.
+  - `setup_abort_wait()` returned `void`; if `pthread_create()` failed, it logged but allowed JVM initialization to continue. A subsequent `vm_exit`/ `vm_abort` calls `abort_call()`, which uses `_exit(code)` when the helper worker was not started.
+- Correction:
+  - Change `nativeSetupExit` to return JNI boolean success. The runner refuses JVM startup and displays a `VoidRuntimeLoadException` if callback registration fails.
+  - Change `setup_abort_wait()` to return a boolean, serialize worker initialization, and make `nativeLoadJVM` abort setup cleanly before installing signal handlers or creating the JVM when the exit worker cannot start.
+  - Preserve the existing `_exit()` fallback for failures after a valid JVM has started; preserve ART/Linux signal-handler behavior.
+- Regression coverage: `VoidJvmLaunchContractTest.nativeExitCallbackRegistrationReportsAvailabilityToJava` checks that the Java declaration exposes a boolean JNI contract. Exact native compilation/ABI checks are still required.
+- Important limitation: this closes an observed startup contract hole, but does not prove it caused the user's black-screen report. It does not intercept arbitrary native fatal signals or Android force-kills.
+- Closure: exact-SHA Java suite, Android full/no-runtime NDK builds and all ABI packaging gates must pass; on Android 15 verify successful callback/worker registration and check that registration failures are surfaced before JVM creation; then test Play and first-frame behavior on the physical RMX3834.
