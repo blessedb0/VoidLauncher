@@ -82,6 +82,14 @@
 				android:src="@drawable/void_loading_world"
 				android:alpha="0.92" />
 
+			<git.artdeell.voidlauncher.game.ui.VoidLoadingVideoView
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:visibility="gone"
+				android:importantForAccessibility="no"
+				android:clickable="false"
+				android:focusable="false" />
+
 			<View
 				android:layout_width="match_parent"
 				android:layout_height="match_parent"
