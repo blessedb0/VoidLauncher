@@ -605,3 +605,26 @@ validate them as an Android build.
 The provisional weighted estimate above is intentionally unchanged. This
 continuation improves the accuracy of the dependency map; it does not turn
 source inspection or documentation into validated runtime independence.
+
+
+### GLFW baseline clarification — 2027-01-02
+
+The official GLFW release investigation refined the fork migration plan:
+- The current MojoLauncher fork reports GLFW 3.5.0.
+- The official project states 3.5.0 was an erroneous tag and the first actual 3.5 release is 3.5.1; official commit:
+  `d9d6f0f1f967807ffade6598ea9a631ebaf37a56`.
+- The official 3.5.1 tree does not contain the Android backend files that the
+  MojoLauncher fork supplies. It is a common-core baseline, not a drop-in
+  Android replacement.
+- The migration therefore needs a VOID-owned/maintained Android backend or a
+  clearly attributed downstream backend, with surface, input, EGL, monitor,
+  GLES and Vulkan integration validated before changing the submodule.
+
+References: official GLFW release notes
+(https://www.glfw.org/docs/latest/news.html), official 3.5.1 commit
+(https://github.com/glfw/glfw/commit/d9d6f0f1f967807ffade6598ea9a631ebaf37a56),
+and issue #2758
+(https://github.com/glfw/glfw/issues/2758).
+
+This is source provenance research only; it does not change the provisional
+independence estimate or functional release gates.
