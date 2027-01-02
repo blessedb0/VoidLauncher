@@ -355,8 +355,14 @@ public final class VoidGameRunner {
         for(int i = 0; i < classpath.length; i++) {
             File classpathEntry = classpath[i];
             String entryPath = classpathEntry.getAbsolutePath();
-            if(!classpathEntry.exists()) {
-                Log.w("GameRunner", "Skipped classpath entry " + entryPath + " because it is missing");
+            if(!classpathEntry.isFile() || !classpathEntry.canRead()) {
+                // Do not pass nonexistent or unreadable archives to the JVM. The previous
+                // implementation logged "Skipped" but still appended the invalid path,
+                // leaving class loading to fail later with a misleading bootstrap error.
+                Log.w("VOID-BOOT", "Excluding unavailable classpath entry: "
+                        + classpathEntry.getName());
+                classpath[i] = null;
+                continue;
             }
             launchClassPath.add(entryPath);
             // Unreference the classpath entry to avoid retaining it on heap
@@ -481,7 +487,10 @@ public final class VoidGameRunner {
         Log.i("VOID-BOOT", "Native renderer ready; preparing JVM arguments");
         activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.autoram_info_msg,VoidLauncherPreferences.PREF_RAM_ALLOCATION), Toast.LENGTH_SHORT).show());
 
-        Log.i("GameRunner", "Running with "+ launchArgs.toString());
+        // Minecraft arguments may contain access tokens and account identifiers.
+        // Keep diagnostics useful without ever serializing argument values.
+        Log.i("VOID-BOOT", "Prepared " + launchArgs.size()
+                + " Minecraft launch arguments for " + versionId);
 
         String mainClass = versionInfo.mainClass;
 
