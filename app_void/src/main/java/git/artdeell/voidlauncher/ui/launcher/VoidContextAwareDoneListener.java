@@ -60,8 +60,13 @@ public class VoidContextAwareDoneListener implements VoidMinecraftMetadata.DoneL
     @Override
     public void executeWithActivity(Activity activity) {
         try {
+            Log.i("VOID-BOOT", "Starting Minecraft Activity in :game; retaining launcher task entry for recovery");
             activity.startActivity(createGameStartIntent(activity));
-            activity.finish();
+            // The launcher runs in :launcher and Minecraft runs in :game. Stop the
+            // launcher process to release its memory, but keep its Activity record in
+            // the task so Android can recreate the launcher if :game exits before the
+            // native JVM exit callback can bring it back.
+            Log.i("VOID-BOOT", "Game Activity handoff submitted; releasing :launcher process without finishing its task entry");
             android.os.Process.killProcess(android.os.Process.myPid());
         } catch (Throwable throwable) {
             VoidErrorPresenter.showDownloadError(activity, throwable);

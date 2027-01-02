@@ -456,3 +456,16 @@ Agent 10 must search and classify at least:
 - Regression coverage: `VoidJvmLaunchContractTest.nativeExitCallbackRegistrationReportsAvailabilityToJava` checks that the Java declaration exposes a boolean JNI contract. Exact native compilation/ABI checks are still required.
 - Important limitation: this closes an observed startup contract hole, but does not prove it caused the user's black-screen report. It does not intercept arbitrary native fatal signals or Android force-kills.
 - Closure: exact-SHA Java suite, Android full/no-runtime NDK builds and all ABI packaging gates must pass; on Android 15 verify successful callback/worker registration and check that registration failures are surfaced before JVM creation; then test Play and first-frame behavior on the physical RMX3834.
+
+
+### ERR-023 — Game handoff discards the launcher task recovery entry
+
+- Severity: P1 — a game-process exit immediately after handoff can leave the user at the Android home screen instead of recovering the VOID launcher.
+- Status: FIXED_UNVERIFIED — source change is committed; ActivityTaskManager recreation behavior and the normal/abnormal exit paths require Android 15 emulator and physical-device validation.
+- Confirmed source at parent SHA `0de15c3a7901427440129539415db98e0ebfb66b`:
+  - The app process for the launcher is `:launcher`; `VoidGameActivity` and `VoidGameService` run in a separate `:game` process.
+  - `VoidContextAwareDoneListener.executeWithActivity()` started `VoidGameActivity`, immediately called `activity.finish()` on the launcher Activity, then killed the launcher process.
+  - If the game process closes before a successful native exit callback, the task has no launcher Activity entry left to recreate; the observed user-facing effect can be the entire app disappearing even though the underlying game-process failure has a separate cause.
+- Correction: retain the launcher Activity record in the task while still terminating the `:launcher` process to release its process memory. Add handoff diagnostics. Normal JVM exit continues to use `VoidExitActivity` with `NEW_TASK | CLEAR_TASK` so it starts a clean launcher task.
+- This repairs a recovery-path defect; it does not identify why the Minecraft process is terminating. It does not suppress native crashes or change renderer/runtime settings.
+- Closure: Android 15 validation must cover successful Minecraft startup, forced game-process termination immediately after handoff (launcher task reappears), normal Java exit (clean launcher task), fatal JVM exit dialog, app background/foreground, and relaunch after task removal. Then repeat on RMX3834.

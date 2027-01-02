@@ -237,3 +237,13 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Correction batch: native exit callback registration now returns a JNI boolean; Java launch checks it and refuses to start Minecraft if unavailable. The abort-wait setup returns success/failure, serializes worker creation, and the native JVM loader fails before signal-handler changes/JVM initialization when the worker cannot be created.
 - Added a Java reflection contract test for the boolean native callback API. Native compile and full Android/Mesa workflows are required to validate the JNI ABI and all configured ABIs.
 - The previously committed Logcat-preservation/exit telemetry batch is at `b3a99ce7c2ba2b215038f3642c4e0c83a1d30917`; Java tests passed on that SHA, Mesa APK candidate build passed, and Android full build was in progress at last poll. This follow-up supersedes that source SHA; no release or APK publication.
+
+
+## 2027-01-02 — Preserve launcher task entry during game-process handoff
+
+- Confirmed process split in manifest: launcher Activity runs in `:launcher`, Minecraft Activity and foreground service run in `:game`.
+- Confirmed `VoidContextAwareDoneListener.executeWithActivity()` started `VoidGameActivity`, called `activity.finish()`, then killed the launcher process. This removed the only launcher Activity record from the task before the game runtime had demonstrated successful startup.
+- Changed the handoff to retain the launcher Activity record while still killing the `:launcher` process to release its memory. Added `VOID-BOOT` logs identifying the recovery-preserving handoff.
+- `VoidExitActivity.showExitMessage()` retains its `NEW_TASK | CLEAR_TASK` behavior on normal JVM exit, so normal exit starts a fresh launcher task rather than exposing an obsolete back stack.
+- This fixes an app-recovery defect but does not prove the underlying Minecraft process crash. Android 15 lifecycle validation and physical RMX3834 validation are mandatory before marking ERR-023 resolved.
+- Base source SHA: `0de15c3a7901427440129539415db98e0ebfb66b`. No release or APK publication.
