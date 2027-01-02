@@ -45,12 +45,35 @@ public abstract class VoidGLESRenderSpec implements git.artdeell.mojo.game.rende
         // Prevent OptiFine (and other error-reporting stuff in Minecraft) from balooning the log
         envMap.put("LIBGL_NOERROR", "1");
     }
+    /**
+     * Resolve the EGL provider selected by GLESProvider. The renderer client
+     * (for example libltw.so or libgl4es_114.so) is a separate library and must
+     * never be passed to the EGL loader.
+     */
+    static String requireEglProviderPath(String configuredEglPath) {
+        if (configuredEglPath == null || configuredEglPath.trim().isEmpty()) {
+            throw new IllegalStateException("EGL provider path was not configured");
+        }
+        return configuredEglPath;
+    }
+
     private boolean prepareLegacyRenderer(boolean isolatedNamespace) {
-        boolean prepared = MojoExec.prepareEgl(library(), isolatedNamespace, true, glesVersion());
+        final String providerPath;
+        try {
+            providerPath = requireEglProviderPath(eglLibraryPath);
+        } catch (IllegalStateException error) {
+            Log.e("GLESRenderSpec", "Cannot prepare compatibility renderer without an EGL provider", error);
+            return false;
+        }
+
+        // MojoExec is retained only as a compatibility loader. It must receive
+        // the EGL provider path, never the selected GLES renderer client path.
+        boolean prepared = MojoExec.prepareEgl(providerPath, isolatedNamespace, true, glesVersion());
         if (!prepared)
             return false;
-        if (!VoidRuntimeBridge.configureEglLibrary(library(), isolatedNamespace)) {
-            Log.e("GLESRenderSpec", "Legacy renderer loaded but VOID EGL dispatch could not be configured");
+        if (!VoidRuntimeBridge.configureEglLibrary(providerPath, isolatedNamespace)) {
+            Log.e("GLESRenderSpec", "Compatibility EGL provider loaded but VOID EGL dispatch could not be configured: "
+                    + providerPath);
             return false;
         }
         return true;
