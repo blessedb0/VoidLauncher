@@ -352,3 +352,15 @@ Agent 10 must search and classify at least:
 - Artifact `void-android-emulator-evidence` was uploaded (artifact ID `18435045872`) with the run's emulator logs, activity dumps and screenshots.
 - Workflow [#1434](https://github.com/blessedb0/VoidLauncher/actions/runs/53222163561) targets source SHA `5375c0a809ce560d7379667dd2fa90abd90e4759`; its last observed state was `in_progress` during this audit. Recheck the run before treating its result as final.
 - Source audit confirms the deprecated `JREUtils` bridge now loads only `voidruntime`; explicit JVM startup loads `voidruntime`, `mojort`, and `voidawt` in `VoidJvmController`. The legacy `mojort` dependency remains intentional/unresolved pending native symbol and call-site mapping; do not remove it based on package names alone.
+
+
+### ERR-017 — Legacy JREUtils native entry points depended on historical JNI ownership
+
+- Severity: P1 for launcher UI stability when the legacy helper class is initialized; P2 for independence.
+- Status: FIXED_UNVERIFIED — Java adapter migration and regression tests are committed; Android APK/runtime validation is still required.
+- Root cause: the deprecated `git.artdeell.mojo.utils.JREUtils` class still exposed JNI-native methods for working-directory changes, linker-path updates and native-library overrides. Its compatibility boundary retained the old native ownership model, making it possible for ordinary UI/renderer discovery to initialize native runtime code unnecessarily.
+- Correction: removed the three JNI-native declarations and replaced them with Java delegates to `VoidRuntimeBridge.changeWorkingDirectory()`, `updateLdLibraryPath()` and `setLibraryOverrides()`. The adapter no longer has a static native-library load block. Native operations are initialized only when a delegate is actually invoked.
+- Regression coverage: `JREUtilsCompatibilityAdapterTest` checks that the legacy class initializes without eager native loading and that the compatibility methods are not JNI-native declarations.
+- Commits: `994d52cbbfb26e50bab17ef11ff202dc209648dc` and `7c8c4f4b593e00a0557441d40f36e987b9672465`.
+- Java unit-test step passed on the test commit SHA; workflow finalization/report upload was still running at the last check. No Android build or Minecraft launch validation is claimed for this change.
+- Important distinction: this removes the legacy JREUtils JNI ownership path; it does not remove `mojort` from the JVM bootstrap. `mojort` remains required until its JNI symbols, hooks and call sites have VOID-owned replacements.
