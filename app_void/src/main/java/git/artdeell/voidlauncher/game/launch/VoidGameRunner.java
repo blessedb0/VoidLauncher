@@ -526,9 +526,15 @@ public final class VoidGameRunner {
             // failure on the launch error path instead of letting it escape and
             // close the game Activity without a useful diagnostic.
             Log.e("VOID-BOOT", "Unexpected JVM/native bootstrap failure", e);
-            VoidLogger.append("[VOID-BOOT] JVM/native bootstrap failure: "
-                    + e.getClass().getName() + ": " + e.getMessage());
-            VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) ->
+            // Diagnostics must never replace the original bootstrap failure. The logger
+            // can touch native/runtime code while the JVM is only partially loaded.
+            try {
+                VoidLogger.append("[VOID-BOOT] JVM/native bootstrap failure: "
+                        + e.getClass().getName() + ": " + e.getMessage());
+            } catch (RuntimeException | LinkageError loggingFailure) {
+                Log.e("VOID-BOOT", "Unable to persist JVM bootstrap diagnostic", loggingFailure);
+            }
+            VoidLifecycleAlertDialog.DialogCreator dialogCreator = (dialog, builder) =>
                 builder.setMessage("VOID could not initialize the Minecraft Java runtime. "
                         + e.getClass().getSimpleName() + ": "
                         + (e.getMessage() == null ? "No additional diagnostic" : e.getMessage()))
