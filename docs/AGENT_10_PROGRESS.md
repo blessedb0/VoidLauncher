@@ -247,3 +247,11 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - `VoidExitActivity.showExitMessage()` retains its `NEW_TASK | CLEAR_TASK` behavior on normal JVM exit, so normal exit starts a fresh launcher task rather than exposing an obsolete back stack.
 - This fixes an app-recovery defect but does not prove the underlying Minecraft process crash. Android 15 lifecycle validation and physical RMX3834 validation are mandatory before marking ERR-023 resolved.
 - Base source SHA: `0de15c3a7901427440129539415db98e0ebfb66b`. No release or APK publication.
+
+
+## 2027-01-02 — Complete native _exit() fallback telemetry
+
+- Audited every direct fallback in abort_wait.c::abort_call() after the recovery-preserving task handoff.
+- Added Logcat records for native exit-worker startup success, reentrant exit hooks, exit requests without a helper worker, and futex wake failures with errno.
+- Kept existing exit codes, signal handlers, blocking semantics and _exit() fail-safe behavior unchanged.
+- Recorded ERR-024 as FIXED_UNVERIFIED pending all-ABI NDK build and Android 15 runtime verification.

@@ -469,3 +469,12 @@ Agent 10 must search and classify at least:
 - Correction: retain the launcher Activity record in the task while still terminating the `:launcher` process to release its process memory. Add handoff diagnostics. Normal JVM exit continues to use `VoidExitActivity` with `NEW_TASK | CLEAR_TASK` so it starts a clean launcher task.
 - This repairs a recovery-path defect; it does not identify why the Minecraft process is terminating. It does not suppress native crashes or change renderer/runtime settings.
 - Closure: Android 15 validation must cover successful Minecraft startup, forced game-process termination immediately after handoff (launcher task reappears), normal Java exit (clean launcher task), fatal JVM exit dialog, app background/foreground, and relaunch after task removal. Then repeat on RMX3834.
+
+
+### ERR-024 — Remaining native _exit() fallbacks lacked explicit reason logging
+
+- Severity: P2 — diagnostic gap in the exact exit paths that can terminate the game process before Java UI recovery.
+- Status: FIXED_UNVERIFIED — source logs added; native ABI/NDK build and Android 15 reproduction remain pending.
+- Confirmed source at parent SHA 3ddf5acff4219187b09dd591c7ef48ca9a22a5bc: abort_call() still had direct _exit() fallbacks for reentrant JVM exit, missing exit worker, and futex wake failure; worker startup success was not explicitly logged.
+- Correction: add VOID-EXIT Logcat events for worker startup, reentrant exit fallback, missing-worker fallback, and futex wake failure including the preserved errno. Exit codes and the existing fail-safe _exit() semantics remain unchanged.
+- Closure: compile native library for every supported ABI and reproduce clean JVM exit, failed callback registration, and worker startup/wake failure on Android 15; inspect Logcat to verify every fallback produces its expected tag/message.

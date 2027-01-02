@@ -114,6 +114,7 @@ bool setup_abort_wait(void) {
         VOID_EXIT_LOGW("Unable to detach native exit worker: pthread_detach result=%d",
                 detach_result);
     }
+    VOID_EXIT_LOGI("Native JVM exit worker started successfully");
     pthread_mutex_unlock(&abort_wait_setup_mutex);
     return true;
 }
@@ -122,6 +123,7 @@ _Noreturn void abort_call(int code, bool is_signal) {
     if(__atomic_exchange_n(&exit_in_progress, true, __ATOMIC_ACQ_REL)) {
         // System.exit() from the Java exit callback can re-enter this hook.
         // The second invocation must terminate instead of waiting on itself.
+        VOID_EXIT_LOGW("Reentrant JVM exit hook; terminating through _exit(code=%d)", code);
         _exit(code);
     }
 
@@ -130,12 +132,18 @@ _Noreturn void abort_call(int code, bool is_signal) {
     __atomic_store_n(&futex_word, 0, __ATOMIC_RELEASE);
 
     if(!__atomic_load_n(&abort_wait_started, __ATOMIC_ACQUIRE)) {
+        VOID_EXIT_LOGE("JVM exit requested without a native exit worker; using _exit(code=%d)", code);
         _exit(code);
     }
 
     const long wake_result = syscall(
             SYS_futex, &futex_word, FUTEX_WAKE, 1, NULL, NULL, 0);
-    if(wake_result < 0) _exit(code);
+    if(wake_result < 0) {
+        const int wake_errno = errno;
+        VOID_EXIT_LOGE("Unable to wake native JVM exit worker: errno=%d; using _exit(code=%d)",
+                wake_errno, code);
+        _exit(code);
+    }
 
     // Do not return into a JVM whose exit/abort hook has already fired.
     while(true) {
