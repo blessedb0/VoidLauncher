@@ -16,30 +16,30 @@ public final class VoidRuntimeBridge {
     }
 
     public static void sendKeyEvent(int keyCode, boolean pressed, int modifiers) {
-        git.artdeell.mojo.game.platform.Platform.PLATFORM
+        git.blessed.voidlauncher.platform.Platform.PLATFORM
                 .sendKeyEvent(keyCode, pressed, modifiers);
     }
 
     public static void sendMouseButtonEvent(int button, int action, int modifiers) {
-        git.artdeell.mojo.game.platform.Platform.PLATFORM
+        git.blessed.voidlauncher.platform.Platform.PLATFORM
                 .sendMouseButtonEvent(button, action, modifiers);
     }
 
     public static void sendScrollEvent(double xOffset, double yOffset) {
-        git.artdeell.mojo.game.platform.Platform.PLATFORM.sendScrollEvent(xOffset, yOffset);
+        git.blessed.voidlauncher.platform.Platform.PLATFORM.sendScrollEvent(xOffset, yOffset);
     }
 
     public static double getCursorX() {
-        return git.artdeell.mojo.game.platform.Platform.cursorX;
+        return git.blessed.voidlauncher.platform.Platform.cursorX;
     }
 
     public static double getCursorY() {
-        return git.artdeell.mojo.game.platform.Platform.cursorY;
+        return git.blessed.voidlauncher.platform.Platform.cursorY;
     }
 
     public static void setCursorPosition(double x, double y) {
-        git.artdeell.mojo.game.platform.Platform.cursorX = x;
-        git.artdeell.mojo.game.platform.Platform.cursorY = y;
+        git.blessed.voidlauncher.platform.Platform.cursorX = x;
+        git.blessed.voidlauncher.platform.Platform.cursorY = y;
     }
 
     static {
