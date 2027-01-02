@@ -11,7 +11,6 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.plugins.LibraryPlugin;
-import git.artdeell.mojoexec.MojoExec;
 import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidruntime.VoidRuntimeBridge;
 
@@ -21,8 +20,7 @@ import java.util.Map;
 /**
  * VOID-owned Mesa, Zink and Freedreno renderer specifications.
  *
- * Renderer loading is routed through VoidRuntimeBridge. The compatibility
- * MojoExec renderer implementation is retained only as a source facade.
+ * Renderer loading is routed exclusively through the VOID runtime bridge.
  */
 public class VoidMesaRenderSpec implements VoidRenderSpec {
     private static final String TAG = "VoidMesaRenderSpec";
@@ -61,17 +59,6 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
         return Renderers.MESA_RENDERER;
     }
 
-    protected final boolean prepareLegacyMesaEgl(String path, boolean isolatedNamespace) {
-        boolean prepared = MojoExec.prepareEgl(path, isolatedNamespace, false, 3);
-        if (!prepared)
-            return false;
-        if (!VoidRuntimeBridge.configureEglLibrary(path, isolatedNamespace)) {
-            Log.e(TAG, "Legacy Mesa loaded but VOID EGL dispatch could not be configured");
-            return false;
-        }
-        return true;
-    }
-
     /**
      * Production Mesa retains its isolated namespace. EGL and the GLES client
      * are acquired from the same namespace so GLFW never receives an unrelated
@@ -93,19 +80,19 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
 
         if (isolatedNamespace) {
             if (!VoidRuntimeBridge.prepareIsolatedEgl()) {
-                Log.w(TAG, "VOID isolated Mesa EGL unavailable; trying compatibility backend");
-                return prepareLegacyMesaEgl(library(), true);
+                Log.e(TAG, "VOID isolated Mesa EGL could not be prepared; refusing legacy loader fallback");
+                return false;
             }
             if (!VoidRuntimeBridge.prepareIsolatedGlesClient(rendererPath)) {
-                Log.w(TAG, "VOID isolated Mesa GLES client unavailable; trying compatibility backend");
-                return prepareLegacyMesaEgl(library(), true);
+                Log.e(TAG, "VOID isolated Mesa GLES client could not be prepared; refusing legacy loader fallback");
+                return false;
             }
             return true;
         }
 
         if (!VoidRuntimeBridge.prepareGlesClient(rendererPath)) {
-            Log.w(TAG, "VOID app-namespace Mesa client unavailable; trying compatibility backend");
-            return prepareLegacyMesaEgl(library(), false);
+            Log.e(TAG, "VOID app-namespace Mesa client could not be prepared");
+            return false;
         }
         return true;
     }
@@ -248,12 +235,12 @@ public class VoidMesaRenderSpec implements VoidRenderSpec {
                 return false;
             }
             if (!VoidRuntimeBridge.prepareIsolatedEgl()) {
-                Log.w(TAG, "VOID isolated external Mesa EGL unavailable; trying compatibility backend");
-                return prepareLegacyMesaEgl(path, true);
+                Log.e(TAG, "VOID isolated external Mesa EGL could not be prepared; refusing legacy loader fallback");
+                return false;
             }
             if (!VoidRuntimeBridge.prepareIsolatedGlesClient(path)) {
-                Log.w(TAG, "VOID isolated external Mesa GLES client unavailable; trying compatibility backend");
-                return prepareLegacyMesaEgl(path, true);
+                Log.e(TAG, "VOID isolated external Mesa GLES client could not be prepared; refusing legacy loader fallback");
+                return false;
             }
             return true;
         }

@@ -7,6 +7,7 @@ MODULES="$ROOT/.gitmodules"
 SETTINGS="$ROOT/settings.gradle"
 GLFW_BUILD_PATCH_MARKER="VOID_GLFW_MOJOEXEC_DEPENDENCY_REMOVED"
 RENDERER="$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/spec/VoidGLESRenderSpec.java"
+MESA_RENDERER="$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/spec/VoidMesaRenderSpec.java"
 
 # CMake intentionally mentions upstream MojoExec tokens inside patch scripts
 # that rewrite pinned GLFW source. Only reject active target/submodule wiring.
@@ -31,8 +32,8 @@ if ! grep -q "$GLFW_BUILD_PATCH_MARKER" "$SETTINGS"; then
     exit 1
 fi
 
-if grep -Eq 'MojoExec|mojoexec' "$RENDERER"; then
-    echo "VOID GLES renderer still depends on the MojoExec Java loader" >&2
+if grep -Eq 'MojoExec|mojoexec' "$RENDERER" "$MESA_RENDERER"; then
+    echo "A VOID renderer still depends on the MojoExec Java loader" >&2
     exit 1
 fi
 
