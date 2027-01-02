@@ -691,3 +691,9 @@ The Mesa candidate build now passes GLFW and SDL CMake configuration and compile
 ### GLFW Vulkan provider header include path — 2027-01-02
 
 The latest Android CI run advanced through CMake configuration and then failed compiling pinned GLFW src/vulkan.c because apply-glfw-provider-loader.cmake injects #include "void_runtime_vulkan_config.h" but the glfw target did not include the VOID runtime header directory. Added the target-scoped include directory to GLFW after add_subdirectory(glfw), preserving private include visibility. Added a CI boundary assertion for this include path. No source fallback or MojoExec implementation was restored.
+
+### Blessed concurrency ownership migration — 2027-01-02
+
+Commit `57104a0` moved the main-thread dispatcher, context-aware executor and task interfaces into first-party implementations under `git.blessed.voidlauncher.concurrent`. The VOID platform frontend and `VoidApplication` now consume that namespace. This follow-up replaces the former package implementations with deprecated forwarding adapters, preserving compatibility for unmigrated callers while making the new implementation authoritative. The Blessed executor owns weak-reference access directly and no longer depends on the old `VoidReferences` helper. The build-boundary script now asserts the new package declarations and rejects legacy concurrency imports in the migrated entry points.
+
+Validation pending: the new source and compatibility adapters must pass the Java and integrated Android workflows on the exact commit. This batch does not remove MojoExec, the old platform/backend tree, or the separate `mojort`/AWT runtime.

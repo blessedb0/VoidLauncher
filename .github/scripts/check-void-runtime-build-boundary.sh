@@ -11,6 +11,7 @@ GLFW_BUILD_PATCH_MARKER="VOID_GLFW_MOJOEXEC_DEPENDENCY_REMOVED"
 RENDERER="$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/spec/VoidGLESRenderSpec.java"
 MESA_RENDERER="$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/spec/VoidMesaRenderSpec.java"
 VOID_PLATFORM="$ROOT/app_void/src/main/java/git/blessed/voidlauncher/platform/Platform.java"
+VOID_CONCURRENCY="$ROOT/app_void/src/main/java/git/blessed/voidlauncher/concurrent"
 VOID_RUNTIME_BRIDGE="$ROOT/app_void/src/main/java/git/artdeell/voidruntime/VoidRuntimeBridge.java"
 
 # CMake intentionally mentions upstream MojoExec tokens inside patch scripts
@@ -44,6 +45,14 @@ fi
 
 if grep -Eq 'git\\.artdeell\\.mojo\\.Tools|git\\.artdeell\\.mojo\\.utils\\.lifecycle\\.ContextExecutor|Tools\\.runOnUiThread|ContextExecutor\\.executeActivity' "$VOID_PLATFORM"; then
     echo "VOID platform implementation still delegates main-thread dispatch to legacy Mojo utilities" >&2
+    exit 1
+fi
+
+for source in VoidMainThread.java VoidContextExecutor.java VoidContextExecutorTask.java VoidActivityRunnable.java; do
+    grep -q '^package git.blessed.voidlauncher.concurrent;' "$VOID_CONCURRENCY/$source" || { echo "Missing Blessed concurrency implementation: $source" >&2; exit 1; }
+done
+if grep -Eq 'git.artdeell.voidlauncher.concurrent.Void(MainThread|ContextExecutor)' "$VOID_PLATFORM" "$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/VoidApplication.java"; then
+    echo "Migrated VOID entry points still import legacy concurrency adapters" >&2
     exit 1
 fi
 
