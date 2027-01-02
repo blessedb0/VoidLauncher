@@ -81,11 +81,9 @@ static void* void_glfw_acquire_egl_handle(void)
     if (void_runtime_egl_uses_isolated_namespace()) {
         module = void_runtime_loader_open_egl(error, sizeof(error));
         if (!module) {
-            /* VOID_EGL_COMPAT_FALLBACK_DIAGNOSTIC: make the compatibility path observable. */
             fprintf(stderr,
-                    "[VOID] isolated EGL provider failed (%s); using MojoExec compatibility loader\n",
+                    "[VOID] isolated EGL provider failed (%s); refusing legacy fallback\n",
                     error[0] != '\0' ? error : "unknown error");
-            module = mojoexec_acq_egl_handle();
         }
         if (!module) {
             _glfwInputError(GLFW_API_UNAVAILABLE,
@@ -121,11 +119,9 @@ static void* void_glfw_acquire_vulkan_handle(void)
         module = void_runtime_vulkan_acquire_handle(RTLD_LOCAL | RTLD_NOW,
                                                     error, sizeof(error));
         if (!module) {
-            /* VOID_VULKAN_COMPAT_FALLBACK_DIAGNOSTIC: do not hide provider failure. */
             fprintf(stderr,
-                    "[VOID] custom Vulkan provider failed (%s); using MojoExec compatibility loader\n",
+                    "[VOID] custom Vulkan provider failed (%s); refusing legacy fallback\n",
                     error[0] != '\0' ? error : "unknown error");
-            module = mojoexec_acq_vulkan_handle();
         }
         if (!module) {
             _glfwInputError(GLFW_API_UNAVAILABLE,
