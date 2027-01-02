@@ -272,3 +272,39 @@ matching official GLFW release/tag and an API compatibility review.
 
 This is a lineage audit only. No GLFW source, submodule URL or gitlink was
 changed.
+
+
+## Additional GLFW-to-MojoExec coupling found in source audit — 2027-01-02
+
+A repository-wide search of the pinned GLFW fork found a further dependency
+that was not fully represented in the earlier native target map:
+
+- `glfw/jni_bindings/build.gradle` declares
+  `api project(":mojoexec:jni_bindings")`. This exposes MojoExec's JNI module
+  transitively through GLFW's Android binding module.
+- The pinned GLFW native `src/CMakeLists.txt` rejects Android configuration
+  unless the `mojoexec` target exists, then links `glfw` directly to it.
+- The pinned `src/android_init.c` has EGL and Vulkan loader entry points
+  backed by `mojoexec_acq_egl_handle()` and
+  `mojoexec_acq_vulkan_handle()`.
+- VOID's `apply-glfw-provider-loader.cmake` and
+  `glfw-void-provider-loader.patch` redirect GLFW's ordinary provider
+  acquisition and lease lifecycle to the VOID adapter, but preserve direct
+  MojoExec calls for explicit isolated EGL and custom Vulkan compatibility.
+- The GLFW JNI Gradle dependency is separate from the native fallback. It
+  cannot be removed merely because the ordinary native loader path uses VOID;
+  first verify every Java source and consumer rule in the JNI module, then
+  remove the transitive project dependency only if no public API or runtime
+  class requires it.
+
+This yields three distinct retirement tasks rather than one:
+1. Remove the unnecessary Java/Gradle transitive MojoExec dependency, if the
+   source/API audit confirms it is unused.
+2. Remove the GLFW CMake hard requirement and native link after all retained
+   isolated EGL/custom Vulkan callers are migrated or intentionally retired.
+3. Remove the direct native compatibility calls only after System ANGLE and
+   custom-driver device validation passes.
+
+The current source patch intentionally fails closed for Android EGL/Vulkan
+provider initialization rather than silently falling back to generic SONAME
+loading. Do not weaken that behavior while removing the legacy dependency.
