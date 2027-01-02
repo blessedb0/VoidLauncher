@@ -412,3 +412,30 @@ Agent 10 must search and classify at least:
 - Correction: preserve the actual first-frame signal as the source of truth whenever tracking is available. When tracking is unavailable, classify a JVM return within a bounded 15-second startup window as an early launch failure, keep the game process alive and show the existing diagnostic. Longer untracked sessions retain normal return behavior. No native library or renderer file was removed.
 - Regression tests added for immediate untracked return, long untracked session, tracked return with/without first frame, and invalid negative elapsed time.
 - CI for the final source SHA `e488dcef4d20a4e951b6bf8140e21d17b0201f9c` is running; no result is claimed yet. This change cannot intercept a native fatal signal or Android force-kill; those require separate crash evidence. Physical Android 15 Minecraft launch remains unverified.
+
+ 
+### 2027-01-02 — ERR-019 exact source SHA CI recheck
+
+- The branch head before this batch was `85a01c2b6d4cc926f47ce3a55ab9847472063732`; the guarded launch-return source is in its parent `e488dcef4d20a4e951b6bf8140e21d17b0201f9c`.
+- GitHub Actions run `53262241929` (Java Unit Tests), `53262241869` (Mesa integration candidate) and `53262241946` (Android integrated workflow) all completed with `success` on source SHA `e488dcef4d20a4e951b6bf8140e21d17b0201f9c`.
+- Android job `164947975246` passed Java tests, full and no-runtime APK builds, manifest/signature/Mesa payload checks, Android 15 install/upgrade and launcher/preview evidence capture.
+- The Android job did not press Play, create a Minecraft JVM, or observe the Minecraft first frame. No physical RMX3834 launch result exists. ERR-019 therefore remains `FIXED_UNVERIFIED`.
+
+### ERR-020 — JRE log capture clears the shared Android Logcat buffers
+
+- Severity: P2 — diagnostic integrity defect; clearing Logcat can destroy unrelated system/app evidence immediately before Minecraft startup.
+- Status: FIXED_UNVERIFIED — source correction and regression test are in this commit; Android 15 runtime verification of the `logcat -T` command remains required.
+- Confirmed source at parent SHA `85a01c2b6d4cc926f47ce3a55ab9847472063732`: `VoidRuntimeEnvironment.redirectAndPrintJreLog()` launched `logcat -c` before starting its filtered live reader. This cleared the global Android log buffers, not merely VOID's messages.
+- Correction: construct the capture command with `logcat -T 1`, which tails from the most recent record without the dump-only behavior of `-t`; remove the `logcat -c` helper process entirely. Preserve the existing tag filters and add the new VOID exit/service diagnostic tags.
+- Regression test: `VoidRuntimeEnvironmentTest.jreLogCaptureTailsExistingLogsWithoutClearingGlobalBuffers` asserts that the command starts with `-T 1`, excludes `-c` and `-d`, and includes the relevant VOID diagnostic tags.
+- Platform basis: AOSP logcat help explicitly documents `-T <count>` as not implying dump mode; see https://android.googlesource.com/platform/system/core/+/refs/heads/android11-platform-release/logcat/logcat.cpp.
+- Closure: run the exact-SHA Java and Android workflows; on Android 15 confirm logcat capture starts, preserves pre-existing records, continues streaming, and records a test marker without clearing other log buffers.
+
+### ERR-021 — Native JVM exit fallback had no explicit reason in Logcat
+
+- Severity: P1 diagnostic gap because a JVM exit/abort callback failure or missing JNI callback state could lead directly to process termination without an explicit VOID reason.
+- Status: FIXED_UNVERIFIED — native and Java exit-path diagnostics are added; exact-SHA native/Android CI plus Android 15 launch/exit evidence are pending.
+- Confirmed source at parent SHA `85a01c2b6d4cc926f47ce3a55ab9847472063732`: `abort_wait.c::callExit()` used `_exit(code)` when callback state or thread attachment was unavailable, and after invoking the Java callback as a fallback, without a dedicated VOID Logcat diagnostic. `nativeSetupExit()` also returned silently for several registration failures.
+- Correction: emit `VOID-EXIT` records for callback registration success/failure, exit code/signal state, callback dispatch/exception, attachment failure and native fallback. Add Java callback dispatch logs, first-Minecraft-frame event logging, and `VOID-GAME-SERVICE` records before explicit/service task-removal process termination. Preserve the existing process-exit behavior and all native signal-handler behavior.
+- Important limitation: this is observability, not a demonstrated fix for the user's black-screen close. No evidence yet proves that `vm_exit`, `vm_abort`, or `onTaskRemoved()` caused that report.
+- Closure: compile the native library on all supported ABIs; inspect Android 15 Logcat for the full sequence from callback registration through JVM exit or first frame; reproduce the user's Play flow on the physical RMX3834.

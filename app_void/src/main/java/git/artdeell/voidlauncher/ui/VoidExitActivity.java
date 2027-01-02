@@ -48,11 +48,13 @@ public class VoidExitActivity extends AppCompatActivity {
     /** Kept as the single native-facing exit contract; the legacy class delegates here. */
     @Keep
     public static void showExitMessage(Context context, int code, boolean isSignal) {
+        Log.i("VOID-EXIT", "Java JVM exit callback received: code=" + code + ", signal=" + isSignal);
         if (!isSignal && code == 0) {
             if (context != null) {
                 Intent restart = new Intent(context, VoidLauncherActivity.class);
                 restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 context.startActivity(restart);
+                Log.i("VOID-EXIT", "Launcher restart Activity request submitted after normal JVM exit");
             }
             System.exit(0);
             return;
@@ -64,6 +66,7 @@ public class VoidExitActivity extends AppCompatActivity {
             return;
         }
 
+        Log.w("VOID-EXIT", "Scheduling Minecraft exit dialog: code=" + code + ", signal=" + isSignal);
         CountDownLatch launched = new CountDownLatch(1);
         Runnable launchDialog = () -> {
             try {

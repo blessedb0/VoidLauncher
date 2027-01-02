@@ -216,3 +216,15 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - Exact-HEAD native provider workflow [#256](https://github.com/blessedb0/VoidLauncher/actions/runs/53243226315) completed successfully, including isolated EGL swap instrumentation, first-presentation callback idempotency/session delivery, GLFW/SDL provider patch checks and MojoExec namespace patch validation.
 - Validation boundary: these workflows do not press Play, boot the embedded JVM with a user instance, or verify a Minecraft first frame on Android 15. ERR-019 therefore remains FIXED_UNVERIFIED for physical/runtime behavior. The emulator success is an install/upgrade and launcher smoke result, not a Minecraft launch pass.
 - No source behavior, graphics settings, APK release or public release metadata was changed in this reconciliation.
+
+ 
+## 2027-01-02 — Exit-path observability and Logcat preservation batch
+
+- Refreshed the official `void-launcher` branch before editing: parent SHA `85a01c2b6d4cc926f47ce3a55ab9847472063732`; no parallel branch or release created.
+- Rechecked the mandatory Agent 10 error protocol and current register. Confirmed the Java, Mesa and Android Actions for source SHA `e488dcef4d20a4e951b6bf8140e21d17b0201f9c` completed successfully: runs `53262241929`, `53262241869` and `53262241946`. Android job `164947975246` built full/no-runtime APKs, passed packaging checks and installed/upgrade-checked on Android 15. It did not execute Play or launch Minecraft.
+- Confirmed a concrete diagnostics defect in `VoidRuntimeEnvironment.redirectAndPrintJreLog()`: it invoked `logcat -c`, which clears shared Android log buffers. The replacement uses `logcat -T 1` and does not clear any buffer. AOSP documents `-T` as the live-tail form that does not imply dump mode.
+- Added a JUnit regression assertion for the command builder before implementing the command change. The test verifies `-T 1`, absence of `-c`/`-d`, and presence of the VOID exit/service tags.
+- Added `VOID-EXIT` native/Java diagnostics around JNI callback registration and process exit dispatch. Added first-frame and game-service termination records so Logcat can distinguish successful presentation, explicit termination and `onTaskRemoved()`.
+- Kept the native `_exit()` fallback and signal handlers unchanged. This batch improves observability; it does not establish that any of these paths caused the user's black-screen-then-close symptom.
+- Updated ERR-020 and ERR-021 with exact source, tests and closure requirements. ERR-019 remains `FIXED_UNVERIFIED`.
+- Runtime validation on the physical RMX3834 remains unavailable to this session. No APK was published and no release was created.

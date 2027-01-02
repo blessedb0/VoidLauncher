@@ -184,6 +184,20 @@ public class VoidRuntimeEnvironmentTest {
         }
     }
 
+
+    @Test
+    public void jreLogCaptureTailsExistingLogsWithoutClearingGlobalBuffers() {
+        String[] command = VoidRuntimeEnvironment.buildJreLogcatCommand();
+        assertEquals("logcat", command[0]);
+        assertEquals("-T", command[1]);
+        assertEquals("1", command[2]);
+        assertFalse(Arrays.asList(command).contains("-c"));
+        assertFalse(Arrays.asList(command).contains("-d"));
+        assertTrue(Arrays.asList(command).contains("VOID-BOOT"));
+        assertTrue(Arrays.asList(command).contains("VOID-EXIT"));
+        assertTrue(Arrays.asList(command).contains("VOID-GAME-SERVICE"));
+    }
+
     @Test
     public void forceDestroyUsesAvailableProcessEscalationApi() {
         ForceableProcess process = new ForceableProcess();

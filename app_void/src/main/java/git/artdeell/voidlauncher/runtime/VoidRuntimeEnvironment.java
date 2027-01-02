@@ -169,42 +169,30 @@ public final class VoidRuntimeEnvironment {
         if (interrupted) Thread.currentThread().interrupt();
     }
 
+    static String[] buildJreLogcatCommand() {
+        return new String[] {
+                "logcat", "-T", "1", "-v", "brief", "-s",
+                "jrelog", "LIBGL", "NativeInput", "AndroidRuntime", "DEBUG",
+                "libc", "EGL", "GLFW", "Renderer", "VOID-BOOT",
+                "VOID-EXIT", "VOID-GAME-SERVICE"
+        };
+    }
+
     public static void redirectAndPrintJreLog() {
         if (!JRE_LOG_CAPTURE_STARTED.compareAndSet(false, true)) return;
 
         try {
-            Log.v("jrelog", "VOID JRE log capture starting");
+            Log.v("jrelog", "VOID JRE log capture starting without clearing Android buffers");
             Thread thread = new Thread(() -> {
                 try {
                     ProcessBuilder logcat = new ProcessBuilder()
-                            .command("logcat", "-v", "brief", "-s",
-                                    "jrelog", "LIBGL", "NativeInput", "AndroidRuntime", "DEBUG",
-                                    "libc", "EGL", "GLFW", "Renderer", "VOID-BOOT")
+                            .command(buildJreLogcatCommand())
                             .redirectErrorStream(true);
 
                     for (int attempt = 0; attempt <= MAX_LOGCAT_RESTARTS; attempt++) {
-                        Process clearProcess = null;
                         Process logProcess = null;
-                        Thread clearReader = null;
                         Thread logReader = null;
                         try {
-                            clearProcess = new ProcessBuilder().command("logcat", "-c")
-                                    .redirectErrorStream(true).start();
-                            clearReader = drainProcessOutput(
-                                    clearProcess, false, "VoidLogcatClearDrain");
-                            Integer clearExit = waitForProcess(clearProcess, 5000);
-                            if (clearExit == null) {
-                                stopProcess(clearProcess, clearReader);
-                                clearProcess = null;
-                                clearReader = null;
-                                Log.w("VoidRuntimeEnvironment",
-                                        "Timed out while clearing the Android log buffer");
-                            } else {
-                                clearReader.join(1000);
-                                clearProcess = null;
-                                clearReader = null;
-                            }
-
                             logProcess = logcat.start();
                             jreLogcatProcess = logProcess;
                             logReader = drainProcessOutput(
@@ -223,14 +211,12 @@ public final class VoidRuntimeEnvironment {
                         } catch (InterruptedException exception) {
                             stopProcess(logProcess, logReader);
                             if (jreLogcatProcess == logProcess) jreLogcatProcess = null;
-                            stopProcess(clearProcess, clearReader);
                             Thread.currentThread().interrupt();
                             VoidLogger.append("JRE log capture interrupted\\n");
                             return;
                         } catch (IOException | RuntimeException exception) {
                             stopProcess(logProcess, logReader);
                             if (jreLogcatProcess == logProcess) jreLogcatProcess = null;
-                            stopProcess(clearProcess, clearReader);
                             Log.e("VoidRuntimeEnvironment",
                                     "Unable to capture JRE log output", exception);
                             VoidLogger.append("JRE log capture exception: "

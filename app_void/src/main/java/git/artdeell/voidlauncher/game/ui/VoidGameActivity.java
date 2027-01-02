@@ -651,6 +651,7 @@ public class VoidGameActivity extends VoidBaseActivity implements ControlButtonM
         // a successfully presented game as an early startup exit.
         if (generation != mLoadingSessionGeneration) return;
         mFirstGameFramePresented = true;
+        Log.i("VOID-BOOT", "First Minecraft frame presented; session_generation=" + generation);
         runOnUiThread(() -> {
             if (generation != mLoadingSessionGeneration || isFinishing() || isDestroyed())
                 return;

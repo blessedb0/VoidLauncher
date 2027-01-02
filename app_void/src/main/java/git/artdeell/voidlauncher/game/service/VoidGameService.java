@@ -9,6 +9,7 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Process;
+import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -31,6 +32,7 @@ public class VoidGameService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && intent.getBooleanExtra("kill", false)) {
+            Log.w("VOID-GAME-SERVICE", "Explicit game-process termination requested by notification action");
             stopSelf();
             Process.killProcess(Process.myPid());
             return START_NOT_STICKY;
@@ -74,6 +76,7 @@ public class VoidGameService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
+        Log.e("VOID-GAME-SERVICE", "Android reported the game task removed; terminating game process");
         stopSelf();
         Process.killProcess(Process.myPid());
     }

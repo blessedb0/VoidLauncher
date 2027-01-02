@@ -8,6 +8,11 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <signal.h>
+#include <android/log.h>
+
+#define VOID_EXIT_LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "VOID-EXIT", __VA_ARGS__)
+#define VOID_EXIT_LOGW(...) __android_log_print(ANDROID_LOG_WARN, "VOID-EXIT", __VA_ARGS__)
+#define VOID_EXIT_LOGI(...) __android_log_print(ANDROID_LOG_INFO, "VOID-EXIT", __VA_ARGS__)
 
 static uint32_t futex_word = 1;
 static uint32_t abort_caller_wait_word = 0;
@@ -37,7 +42,10 @@ _Noreturn static void callExit(void) {
     const int code = __atomic_load_n(&abort_info.code, __ATOMIC_RELAXED);
     const bool is_signal = __atomic_load_n(&abort_info.is_signal, __ATOMIC_RELAXED);
 
+    VOID_EXIT_LOGW("JVM exit hook dispatched: code=%d signal=%d", code, is_signal ? 1 : 0);
     if(vm == NULL || exit_class == NULL || exit_method == NULL || context == NULL) {
+        VOID_EXIT_LOGE("Exit callback unavailable; vm=%d class=%d method=%d context=%d; using _exit",
+                vm != NULL, exit_class != NULL, exit_method != NULL, context != NULL);
         pthread_mutex_unlock(&vm_exit_mutex);
         _exit(code);
     }
@@ -48,6 +56,8 @@ _Noreturn static void callExit(void) {
         result = (*vm)->AttachCurrentThread(vm, (void **)&env, NULL);
     }
     if(result != JNI_OK || env == NULL) {
+        VOID_EXIT_LOGE("Unable to attach exit worker to JVM: GetEnv/AttachCurrentThread result=%d",
+                result);
         pthread_mutex_unlock(&vm_exit_mutex);
         _exit(code);
     }
@@ -55,8 +65,11 @@ _Noreturn static void callExit(void) {
     (*env)->CallStaticVoidMethod(
             env, exit_class, exit_method, context, code, is_signal);
     if((*env)->ExceptionCheck(env)) {
+        VOID_EXIT_LOGE("Java exit callback threw; describing and clearing the pending exception");
         (*env)->ExceptionDescribe(env);
         (*env)->ExceptionClear(env);
+    } else {
+        VOID_EXIT_LOGI("Java exit callback returned to native exit worker");
     }
     pthread_mutex_unlock(&vm_exit_mutex);
 
@@ -70,7 +83,10 @@ static void* abort_wait(void* unused) {
     while(__atomic_load_n(&futex_word, __ATOMIC_ACQUIRE) != 0) {
         const long result = syscall(
                 SYS_futex, &futex_word, FUTEX_WAIT, 1, NULL, NULL, 0);
-        if(result == -1 && errno != EINTR && errno != EAGAIN) _exit(127);
+        if(result == -1 && errno != EINTR && errno != EAGAIN) {
+            VOID_EXIT_LOGE("Native exit worker futex wait failed: errno=%d", errno);
+            _exit(127);
+        }
     }
     callExit();
     return NULL;
@@ -85,6 +101,7 @@ void setup_abort_wait(void) {
     pthread_t thread;
     const int result = pthread_create(&thread, NULL, abort_wait, NULL);
     if(result != 0) {
+        VOID_EXIT_LOGE("Unable to start native exit worker: pthread_create result=%d", result);
         __atomic_store_n(&abort_wait_started, false, __ATOMIC_RELEASE);
         return;
     }
@@ -121,19 +138,30 @@ JNIEXPORT void JNICALL
 Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeSetupExit(
         JNIEnv *env, jclass clazz, jobject context) {
     (void)clazz;
-    if(env == NULL || context == NULL) return;
+    if(env == NULL || context == NULL) {
+        VOID_EXIT_LOGE("Cannot register native exit callback: env/context is null");
+        return;
+    }
 
     JavaVM *vm = NULL;
-    if((*env)->GetJavaVM(env, &vm) != JNI_OK || vm == NULL) return;
+    const jint vm_result = (*env)->GetJavaVM(env, &vm);
+    if(vm_result != JNI_OK || vm == NULL) {
+        VOID_EXIT_LOGE("Cannot register native exit callback: GetJavaVM result=%d", vm_result);
+        return;
+    }
 
     jclass local_class = (*env)->FindClass(
             env, "git/artdeell/voidlauncher/ui/VoidExitActivity");
-    if(local_class == NULL || (*env)->ExceptionCheck(env)) return;
+    if(local_class == NULL || (*env)->ExceptionCheck(env)) {
+        VOID_EXIT_LOGE("Cannot resolve VoidExitActivity for native exit callback");
+        return;
+    }
 
     jmethodID method = (*env)->GetStaticMethodID(
             env, local_class, "showExitMessage",
             "(Landroid/content/Context;IZ)V");
     if(method == NULL || (*env)->ExceptionCheck(env)) {
+        VOID_EXIT_LOGE("Cannot resolve VoidExitActivity.showExitMessage(Context,int,boolean)");
         (*env)->DeleteLocalRef(env, local_class);
         return;
     }
@@ -142,6 +170,7 @@ Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeSetupExit(
     jobject global_context = (*env)->NewGlobalRef(env, context);
     (*env)->DeleteLocalRef(env, local_class);
     if(global_class == NULL || global_context == NULL || (*env)->ExceptionCheck(env)) {
+        VOID_EXIT_LOGE("Unable to create global JNI references for native exit callback");
         if(global_class != NULL) (*env)->DeleteGlobalRef(env, global_class);
         if(global_context != NULL) (*env)->DeleteGlobalRef(env, global_context);
         return;
@@ -158,4 +187,5 @@ Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeSetupExit(
 
     if(old_class != NULL) (*env)->DeleteGlobalRef(env, old_class);
     if(old_context != NULL) (*env)->DeleteGlobalRef(env, old_context);
+    VOID_EXIT_LOGI("Native JVM exit callback registered successfully");
 }
