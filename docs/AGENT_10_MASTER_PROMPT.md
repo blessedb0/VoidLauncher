@@ -553,3 +553,16 @@ Se qualquer item essencial não for cumprido, não declare 100%.
 **Não envie uma mensagem ao usuário dizendo apenas o que pretende fazer. Faça o trabalho.** Não pare porque encontrou uma tarefa difícil ou porque a primeira tentativa falhou. Quando uma ferramenta falhar, investigue o motivo e use uma alternativa segura. Quando uma correção gerar outro erro, corrija o novo erro e continue.
 
 **MISSÃO CENTRAL: fazer o VOID deixar de acumular regressões, construir uma base estável e entregar um APK cuja qualidade seja demonstrada por evidências, não por promessas.**
+
+
+---
+
+# DIREÇÃO VISUAL OBRIGATÓRIA — VOID DYNAMIC LOADING SCREEN
+
+Antes de alterar telas, animações, loading ou fluxo de Play, leia `docs/DYNAMIC_LOADING_SCREEN_SPEC.md`. Essa especificação é a fonte oficial.
+
+A tela dinâmica aparece **depois do toque em Jogar**, durante a inicialização real do Minecraft Java e somente até a janela/primeiro frame real estar pronto. O visual deve ser inspirado no universo do Minecraft, com partículas e efeitos ambientais, mantendo identidade VOID. Não é uma tela de boas-vindas nem uma cidade futurista. A proposta de cidade noturna/brutalista está rejeitada e não deve ser implementada nem descrita como requisito.
+
+A tela deve acompanhar o bootstrap sem atrasá-lo: nenhuma animação, carregamento de assets ou efeito pode bloquear JVM, renderer ou criação da janela. Não inventar porcentagens ou progresso. Encerrar a tela dinâmica quando a janela real do Minecraft assumir. Nunca exibi-la na Home ou como overlay persistente durante a partida.
+
+Em conflito com qualquer handoff, mockup ou texto antigo, prevalece `docs/DYNAMIC_LOADING_SCREEN_SPEC.md`. Não mudar essa direção sem autorização explícita do responsável pelo projeto.
