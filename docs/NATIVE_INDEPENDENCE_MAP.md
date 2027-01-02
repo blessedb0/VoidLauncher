@@ -232,3 +232,43 @@ the integrated Android 15 workflow was still running, without a fresh-device
 validation path available in this session. This audit narrows the next safe
 implementation batch to the GLFW fork-delta/patch extraction, independent of
 the live runtime launch path.
+
+
+## GLFW fork lineage audit — 2027-01-02
+
+The pinned GLFW commit `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`
+has parent `7900e19fd2dbcad5abb4affc3b9d56c27e164c59`, a MojoLauncher merge
+commit titled "Mojoexec and platform changes". That merge has two parents:
+`5d3fdc973f2b17cec90f31dafbe7730c531f066a` and
+`b55500f5f25c35303979787ec0b300f0c0db6d91`.
+
+GitHub comparison metadata for the pinned revision reports:
+- 17 commits after the first merge parent, including removal/relocation of
+  Android Gradle/JNI binding files and modifications to Android platform,
+  monitor, window and EGL sources.
+- 3 commits after the second merge parent, touching
+  `src/android_window.c` and `src/egl_context.c`.
+- The merge history includes an explicit Android client-library fallback to
+  MojoExec, and the pinned tip adds an Android affinity integration commit.
+
+The parent SHA was not found in the official `glfw/glfw` repository. Therefore
+this history does **not** establish a clean official-upstream base or prove
+that the fork can be replaced by changing `.gitmodules` to `glfw/glfw`.
+The exact Android fork delta still needs a file-level comparison against the
+matching official GLFW release/tag and an API compatibility review.
+
+### Immediate GLFW extraction order
+
+1. Identify the official GLFW tag/commit from which the fork's common source
+   tree was derived; use file content and release history, not the MojoLauncher
+   merge parent as a substitute for upstream provenance.
+2. Diff the Android-specific files and JNI bindings against that official
+   baseline; classify every fork-only feature as required, obsolete or
+   replaceable by Android/VOID code.
+3. Recreate only the required Android backend behavior in VOID-maintained
+   patches and Java bindings, retaining upstream zlib/libpng notices.
+4. Validate the clean patch series against a fresh official GLFW checkout
+   before considering a submodule URL or gitlink change.
+
+This is a lineage audit only. No GLFW source, submodule URL or gitlink was
+changed.
