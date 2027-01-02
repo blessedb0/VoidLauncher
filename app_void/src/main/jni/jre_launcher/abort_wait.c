@@ -144,27 +144,27 @@ _Noreturn void abort_call(int code, bool is_signal) {
     }
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeSetupExit(
         JNIEnv *env, jclass clazz, jobject context) {
     (void)clazz;
     if(env == NULL || context == NULL) {
         VOID_EXIT_LOGE("Cannot register native exit callback: env/context is null");
-        return;
+        return JNI_FALSE;
     }
 
     JavaVM *vm = NULL;
     const jint vm_result = (*env)->GetJavaVM(env, &vm);
     if(vm_result != JNI_OK || vm == NULL) {
         VOID_EXIT_LOGE("Cannot register native exit callback: GetJavaVM result=%d", vm_result);
-        return;
+        return JNI_FALSE;
     }
 
     jclass local_class = (*env)->FindClass(
             env, "git/artdeell/voidlauncher/ui/VoidExitActivity");
     if(local_class == NULL || (*env)->ExceptionCheck(env)) {
         VOID_EXIT_LOGE("Cannot resolve VoidExitActivity for native exit callback");
-        return;
+        return JNI_FALSE;
     }
 
     jmethodID method = (*env)->GetStaticMethodID(
@@ -173,7 +173,7 @@ Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeSetupExit(
     if(method == NULL || (*env)->ExceptionCheck(env)) {
         VOID_EXIT_LOGE("Cannot resolve VoidExitActivity.showExitMessage(Context,int,boolean)");
         (*env)->DeleteLocalRef(env, local_class);
-        return;
+        return JNI_FALSE;
     }
 
     jclass global_class = (jclass)(*env)->NewGlobalRef(env, local_class);
@@ -183,7 +183,7 @@ Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeSetupExit(
         VOID_EXIT_LOGE("Unable to create global JNI references for native exit callback");
         if(global_class != NULL) (*env)->DeleteGlobalRef(env, global_class);
         if(global_context != NULL) (*env)->DeleteGlobalRef(env, global_context);
-        return;
+        return JNI_FALSE;
     }
 
     pthread_mutex_lock(&vm_exit_mutex);
@@ -198,4 +198,5 @@ Java_git_artdeell_voidlauncher_runtime_VoidJvmController_nativeSetupExit(
     if(old_class != NULL) (*env)->DeleteGlobalRef(env, old_class);
     if(old_context != NULL) (*env)->DeleteGlobalRef(env, old_context);
     VOID_EXIT_LOGI("Native JVM exit callback registered successfully");
+    return JNI_TRUE;
 }
