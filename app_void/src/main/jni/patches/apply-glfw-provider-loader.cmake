@@ -15,6 +15,12 @@ if(NOT VOID_ANDROID_INIT MATCHES "VOID_PROVIDER_ADAPTER_HEADER")
         VOID_ANDROID_INIT
         "${VOID_ANDROID_INIT}")
 endif()
+# The VOID bridge replaces both MojoExec acquisition call sites; remove its header too.
+string(REPLACE [=[#include <mojoexec.h>]=] [=[/* VOID_PROVIDER_LEGACY_HEADER_REMOVED */]=]
+       VOID_ANDROID_INIT "${VOID_ANDROID_INIT}")
+if(VOID_ANDROID_INIT MATCHES "mojoexec")
+    message(FATAL_ERROR "VOID provider: unexpected MojoExec reference remains in GLFW Android init source")
+endif()
 if(NOT VOID_ANDROID_INIT MATCHES "initializeVoidGraphicsLoader")
     file(READ "${CMAKE_CURRENT_LIST_DIR}/void_glfw_android_loader_bridge.inc" VOID_ANDROID_BRIDGE)
     string(REPLACE
@@ -64,6 +70,7 @@ string(REPLACE
 set(VOID_ANDROID_MARKERS_OK TRUE)
 foreach(VOID_MARKER IN ITEMS
         "VOID_PROVIDER_ADAPTER_HEADER"
+        "VOID_PROVIDER_LEGACY_HEADER_REMOVED"
         "initializeVoidGraphicsLoader"
         "VOID_PROVIDER_VULKAN_ACQUIRE"
         "VOID_PROVIDER_EGL_ACQUIRE"
@@ -247,7 +254,7 @@ endif()
 if(NOT "${VOID_VULKAN}" STREQUAL "${VOID_VULKAN_ORIGINAL}")
     file(WRITE "${VOID_VULKAN_FILE}" "${VOID_VULKAN}")
 endif()
-message(STATUS "VOID: GLFW EGL/Vulkan use VOID provider leases; explicit isolated paths remain MojoExec-owned")
+message(STATUS "VOID: GLFW EGL/Vulkan and isolated paths use VOID providers without legacy fallbacks")
 
 # VOID integration script is kept idempotent against the pinned GLFW source.
 
