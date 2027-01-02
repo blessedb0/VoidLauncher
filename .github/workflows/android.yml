@@ -411,6 +411,19 @@ jobs:
               if any(name.endswith("/libmojoawt.so") for name in zf.namelist()):
                   raise SystemExit("APK still packages the obsolete libmojoawt.so")
 
+              # A stale Java System.loadLibrary("mojoawt") call can fail even when
+              # no native ELF directly declares libmojoawt.so in DT_NEEDED.
+              dex_entries = [name for name in zf.namelist()
+                             if name.startswith("classes") and name.endswith(".dex")]
+              if not dex_entries:
+                  raise SystemExit("APK contains no DEX bytecode for AWT loader audit")
+              dex_payload = b"".join(zf.read(name) for name in dex_entries)
+              if b"voidawt" not in dex_payload:
+                  raise SystemExit("APK bytecode does not reference the VOID AWT library")
+              if b"mojoawt" in dex_payload:
+                  raise SystemExit("APK bytecode still references legacy Mojo AWT")
+              print(f"VOID AWT Java loader OK: {len(dex_entries)} DEX files; no legacy Mojo AWT reference")
+
           PY
 
           python3 docs/team/patches/mesa/tools/audit_mesa_apk.py \
