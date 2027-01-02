@@ -1,3 +1,6 @@
+
+> **Correção de direção do produto (2027-01-01):** a tela dinâmica oficial é exibida após o toque em **Jogar**, durante o bootstrap real do Minecraft Java, com visual inspirado no Minecraft, partículas e efeitos ambientais, até a janela real assumir. A antiga proposta de cidade noturna/futurista/brutalista foi rejeitada e não representa a identidade aprovada do VOID. Fonte obrigatória: `docs/DYNAMIC_LOADING_SCREEN_SPEC.md`. Essa correção de documentação não afirma que a implementação visual ou o fluxo já foram validados no dispositivo.
+
 # VOID Independence Status
 
 Updated: 2026-12-31
