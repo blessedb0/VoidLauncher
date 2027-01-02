@@ -17,8 +17,23 @@ public final class VoidJvmReturnPolicyTest {
     }
 
     @Test
-    public void missingTrackingPreservesLegacyReturnBehavior() {
-        assertFalse(VoidJvmReturnPolicy.shouldReportEarlyReturn(false, false));
-        assertFalse(VoidJvmReturnPolicy.shouldReportEarlyReturn(false, true));
+    public void missingTrackingAndImmediateJvmReturnIsAnEarlyLaunchFailure() {
+        assertTrue(VoidJvmReturnPolicy.shouldReportEarlyReturn(false, false, 1000L));
+    }
+
+    @Test
+    public void missingTrackingAndLongRunningSessionCanEndNormally() {
+        assertFalse(VoidJvmReturnPolicy.shouldReportEarlyReturn(false, false, 15001L));
+    }
+
+    @Test
+    public void trackedSessionStillUsesFirstFrameAsTheSourceOfTruth() {
+        assertTrue(VoidJvmReturnPolicy.shouldReportEarlyReturn(true, false, 30000L));
+        assertFalse(VoidJvmReturnPolicy.shouldReportEarlyReturn(true, true, 1000L));
+    }
+
+    @Test
+    public void negativeElapsedTimeIsNotTreatedAsAnImmediateReturn() {
+        assertFalse(VoidJvmReturnPolicy.shouldReportEarlyReturn(false, false, -1L));
     }
 }
