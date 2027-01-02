@@ -46,82 +46,13 @@ function(void_require_submodule_revision submodule_path expected_revision)
 endfunction()
 
 void_require_submodule_revision("glfw" "7a6c6ceb51f20cd0db84dec2914ac1a0237051f6")
-void_require_submodule_revision("mojoexec" "9ec4b836e93900135bad823eaac16ebc81cf6b98")
 void_require_submodule_revision("sdl" "c63845bd49c5a7667d1de0f6134f85ed1ccc8889")
-
-# Gradle may configure multiple Android ABIs concurrently. They share this
-# checked-out submodule worktree, so serialize the idempotent source patch.
-set(VOID_MOJOEXEC_PATCH_LOCK "${CMAKE_CURRENT_LIST_DIR}/.void-mojoexec-patch.lock")
-file(LOCK "${VOID_MOJOEXEC_PATCH_LOCK}" GUARD PROCESS TIMEOUT 120 RESULT_VARIABLE VOID_MOJOEXEC_LOCK_RESULT)
-if(NOT VOID_MOJOEXEC_LOCK_RESULT EQUAL 0)
-    message(FATAL_ERROR "Timed out acquiring the shared MojoExec patch lock: ${VOID_MOJOEXEC_LOCK_RESULT}")
-endif()
-
-# Apply the reviewed MojoExec-to-VOID state migration against the exact submodule pin.
-set(VOID_MOJOEXEC_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/mojoexec-void-runtime-bridge.patch")
-execute_process(
-    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --ignore-space-change --ignore-whitespace --unidiff-zero --reverse --check "${VOID_MOJOEXEC_PATCH_FILE}"
-    RESULT_VARIABLE VOID_MOJOEXEC_PATCH_ALREADY_APPLIED
-    OUTPUT_QUIET
-    ERROR_QUIET
-)
-if(NOT VOID_MOJOEXEC_PATCH_ALREADY_APPLIED EQUAL 0)
-    execute_process(
-        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --ignore-space-change --ignore-whitespace --unidiff-zero --check "${VOID_MOJOEXEC_PATCH_FILE}"
-        RESULT_VARIABLE VOID_MOJOEXEC_PATCH_CHECK
-        OUTPUT_QUIET
-        ERROR_QUIET
-    )
-    if(NOT VOID_MOJOEXEC_PATCH_CHECK EQUAL 0)
-        message(FATAL_ERROR "VOID MojoExec state migration patch does not apply to the pinned source revision")
-    endif()
-    execute_process(
-        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --ignore-space-change --ignore-whitespace --unidiff-zero "${VOID_MOJOEXEC_PATCH_FILE}"
-        RESULT_VARIABLE VOID_MOJOEXEC_PATCH_RESULT
-    )
-    if(NOT VOID_MOJOEXEC_PATCH_RESULT EQUAL 0)
-        message(FATAL_ERROR "Failed to apply VOID MojoExec state migration patch")
-    endif()
-endif()
-
-# Fix the retained MojoExec unique-loader compatibility path: mmap() failure is
-# MAP_FAILED, never NULL. Keep this narrow safety patch separate from the larger
-# third-party runtime migration patch so its provenance and test stay explicit.
-set(VOID_MOJOEXEC_MMAP_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/mojoexec-nsbypass-mmap.patch")
-execute_process(
-    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --reverse --check "${VOID_MOJOEXEC_MMAP_PATCH_FILE}"
-    RESULT_VARIABLE VOID_MOJOEXEC_MMAP_PATCH_ALREADY_APPLIED
-    OUTPUT_QUIET
-    ERROR_QUIET
-)
-if(NOT VOID_MOJOEXEC_MMAP_PATCH_ALREADY_APPLIED EQUAL 0)
-    execute_process(
-        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --check "${VOID_MOJOEXEC_MMAP_PATCH_FILE}"
-        RESULT_VARIABLE VOID_MOJOEXEC_MMAP_PATCH_CHECK
-        OUTPUT_QUIET
-        ERROR_QUIET
-    )
-    if(NOT VOID_MOJOEXEC_MMAP_PATCH_CHECK EQUAL 0)
-        message(FATAL_ERROR "VOID MojoExec MAP_FAILED safety patch does not apply to the pinned source")
-    endif()
-    execute_process(
-        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply "${VOID_MOJOEXEC_MMAP_PATCH_FILE}"
-        RESULT_VARIABLE VOID_MOJOEXEC_MMAP_PATCH_RESULT
-    )
-    if(NOT VOID_MOJOEXEC_MMAP_PATCH_RESULT EQUAL 0)
-        message(FATAL_ERROR "Failed to apply VOID MojoExec MAP_FAILED safety patch")
-    endif()
-endif()
-file(READ "${CMAKE_CURRENT_LIST_DIR}/mojoexec/driver_helper/nsbypass.c" VOID_MOJOEXEC_NSBYPASS_CONTENT)
-if(NOT VOID_MOJOEXEC_NSBYPASS_CONTENT MATCHES "target == MAP_FAILED")
-    message(FATAL_ERROR "VOID MojoExec mmap safety invariant is missing")
-endif()
 
 # ------ VOID-owned native runtime and isolated compatibility adapters ------
 
 # VOID-owned CPU affinity bridge. The existing launcher preference controls this;
 # the bridge only applies affinity when GLFW makes the EGL context current.
-# Define the dependency before MojoExec creates its exported target set.
+# The VOID runtime owns the loader, namespace, display and Vulkan interfaces.
 add_library(voidruntime SHARED
         voidruntime/void_runtime_affinity.c
         voidruntime/void_runtime_gles_client.c
@@ -153,32 +84,7 @@ if(NOT VOID_RUNTIME_TARGET_TYPE STREQUAL "SHARED_LIBRARY")
 endif()
 message(STATUS "VOID runtime packaging invariant: libvoidruntime.so is a SHARED_LIBRARY target")
 
-add_subdirectory(mojoexec)
-target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
-target_link_libraries(voidruntime PRIVATE log dl android)
-
-# VOID-owned replacements for MojoExec's custom Vulkan and QGL interposition libraries.
-# They are loaded explicitly in the selected linker namespace, not linked into the
-# launcher process, so their exported symbols only become global after configuration.
-add_library(voidlinkerhook SHARED voidruntime/void_runtime_vulkan_hook.c)
-target_link_options(voidlinkerhook PRIVATE "-Wl,-z,global")
-
-if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
-    add_library(voidfopenhook SHARED voidruntime/void_runtime_fopen_hook.c)
-    target_link_options(voidfopenhook PRIVATE "-Wl,-z,global")
-endif()
-
-# MojoExec will consume the native-library path from VOID-owned runtime state.
-target_include_directories(mojoexec PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
-# SDL exports mojoexec but not voidruntime. Link by generated library path so the
-# export set does not acquire an undeclared target dependency. Keep target build
-# ordering explicit; the ELF SONAME remains libvoidruntime.so.
-add_dependencies(mojoexec voidruntime)
-target_link_libraries(mojoexec PRIVATE "$<TARGET_FILE:voidruntime>")
-add_dependencies(mojoexec voidlinkerhook)
-if(TARGET voidfopenhook)
-    add_dependencies(mojoexec voidfopenhook)
-endif()
+# No MojoExec target is part of the Android build graph.
 
 
 

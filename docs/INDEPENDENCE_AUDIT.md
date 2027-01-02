@@ -198,3 +198,10 @@ and undocumented downstream source deltas.
 
 No dependency URL, submodule pointer, native link or runtime artifact origin was
 changed by this audit.
+
+
+### MojoExec source submodule removed from the Android build — 2027-01-02
+
+The current CMake graph now builds the VOID-owned loader, namespace, EGL/GLES, Vulkan, QGL and linker-hook modules directly. GLFW's production provider patch removes MojoExec acquisition calls, and SDL's Android integration replaces its EGL, Vulkan and affinity calls with VOID APIs. Consequently, the mojoexec submodule is no longer needed to compile the Android targets and has been removed from .gitmodules and the repository tree.
+
+The old pinned-source patch and its test, which only validated adaptation of the third-party MojoExec source, are retired. This is a verified build-graph separation at source level; it is not yet a claim that all application code or all inherited upstream components have been migrated. mojort is a separate VOID-built JVM support library and is intentionally retained.

@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+CMAKE="$ROOT/app_void/src/main/jni/CMakeLists.txt"
+MODULES="$ROOT/.gitmodules"
+
+if grep -Eq 'add_subdirectory\(mojoexec\)|target_(link_libraries|include_directories|sources)\(mojoexec|void_require_submodule_revision\("mojoexec"' "$CMAKE"; then
+    echo "The Android native build still configures or links the MojoExec target" >&2
+    exit 1
+fi
+
+if grep -Eq '^\[submodule "mojoexec"\]|^[[:space:]]*path = mojoexec$' "$MODULES"; then
+    echo "The MojoExec source submodule is still registered" >&2
+    exit 1
+fi
+
+grep -q 'add_library(voidruntime SHARED' "$CMAKE"
+grep -q 'add_library(voidlinkerhook SHARED' "$CMAKE"
+grep -q 'target_link_libraries(glfw PRIVATE voidruntime)' "$CMAKE"
+grep -q 'target_link_libraries(mojort PRIVATE log voidruntime)' "$CMAKE"
+
+echo "VOID runtime build boundary: no MojoExec target or submodule; VOID loader targets remain wired."

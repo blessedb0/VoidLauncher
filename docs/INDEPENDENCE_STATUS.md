@@ -657,3 +657,10 @@ This is a targeted removal of one legacy JNI boundary, not completion of JVM ind
 The completed Android workflow #1434 failed only at its launcher UI smoke assertion. Its evidence artifact shows a live, resumed `VoidLauncherActivity` at the account-authentication gate, with stable account and navigation controls. The smoke test incorrectly required resource IDs that were absent from the current screen. The loading-preview activity and screenshot checks succeeded.
 
 Commit `927c044bf836349342e67a2cc346300b339644a6` updates the UI assertion to accept either the authenticated Play control or the local-account authentication control, checks stable navigation/account IDs, removes retired JREUtils JNI exports from the runtime ELF checklist, and adds the JREUtils adapter source to the Android workflow path filter. Await the new integrated workflow result; no Minecraft JVM/renderer/first-frame pass is implied.
+
+
+### MojoExec build removal — 2027-01-02
+
+The Android native build no longer configures, patches, compiles, or registers the MojoExec source submodule. GLFW and SDL already route EGL/Vulkan acquisition and CPU-affinity operations through the VOID runtime adapters; the Android workflow now checks that the MojoExec target and submodule do not reappear. The VOID-owned voidruntime, voidlinkerhook, and voidfopenhook targets remain in the build.
+
+This removes the MojoExec build-time dependency, not every inherited identifier or every former-launcher dependency in the application. The git.artdeell Java namespace, Mojo-derived platform classes, mojort naming, and upstream GLFW fork remain separate migration work. The full Android build and device matrix must pass before declaring the runtime migration complete.
