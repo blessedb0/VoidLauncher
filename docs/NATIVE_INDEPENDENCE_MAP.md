@@ -158,3 +158,77 @@ The active CMake target `mojort` is not a single opaque MojoExec component. Its 
 `VoidJvmController` loads both `mojort` and `voidruntime`. The three JNI exports for JVM creation/argument transfer are implemented in `jre_launcher.c`; `nativeSetupExit` is implemented in `abort_wait.c`. The native library hook and ELF hinter already consume VOID-owned library override state. The LWJGL hook prefers VOID loader APIs but still contains direct MojoExec EGL/Vulkan fallback calls, which are the concrete remaining link dependency in this target cluster.
 
 Do not rename `mojort` or remove the MojoExec link as a branding-only cleanup. Validate the VOID loader on Android first, retire the fallback only with device evidence, then split the target and update ABI/JNI/APK audits together.
+
+
+
+## Build-graph and source-mutation audit — 2027-01-02
+
+This section is based on the current `void-launcher` branch at
+`f375aa7349a63cdc9dfc03e7d921fa80a906c1bb`. It records the active build graph,
+not a proposed or completed migration.
+
+### Current native dependency graph
+
+- `app_void/src/main/jni/CMakeLists.txt` calls `add_subdirectory(mojoexec)`.
+- `SDL3-shared` explicitly includes the MojoExec headers, depends on the
+  `mojoexec` target and links its generated library path. Its comment identifies
+  System ANGLE and custom Vulkan isolation as the compatibility reason.
+- `mojort` links `log mojoexec voidruntime`; the LWJGL hook is the remaining
+  direct EGL/Vulkan fallback caller identified by the JVM bootstrap audit.
+- `glfw` links to `voidruntime`, but the checked-out source still comes from
+  the MojoLauncher fork.
+- The CMake revision guard pins GLFW at
+  `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`, MojoExec at
+  `9ec4b836e93900135bad823eaac16ebc81cf6b98`, and SDL at
+  `c63845bd49c5a7667d1de0f6134f85ed1ccc8889`.
+
+### VOID source changes currently applied during CMake configuration
+
+The build mutates checked-out third-party working trees rather than building
+from a clean immutable source snapshot:
+
+- GLFW `src/android_monitor.c`: changes the synthetic monitor name and moves
+  display metadata reads to `voidruntime`.
+- GLFW `src/egl_context.c`: changes the LTW GLES 3 EGL config marker, adds
+  VOID affinity integration and LTW forward-compatible GLES context attributes.
+- GLFW patch files: `glfw-gles-env.patch`,
+  `glfw-void-gles-client-loader.patch`, and
+  `glfw-void-provider-loader.patch`; helper scripts also apply EGL swap-counter
+  and first-present instrumentation.
+- MojoExec: `mojoexec-void-runtime-bridge.patch` and
+  `mojoexec-nsbypass-mmap.patch` are applied idempotently under a CMake file
+  lock. The latter enforces the `MAP_FAILED` check.
+- SDL: `sdl-android-gamepad.patch` is applied through
+  `apply-sdl-android-gamepad.cmake`.
+
+The revision guards, patch checks, idempotence markers and locks are useful
+safeguards, but they do not make the source integration reproducible by
+themselves: a build can leave a modified submodule worktree, and multiple
+CMake configuration passes share those worktrees.
+
+### Dependency retirement gates
+
+1. **GLFW provenance first:** compare the pinned MojoLauncher fork against its
+   exact upstream GLFW base, classify every delta, and preserve only the
+   required Android behavior as reviewed VOID patch files. Do not switch the
+   submodule URL or gitlink until the fork delta is fully accounted for.
+2. **Patch pipeline:** make each patch apply to a clean checkout, verify
+   preimages and postimages, and ensure repeated configure passes are
+   idempotent without relying on prior mutations in the submodule directory.
+3. **MojoExec fallback:** remove the SDL and LWJGL link dependencies only
+   after all EGL and Vulkan callers use the VOID-owned acquisition API and
+   Android device tests cover System ANGLE and custom-driver failure recovery.
+4. **Runtime bootstrap:** keep `mojort`'s JNI exports and lifecycle semantics
+   intact while splitting its build target from the legacy loader adapter.
+5. **Reproducibility:** validate a fresh clone with recursive submodules and
+   all supported Android ABIs; inspect the final APK for expected SONAMEs and
+   absence of retired libraries.
+
+### Work deliberately not performed in this audit
+
+No third-party submodule URL, gitlink, CMake target, loader fallback or renderer
+selection was changed. Those edits would alter the active Android build while
+the integrated Android 15 workflow was still running, without a fresh-device
+validation path available in this session. This audit narrows the next safe
+implementation batch to the GLFW fork-delta/patch extraction, independent of
+the live runtime launch path.
