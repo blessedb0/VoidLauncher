@@ -84,6 +84,23 @@ if(NOT VOID_RUNTIME_TARGET_TYPE STREQUAL "SHARED_LIBRARY")
 endif()
 message(STATUS "VOID runtime packaging invariant: libvoidruntime.so is a SHARED_LIBRARY target")
 
+# VOID-owned Vulkan and QGL interposition libraries. They are loaded dynamically
+# inside the configured Android linker namespace and must not become DT_NEEDED
+# dependencies of the launcher process.
+add_library(voidlinkerhook SHARED voidruntime/void_runtime_vulkan_hook.c)
+target_link_options(voidlinkerhook PRIVATE "-Wl,-z,global")
+
+if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+    add_library(voidfopenhook SHARED voidruntime/void_runtime_fopen_hook.c)
+    target_link_options(voidfopenhook PRIVATE "-Wl,-z,global")
+endif()
+
+# Keep dynamically loaded hook DSOs in the default native build graph.
+add_dependencies(voidruntime voidlinkerhook)
+if(TARGET voidfopenhook)
+    add_dependencies(voidruntime voidfopenhook)
+endif()
+
 # No MojoExec target is part of the Android build graph.
 
 
