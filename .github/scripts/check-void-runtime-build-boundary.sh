@@ -5,6 +5,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 CMAKE="$ROOT/app_void/src/main/jni/CMakeLists.txt"
 MODULES="$ROOT/.gitmodules"
 SETTINGS="$ROOT/settings.gradle"
+GLFW_BUILD_PATCH_MARKER="VOID_GLFW_MOJOEXEC_DEPENDENCY_REMOVED"
 RENDERER="$ROOT/app_void/src/main/java/git/artdeell/voidlauncher/game/renderer/spec/VoidGLESRenderSpec.java"
 
 # CMake intentionally mentions upstream MojoExec tokens inside patch scripts
@@ -21,6 +22,11 @@ fi
 
 if grep -qi 'mojoexec' "$SETTINGS" "$ROOT/app_void/build.gradle" "$ROOT/build.gradle"; then
     echo "Gradle still includes a MojoExec project dependency" >&2
+    exit 1
+fi
+
+if ! grep -q "$GLFW_BUILD_PATCH_MARKER" "$SETTINGS"; then
+    echo "Root settings do not patch the pinned GLFW MojoExec Gradle dependency" >&2
     exit 1
 fi
 

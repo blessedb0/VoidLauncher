@@ -24,3 +24,26 @@ include ':sdl:jni_bindings'
 include ':openal_android'
 
 include ':caciocavallo8', ':caciocavallo17'
+
+// The pinned GLFW Android binding does not use MojoExec Java APIs. Its upstream
+// build.gradle still declares :mojoexec:jni_bindings as an API dependency.
+// Remove that stale project edge before Gradle evaluates the GLFW subproject.
+gradle.beforeProject { project ->
+    if (project.path == ':glfw:jni_bindings') {
+        File glfwBindingsBuildFile = new File(project.projectDir, 'build.gradle')
+        if (!glfwBindingsBuildFile.isFile()) {
+            throw new GradleException('VOID expected GLFW JNI bindings build.gradle was not found')
+        }
+
+        String glfwBuild = glfwBindingsBuildFile.getText('UTF-8')
+        String legacyDependency = '    api project(":mojoexec:jni_bindings")'
+        String removalMarker = 'VOID_GLFW_MOJOEXEC_DEPENDENCY_REMOVED'
+        if (glfwBuild.contains(legacyDependency)) {
+            glfwBuild = glfwBuild.replace(legacyDependency,
+                    '    // VOID_GLFW_MOJOEXEC_DEPENDENCY_REMOVED: binding has no MojoExec Java API dependency.')
+            glfwBindingsBuildFile.setText(glfwBuild, 'UTF-8')
+        } else if (!glfwBuild.contains(removalMarker)) {
+            throw new GradleException('VOID could not safely remove the pinned GLFW MojoExec dependency; inspect upstream build.gradle')
+        }
+    }
+}

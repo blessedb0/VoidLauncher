@@ -664,3 +664,8 @@ Commit `927c044bf836349342e67a2cc346300b339644a6` updates the UI assertion to ac
 The Android native build no longer configures, patches, compiles, or registers the MojoExec source submodule. GLFW and SDL already route EGL/Vulkan acquisition and CPU-affinity operations through the VOID runtime adapters; the Android workflow now checks that the MojoExec target and submodule do not reappear. The VOID-owned voidruntime, voidlinkerhook, and voidfopenhook targets remain in the build.
 
 This removes the MojoExec build-time dependency, not every inherited identifier or every former-launcher dependency in the application. The git.artdeell Java namespace, Mojo-derived platform classes, mojort naming, and upstream GLFW fork remain separate migration work. The full Android build and device matrix must pass before declaring the runtime migration complete.
+
+ 
+### GLFW Gradle dependency boundary — 2027-01-02
+
+The pinned GLFW Android Java bindings still declared `:mojoexec:jni_bindings` as an API dependency even though their Java sources do not import or reference MojoExec classes. Root `settings.gradle` now removes that stale project edge with an idempotent `beforeProject` patch before Gradle evaluates `:glfw:jni_bindings`. The patch fails closed if the pinned upstream build file changes unexpectedly. This keeps GLFW's required Java bindings while removing its unnecessary MojoExec Gradle dependency.
