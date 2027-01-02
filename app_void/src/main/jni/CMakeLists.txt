@@ -76,6 +76,9 @@ add_library(voidruntime SHARED
         utils.c
 )
 
+# VOID runtime emits Android Logcat diagnostics directly.
+target_link_libraries(voidruntime PRIVATE log)
+
 get_target_property(VOID_RUNTIME_TARGET_TYPE voidruntime TYPE)
 if(NOT VOID_RUNTIME_TARGET_TYPE STREQUAL "SHARED_LIBRARY")
     message(FATAL_ERROR

@@ -58,6 +58,7 @@ if grep -Eq 'MojoExec|mojoexec' "$RENDERER" "$MESA_RENDERER"; then
 fi
 
 grep -q 'add_library(voidruntime SHARED' "$CMAKE"
+grep -q 'target_link_libraries(voidruntime PRIVATE log)' "$CMAKE"
 grep -q 'add_library(voidlinkerhook SHARED' "$CMAKE"
 grep -q 'apply-glfw-build-boundary.cmake' "$CMAKE"
 grep -q 'VOID_GLFW_ANDROID_BUILD_BOUNDARY' "$GLFW_BUILD_PATCH"
