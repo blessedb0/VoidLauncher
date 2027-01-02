@@ -394,3 +394,12 @@ Agent 10 must search and classify at least:
 - Correction: the first-frame callback now publishes its state synchronously on the native/render callback thread using a volatile field before scheduling UI work. When first-frame tracking is available and the embedded JVM returns without that signal, VOID keeps the process alive, dismisses the loading overlay as a failure, and presents a diagnostic instead of terminating the app. If tracking was unavailable, legacy behavior is preserved to avoid false failures on unsupported backends.
 - Regression coverage: VoidJvmReturnPolicyTest covers early return, normal return after first frame, and unavailable callback tracking.
 - Closure: exact-SHA Java and Android/Mesa builds pass; Android 15 device test confirms early JVM return keeps VOID alive and shows the diagnostic; successful Minecraft launch confirms first-frame callback is observed before normal process lifecycle handling.
+
+
+### 2027-01-02 — ERR-019 exact-HEAD CI evidence reconciliation
+
+- Tested source SHA: `73df18e8bc0f43aa64f2efb4beb9e1447b864339` (the source parent of the QA documentation-only follow-up).
+- Android workflow #1462 passed: Java unit tests, full/no-runtime APK builds, APK manifest/signature/Mesa payload checks, Android 15 emulator install/upgrade and launcher/preview evidence capture.
+- Mesa integration workflow #921 passed: Java tests, Mesa-candidate launcher APK build and AAR audit.
+- Native provider workflow #256 passed: EGL swap instrumentation, first-present callback idempotency/session delivery, GLFW/SDL provider patch checks and MojoExec namespace validation.
+- These are exact-SHA CI/build/host-test results. The Android emulator job did not press Play, start the embedded JVM or observe Minecraft's first frame. No physical RMX3834 test is available in this run. Therefore ERR-019 remains `FIXED_UNVERIFIED` pending actual Android 15 Minecraft launch and first-frame evidence.
