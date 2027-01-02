@@ -66,6 +66,14 @@ if grep -Eq 'MojoExec|mojoexec' "$RENDERER" "$MESA_RENDERER"; then
     exit 1
 fi
 
+if grep -Eq 'git\.artdeell\.mojo\.(Tools|game\.renderer\.extra\.GLESProvider|game\.renderer\.def\.Renderers)' "$RENDERER" "$MESA_RENDERER"; then
+    echo "A VOID renderer still consumes legacy Mojo utility/provider/identifier classes" >&2
+    exit 1
+fi
+
+grep -q '^package git.blessed.voidlauncher.renderer;' "$ROOT/app_void/src/main/java/git/blessed/voidlauncher/renderer/VoidGLESProvider.java"
+grep -q '^package git.blessed.voidlauncher.renderer;' "$ROOT/app_void/src/main/java/git/blessed/voidlauncher/renderer/VoidRenderers.java"
+
 grep -q 'add_library(voidruntime SHARED' "$CMAKE"
 grep -q 'target_link_libraries(voidruntime PRIVATE log)' "$CMAKE"
 grep -q 'add_library(voidlinkerhook SHARED' "$CMAKE"
