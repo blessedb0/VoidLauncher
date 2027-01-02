@@ -480,3 +480,8 @@ Agent 10 must search and classify at least:
 - Confirmed source at parent SHA 3ddf5acff4219187b09dd591c7ef48ca9a22a5bc: abort_call() still had direct _exit() fallbacks for reentrant JVM exit, missing exit worker, and futex wake failure; worker startup success was not explicitly logged.
 - Correction: add VOID-EXIT Logcat events for worker startup, reentrant exit fallback, missing-worker fallback, and futex wake failure including the preserved errno. Exit codes and the existing fail-safe _exit() semantics remain unchanged.
 - Closure: compile native library for every supported ABI and reproduce clean JVM exit, failed callback registration, and worker startup/wake failure on Android 15; inspect Logcat to verify every fallback produces its expected tag/message.
+
+ 
+### Native JVM dependency load-stage diagnostics — 2027-01-02
+
+`VoidJvmController` now logs each required native library immediately before and after loading it. If loading fails, it records the exact library name and original `LinkageError` in Android Logcat and attempts to persist the same diagnostic through `VoidLogger` without masking the original failure. This is observability only; it does not change load order or claim to repair the black-screen startup failure.

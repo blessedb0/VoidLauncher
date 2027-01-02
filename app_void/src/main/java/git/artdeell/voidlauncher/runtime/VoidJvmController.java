@@ -24,9 +24,33 @@ import java.util.TimeZone;
 @Keep
 public final class VoidJvmController {
     static {
-        System.loadLibrary("voidruntime");
-        System.loadLibrary("mojort");
-        System.loadLibrary("voidawt");
+        loadRequiredNativeLibrary("voidruntime");
+        loadRequiredNativeLibrary("mojort");
+        loadRequiredNativeLibrary("voidawt");
+    }
+
+    /**
+     * Record the exact native dependency that fails during JVM bootstrap.
+     * This is diagnostic-only: preserve the original LinkageError and let the
+     * launch controller present it through the normal recoverable error path.
+     */
+    private static void loadRequiredNativeLibrary(String libraryName) {
+        Log.i("VOID-BOOT", "Loading required native library: " + libraryName);
+        try {
+            System.loadLibrary(libraryName);
+            Log.i("VOID-BOOT", "Loaded required native library: " + libraryName);
+        } catch (LinkageError error) {
+            String message = "Required native library failed to load: "
+                    + libraryName + " (" + error.getClass().getSimpleName()
+                    + ": " + error.getMessage() + ")";
+            Log.e("VOID-BOOT", message, error);
+            try {
+                VoidLogger.append("[VOID-BOOT] " + message);
+            } catch (LinkageError | RuntimeException loggingFailure) {
+                Log.e("VOID-BOOT", "Could not persist native load failure", loggingFailure);
+            }
+            throw error;
+        }
     }
 
     private VoidJvmController() { }
