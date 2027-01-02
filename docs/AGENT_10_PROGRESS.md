@@ -169,3 +169,14 @@ This file is a handoff, not a completion report. Agent 10 must refresh current H
 - The current game launch code catches `Throwable` at the surface-ready boundary, logs `Minecraft launch failed`, and posts UI error handling. If a physical-device report is collected, capture the first fatal/linker/JVM error before any later process termination and correlate it with the `VOID-BOOT` milestones.
 - Android workflow #1434 remains `in_progress` at the time of this audit. Its job-log endpoint returned a transient `BlobNotFound` while the job was active; this is not a test failure. Re-fetch the run and job logs after completion.
 - Validation boundary unchanged: no actual Play → downloader → game process → surface → renderer → JVM → Minecraft first-frame pass is evidenced by the current CI artifacts. ERR-001/002/003/016 remain `FIXED_UNVERIFIED` pending their device/runtime closure criteria.
+
+
+## 2027-01-02 — Legacy JREUtils JNI ownership migrated to VOID
+
+- Replaced the three JNI-native methods in deprecated `git.artdeell.mojo.utils.JREUtils` with Java delegates to the matching VOID bridge methods: working-directory change, linker search-path update and native-library override configuration.
+- Removed the adapter's static native-library loading block. This prevents renderer compatibility/UI discovery from initializing the native runtime merely by initializing the legacy helper class.
+- Added `JREUtilsCompatibilityAdapterTest`: class initialization without native loading and reflection guards against reintroducing JNI-native methods.
+- Native implementation mapping was verified in `VoidRuntimeBridge` and `void_runtime_environment_jni.c`; all three JNI entry points are implemented by the VOID runtime library.
+- Commits: `994d52cbbfb26e50bab17ef11ff202dc209648dc`, `7c8c4f4b593e00a0557441d40f36e987b9672465`.
+- Java unit-test execution passed on SHA `7c8c4f4b593e00a0557441d40f36e987b9672465`; final workflow/report-upload status is pending refresh. No APK build, Android 15 runtime test or Minecraft first-frame validation is claimed for this change.
+- This batch does not remove `mojort` or `voidawt`: those remain explicit JVM bootstrap dependencies in `VoidJvmController` pending full native symbol/caller replacement and integrated validation.
