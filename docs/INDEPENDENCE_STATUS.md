@@ -548,3 +548,60 @@ Remaining app-level inherited dependencies are now concentrated in the launcher 
 - The attempted native-extraction CRC shortcut was reverted because same-size cached libraries could be stale after an archive update. Existing CRC validation remains intact.
 - Current branch: `void-launcher`; latest source commit at this note: `48d5dc1f8fb7b9626ec0da683d85ec3cc49bdb52`.
 - Current validation runs: Android run 53196936481 and Mesa integration run 53196936490 are pending; Java run 53196936477 is pending. Verify exact run results before considering this batch validated.
+
+
+## Independence continuation — 2027-01-02
+
+Latest repository state rechecked after the native dependency audit:
+
+- Branch: `void-launcher`.
+- Current documentation-only HEAD: `9b3c60ac470fd68d9a3d36d68880134cd9cb0fda`.
+- The preceding code candidate remains `f375aa7349a63cdc9dfc03e7d921fa80a906c1bb`.
+- No native/runtime code was changed in the documentation commits; no independence percentage or 1.4.5 readiness gate is credited for them.
+
+### New confirmed source-level findings
+
+1. The active GLFW JNI Android library has a direct Gradle API dependency on
+   `:mojoexec:jni_bindings` in its own `jni_bindings/build.gradle`.
+2. GLFW's pinned native CMake target hard-requires and links the `mojoexec`
+   target. The pinned Android initialization source contains EGL/Vulkan
+   acquisition functions that were originally direct MojoExec callers.
+3. VOID's current provider patch redirects the ordinary GLFW EGL/Vulkan
+   acquisition and lifecycle through the VOID adapter, but preserves
+   MojoExec fallback calls for explicit isolated EGL/System ANGLE and custom
+   Vulkan. The Gradle API edge is a separate migration item and has not been
+   proven safe to remove.
+4. GLFW's pinned commit is based on a MojoLauncher-specific merge history.
+   Its parent SHA was not found in the official `glfw/glfw` repository, so
+   the fork cannot yet be replaced by changing only the submodule URL. A
+   release/tag-level official source baseline and full file delta must be
+   established first.
+5. CMake currently mutates the pinned GLFW and MojoExec submodule working
+   trees during configuration. The exact mutation points, patch files,
+   hard links and clean-checkout migration gates are now recorded in
+   `docs/NATIVE_INDEPENDENCE_MAP.md`.
+
+### CI #1433 status at this update
+
+Workflow [53221222128](https://github.com/blessedb0/VoidLauncher/actions/runs/53221222128)
+still reports `in_progress` for source SHA
+`f375aa7349a63cdc9dfc03e7d921fa80a906c1bb`. Its active step is
+`Build full VOID APK with VOID Mesa enabled`. The API's last update time
+remains `2027-01-02T00:12:25Z`; the workflow job-log endpoint returned
+BlobNotFound, so no fresh progress or failure evidence is available. This
+run does not include the subsequent documentation commits and does not
+validate them as an Android build.
+
+### Next implementation batch
+
+- Complete the official GLFW 3.5.0 source baseline and fork-delta comparison.
+- Extract the remaining required Android behavior into clean, pinned VOID
+  patch files; add preimage/postimage and repeatability tests.
+- Trace whether the GLFW JNI module truly needs the transitive MojoExec
+  Gradle API edge before removing it.
+- Retire native MojoExec links only after the VOID isolated EGL and custom
+  Vulkan paths pass Android device validation.
+
+The provisional weighted estimate above is intentionally unchanged. This
+continuation improves the accuracy of the dependency map; it does not turn
+source inspection or documentation into validated runtime independence.
